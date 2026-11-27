@@ -1,11 +1,11 @@
 /output/
 /tmp/
-/SpaceJunkCleaner/[Ll]ibrary/
-/SpaceJunkCleaner/[Tt]emp/
-/SpaceJunkCleaner/[Oo]bj/
-/SpaceJunkCleaner/[Ll]ogs/
-/SpaceJunkCleaner/[Uu]ser[Ss]ettings/
-/SpaceJunkCleaner/[Bb]uilds/
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Bb]uilds/
 *.apk
 *.aab
 *.keystore
@@ -14,5 +14,5 @@
 *.sln
 /.vs/
 **/.vs/
-/SpaceJunkCleaner/.utmp/
-/SpaceJunkCleaner/.vscode/
+/.utmp/
+/.vscode/

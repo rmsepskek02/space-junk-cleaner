@@ -1,0 +1,16 @@
+/output/
+/tmp/
+/SpaceJunkCleaner/[Ll]ibrary/
+/SpaceJunkCleaner/[Tt]emp/
+/SpaceJunkCleaner/[Oo]bj/
+/SpaceJunkCleaner/[Ll]ogs/
+/SpaceJunkCleaner/[Uu]ser[Ss]ettings/
+/SpaceJunkCleaner/[Bb]uilds/
+*.apk
+*.aab
+*.keystore
+*.jks
+*.csproj
+*.sln
+/.vs/
+**/.vs/

@@ -35,7 +35,7 @@ namespace SpaceJunkCleaner
         public bool autoUpgradeOn;
         public int bestStage;
         public int returns;
-        // 형식 5 덧붙임(3단계). 빠지면 0·false라 이전 형식 5 저장도 그대로 읽는다.
+        // 보스 전환과 반복 청소 상태.
         public bool farming;
         public bool upgradedSinceFail;
         public int runCleared;
@@ -47,13 +47,13 @@ namespace SpaceJunkCleaner
 
     internal sealed class CleanupSave
     {
-        public const int Version = 7;
+        public const int Version = 8;
         private readonly string path;
         private bool loadedBackup;
 
         public CleanupSave(string directory) => path = Path.Combine(directory, "cleanup-progress.json");
 
-        /// <summary>저장을 읽어 형식 6으로 맞춘다. 본 파일이 없거나 깨졌으면 백업을 읽는다.</summary>
+        /// <summary>저장을 읽어 최신 형식으로 맞춘다. 본 파일이 없거나 깨졌으면 백업을 읽는다.</summary>
         public CleanupSaveData Load()
         {
             CleanupSaveData data = Read(path);
@@ -65,14 +65,15 @@ namespace SpaceJunkCleaner
             return data;
         }
 
-        public bool Write(CleanupRun run, List<Vector2Int> removed, Vector2Int cell, long savedAt)
+        public bool Write(CleanupRun run, CleanupGrid grid, List<Vector2Int> removed, Vector2Int cell, long savedAt)
         {
+            bool restartBoss = run.InBossFight && grid.HasBoss;
             var data = new CleanupSaveData
             {
                 version = Version,
                 savedAtUtcMs = savedAt,
-                cell = cell,
-                removed = removed.ToArray(),
+                cell = restartBoss ? run.Info.StartCell : cell,
+                removed = restartBoss ? Array.Empty<Vector2Int>() : SavedRemovals(run, removed),
                 ownedWeapons = run.OwnedWeapons,
                 auxiliary = new[] { run.WeaponAt(1), run.WeaponAt(2) },
                 autoDraw = run.AutoDraw,
@@ -111,6 +112,22 @@ namespace SpaceJunkCleaner
                 Debug.LogWarning($"Could not save cleanup progress. {error.Message}");
                 return false;
             }
+        }
+
+        private static Vector2Int[] SavedRemovals(CleanupRun run, List<Vector2Int> removed)
+        {
+            if (!run.InBossFight)
+                return removed.ToArray();
+
+            // 격파한 보스와 원래 잔해는 유지한다. 일시적으로 떨어진 파편은 새 배치에 존재하지 않는다.
+            CleanupGrid initial = CleanupStage.Build(run.Stage);
+            var seen = new HashSet<Vector2Int>();
+            var result = new List<Vector2Int>();
+            foreach (Vector2Int coordinate in removed)
+                if (initial.ContainsDebris(coordinate) && initial.OriginAt(coordinate) == coordinate &&
+                    seen.Add(coordinate))
+                    result.Add(coordinate);
+            return result.ToArray();
         }
 
         private static CleanupSaveData Read(string file)
@@ -161,8 +178,20 @@ namespace SpaceJunkCleaner
                 data.drawSeed = new System.Random().Next(1, int.MaxValue);
             }
 
-            // 형식 6 이하. 가진 무기를 D 등급 하나씩으로 옮기고 자동 합성을 켠다. 고철 뽑기 시절의 고철은 그대로 둔다.
-            if (data.weaponCopies == null || data.weaponCopies.Length == 0)
+            bool hasWeaponInventory = data.weaponCopies != null && data.weaponCopies.Length > 0;
+            // 작업 브랜치의 형식 7만 보스 배치 기준으로 저장했다.
+            if (data.version < 7 || hasWeaponInventory)
+            {
+                var info = new StageInfo(data.stage);
+                if (info.IsBossStage && !data.farming)
+                {
+                    data.removed = Array.Empty<Vector2Int>();
+                    data.cell = info.StartCell;
+                }
+            }
+
+            // 부품 도입 전의 해금 무기는 D 등급 하나씩으로 옮긴다.
+            if (!hasWeaponInventory)
             {
                 data.weaponCopies = new int[CleanupCombat.AuxiliaryCount * CleanupCombat.GradeCount];
                 for (int weapon = 1; weapon <= CleanupCombat.AuxiliaryCount; weapon++)
@@ -233,9 +262,9 @@ namespace SpaceJunkCleaner
                 return false;
             var removed = new HashSet<Vector2Int>();
             foreach (Vector2Int cell in data.removed)
-                if (!grid.ContainsDebris(cell) || !removed.Add(cell))
+                if (!grid.ContainsDebris(cell) || grid.OriginAt(cell) != cell || !removed.Add(cell))
                     return false;
-            return !grid.ContainsDebris(data.cell) || removed.Contains(data.cell);
+            return !grid.ContainsDebris(data.cell) || removed.Contains(grid.OriginAt(data.cell));
         }
     }
 }

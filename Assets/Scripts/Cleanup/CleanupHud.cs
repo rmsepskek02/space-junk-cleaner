@@ -12,6 +12,8 @@ namespace SpaceJunkCleaner
         private static readonly Color Panel = new(0.058f, 0.103f, 0.16f, 0.96f);
         private static readonly Color Rail = new(0.14f, 0.23f, 0.31f);
         private static readonly Color Mint = new(0.43f, 1f, 0.85f);
+        private static readonly Color Lilac = new(0.75f, 0.66f, 1f);
+        private static readonly Color Amber = new(1f, 0.74f, 0.38f);
         private static readonly Color Muted = new(0.66f, 0.78f, 0.87f);
         private static readonly Color Ink = new(0.035f, 0.12f, 0.14f);
         private readonly RectTransform safeAreaRoot;
@@ -22,6 +24,7 @@ namespace SpaceJunkCleaner
         private readonly TextMeshProUGUI damage;
         private readonly Button upgrade;
         private readonly TextMeshProUGUI action;
+        private readonly (CleanupWeapon Weapon, Button Button, TextMeshProUGUI Label)[] weapons;
         private readonly GameObject returnOverlay;
         private readonly TextMeshProUGUI returnDebris;
         private readonly TextMeshProUGUI returnScrap;
@@ -31,7 +34,7 @@ namespace SpaceJunkCleaner
         private Rect safeArea;
         private Vector2Int screenSize;
 
-        public CleanupHud(Transform parent, UnityAction onUpgrade)
+        public CleanupHud(Transform parent, UnityAction onUpgrade, UnityAction<CleanupWeapon> onWeapon)
         {
             var canvasObject = new GameObject("Cleanup HUD", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             canvasObject.transform.SetParent(parent, false);
@@ -60,8 +63,8 @@ namespace SpaceJunkCleaner
             progressFill.anchorMin = Vector2.zero;
             progressFill.offsetMin = progressFill.offsetMax = Vector2.zero;
 
-            RectTransform card = AddPanel("Laser upgrade card", safeAreaRoot, Panel);
-            StretchRow(card, 0f, 12f, 165f, 14f);
+            RectTransform card = AddPanel("Weapon card", safeAreaRoot, Panel);
+            StretchRow(card, 0f, 12f, 228f, 14f);
             level = AddLabel(card, "", 23, Color.white, TextAlignmentOptions.Left, 1f, -41f, -13f, bold: true);
             damage = AddLabel(card, "", 19, Muted, TextAlignmentOptions.Left, 1f, -72f, -45f);
 
@@ -79,6 +82,12 @@ namespace SpaceJunkCleaner
             upgrade.colors = colors;
             upgrade.onClick.AddListener(onUpgrade);
             action = AddLabel(buttonRect, "", 22, Ink, TextAlignmentOptions.Center, 0.5f, -24f, 24f, bold: true);
+            weapons = new[]
+            {
+                AddWeaponSlot(card, CleanupWeapon.Laser, 0, onWeapon),
+                AddWeaponSlot(card, CleanupWeapon.Pulse, 1, onWeapon),
+                AddWeaponSlot(card, CleanupWeapon.Focused, 2, onWeapon)
+            };
 
             RectTransform overlay = AddPanel("Offline summary overlay", safeAreaRoot, new Color(0.02f, 0.04f, 0.07f, 0.78f));
             overlay.anchorMin = Vector2.zero;
@@ -129,17 +138,71 @@ namespace SpaceJunkCleaner
             progress.text = run.IsComplete ? $"구역 청소 완료  {progressText}" :
                 stalled ? $"경로 없음  {progressText}" : $"청소  {progressText}";
             progressFill.anchorMax = new Vector2(run.TotalDebris > 0 ? (float)run.ClearedDebris / run.TotalDebris : 0f, 1f);
-            level.text = $"기본 레이저   Lv. {run.LaserLevel}";
+            level.text = $"{WeaponName(run.Weapon)}   레벨 {run.LaserLevel}";
             int? cost = run.NextUpgradeCost;
-            damage.text = cost.HasValue && !run.IsComplete
-                ? $"피해량   {run.LaserDamage}  >  {run.LaserDamage + 1}"
-                : $"피해량   {run.LaserDamage}";
+            string direct = cost.HasValue && !run.IsComplete
+                ? $"피해량 {run.WeaponDamage} > {run.WeaponDamage + 1}"
+                : $"피해량 {run.WeaponDamage}";
+            damage.text = run.Weapon == CleanupWeapon.Pulse
+                ? $"{direct}   /   범위 피해 {CleanupCombat.SplashDamage(run.LaserDamage)}"
+                : direct;
+            RefreshWeaponSlots(run);
             action.text = run.IsComplete ? "구역 청소 완료" : stalled ? "강화 불가" :
                 cost.HasValue ? $"강화   /   {cost.Value} 고철" : "최대 레벨";
             upgrade.interactable = !stalled && run.CanUpgrade;
             ((Image)upgrade.targetGraphic).color = upgrade.interactable ? Mint : Rail;
             action.color = upgrade.interactable ? Ink : Muted;
         }
+
+        private static (CleanupWeapon Weapon, Button Button, TextMeshProUGUI Label) AddWeaponSlot(
+            Transform parent, CleanupWeapon weapon, int column, UnityAction<CleanupWeapon> onWeapon)
+        {
+            RectTransform rect = AddPanel(WeaponName(weapon), parent, Rail);
+            rect.anchorMin = new Vector2(column / 3f, 0f);
+            rect.anchorMax = new Vector2((column + 1) / 3f, 0f);
+            rect.offsetMin = new Vector2(column == 0 ? 16f : 4f, 75f);
+            rect.offsetMax = new Vector2(column == 2 ? -16f : -4f, 133f);
+            Image background = rect.GetComponent<Image>();
+            background.raycastTarget = true;
+            Button button = rect.gameObject.AddComponent<Button>();
+            button.targetGraphic = background;
+            button.navigation = new Navigation { mode = Navigation.Mode.None };
+            ColorBlock colors = button.colors;
+            colors.disabledColor = Color.white;
+            button.colors = colors;
+            button.onClick.AddListener(() => onWeapon(weapon));
+            TextMeshProUGUI label = AddLabel(rect, "", 15, Muted, TextAlignmentOptions.Center, 0.5f, -27f, 27f, bold: true);
+            return (weapon, button, label);
+        }
+
+        private void RefreshWeaponSlots(CleanupRun run)
+        {
+            foreach (var slot in weapons)
+            {
+                bool equipped = run.Weapon == slot.Weapon;
+                bool available = run.CanSelectWeapon(slot.Weapon);
+                string status = equipped ? "장착 중" : run.IsUnlocked(slot.Weapon) ? "장착" :
+                    $"고철 {CleanupCombat.UnlockCost(slot.Weapon)}";
+                slot.Label.text = $"{WeaponName(slot.Weapon)}\n{status}";
+                slot.Button.interactable = available;
+                ((Image)slot.Button.targetGraphic).color = equipped ? WeaponColor(slot.Weapon) : Rail;
+                slot.Label.color = equipped ? Ink : available ? Color.white : Muted;
+            }
+        }
+
+        private static string WeaponName(CleanupWeapon weapon) => weapon switch
+        {
+            CleanupWeapon.Pulse => "펄스 발사기",
+            CleanupWeapon.Focused => "집중 레이저",
+            _ => "기본 레이저"
+        };
+
+        private static Color WeaponColor(CleanupWeapon weapon) => weapon switch
+        {
+            CleanupWeapon.Pulse => Lilac,
+            CleanupWeapon.Focused => Amber,
+            _ => Mint
+        };
 
         public void UpdateSafeArea()
         {

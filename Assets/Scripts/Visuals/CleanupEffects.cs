@@ -55,7 +55,7 @@ namespace SpaceJunkCleaner
             public float Age;
         }
 
-        public void PlayLaser(Vector3 start, Vector3 target, float duration)
+        public void PlayLaser(Vector3 start, Vector3 target, float duration, Color tint)
         {
             Vector3 offset = target - start;
             float distance = offset.magnitude;
@@ -67,9 +67,9 @@ namespace SpaceJunkCleaner
             float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
 
             Spawn(Kind.Beam, CleanupArt.FxBeam, 8, (start + hit) * 0.5f, angle,
-                new Particle { Life = duration, ScaleFrom = 1f, ScaleTo = 0.25f, Length = length, Color = Mint });
+                new Particle { Life = duration, ScaleFrom = 1f, ScaleTo = 0.25f, Length = length, Color = tint });
             Spawn(Kind.Muzzle, CleanupArt.FxMuzzle, 9, start, Random.value * 90f,
-                new Particle { Life = MuzzleLife, ScaleFrom = 0.7f, ScaleTo = 1.4f, Color = Color.Lerp(Mint, Color.white, 0.4f) });
+                new Particle { Life = MuzzleLife, ScaleFrom = 0.7f, ScaleTo = 1.4f, Color = Color.Lerp(tint, Color.white, 0.4f) });
             Spawn(Kind.Impact, CleanupArt.FxImpact, 9, hit, Random.value * 90f,
                 new Particle { Life = ImpactLife, ScaleFrom = 0.5f, ScaleTo = 1.1f, Color = Color.white });
 

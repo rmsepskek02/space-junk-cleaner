@@ -12,18 +12,17 @@ namespace SpaceJunkCleaner
             while (seconds >= CleanupBalance.AimTime && !run.IsComplete &&
                 grid.TryFindTarget(cell, path, out Vector2Int target))
             {
-                int shots = (grid.HealthAt(target) + run.LaserDamage - 1) / run.LaserDamage;
+                int damage = run.WeaponDamage;
+                int shots = (grid.HealthAt(target) + damage - 1) / damage;
                 double cost = path.Count / (double)CleanupBalance.FlightSpeed +
-                    CleanupBalance.AimTime + (shots - 1) * (double)CleanupBalance.ShotInterval;
+                    CleanupBalance.AimTime + (shots - 1) * (double)CleanupCombat.ShotInterval(run.Weapon);
                 if (seconds < cost)
                     break;
 
                 while (path.TryDequeue(out Vector2Int next))
                     cell = next;
 
-                grid.TryHit(target, shots * run.LaserDamage, out int reward);
-                removed.Add(target);
-                run.CreditCleanup(reward);
+                CleanupCombat.Strike(grid, run, removed, target, shots * damage);
                 seconds -= cost + CleanupBalance.DepartureTime;
             }
         }

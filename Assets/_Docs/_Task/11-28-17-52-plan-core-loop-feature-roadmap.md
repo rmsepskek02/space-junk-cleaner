@@ -56,7 +56,7 @@
 | F2 | 기지 귀환(환생). 초기화·유지·지급과 확인 창 | P0 | 합의 | PC A | CleanupRun, CleanupSave, CleanupPrototype, 새 귀환 UI |
 | F3 | 영구 연구. 연구 칩으로 기본 레이저에 새 특성(예: 관통) 추가 | P0 | 합의 | PC A | CleanupWeapon(타격), CleanupGrid, CleanupSave, 새 연구 UI |
 | F4 | 오프라인 정산에 장착·연구 효과, 스테이지·보스 진행, 보스 실패 시 자동 업그레이드 반영, 중복 지급 방지 | P0 | 합의 | PC A | CleanupOffline, CleanupSave |
-| F7 | 같은 등급 무기 합성, 무기 부품(뽑기 재화) | P0 | 합의(과제 필수) | PC A | CleanupRun, CleanupWeapon, CleanupSave, CleanupOffline, CleanupHud, CleanupPrototype |
+| F7 | 같은 등급 무기 합성, 무기 부품(뽑기 재화) | P0 | 구현, Editor 검증 완료([Plan](11-29-00-20-implement-weapon-parts-and-merging.md)) | PC A | CleanupRun, CleanupWeapon, CleanupSave, CleanupOffline, CleanupHud, CleanupPrototype |
 | F8 | 오프라인 중 보스 격파를 복귀 때 축하 | P2 | 합의 | PC A | CleanupHud, CleanupCelebration |
 
 우선순위 근거. 필수 3·4(환생과 환생으로 얻는 기본 공격 확장)가 비어 있어 F2·F3이 가장 급하다. 실기기 분석 문서 9절도 "첫 귀환 뒤 이전 회차와 다르게 공격하는 장면"을 P0로 둔다. 귀환이 의미를 가지려면 스테이지 진행과 난이도 벽(F6), 고철을 계속 쓰는 업그레이드(F5)가 먼저 필요하다. 구현 순서 제안은 F6 → F5 → F2 → F3이며 F9 UI 개편은 각 기능과 함께 진행한다. F1은 필수 2를 더 풍부하게 만들지만 현재 한 자루 교체로도 필수 2의 핵심은 충족한다.

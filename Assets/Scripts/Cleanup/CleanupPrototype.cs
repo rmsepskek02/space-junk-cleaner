@@ -10,16 +10,17 @@ namespace SpaceJunkCleaner
         private const int Width = CleanupBalance.Width;
         private const int Height = CleanupBalance.Height;
         private const float BeamDuration = 0.12f;
+        private const float PulseDuration = 0.2f;
 
         private readonly CleanupGrid grid = new(Width, Height);
         private readonly List<Vector2Int> removed = new();
         private readonly Queue<Vector2Int> path = new();
         private readonly Dictionary<Vector2Int, SpriteRenderer> debrisViews = new();
         private readonly Color mint = new(0.43f, 1f, 0.85f);
-        // 1칸 = 256px 스프라이트를 기존 도형 크기에 맞춰 줄여 그린다.
         private const float DebrisArtScale = 0.8f;
-        // 원색 스프라이트 잔해는 맞을수록 레이저 열을 받은 듯 붉게 달아오른다.
         private static readonly Color LaserHeat = new(1f, 0.45f, 0.32f);
+        private static readonly Color Lilac = new(0.75f, 0.66f, 1f);
+        private static readonly Color Amber = new(1f, 0.74f, 0.38f);
         private Vector2Int cell = CleanupBalance.StartCell;
         private Vector2Int target;
         private Vector2Int waypoint;
@@ -29,10 +30,12 @@ namespace SpaceJunkCleaner
         private CleanupCelebration celebration;
         private SpriteRenderer lens;
         private SpriteRenderer beam;
+        private SpriteRenderer pulseFlash;
         private Camera worldCamera;
         private Sprite pixel;
         private Sprite debrisSprite;
         private Sprite hullSprite;
+        private Sprite pulseSprite;
         private CleanupRun run;
         private CleanupHud hud;
         private CleanupSave save;
@@ -40,6 +43,7 @@ namespace SpaceJunkCleaner
         private Color undamagedColor;
         private float timer;
         private float beamTime;
+        private float pulseTime;
         private Phase phase;
 
         private enum Phase { Seeking, Flying, Cleaning, Departing, Complete, Stalled }
@@ -76,6 +80,11 @@ namespace SpaceJunkCleaner
                 new(.05f,.14f), new(.08f,.55f), new(.37f,.92f), new(.63f,.92f),
                 new(.92f,.55f), new(.95f,.14f), new(.70f,.23f), new(.30f,.23f)
             });
+            pulseSprite = MakeSprite("Pulse impact", new Vector2[]
+            {
+                new(.5f, 0f), new(.85f, .15f), new(1f, .5f), new(.85f, .85f),
+                new(.5f, 1f), new(.15f, .85f), new(0f, .5f), new(.15f, .15f)
+            });
 
             if (CleanupArt.HasBackdrop)
             {
@@ -91,7 +100,8 @@ namespace SpaceJunkCleaner
             save = new CleanupSave(Application.persistentDataPath);
             CleanupSaveData restored = save.Load(grid);
             run = new CleanupRun(grid.Remaining, restored?.removed.Length ?? 0,
-                restored?.scrap ?? 0, restored?.laserLevel ?? 1);
+                restored?.scrap ?? 0, restored?.laserLevel ?? 1, restored?.pulseUnlocked ?? false,
+                restored?.weapon ?? CleanupWeapon.Laser, restored?.focusedUnlocked ?? false);
             if (restored != null)
             {
                 cell = restored.cell;
@@ -100,7 +110,7 @@ namespace SpaceJunkCleaner
                     grid.RemoveRestoredDebris(cleared);
             }
 
-            hud = new CleanupHud(transform, UpgradeLaser);
+            hud = new CleanupHud(transform, UpgradeLaser, SelectWeapon);
             if (restored != null)
                 ApplyOffline(restored.savedAtUtcMs, UtcNow());
             else
@@ -123,6 +133,12 @@ namespace SpaceJunkCleaner
             float delta = Time.deltaTime;
             if (beam.enabled && (beamTime -= delta) <= 0f)
                 beam.enabled = false;
+            if (pulseFlash.enabled)
+            {
+                pulseTime -= delta;
+                pulseFlash.enabled = pulseTime > 0f;
+                pulseFlash.transform.localScale = Vector3.one * Mathf.Lerp(3f, 0.8f, pulseTime / PulseDuration);
+            }
 
             hud.UpdateSafeArea();
             if (pausedAt.HasValue || hud.IsReturnSummaryOpen)
@@ -161,11 +177,9 @@ namespace SpaceJunkCleaner
                     return;
 
                 pausedAt = UtcNow();
+                grid.ResetDamage();
                 if (phase == Phase.Cleaning)
-                {
-                    grid.ResetDamage(target);
                     debrisViews[target].color = undamagedColor;
-                }
                 SaveProgress(pausedAt.Value);
                 return;
             }
@@ -181,6 +195,7 @@ namespace SpaceJunkCleaner
 
             robot.position = ToWorld(cell);
             beam.enabled = false;
+            pulseFlash.enabled = false;
             engine.color = mint;
             phase = run.IsComplete ? Phase.Complete : Phase.Seeking;
             hud.Refresh(run);
@@ -277,39 +292,51 @@ namespace SpaceJunkCleaner
         {
             Vector3 start = robot.position + robot.up * 0.36f;
             Vector3 end = ToWorld(target);
+            CleanupWeapon weapon = run.Weapon;
+            Color shotColor = ShotColor();
             if (effects.HasLaserArt)
             {
-                effects.PlayLaser(start, end, BeamDuration, run.LaserLevel);
+                effects.PlayLaser(start, end, BeamDuration, run.LaserLevel, shotColor);
             }
             else
             {
                 Vector3 offset = end - start;
                 beam.transform.position = (start + end) * 0.5f;
-                beam.transform.rotation = Quaternion.Euler(0, 0, Mathf.Atan2(offset.y, offset.x) * Mathf.Rad2Deg);
+                beam.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(offset.y, offset.x) * Mathf.Rad2Deg);
                 beam.transform.localScale = new Vector3(offset.magnitude, 0.075f, 1f);
+                beam.color = shotColor;
                 beamTime = BeamDuration;
                 beam.enabled = true;
             }
 
-            CleanupBalance.DebrisKind kind = grid.KindAt(target);
-            if (!grid.TryHit(target, run.LaserDamage, out int reward))
+            if (!CleanupCombat.Strike(grid, run, removed, target, run.WeaponDamage, OnDebrisCleared))
             {
                 SpriteRenderer view = debrisViews[target];
                 Color hitColor = view.sprite == debrisSprite ? Color.white : LaserHeat;
                 view.color = Color.Lerp(view.color, hitColor, 0.28f);
-                timer = CleanupBalance.ShotInterval;
+                timer = CleanupCombat.ShotInterval(weapon);
                 return;
             }
 
-            RemoveDebrisView(target);
-            removed.Add(target);
-            run.CreditCleanup(reward);
-            effects.PlayBreak(end, kind);
-            effects.PlayScrap(end, reward);
+            if (weapon == CleanupWeapon.Pulse)
+            {
+                pulseFlash.transform.position = end;
+                pulseFlash.transform.localScale = Vector3.one * 0.8f;
+                pulseTime = PulseDuration;
+                pulseFlash.enabled = true;
+            }
             phase = Phase.Departing;
             timer = CleanupBalance.DepartureTime;
             SaveProgress(UtcNow());
             hud.Refresh(run);
+        }
+
+        private void OnDebrisCleared(Vector2Int coordinate, CleanupBalance.DebrisKind kind, int reward)
+        {
+            RemoveDebrisView(coordinate);
+            Vector3 position = ToWorld(coordinate);
+            effects.PlayBreak(position, kind);
+            effects.PlayScrap(position, reward);
         }
 
         private void RemoveDebrisView(Vector2Int coordinate)
@@ -329,10 +356,27 @@ namespace SpaceJunkCleaner
             }
         }
 
+        private void SelectWeapon(CleanupWeapon weapon)
+        {
+            if (!run.TrySelectWeapon(weapon))
+                return;
+
+            SaveProgress(UtcNow());
+            hud.Refresh(run, stalled: phase == Phase.Stalled);
+            UpdateLens();
+        }
+
+        private Color ShotColor() => run.Weapon switch
+        {
+            CleanupWeapon.Pulse => Lilac,
+            CleanupWeapon.Focused => Amber,
+            _ => CleanupEffects.LaserColor(run.LaserLevel)
+        };
+
         private void UpdateLens()
         {
             if (lens)
-                lens.color = CleanupEffects.LaserColor(run.LaserLevel);
+                lens.color = ShotColor();
         }
 
         private void Face(Vector3 direction)
@@ -411,6 +455,9 @@ namespace SpaceJunkCleaner
             }
             beam = CreateSprite("Laser", pixel, Vector3.zero, Vector2.one, mint, 8);
             beam.enabled = false;
+            pulseFlash = CreateSprite("Pulse flash", pulseSprite, Vector3.zero, Vector2.one,
+                new Color(Lilac.r, Lilac.g, Lilac.b, 0.42f), 4);
+            pulseFlash.enabled = false;
         }
 
         private SpriteRenderer AddRobotPart(string label, Sprite sprite, Vector2 position, Vector2 scale, Color color, int order)
@@ -479,6 +526,7 @@ namespace SpaceJunkCleaner
             ReleaseSprite(pixel);
             ReleaseSprite(debrisSprite);
             ReleaseSprite(hullSprite);
+            ReleaseSprite(pulseSprite);
         }
 
         private static void ReleaseSprite(Sprite sprite)

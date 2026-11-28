@@ -15,11 +15,14 @@ namespace SpaceJunkCleaner
         public long savedAtUtcMs;
         public Vector2Int cell;
         public Vector2Int[] removed;
+        public CleanupWeapon weapon;
+        public bool pulseUnlocked;
+        public bool focusedUnlocked;
     }
 
     internal sealed class CleanupSave
     {
-        private const int Version = 1;
+        private const int Version = 3;
         private readonly string path;
         private bool loadedBackup;
 
@@ -46,7 +49,10 @@ namespace SpaceJunkCleaner
                 laserLevel = run.LaserLevel,
                 savedAtUtcMs = savedAt,
                 cell = cell,
-                removed = removed.ToArray()
+                removed = removed.ToArray(),
+                weapon = run.Weapon,
+                pulseUnlocked = run.PulseUnlocked,
+                focusedUnlocked = run.FocusedUnlocked
             };
 
             string pending = path + ".tmp";
@@ -75,12 +81,30 @@ namespace SpaceJunkCleaner
             try
             {
                 CleanupSaveData data = JsonUtility.FromJson<CleanupSaveData>(File.ReadAllText(file));
-                if (data != null && data.version == Version && data.sector == CleanupBalance.SectorId &&
+                if (data != null && data.version >= 1 && data.version <= Version && data.sector == CleanupBalance.SectorId &&
                     data.scrap >= 0 && data.laserLevel >= 1 && data.laserLevel <= CleanupBalance.MaxLaserLevel &&
                     data.savedAtUtcMs > 0 && data.removed != null &&
                     data.cell.x >= 0 && data.cell.x < CleanupBalance.Width &&
                     data.cell.y >= 0 && data.cell.y < CleanupBalance.Height)
                 {
+                    if (data.version == 1)
+                    {
+                        data.weapon = CleanupWeapon.Laser;
+                        data.pulseUnlocked = false;
+                    }
+                    if (data.version < 3)
+                        data.focusedUnlocked = false;
+
+                    bool weaponValid = data.weapon switch
+                    {
+                        CleanupWeapon.Laser => true,
+                        CleanupWeapon.Pulse => data.pulseUnlocked,
+                        CleanupWeapon.Focused => data.focusedUnlocked,
+                        _ => false
+                    };
+                    if (!weaponValid)
+                        return null;
+
                     var removed = new HashSet<Vector2Int>();
                     foreach (Vector2Int cell in data.removed)
                         if (!grid.ContainsDebris(cell) || !removed.Add(cell))

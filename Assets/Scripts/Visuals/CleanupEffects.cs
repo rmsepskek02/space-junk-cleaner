@@ -87,9 +87,8 @@ namespace SpaceJunkCleaner
             public float Age;
         }
 
-        public void PlayLaser(Vector3 start, Vector3 target, float duration, int level = 1)
+        public void PlayLaser(Vector3 start, Vector3 target, float duration, int level, Color laser)
         {
-            Color laser = LaserColor(level);
             float width = BeamWidth(level);
             Vector3 offset = target - start;
             float distance = offset.magnitude;

@@ -10,6 +10,8 @@ namespace SpaceJunkCleaner
             Vector2Int.up, Vector2Int.left, Vector2Int.right, Vector2Int.down
         };
 
+        internal static IReadOnlyList<Vector2Int> NeighborOffsets => Directions;
+
         private readonly Dictionary<Vector2Int, Debris> debris = new();
         private readonly HashSet<Vector2Int> walls = new();
         private readonly int width;
@@ -28,23 +30,24 @@ namespace SpaceJunkCleaner
         public void Block(Vector2Int cell) => walls.Add(cell);
         public bool ContainsDebris(Vector2Int cell) => debris.ContainsKey(cell);
         public int HealthAt(Vector2Int cell) => debris[cell].Health;
-        public CleanupBalance.DebrisKind KindAt(Vector2Int cell) => debris[cell].Kind;
         public void RemoveRestoredDebris(Vector2Int cell) => debris.Remove(cell);
 
-        public void ResetDamage(Vector2Int cell)
+        public void ResetDamage()
         {
-            if (debris.TryGetValue(cell, out Debris target))
+            foreach (Debris target in debris.Values)
                 target.ResetHealth();
         }
 
-        public bool TryHit(Vector2Int cell, int damage, out int reward)
+        public bool TryHit(Vector2Int cell, int damage, out int reward, out CleanupBalance.DebrisKind kind)
         {
             reward = 0;
+            kind = default;
             if (damage <= 0 || !debris.TryGetValue(cell, out Debris target) || !target.TakeDamage(damage))
                 return false;
 
             debris.Remove(cell);
             reward = target.Reward;
+            kind = target.Kind;
             return true;
         }
 

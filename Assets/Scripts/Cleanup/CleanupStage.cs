@@ -73,7 +73,9 @@ namespace SpaceJunkCleaner
         public static (double Health, double Reward) BossStats(StageInfo stage)
         {
             (double health, double reward) = Stats(CleanupBalance.DebrisKind.Heavy, stage);
-            return (health * BossHealthMultiplier, reward * BossRewardMultiplier);
+            // 보스 종류마다 같은 강화에서 잡는 시간이 비슷하도록 체력을 맞춘다(보상은 같다).
+            return (System.Math.Ceiling(health * BossHealthMultiplier * CleanupBoss.HealthScale(CleanupBoss.Kind(stage))),
+                reward * BossRewardMultiplier);
         }
 
         /// <summary>보스 파편. 그 스테이지 Light·Metal 체력에 보상은 절반(최소 1).</summary>

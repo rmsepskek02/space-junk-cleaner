@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- 화물선 보스의 수리 드론. 1칸 = 256px, 피벗 중앙. 프로펠러 넷, 가운데 초록 수리등, 아래 집게 팔. -->
+  <g stroke="#111a24" stroke-width="10" stroke-linecap="round">
+    <path d="M128 128 L52 52 M128 128 L204 52 M128 128 L52 204 M128 128 L204 204" stroke-width="18"/>
+    <path d="M128 128 L52 52 M128 128 L204 52 M128 128 L52 204 M128 128 L204 204" stroke="#8c9aa8" stroke-width="8"/>
+  </g>
+  <g fill="#cfe6f2" stroke="#111a24" stroke-width="8" opacity="0.95">
+    <ellipse cx="52" cy="52" rx="38" ry="14"/><ellipse cx="204" cy="52" rx="38" ry="14"/>
+    <ellipse cx="52" cy="204" rx="38" ry="14"/><ellipse cx="204" cy="204" rx="38" ry="14"/>
+  </g>
+  <path d="M110 168 L96 214 M146 168 L160 214" stroke="#111a24" stroke-width="12" stroke-linecap="round"/>
+  <path d="M110 168 L96 214 M146 168 L160 214" stroke="#f2c14e" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="128" cy="128" r="52" fill="#e8eff5" stroke="#111a24" stroke-width="10"/>
+  <path d="M84 116 A46 46 0 0 1 172 116 Z" fill="#ffffff"/>
+  <circle cx="128" cy="128" r="24" fill="#57e38c" stroke="#111a24" stroke-width="8"/>
+  <path d="M128 114 V142 M114 128 H142" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
+</svg>

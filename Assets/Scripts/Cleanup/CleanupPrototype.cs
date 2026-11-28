@@ -80,6 +80,9 @@ namespace SpaceJunkCleaner
         private bool fragmentsLanded;
         // 보스 도전은 로봇이 처음 보스를 조준할 때 시작한다. 그때부터 60초와 파편 낙하를 잰다.
         private bool bossEngaged;
+        private BossKind bossKind;
+        private bool shieldShown;
+        private float healSoundTime;
         private List<(Vector2Int Cell, CleanupBalance.DebrisKind Kind)> volleyPicks = new();
         private readonly HashSet<Vector2Int> forbidden = new();
         private readonly System.Random volleyRandom = new();
@@ -490,7 +493,7 @@ namespace SpaceJunkCleaner
             {
                 // 주변 잔해를 다 치우고 처음 보스를 조준했다. 여기서부터 60초와 파편 낙하를 잰다.
                 bossEngaged = true;
-                hud.ShowStrip("보스 도전!  60초", Danger);
+                hud.ShowStrip($"보스 도전!  60초 · {CleanupBoss.Hint(bossKind)}", Danger);
                 CleanupAudio.Play(Sfx.BossWarning);
                 hud.SetBossTimer(CleanupBoss.TimeLimit);
             }
@@ -696,6 +699,9 @@ namespace SpaceJunkCleaner
             arcsLaunched = false;
             fragmentsLanded = false;
             bossEngaged = false;
+            shieldShown = false;
+            grid.BossDamageScale = 1d;
+            bossKind = CleanupBoss.Kind(run.Info);
             if (bossView)
                 Destroy(bossView.gameObject);
             bossView = null;
@@ -704,30 +710,55 @@ namespace SpaceJunkCleaner
 
             bossView = new GameObject("Cleanup boss").AddComponent<CleanupBossView>();
             bossView.transform.SetParent(transform, false);
-            bossView.Build(ToWorld(grid.BossCenter), CleanupBoss.Name(run.Info), run.Info.Chapter, pixel);
+            bossView.Build(ToWorld(grid.BossCenter), bossKind, CleanupBoss.Name(bossKind), run.Info.Chapter, pixel);
             bossView.SetHealth(grid.BossHealth / grid.BossMaxHealth);
             hud.ShowStrip($"{run.Info.Name} 보스", Danger);
             CleanupAudio.Play(Sfx.BossAlarm);
         }
 
-        /// <summary>보스전 시간과 파편 낙하. 6초마다 1초 예고 뒤 파편 2~3개가 떨어진다.</summary>
+        /// <summary>보스전 시간, 보호막(정거장), 드론 회복(화물선), 파편·드론 낙하(폐위성·화물선).</summary>
         private void TickBoss(float delta)
         {
             bossTime += delta;
             hud.SetBossTimer(CleanupBoss.TimeLimit - bossTime);
             if (bossTime >= CleanupBoss.TimeLimit)
             {
+                grid.BossDamageScale = 1d;
                 FailBossFight();
                 return;
             }
 
-            float landing = CleanupBoss.LandingTime(volley);
+            // 보호막. 이 프레임의 사격에 배율이 적용된다(오프라인도 사격 시각의 배율을 쓴다).
+            bool shield = CleanupBoss.ShieldUp(bossKind, bossTime);
+            grid.BossDamageScale = CleanupBoss.DamageScale(bossKind, bossTime);
+            if (shield != shieldShown)
+            {
+                shieldShown = shield;
+                bossView.SetShield(shield);
+                CleanupAudio.Play(shield ? Sfx.ShieldUp : Sfx.ShieldDown);
+            }
+
+            // 드론 회복. 살아 있는 드론마다 초당 최대 체력의 1%.
+            int drones = grid.DroneCount;
+            bossView.SetHealing(drones > 0);
+            if (drones > 0)
+            {
+                grid.HealBoss(CleanupBoss.HealRate(grid) * delta);
+                bossView.SetHealth(grid.BossHealth / grid.BossMaxHealth);
+                if ((healSoundTime -= delta) <= 0f)
+                {
+                    healSoundTime = 1f;
+                    CleanupAudio.Play(Sfx.Heal);
+                }
+            }
+
+            float landing = CleanupBoss.LandingTime(bossKind, volley);
             if (!telegraphing && bossTime >= landing - CleanupBoss.Telegraph)
             {
                 telegraphing = true;
                 arcsLaunched = false;
                 UpdateForbidden();
-                volleyPicks = CleanupBoss.PickVolley(grid, forbidden, volleyRandom);
+                volleyPicks = CleanupBoss.PickVolley(bossKind, grid, forbidden, volleyRandom);
                 foreach ((Vector2Int pick, _) in volleyPicks)
                     effects.PlayWarning(ToWorld(pick), CleanupBoss.Telegraph);
                 if (volleyPicks.Count > 0)
@@ -742,7 +773,7 @@ namespace SpaceJunkCleaner
                 arcsLaunched = true;
                 foreach ((Vector2Int pick, CleanupBalance.DebrisKind kind) in volleyPicks)
                 {
-                    Sprite art = CleanupArt.Debris(kind, pick) ?? debrisSprite;
+                    Sprite art = (bossKind == BossKind.Cargo ? CleanupArt.BossDrone : CleanupArt.Debris(kind, pick)) ?? debrisSprite;
                     effects.PlayArc(ToWorld(grid.BossCenter), ToWorld(pick), art, ArcTime, DebrisArtScale);
                 }
             }
@@ -752,7 +783,7 @@ namespace SpaceJunkCleaner
             telegraphing = false;
             bossView.SetCharge(0f);
             UpdateForbidden();
-            List<Vector2Int> landed = CleanupBoss.Land(grid, run.Info, volleyPicks, forbidden);
+            List<Vector2Int> landed = CleanupBoss.Land(bossKind, grid, run.Info, volleyPicks, forbidden);
             volley++;
             if (landed.Count == 0)
                 return;
@@ -767,7 +798,7 @@ namespace SpaceJunkCleaner
                 effects.PlayBreak(ToWorld(fragment), CleanupBalance.DebrisKind.Light);
             }
             run.AddDebris(landed.Count);
-            CleanupAudio.Play(Sfx.Fragment);
+            CleanupAudio.Play(bossKind == BossKind.Cargo ? Sfx.DroneLaunch : Sfx.Fragment);
             fragmentsLanded = true;
             hud.Refresh(run);
             hud.SetBossTimer(CleanupBoss.TimeLimit - bossTime);
@@ -1113,7 +1144,7 @@ namespace SpaceJunkCleaner
                 CleanupBalance.DebrisKind.Metal => (0.72f, new Color(0.42f, 0.49f, 0.66f), new Color(0.68f, 0.76f, 0.9f)),
                 _ => (0.91f, new Color(0.84f, 0.49f, 0.25f), new Color(1f, 0.71f, 0.38f))
             };
-            Sprite art = CleanupArt.Debris(debris.Kind, coordinate);
+            Sprite art = debris.IsDrone && CleanupArt.BossDrone ? CleanupArt.BossDrone : CleanupArt.Debris(debris.Kind, coordinate);
             SpriteRenderer view = art
                 ? CreateSprite("Debris", art, ToWorld(coordinate), Vector2.one * DebrisArtScale, Color.white, 2)
                 : CreateSprite("Debris", debrisSprite, ToWorld(coordinate), Vector2.one * size, shell, 2);

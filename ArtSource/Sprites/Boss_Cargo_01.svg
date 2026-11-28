@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="768" height="768" viewBox="0 0 768 768">
+  <!-- 보스 03: 화물선 잔해. 1칸 = 256px, 캔버스 3칸(3×3칸 보스), 피벗 중앙. 위가 뱃머리.
+       각진 선체, 양옆 화물 컨테이너, 아래 엔진 노즐 셋, 위 조종실. 균열 그림이 선체 위에 겹친다.
+       가운데 코어 빛과 회복 빛은 코드에서 겹쳐 그린다. -->
+  <!-- 엔진 노즐 -->
+  <g stroke="#111a24" stroke-width="10" stroke-linejoin="round">
+    <polygon points="250,600 318,600 334,700 234,700" fill="#55606e"/>
+    <polygon points="350,600 418,600 434,712 334,712" fill="#55606e"/>
+    <polygon points="450,600 518,600 534,700 434,700" fill="#55606e"/>
+  </g>
+  <g fill="#ff9a4a" opacity="0.9">
+    <ellipse cx="284" cy="700" rx="40" ry="10"/><ellipse cx="384" cy="712" rx="40" ry="10"/>
+  </g>
+  <!-- 왼쪽 컨테이너 묶음 -->
+  <g stroke="#111a24" stroke-width="10" stroke-linejoin="round">
+    <rect x="30" y="232" width="150" height="120" fill="#d9822b"/>
+    <rect x="30" y="362" width="150" height="120" fill="#3c8f7a"/>
+    <rect x="44" y="492" width="136" height="96" fill="#c4473a" transform="rotate(8 112 540)"/>
+    <rect x="588" y="232" width="150" height="120" fill="#3c6fb0"/>
+    <rect x="588" y="362" width="150" height="120" fill="#d9822b"/>
+  </g>
+  <g stroke="#111a24" stroke-width="5" opacity="0.55">
+    <path d="M60 240 V344 M90 240 V344 M120 240 V344 M150 240 V344"/>
+    <path d="M60 370 V474 M90 370 V474 M120 370 V474 M150 370 V474"/>
+    <path d="M618 240 V344 M648 240 V344 M678 240 V344 M708 240 V344"/>
+    <path d="M618 370 V474 M648 370 V474 M678 370 V474 M708 370 V474"/>
+  </g>
+  <!-- 선체 두께 -->
+  <polygon points="300,96 468,96 576,210 576,604 192,604 192,210" fill="#2a3340" transform="translate(6 16)"/>
+  <!-- 선체 -->
+  <polygon points="300,96 468,96 576,210 576,604 192,604 192,210" fill="#b9c3cd"/>
+  <polygon points="300,96 468,96 576,210 384,250 192,210" fill="#dfe6ed"/>
+  <polygon points="192,440 576,400 576,604 192,604" fill="#8f9cab"/>
+  <!-- 선체 판 줄 -->
+  <g stroke="#7d8b99" stroke-width="6" stroke-linecap="round">
+    <path d="M214 300 H286 M214 332 H270 M482 300 H556 M498 332 H556"/>
+    <path d="M226 470 V580 M542 450 V580"/>
+  </g>
+  <!-- 조종실 -->
+  <polygon points="330,116 438,116 470,168 298,168" fill="#4fb7e8" stroke="#111a24" stroke-width="10" stroke-linejoin="round"/>
+  <polygon points="340,124 380,124 366,156 318,160" fill="#bfeaff"/>
+  <!-- 코어 소켓 -->
+  <circle cx="384" cy="384" r="90" fill="#1b2430" stroke="#111a24" stroke-width="12"/>
+  <circle cx="384" cy="384" r="68" fill="#2d3a4a"/>
+  <!-- 화물 고정 갈고리 -->
+  <g stroke="#111a24" stroke-width="8" fill="#f2c14e">
+    <rect x="176" y="282" width="30" height="40"/><rect x="176" y="412" width="30" height="40"/>
+    <rect x="562" y="282" width="30" height="40"/><rect x="562" y="412" width="30" height="40"/>
+  </g>
+  <!-- 찢긴 선체 -->
+  <polygon points="520,520 576,500 576,604 530,604 548,566" fill="#1b2430"/>
+  <!-- 외곽선 -->
+  <polygon points="300,96 468,96 576,210 576,604 192,604 192,210" fill="none" stroke="#111a24" stroke-width="14" stroke-linejoin="round"/>
+  <circle cx="230" cy="230" r="12" fill="#57e38c" stroke="#111a24" stroke-width="6"/>
+</svg>

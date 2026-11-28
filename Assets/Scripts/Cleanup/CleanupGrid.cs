@@ -52,6 +52,30 @@ namespace SpaceJunkCleaner
         public Vector2Int BossCenter => boss?.Origin ?? default;
         public double BossHealth => HasBoss ? boss.Health : 0d;
         public double BossMaxHealth => boss?.MaxHealth ?? 0d;
+        /// <summary>보스가 받는 피해 배율. 정거장 모듈 보호막 동안 0.2, 평소 1.</summary>
+        public double BossDamageScale { get; set; } = 1d;
+
+        /// <summary>남아 있는 수리 드론 수(화물선 보스).</summary>
+        public int DroneCount
+        {
+            get
+            {
+                int count = 0;
+                foreach (KeyValuePair<Vector2Int, Debris> entry in debris)
+                    if (entry.Value.IsDrone)
+                        count++;
+                return count;
+            }
+        }
+
+        /// <summary>보스 체력을 회복한다(최대 체력을 넘지 않는다).</summary>
+        public void HealBoss(double amount)
+        {
+            if (HasBoss && amount > 0d)
+                boss.Heal(amount);
+        }
+
+        public bool IsDrone(Vector2Int cell) => debris.TryGetValue(cell, out Debris value) && value.IsDrone;
 
         /// <summary>떨어진 보스 파편 중 남아 있는 수.</summary>
         public int FragmentCount
@@ -66,16 +90,17 @@ namespace SpaceJunkCleaner
             }
         }
 
-        public void Add(Vector2Int cell, CleanupBalance.DebrisKind kind, double health, double reward, bool fragment = false)
+        public void Add(Vector2Int cell, CleanupBalance.DebrisKind kind, double health, double reward, bool fragment = false,
+            bool drone = false)
         {
-            debris.Add(cell, new Debris(kind, health, reward, cell, false, fragment));
+            debris.Add(cell, new Debris(kind, health, reward, cell, false, fragment, drone));
             objects++;
         }
 
         /// <summary>center를 가운데로 하는 3×3칸 보스를 놓는다.</summary>
         public void AddBoss(Vector2Int center, double health, double reward)
         {
-            boss = new Debris(CleanupBalance.DebrisKind.Heavy, health, reward, center, true, false);
+            boss = new Debris(CleanupBalance.DebrisKind.Heavy, health, reward, center, true, false, false);
             foreach (Vector2Int cell in BossCells(center))
                 debris.Add(cell, boss);
             objects++;
@@ -126,6 +151,8 @@ namespace SpaceJunkCleaner
             if (damage <= 0 || !debris.TryGetValue(cell, out Debris target))
                 return false;
             origin = target.Origin;
+            if (target.IsBoss)
+                damage *= BossDamageScale;
             if (!target.TakeDamage(damage))
                 return false;
 
@@ -211,7 +238,8 @@ namespace SpaceJunkCleaner
 
         internal sealed class Debris
         {
-            public Debris(CleanupBalance.DebrisKind kind, double health, double reward, Vector2Int origin, bool boss, bool fragment)
+            public Debris(CleanupBalance.DebrisKind kind, double health, double reward, Vector2Int origin, bool boss, bool fragment,
+                bool drone)
             {
                 Kind = kind;
                 MaxHealth = health;
@@ -220,6 +248,7 @@ namespace SpaceJunkCleaner
                 Origin = origin;
                 IsBoss = boss;
                 IsFragment = fragment;
+                IsDrone = drone;
             }
 
             public CleanupBalance.DebrisKind Kind { get; }
@@ -230,7 +259,10 @@ namespace SpaceJunkCleaner
             public Vector2Int Origin { get; }
             public bool IsBoss { get; }
             public bool IsFragment { get; }
+            /// <summary>화물선 보스의 수리 드론. 파편처럼 치울 수 있고, 살아 있는 동안 보스가 회복한다.</summary>
+            public bool IsDrone { get; }
             public void ResetHealth() => Health = MaxHealth;
+            public void Heal(double amount) => Health = System.Math.Min(MaxHealth, Health + amount);
 
             public bool TakeDamage(double damage)
             {

@@ -29,6 +29,10 @@ namespace SpaceJunkCleaner
         [SerializeField] private Sprite fxSlash;
         [SerializeField] private Sprite bossBody;
         [SerializeField] private Sprite[] bossCracks;
+        // 보스 종류별 본체(정거장 모듈, 화물선)와 화물선 수리 드론. 균열은 모든 보스가 함께 쓴다.
+        [SerializeField] private Sprite bossStationBody;
+        [SerializeField] private Sprite bossCargoBody;
+        [SerializeField] private Sprite bossDrone;
         [SerializeField] private Sprite[] backdropNebulae;
         [SerializeField] private Sprite backdropStarDot;
         [SerializeField] private Sprite backdropStarGlint;
@@ -52,6 +56,14 @@ namespace SpaceJunkCleaner
         public static Sprite FxSlash => Instance ? Instance.fxSlash : null;
         public static Sprite BossBody => Instance ? Instance.bossBody : null;
         public static Sprite[] BossCracks => Instance ? Instance.bossCracks : null;
+        public static Sprite BossDrone => Instance ? Instance.bossDrone : null;
+
+        public static Sprite BossBodyFor(BossKind kind) => !Instance ? null : kind switch
+        {
+            BossKind.Station => Instance.bossStationBody,
+            BossKind.Cargo => Instance.bossCargoBody,
+            _ => Instance.bossBody
+        };
         public static Sprite[] BackdropNebulae => Instance ? Instance.backdropNebulae : null;
         public static Sprite BackdropStarDot => Instance ? Instance.backdropStarDot : null;
         public static Sprite BackdropStarGlint => Instance ? Instance.backdropStarGlint : null;

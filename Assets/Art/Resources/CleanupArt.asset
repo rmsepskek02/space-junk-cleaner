@@ -47,3 +47,6 @@ MonoBehaviour:
   bossCracks:
   - {fileID: 21300000, guid: ae6da9835a3b6dcbbbcc0ae79c58b5f5, type: 3}
   - {fileID: 21300000, guid: e452891b343ead8b7b52760cff581934, type: 3}
+  bossStationBody: {fileID: 21300000, guid: 99e07f797aef4a0393d075fbbc8158f3, type: 3}
+  bossCargoBody: {fileID: 21300000, guid: 9c496bcb6cd34c5c8784361285fde8c7, type: 3}
+  bossDrone: {fileID: 21300000, guid: d1bea6595ab44149a4a1f40b6bc4354b, type: 3}

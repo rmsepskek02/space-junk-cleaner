@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="768" height="768" viewBox="0 0 768 768">
+  <!-- 보스 02: 고장 난 정거장 모듈. 1칸 = 256px, 캔버스 3칸(3×3칸 보스), 피벗 중앙.
+       원통형 거주 모듈, 위아래 도킹 고리, 옆으로 뻗은 트러스와 방열판, 경고 줄무늬. 균열 그림(Boss_Crack_01·02)이 몸통 위에 겹친다.
+       가운데 코어 빛과 보호막 고리는 코드에서 겹쳐 그린다. -->
+  <!-- 트러스(뒤) -->
+  <g stroke="#111a24" stroke-width="10" stroke-linejoin="round">
+    <rect x="40" y="356" width="160" height="56" fill="#6f7d8c"/>
+    <rect x="568" y="356" width="160" height="56" fill="#6f7d8c"/>
+  </g>
+  <g stroke="#3d4856" stroke-width="6" fill="none">
+    <path d="M48 360 L92 408 L136 360 L180 408"/>
+    <path d="M576 360 L620 408 L664 360 L708 408"/>
+  </g>
+  <!-- 방열판(왼쪽은 꺾임) -->
+  <g transform="rotate(-10 70 384)">
+    <polygon points="20,240 120,240 120,350 20,350" fill="#e7eef5" stroke="#111a24" stroke-width="10" stroke-linejoin="round"/>
+    <path d="M45 250 V340 M70 250 V340 M95 250 V340" stroke="#a9b7c5" stroke-width="6"/>
+  </g>
+  <polygon points="648,418 748,418 748,528 648,528" fill="#e7eef5" stroke="#111a24" stroke-width="10" stroke-linejoin="round"/>
+  <path d="M673 428 V518 M698 428 V518 M723 428 V518" stroke="#a9b7c5" stroke-width="6"/>
+  <!-- 도킹 고리 위·아래 -->
+  <rect x="292" y="70" width="184" height="70" rx="14" fill="#55606e" stroke="#111a24" stroke-width="12"/>
+  <rect x="318" y="44" width="132" height="40" rx="10" fill="#8c9aa8" stroke="#111a24" stroke-width="10"/>
+  <rect x="292" y="628" width="184" height="70" rx="14" fill="#55606e" stroke="#111a24" stroke-width="12"/>
+  <rect x="318" y="684" width="132" height="40" rx="10" fill="#8c9aa8" stroke="#111a24" stroke-width="10"/>
+  <!-- 몸통 두께 -->
+  <rect x="196" y="144" width="384" height="496" rx="70" fill="#2a3340"/>
+  <!-- 몸통 -->
+  <rect x="188" y="130" width="392" height="496" rx="70" fill="#d7dee6"/>
+  <path d="M258 130 H510 A70 70 0 0 1 580 200 V300 L188 260 V200 A70 70 0 0 1 258 130 Z" fill="#eef3f8"/>
+  <path d="M188 470 L580 430 V556 A70 70 0 0 1 510 626 H258 A70 70 0 0 1 188 556 Z" fill="#aab6c3"/>
+  <!-- 고리 띠 -->
+  <rect x="188" y="236" width="392" height="30" fill="#7d8b99"/>
+  <rect x="188" y="492" width="392" height="30" fill="#7d8b99"/>
+  <!-- 경고 줄무늬 -->
+  <g>
+    <rect x="216" y="540" width="120" height="34" fill="#f2c14e"/>
+    <path d="M226 540 L210 574 M256 540 L240 574 M286 540 L270 574 M316 540 L300 574" stroke="#1b2430" stroke-width="12"/>
+    <rect x="216" y="540" width="120" height="34" fill="none" stroke="#111a24" stroke-width="6"/>
+  </g>
+  <!-- 창문 -->
+  <g stroke="#111a24" stroke-width="8">
+    <rect x="236" y="168" width="54" height="44" rx="10" fill="#4fb7e8"/>
+    <rect x="310" y="168" width="54" height="44" rx="10" fill="#4fb7e8"/>
+    <rect x="478" y="168" width="54" height="44" rx="10" fill="#1d3a54"/>
+  </g>
+  <g fill="#bfeaff"><rect x="244" y="174" width="16" height="10" rx="3"/><rect x="318" y="174" width="16" height="10" rx="3"/></g>
+  <!-- 코어 소켓 -->
+  <circle cx="384" cy="384" r="92" fill="#1b2430" stroke="#111a24" stroke-width="12"/>
+  <circle cx="384" cy="384" r="70" fill="#2d3a4a"/>
+  <g stroke="#55606e" stroke-width="10" stroke-linecap="round">
+    <path d="M384 300 V320 M384 448 V468 M300 384 H320 M448 384 H468"/>
+  </g>
+  <!-- 깨진 패널, 늘어진 전선 -->
+  <polygon points="470,300 552,292 548,352 492,360" fill="#9aa7b4" stroke="#111a24" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M520 360 C 530 400, 500 410, 512 440" fill="none" stroke="#e85b4a" stroke-width="7" stroke-linecap="round"/>
+  <path d="M534 356 C 548 392, 528 404, 540 430" fill="none" stroke="#f2c14e" stroke-width="7" stroke-linecap="round"/>
+  <!-- 외곽선 -->
+  <rect x="188" y="130" width="392" height="496" rx="70" fill="none" stroke="#111a24" stroke-width="14"/>
+  <!-- 깜박이는 경고등 -->
+  <circle cx="548" cy="586" r="14" fill="#ff5a4a" stroke="#111a24" stroke-width="6"/>
+  <circle cx="220" cy="226" r="12" fill="#ff5a4a" stroke="#111a24" stroke-width="6"/>
+</svg>

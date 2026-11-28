@@ -9,7 +9,8 @@ namespace SpaceJunkCleaner
         BreakLight, BreakMetal, BreakHeavy, Scrap,
         Upgrade, StageClear, Click,
         BossAlarm, BossWarning, Fragment, BossKill, BossFail,
-        Warp, ChipGain, NewWeapon, Merge
+        Warp, ChipGain, NewWeapon, Merge,
+        ShieldUp, ShieldDown, DroneLaunch, Heal
     }
 
     /// <summary>
@@ -51,6 +52,11 @@ namespace SpaceJunkCleaner
             [Sfx.ChipGain] = ("sfx_chip_gain", 0.36f, 0.5f, 0f),
             [Sfx.NewWeapon] = ("sfx_new_weapon", 0.42f, 0.3f, 0f),
             [Sfx.Merge] = ("sfx_merge", 0.36f, 0.2f, 0f),
+            // 보스 종류(정거장 보호막, 화물선 수리 드론).
+            [Sfx.ShieldUp] = ("sfx_shield_up", 0.33f, 0.5f, 0f),
+            [Sfx.ShieldDown] = ("sfx_shield_down", 0.27f, 0.5f, 0f),
+            [Sfx.DroneLaunch] = ("sfx_drone_launch", 0.3f, 0.3f, 0.05f),
+            [Sfx.Heal] = ("sfx_heal", 0.16f, 0.5f, 0.03f),
         };
 
         private readonly Dictionary<Sfx, AudioClip> clips = new();

@@ -55,8 +55,8 @@ def sine(freq):
     return np.sin(phase(freq))
 
 
-def noise(seconds):
-    return rng.uniform(-1, 1, length(seconds))
+def noise(seconds, source=None):
+    return (source or rng).uniform(-1, 1, length(seconds))
 
 
 def lowpass(signal, cutoff):
@@ -186,6 +186,18 @@ def sfx():
     steps = np.concatenate([square(steady(f, 0.05), 0.5) for f in np.geomspace(330, 1320, 8)])
     s["sfx_merge"] = place(0.6, [(0, steps * adsr(len(steps) / SR, 0.005, 0.05) * 0.7),
                                  (0.4, triangle(steady(note("C6"), 0.2)) * decay(0.2, 3))])
+    # 보스 종류(정거장 보호막, 화물선 수리 드론). 뒤에 덧붙인 소리는 따로 난수를 써서 기존 소리·배경음악이 바뀌지 않게 한다.
+    extra = np.random.default_rng(20261130)
+    hum = sine(steady(220, 0.45)) * 0.5 + triangle(steady(440, 0.45)) * 0.35
+    s["sfx_shield_up"] = (sine(sweep(260, 880, 0.45, 0.7)) * 0.6 + hum) * adsr(0.45, 0.02, 0.18) + \
+        highpass(noise(0.45, extra), 4000) * decay(0.45, 6) * 0.15
+    s["sfx_shield_down"] = sine(sweep(880, 180, 0.35, 1.4)) * decay(0.35, 4) * 0.8 + \
+        lowpass(noise(0.35, extra), 1500) * decay(0.35, 7) * 0.4
+    beep = square(steady(1568, 0.05), 0.25) * decay(0.05, 3)
+    s["sfx_drone_launch"] = place(0.4, [(0, lowpass(noise(0.25, extra), sweep(600, 2600, 0.25)) * adsr(0.25, 0.02, 0.15) * 0.6),
+                                        (0.22, beep), (0.3, beep * 0.8)])
+    s["sfx_heal"] = place(0.3, [(0, triangle(steady(note("E6"), 0.12)) * decay(0.12, 4)),
+                                (0.07, triangle(steady(note("B6"), 0.16)) * decay(0.16, 4) * 0.7)])
     return s
 
 
@@ -247,7 +259,8 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     # 지속음이 긴 소리는 같은 최대 음량이어도 더 크게 들리므로 최대 음량을 낮춰 서로 비슷한 크기로 맞춘다.
     quieter = {"sfx_boss_alarm": 0.4, "sfx_merge": 0.5, "sfx_warp": 0.55, "sfx_click": 0.45, "sfx_scrap": 0.5,
-               "sfx_upgrade": 0.6, "sfx_twin": 0.6, "sfx_boss_warning": 0.6}
+               "sfx_upgrade": 0.6, "sfx_twin": 0.6, "sfx_boss_warning": 0.6,
+               "sfx_shield_up": 0.55, "sfx_heal": 0.5}
     made = {name: write(name, sig, quieter.get(name, 0.8)) for name, sig in sfx().items()}
     music = write("bgm_space_cleanup", bgm(), peak=0.7)
     print(f"made {len(made)} sound effects and bgm ({len(music) / SR:.1f}s) in {os.path.normpath(OUT)}")

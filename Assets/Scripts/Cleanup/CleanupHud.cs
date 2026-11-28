@@ -63,6 +63,9 @@ namespace SpaceJunkCleaner
         private readonly (Button Button, TextMeshProUGUI Label, Image Icon) mergeButton;
         private readonly System.Collections.Generic.Dictionary<Button, TextMeshProUGUI> gradeBadges = new();
         private readonly TextMeshProUGUI parts;
+        // 효과음·배경음악 켜기/끄기(상단 둘째 줄, 귀환 버튼 왼쪽).
+        private readonly Image soundIcon;
+        private readonly Image musicIcon;
         private readonly RectTransform partsIcon;
         private int awayDraws;
         private int awayMerges;
@@ -172,6 +175,9 @@ namespace SpaceJunkCleaner
             returnLabel = AddLabel(returnRect, "", 15, Muted, TextAlignmentOptions.Center, 0.5f, -15f, 15f, bold: true);
             returnLabel.rectTransform.offsetMin = new Vector2(returnIcon ? 30f : 8f, -15f);
             returnLabel.rectTransform.offsetMax = new Vector2(-6f, 15f);
+
+            musicIcon = AddAudioToggle(top, "Music toggle", UiArt.IconMusic, -170f, () => CleanupAudio.Instance?.ToggleMusic());
+            soundIcon = AddAudioToggle(top, "Sound toggle", UiArt.IconSound, -206f, () => CleanupAudio.Instance?.ToggleSfx());
 
             // 스테이지 완료 띠. 잠깐 떴다 사라진다.
             RectTransform stripRect = AddFrame("Stage clear strip", safeAreaRoot);
@@ -1129,6 +1135,37 @@ namespace SpaceJunkCleaner
         private static RectTransform AddFrame(string name, Transform parent) =>
             AddPanel(name, parent, UiArt.Panel ? Color.white : Panel, UiArt.Panel);
 
+        private Image AddAudioToggle(RectTransform top, string name, Sprite sprite, float x, UnityAction onToggle)
+        {
+            (Button button, _) = AddButton(top, name, Rail, () =>
+            {
+                onToggle();
+                RefreshAudioToggles();
+            });
+            var rect = (RectTransform)button.transform;
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(1f, 1f);
+            rect.sizeDelta = new Vector2(32f, 30f);
+            rect.anchoredPosition = new Vector2(x, -46f);
+            RectTransform iconRect = MakeRect("Icon", rect);
+            iconRect.anchorMin = iconRect.anchorMax = new Vector2(0.5f, 0.5f);
+            iconRect.sizeDelta = new Vector2(22f, 22f);
+            Image icon = iconRect.gameObject.AddComponent<Image>();
+            icon.sprite = sprite;
+            icon.preserveAspect = true;
+            icon.raycastTarget = false;
+            return icon;
+        }
+
+        /// <summary>켜져 있으면 아이콘을 또렷하게, 꺼져 있으면 흐리게 보여 준다.</summary>
+        public void RefreshAudioToggles()
+        {
+            CleanupAudio audio = CleanupAudio.Instance;
+            if (soundIcon)
+                soundIcon.color = new Color(1f, 1f, 1f, audio == null || audio.SfxOn ? 1f : 0.3f);
+            if (musicIcon)
+                musicIcon.color = new Color(1f, 1f, 1f, audio == null || audio.MusicOn ? 1f : 0.3f);
+        }
+
         private static (Button, Image) AddButton(Transform parent, string name, Color color, UnityAction onClick)
         {
             RectTransform rect = AddPanel(name, parent, color, UiArt.Button);
@@ -1143,6 +1180,8 @@ namespace SpaceJunkCleaner
             colors.disabledColor = Color.white;
             button.colors = colors;
             button.onClick.AddListener(onClick);
+            // 모든 버튼은 누를 때 짧은 딸깍 소리를 낸다.
+            button.onClick.AddListener(() => CleanupAudio.Play(Sfx.Click));
             return (button, image);
         }
 

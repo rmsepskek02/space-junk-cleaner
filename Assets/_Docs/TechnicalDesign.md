@@ -87,6 +87,7 @@ Seeking ─▶ Flying ─▶ Cleaning ─▶ Departing ─▶ Seeking …
 - 원본은 `ArtSource`의 SVG이고 `node ArtSource/render-sprites.js`가 Playwright로 PNG를 만든다. `Sprites`는 1칸 = 256px, `UI`는 화면 2배 해상도로 그린다.
 - [ArtImportSettings](../Editor/ArtImportSettings.cs)가 폴더별로 스프라이트 크기, 9-slice 테두리, 압축을 맞춘다.
 - 흰색으로 그린 연출 그림(빔, 번개, 빛기둥, 베기 자국, 고리)은 코드에서 색을 입혀 무기·상황마다 다시 쓴다. 연출 객체는 미리 만들어 재사용한다.
+- 소리. `python3 ArtSource/Audio/make-audio.py`가 numpy로 파형과 음량 곡선을 합성해 `Assets/Art/Resources/Audio`에 WAV(44.1kHz 모노)를 만든다. 배경음악은 끝에서 넘친 소리를 앞으로 접어 이음매 없이 반복된다. [CleanupAudio](../Scripts/Visuals/CleanupAudio.cs)가 효과음 통로 12개를 돌려 쓰고, 소리마다 음량·최소 간격·음높이 흔들림을 표로 둔다. 효과음·배경음악 켜짐은 PlayerPrefs에 남긴다.
 
 ## 9. 검증
 

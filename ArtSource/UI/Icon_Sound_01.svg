@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- 효과음 아이콘 01: 소리 물결이 나오는 스피커. 원색으로 쓰고 끄면 코드에서 흐리게 한다. -->
+  <path d="M8 24 H20 L34 12 V52 L20 40 H8 Z" fill="#dfeaf2" stroke="#111a24" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M10 36 H20 L32 46" fill="none" stroke="#b9c9d6" stroke-width="3"/>
+  <g fill="none" stroke-linecap="round">
+    <path d="M42 22 A14 14 0 0 1 42 42" stroke="#111a24" stroke-width="8"/>
+    <path d="M42 22 A14 14 0 0 1 42 42" stroke="#6effd9" stroke-width="4"/>
+    <path d="M48 13 A24 24 0 0 1 48 51" stroke="#111a24" stroke-width="8"/>
+    <path d="M48 13 A24 24 0 0 1 48 51" stroke="#6effd9" stroke-width="4"/>
+  </g>
+</svg>

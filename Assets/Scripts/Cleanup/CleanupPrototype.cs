@@ -164,8 +164,11 @@ namespace SpaceJunkCleaner
                     grid.RemoveRestoredDebris(cleared);
             }
 
+            // 효과음·배경음악. HUD의 켜기/끄기 버튼이 쓰므로 HUD보다 먼저 만든다.
+            new GameObject("Cleanup audio").AddComponent<CleanupAudio>().transform.SetParent(transform, false);
             hud = new CleanupHud(transform, BuyUpgrade, EquipWeapon, DrawWeapon, ToggleAutoDraw, ToggleAutoMerge, MergeNow,
                 BuyResearch, RequestReturn, ConfirmReturn);
+            hud.RefreshAudioToggles();
             if (restored != null)
                 ApplyOffline(restored.savedAtUtcMs, UtcNow());
             else
@@ -442,13 +445,18 @@ namespace SpaceJunkCleaner
                 {
                     transition = run.UpgradedSinceFail ? Transition.RetryBoss : Transition.RepeatFarm;
                     hud.ShowStrip(run.UpgradedSinceFail ? "보스 재도전!" : $"{run.Info.Name} 반복 청소", run.UpgradedSinceFail ? Gold : Danger);
+                    if (run.UpgradedSinceFail)
+                        CleanupAudio.Play(Sfx.StageClear);
                 }
                 else
                 {
                     transition = Transition.Next;
                     // 보스 격파 배너가 떠 있으면 완료 띠는 겹치므로 띄우지 않는다.
                     if (!celebration.IsShowing)
+                    {
                         hud.ShowStageClear(run.Info.Name);
+                        CleanupAudio.Play(Sfx.StageClear);
+                    }
                 }
                 return;
             }
@@ -466,6 +474,7 @@ namespace SpaceJunkCleaner
                 // 주변 잔해를 다 치우고 처음 보스를 조준했다. 여기서부터 60초와 파편 낙하를 잰다.
                 bossEngaged = true;
                 hud.ShowStrip("보스 도전!  60초", Danger);
+                CleanupAudio.Play(Sfx.BossWarning);
                 hud.SetBossTimer(CleanupBoss.TimeLimit);
             }
 
@@ -546,6 +555,8 @@ namespace SpaceJunkCleaner
 
         private void ShowHit(CleanupWeapon weapon, Vector2Int from, Vector2Int coordinate)
         {
+            // 무기마다 다른 발사음. 관통·범위 공격처럼 한 번에 여러 곳을 맞혀도 같은 소리는 짧은 간격 안에 한 번만 난다.
+            CleanupAudio.Play(CleanupAudio.WeaponSound(weapon));
             Vector3 end = ToWorld(coordinate);
             // 보스는 잔해 화면이 없고 CleanupBossView가 맞은 표시를 한다.
             if (debrisViews.TryGetValue(coordinate, out SpriteRenderer view))
@@ -645,6 +656,8 @@ namespace SpaceJunkCleaner
             Vector3 position = ToWorld(coordinate);
             effects.PlayBreak(position, kind);
             effects.PlayScrap(position, reward);
+            CleanupAudio.Play(CleanupAudio.BreakSound(kind));
+            CleanupAudio.Play(Sfx.Scrap);
         }
 
         private void RemoveDebrisView(Vector2Int coordinate)
@@ -677,6 +690,7 @@ namespace SpaceJunkCleaner
             bossView.Build(ToWorld(grid.BossCenter), CleanupBoss.Name(run.Info), run.Info.Chapter, pixel);
             bossView.SetHealth(grid.BossHealth / grid.BossMaxHealth);
             hud.ShowStrip($"{run.Info.Name} 보스", Danger);
+            CleanupAudio.Play(Sfx.BossAlarm);
         }
 
         /// <summary>보스전 시간과 파편 낙하. 6초마다 1초 예고 뒤 파편 2~3개가 떨어진다.</summary>
@@ -699,6 +713,8 @@ namespace SpaceJunkCleaner
                 volleyPicks = CleanupBoss.PickVolley(grid, forbidden, volleyRandom);
                 foreach ((Vector2Int pick, _) in volleyPicks)
                     effects.PlayWarning(ToWorld(pick), CleanupBoss.Telegraph);
+                if (volleyPicks.Count > 0)
+                    CleanupAudio.Play(Sfx.BossWarning, 0.6f);
             }
             if (!telegraphing)
                 return;
@@ -734,6 +750,7 @@ namespace SpaceJunkCleaner
                 effects.PlayBreak(ToWorld(fragment), CleanupBalance.DebrisKind.Light);
             }
             run.AddDebris(landed.Count);
+            CleanupAudio.Play(Sfx.Fragment);
             fragmentsLanded = true;
             hud.Refresh(run);
             hud.SetBossTimer(CleanupBoss.TimeLimit - bossTime);
@@ -757,6 +774,7 @@ namespace SpaceJunkCleaner
             transition = Transition.Fail;
             engine.color = mint;
             hud.ShowStrip("보스 도전 실패", Danger);
+            CleanupAudio.Play(Sfx.BossFail);
             stalledGlow = true;
             hud.SetReturnGlow(run.CanReturn);
         }
@@ -769,6 +787,7 @@ namespace SpaceJunkCleaner
             for (int i = 0; i < 6; i++)
                 effects.PlayBreak(center + (Vector3)(UnityEngine.Random.insideUnitCircle * 1.2f), CleanupBalance.DebrisKind.Heavy);
             effects.PlayCelebration(center);
+            CleanupAudio.Play(Sfx.BossKill);
             shakeTime = 0.3f;
             celebration.Show("보스 격파!", $"{run.Info.Name}  {CleanupBoss.Name(run.Info)}", 1.6f);
             hud.Refresh(run);
@@ -795,6 +814,7 @@ namespace SpaceJunkCleaner
             SaveProgress(UtcNow());
             hud.Refresh(run);
             effects.PlayUpgrade(robot, run.LaserTier, $"{CleanupUpgrades.Name(kind)} Lv. {run.Upgrades.Level(kind)}");
+            CleanupAudio.Play(Sfx.Upgrade);
             UpdateLens();
         }
 
@@ -812,6 +832,7 @@ namespace SpaceJunkCleaner
                     return;
                 string level = kind == ResearchKind.AutoUpgrade ? "" : $" Lv. {run.Research.Level(kind)}";
                 effects.PlayUpgrade(robot, run.LaserTier, $"{CleanupResearch.Name(kind)}{level}");
+                CleanupAudio.Play(Sfx.Upgrade);
             }
 
             SpendAndAnnounce();
@@ -856,6 +877,7 @@ namespace SpaceJunkCleaner
             warpOrigin = robot.position;
             Face(Vector3.up);
             effects.PlayWarp(warpOrigin, Violet, 6f, WarpDuration + 0.3f);
+            CleanupAudio.Play(Sfx.Warp);
             timer = WarpDuration;
             phase = Phase.Warping;
         }
@@ -879,6 +901,7 @@ namespace SpaceJunkCleaner
             recentStages.Clear();
             BeginStage();
             hud.ShowChipGain(warpChips, run.Chips);
+            CleanupAudio.Play(Sfx.ChipGain);
             hud.OpenResearchTab();
             hud.Refresh(run);
             UpdateLens();
@@ -1004,6 +1027,7 @@ namespace SpaceJunkCleaner
             string label = unlocked ? $"새 무기 {CleanupCombat.Name(weapon)}!" :
                 $"{CleanupCombat.Name(weapon)} {CleanupCombat.GradeName(after[best])} 등급!";
             effects.PlayUpgrade(robot, run.LaserTier, label);
+            CleanupAudio.Play(unlocked ? Sfx.NewWeapon : Sfx.Merge);
             UpdateLens();
         }
 

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- 배경음악 아이콘 01: 이어진 두 음표. 원색으로 쓰고 끄면 코드에서 흐리게 한다. -->
+  <path d="M22 46 V14 L54 6 V38" fill="none" stroke="#111a24" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M22 46 V14 L54 6 V38" fill="none" stroke="#c9b4ff" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M22 22 L54 14" stroke="#111a24" stroke-width="3"/>
+  <ellipse cx="15" cy="47" rx="10" ry="8" fill="#c9b4ff" stroke="#111a24" stroke-width="4"/>
+  <ellipse cx="47" cy="39" rx="10" ry="8" fill="#c9b4ff" stroke="#111a24" stroke-width="4"/>
+  <ellipse cx="12" cy="45" rx="3" ry="2" fill="#efe9ff"/>
+  <ellipse cx="44" cy="37" rx="3" ry="2" fill="#efe9ff"/>
+</svg>

@@ -21,6 +21,9 @@ namespace SpaceJunkCleaner
         [SerializeField] private Sprite fxMuzzle;
         [SerializeField] private Sprite fxImpact;
         [SerializeField] private Sprite fxSpark;
+        [SerializeField] private Sprite[] backdropNebulae;
+        [SerializeField] private Sprite backdropStarDot;
+        [SerializeField] private Sprite backdropStarGlint;
 
         private static CleanupArt instance;
         private static bool loaded;
@@ -33,6 +36,12 @@ namespace SpaceJunkCleaner
         public static Sprite FxMuzzle => Instance ? Instance.fxMuzzle : null;
         public static Sprite FxImpact => Instance ? Instance.fxImpact : null;
         public static Sprite FxSpark => Instance ? Instance.fxSpark : null;
+        public static Sprite[] BackdropNebulae => Instance ? Instance.backdropNebulae : null;
+        public static Sprite BackdropStarDot => Instance ? Instance.backdropStarDot : null;
+        public static Sprite BackdropStarGlint => Instance ? Instance.backdropStarGlint : null;
+
+        /// <summary>배경 그림이 모두 있으면 true. 없으면 기존 점 별 배경을 쓴다.</summary>
+        public static bool HasBackdrop => BackdropNebulae is { Length: > 0 } && BackdropStarDot && BackdropStarGlint;
 
         private static CleanupArt Instance
         {

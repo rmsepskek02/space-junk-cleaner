@@ -75,7 +75,16 @@ namespace SpaceJunkCleaner
                 new(.92f,.55f), new(.95f,.14f), new(.70f,.23f), new(.30f,.23f)
             });
 
-            CreateStars();
+            if (CleanupArt.HasBackdrop)
+            {
+                var backdrop = new GameObject("Cleanup backdrop").AddComponent<CleanupBackdrop>();
+                backdrop.transform.SetParent(transform, false);
+                backdrop.Build(worldCamera, Width, Height);
+            }
+            else
+            {
+                CreateStars();
+            }
             CleanupBalance.Populate(grid);
             save = new CleanupSave(Application.persistentDataPath);
             CleanupSaveData restored = save.Load(grid);

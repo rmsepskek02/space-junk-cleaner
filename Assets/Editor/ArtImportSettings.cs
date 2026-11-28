@@ -43,6 +43,9 @@ namespace SpaceJunkCleaner.Editor
             importer.mipmapEnabled = false;
             importer.filterMode = FilterMode.Bilinear;
             importer.wrapMode = TextureWrapMode.Clamp;
+            // 성운은 부드러운 그라데이션이라 압축하면 계단 무늬가 생겨 압축하지 않는다.
+            if (System.IO.Path.GetFileName(assetPath).StartsWith("BG_Nebula"))
+                importer.textureCompression = TextureImporterCompression.Uncompressed;
 
             var settings = new TextureImporterSettings();
             importer.ReadTextureSettings(settings);

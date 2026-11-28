@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- 회전 커터 톱날 01: 원색으로 쓴다. 1칸 크기, 피벗 중앙. 코드에서 빠르게 돌리며 로봇 앞을 휩쓴다. -->
+  <g transform="translate(128 128)">
+    <circle r="112" fill="#ff9a4d" opacity="0.18"/>
+    <polygon points="0,-104 22,-78 58,-86 60,-50 96,-36 78,-6 100,24 66,36 66,72 32,68 12,100 -12,76 -44,92 -52,56 -88,52 -76,20 -104,-4 -72,-24 -84,-60 -48,-60 -36,-96 -8,-76" fill="#e8eff5" stroke="#111a24" stroke-width="10" stroke-linejoin="round"/>
+    <circle r="50" fill="#b9c9d6" stroke="#111a24" stroke-width="8"/>
+    <g stroke="#8c9aa8" stroke-width="7" stroke-linecap="round">
+      <path d="M0 -40 V-18 M0 18 V40 M-40 0 H-18 M18 0 H40"/>
+    </g>
+    <circle r="18" fill="#ff8a3d" stroke="#111a24" stroke-width="6"/>
+    <path d="M-30 -70 A76 76 0 0 1 48 -58" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
+  </g>
+</svg>

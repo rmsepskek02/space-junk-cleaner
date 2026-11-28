@@ -24,6 +24,9 @@ namespace SpaceJunkCleaner
         [SerializeField] private Sprite fxConfetti;
         [SerializeField] private Sprite fxRing;
         [SerializeField] private Sprite fxWarp;
+        [SerializeField] private Sprite fxBolt;
+        [SerializeField] private Sprite fxCutter;
+        [SerializeField] private Sprite fxSlash;
         [SerializeField] private Sprite bossBody;
         [SerializeField] private Sprite[] bossCracks;
         [SerializeField] private Sprite[] backdropNebulae;
@@ -44,6 +47,9 @@ namespace SpaceJunkCleaner
         public static Sprite FxConfetti => Instance ? Instance.fxConfetti : null;
         public static Sprite FxRing => Instance ? Instance.fxRing : null;
         public static Sprite FxWarp => Instance ? Instance.fxWarp : null;
+        public static Sprite FxBolt => Instance ? Instance.fxBolt : null;
+        public static Sprite FxCutter => Instance ? Instance.fxCutter : null;
+        public static Sprite FxSlash => Instance ? Instance.fxSlash : null;
         public static Sprite BossBody => Instance ? Instance.bossBody : null;
         public static Sprite[] BossCracks => Instance ? Instance.bossCracks : null;
         public static Sprite[] BackdropNebulae => Instance ? Instance.backdropNebulae : null;

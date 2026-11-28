@@ -20,6 +20,8 @@ namespace SpaceJunkCleaner
         [SerializeField] private Sprite iconLaser;
         [SerializeField] private Sprite banner;
         [SerializeField] private Sprite iconChip;
+        // 보조 무기 아이콘. CleanupWeapon 순서(펄스, 집중, 연쇄, 쌍발, 커터)이며 기본 레이저는 iconLaser를 쓴다.
+        [SerializeField] private Sprite[] weaponIcons;
 
         private static UiArt instance;
         private static bool loaded;
@@ -32,6 +34,15 @@ namespace SpaceJunkCleaner
         public static Sprite IconLaser => Instance ? Instance.iconLaser : null;
         public static Sprite Banner => Instance ? Instance.banner : null;
         public static Sprite IconChip => Instance ? Instance.iconChip : null;
+
+        public static Sprite WeaponIcon(CleanupWeapon weapon)
+        {
+            if (weapon == CleanupWeapon.Laser)
+                return IconLaser;
+            Sprite[] icons = Instance ? Instance.weaponIcons : null;
+            int index = (int)weapon - 1;
+            return icons != null && index >= 0 && index < icons.Length ? icons[index] : null;
+        }
 
         private static UiArt Instance
         {

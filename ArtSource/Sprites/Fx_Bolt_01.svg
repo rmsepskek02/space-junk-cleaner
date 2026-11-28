@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="64" viewBox="0 0 256 64">
+  <!-- 번개 01: 흰색으로 그리고 코드에서 파란색을 입힌다. 가로로 늘려 쓰며 연쇄 방전기가 잔해 사이를 잇는다. 256×64px = 1×0.25칸 -->
+  <defs>
+    <filter id="glow" x="-10%" y="-60%" width="120%" height="220%">
+      <feGaussianBlur stdDeviation="4"/>
+    </filter>
+  </defs>
+  <polyline points="0,32 26,18 48,40 74,14 100,44 126,20 150,42 176,16 200,40 226,22 256,32" fill="none" stroke="#fff" stroke-width="12" stroke-linejoin="round" opacity="0.55" filter="url(#glow)"/>
+  <polyline points="0,32 26,18 48,40 74,14 100,44 126,20 150,42 176,16 200,40 226,22 256,32" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>
+  <polyline points="48,40 58,52 M126,20 136,8 M200,40 212,50" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity="0.8"/>
+</svg>

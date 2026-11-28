@@ -20,3 +20,9 @@ MonoBehaviour:
   iconLaser: {fileID: 21300000, guid: fbebb71ce0b297f73bc1217a2ef20aa4, type: 3}
   banner: {fileID: 21300000, guid: 8ac12e924b7102e819ed2664742e40a3, type: 3}
   iconChip: {fileID: 21300000, guid: 7a02c4221be0d518cb13a9e99acd7274, type: 3}
+  weaponIcons:
+  - {fileID: 21300000, guid: a8abe0a98f3323914aea0f2ed499bc67, type: 3}
+  - {fileID: 21300000, guid: 4e4bb833615971f3d9f4541d37c1c44f, type: 3}
+  - {fileID: 21300000, guid: 6ed4816230a3255b190269abc11ac148, type: 3}
+  - {fileID: 21300000, guid: 4f7aef990caebd11191eb367aef101c5, type: 3}
+  - {fileID: 21300000, guid: 40bbf8064371924488124bf43ad71ce2, type: 3}

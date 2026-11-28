@@ -53,7 +53,7 @@ namespace SpaceJunkCleaner
         // 레벨마다 빔이 18%씩 굵어진다.
         private static float BeamWidth(int level) => 1f + 0.18f * (Mathf.Max(1, level) - 1);
 
-        private enum Kind { Shard, Burst, Beam, Muzzle, Impact, Spark, Confetti, Ring, Sparkle, Warp, Warning, Arc }
+        private enum Kind { Shard, Burst, Beam, Muzzle, Impact, Spark, Confetti, Ring, Sparkle, Warp, Warning, Arc, Bolt, Slash, Saw, Shock }
 
         /// <summary>레이저 그림이 있으면 true. 없으면 호출자가 기존 막대 빔을 그린다.</summary>
         public bool HasLaserArt => CleanupArt.FxBeam;
@@ -210,6 +210,50 @@ namespace SpaceJunkCleaner
 
         private static readonly Color Warning = new(1f, 0.32f, 0.3f);
 
+        /// <summary>무기 공격 연출 그림이 있으면 true. 없으면 호출자가 기존 빔·도형으로 그린다.</summary>
+        public bool HasBoltArt => CleanupArt.FxBolt;
+        public bool HasCutterArt => CleanupArt.FxCutter && CleanupArt.FxSlash;
+
+        /// <summary>연쇄 방전기. start에서 target까지 깜박이는 지그재그 번개와 명중 불꽃.</summary>
+        public void PlayBolt(Vector3 start, Vector3 target, Color color, float duration)
+        {
+            Vector3 offset = target - start;
+            float distance = offset.magnitude;
+            if (distance < 0.0001f)
+                return;
+            Vector3 direction = offset / distance;
+            float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
+            // 위아래를 무작위로 뒤집어 번개 모양이 매번 달라 보이게 한다.
+            float flip = Random.value < 0.5f ? -1f : 1f;
+            Spawn(Kind.Bolt, CleanupArt.FxBolt, 8, (start + target) * 0.5f, angle,
+                new Particle { Life = duration, ScaleFrom = 2.2f * flip, Length = distance, Color = Color.Lerp(color, Color.white, 0.25f) });
+            Spawn(Kind.Bolt, CleanupArt.FxBolt, 8, (start + target) * 0.5f, angle,
+                new Particle { Life = duration * 0.7f, ScaleFrom = -1.4f * flip, Length = distance, Color = Color.Lerp(color, Color.white, 0.6f) });
+            PlayImpact(target - direction * 0.2f, direction);
+        }
+
+        /// <summary>회전 커터. 로봇 앞(forward 방향)을 톱날이 반원으로 휩쓸고 베기 자국이 남는다.</summary>
+        public void PlayCutter(Vector3 center, Vector3 forward, Color color, float duration)
+        {
+            float angle = Mathf.Atan2(forward.y, forward.x) * Mathf.Rad2Deg;
+            Spawn(Kind.Slash, CleanupArt.FxSlash, 6, center, angle - 90f,
+                new Particle { Life = duration + 0.12f, ScaleFrom = 1.9f, Color = Color.Lerp(color, Color.white, 0.3f) });
+            Spawn(Kind.Saw, CleanupArt.FxCutter, 9, center, 0f,
+                new Particle { Life = duration, ScaleFrom = 0.6f, Length = 1.35f, Origin = center, Target = new Vector3(angle, 0f, 0f),
+                    Spin = -1440f, Color = Color.white });
+        }
+
+        /// <summary>펄스 발사기 충격파. 맞힌 자리에서 고리가 퍼진다.</summary>
+        public void PlayShockwave(Vector3 position, Color color)
+        {
+            Spawn(Kind.Shock, CleanupArt.FxRing, 7, position, 0f,
+                new Particle { Life = 0.42f, ScaleFrom = 0.9f, ScaleTo = 2.8f, Color = color });
+            Spawn(Kind.Shock, CleanupArt.FxRing, 7, position, 0f,
+                new Particle { Life = 0.3f, ScaleFrom = 0.6f, ScaleTo = 1.8f, Color = Color.Lerp(color, Color.white, 0.5f) });
+            Spawn(Kind.Burst, CleanupArt.FxBurst, 6, position, Random.value * 90f,
+                new Particle { Life = 0.18f, ScaleFrom = 0.5f, ScaleTo = 1.3f, Color = color });
+        }
+
         /// <summary>보스 파편 낙하 예고. 떨어질 칸에서 duration 동안 맥동하는 빨간 고리.</summary>
         public void PlayWarning(Vector3 position, float duration)
         {
@@ -342,7 +386,7 @@ namespace SpaceJunkCleaner
                     p.Velocity *= 1f - 1.2f * delta;
                     view.position += p.Velocity * delta;
                 }
-                if (p.Kind is Kind.Shard or Kind.Confetti or Kind.Arc)
+                if (p.Kind is Kind.Shard or Kind.Confetti or Kind.Arc or Kind.Saw)
                     view.Rotate(0f, 0f, p.Spin * delta);
 
                 Apply(p, t);
@@ -396,6 +440,28 @@ namespace SpaceJunkCleaner
                 case Kind.Beam:
                     view.localScale = new Vector3(p.Length, Mathf.Lerp(p.ScaleFrom, p.ScaleTo, t), 1f);
                     color.a = 1f - t;
+                    break;
+                case Kind.Bolt:
+                    // 빠르게 깜박이며 사라진다.
+                    view.localScale = new Vector3(p.Length, p.ScaleFrom * (0.8f + 0.2f * Mathf.Sin(t * 40f)), 1f);
+                    color.a = (1f - t) * (0.65f + 0.35f * Mathf.Abs(Mathf.Sin(t * 55f)));
+                    break;
+                case Kind.Slash:
+                    view.localScale = Vector3.one * (p.ScaleFrom * Mathf.Lerp(0.85f, 1.05f, easeOut));
+                    color.a = 0.55f * (1f - t * t);
+                    break;
+                case Kind.Saw:
+                {
+                    // 로봇 앞 120도를 왼쪽에서 오른쪽으로 휩쓴다.
+                    float sweep = (p.Target.x + Mathf.Lerp(60f, -60f, easeOut)) * Mathf.Deg2Rad;
+                    view.position = p.Origin + new Vector3(Mathf.Cos(sweep), Mathf.Sin(sweep), 0f) * p.Length;
+                    view.localScale = Vector3.one * p.ScaleFrom;
+                    color.a = t < 0.8f ? 1f : 1f - (t - 0.8f) / 0.2f;
+                    break;
+                }
+                case Kind.Shock:
+                    view.localScale = Vector3.one * Mathf.Lerp(p.ScaleFrom, p.ScaleTo, easeOut);
+                    color.a = 0.9f * (1f - t);
                     break;
                 case Kind.Warning:
                     view.localScale = Vector3.one * (p.ScaleFrom * (0.85f + 0.15f * Mathf.Sin(t * Mathf.PI * 6f)));

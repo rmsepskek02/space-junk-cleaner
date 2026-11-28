@@ -42,6 +42,9 @@ namespace SpaceJunkCleaner
         private SpriteRenderer beam;
         private SpriteRenderer pulseFlash;
         private SpriteRenderer cutterFlash;
+        private static readonly Color CutterColor = new(1f, 0.66f, 0.36f);
+        private int cutterSweptFrame = -1;
+        private float twinSide = 1f;
         private Sprite cutterSprite;
         private float cutterTime;
         private Camera worldCamera;
@@ -201,7 +204,8 @@ namespace SpaceJunkCleaner
                 Warp(delta);
                 return;
             }
-            if (pausedAt.HasValue || hud.IsReturnSummaryOpen || hud.IsReturnConfirmOpen || hud.IsChipGainShowing)
+            // 귀환 확인 창, 복귀 요약, 칩 지급 화면이 떠 있어도 청소는 계속한다.
+            if (pausedAt.HasValue)
                 return;
 
             combatTime += delta;
@@ -499,10 +503,27 @@ namespace SpaceJunkCleaner
             }
             if (weapon == CleanupWeapon.Cutter)
             {
+                // 한 번 휘두를 때 여러 잔해를 맞혀도 휩쓰는 연출은 한 번만 보여 준다.
+                if (cutterSweptFrame == Time.frameCount)
+                    return;
+                cutterSweptFrame = Time.frameCount;
+                if (effects.HasCutterArt)
+                {
+                    effects.PlayCutter(robot.position, robot.up, CutterColor, 0.24f);
+                    return;
+                }
                 cutterFlash.transform.position = robot.position;
                 cutterFlash.transform.rotation = robot.rotation;
                 cutterTime = PulseDuration;
                 cutterFlash.enabled = true;
+                return;
+            }
+
+            if (weapon == CleanupWeapon.Chain && effects.HasBoltArt)
+            {
+                // 연쇄 방전기는 로봇 발사구에서 첫 잔해로, 그다음 잔해끼리 번개가 이어진다.
+                Vector3 boltStart = from == cell ? robot.position + robot.up * 0.36f : ToWorld(from);
+                effects.PlayBolt(boltStart, end, ShotColor(weapon), 0.18f);
                 return;
             }
 
@@ -517,6 +538,12 @@ namespace SpaceJunkCleaner
             }
 
             Vector3 start = from == cell ? robot.position + robot.up * 0.36f : ToWorld(from);
+            if (weapon == CleanupWeapon.Twin && from == cell)
+            {
+                // 쌍발 레이저는 로봇 양옆 두 발사구에서 번갈아 나간다.
+                twinSide = -twinSide;
+                start = robot.position + robot.up * 0.28f + robot.right * (0.22f * twinSide);
+            }
             if (weapon == CleanupWeapon.Laser)
                 pierceEnd = CleanupCombat.PierceEnd(grid, cell, coordinate, run.Research.PierceCells);
             Vector3 beamEnd = weapon == CleanupWeapon.Laser ? ToWorld(pierceEnd) : end;
@@ -544,6 +571,11 @@ namespace SpaceJunkCleaner
 
         private void ShowPulse(Vector2Int coordinate)
         {
+            if (CleanupArt.FxRing)
+            {
+                effects.PlayShockwave(ToWorld(coordinate), Lilac);
+                return;
+            }
             pulseFlash.transform.position = ToWorld(coordinate);
             pulseFlash.transform.localScale = Vector3.one * 0.8f;
             pulseTime = PulseDuration;
@@ -734,7 +766,7 @@ namespace SpaceJunkCleaner
         // 귀환 버튼. 스테이지 전환·워프 중에는 열지 않는다(전환 중 칩 적립을 놓치지 않게).
         private void RequestReturn()
         {
-            if (!run.CanReturn || phase is Phase.StageClear or Phase.Warping or Phase.Stalled)
+            if (!run.CanReturn || phase is Phase.Warping or Phase.Stalled)
                 return;
             hud.ShowReturnConfirm(run);
         }
@@ -746,7 +778,10 @@ namespace SpaceJunkCleaner
         private void ConfirmReturn()
         {
             hud.CloseReturnConfirm();
-            if (!run.CanReturn || phase is Phase.StageClear or Phase.Warping or Phase.Stalled)
+            // 확인 창이 떠 있는 사이 스테이지를 깼으면 넘어가던 스테이지를 먼저 마무리해 그 칩도 받는다.
+            if (phase == Phase.StageClear)
+                NextStage();
+            if (!run.CanReturn || phase is Phase.Warping or Phase.Stalled)
                 return;
 
             CleanupGrid first = CleanupStage.Build(1);

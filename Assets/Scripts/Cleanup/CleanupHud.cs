@@ -47,11 +47,11 @@ namespace SpaceJunkCleaner
         private readonly GameObject[] tabContents = new GameObject[3];
         private readonly (Button Button, TextMeshProUGUI Label)[] buyModes = new (Button, TextMeshProUGUI)[3];
         private readonly (UpgradeKind Kind, TextMeshProUGUI Title, TextMeshProUGUI Effect, Button Button, TextMeshProUGUI Price)[] upgrades;
-        private readonly (Button Button, TextMeshProUGUI Label)[] weaponSlots = new (Button, TextMeshProUGUI)[CleanupCombat.SlotCount];
-        private readonly (Button Button, TextMeshProUGUI Label)[] inventory = new (Button, TextMeshProUGUI)[CleanupCombat.AuxiliaryCount];
+        private readonly (Button Button, TextMeshProUGUI Label, Image Icon)[] weaponSlots = new (Button, TextMeshProUGUI, Image)[CleanupCombat.SlotCount];
+        private readonly (Button Button, TextMeshProUGUI Label, Image Icon)[] inventory = new (Button, TextMeshProUGUI, Image)[CleanupCombat.AuxiliaryCount];
         private readonly TextMeshProUGUI weaponHint;
-        private readonly (Button Button, TextMeshProUGUI Label) drawButton;
-        private readonly (Button Button, TextMeshProUGUI Label) autoButton;
+        private readonly (Button Button, TextMeshProUGUI Label, Image Icon) drawButton;
+        private readonly (Button Button, TextMeshProUGUI Label, Image Icon) autoButton;
         private readonly UnityAction<int, CleanupWeapon> equip;
         private int selectedSlot;
         private CleanupWeapon selectedWeapon;
@@ -180,7 +180,8 @@ namespace SpaceJunkCleaner
             tabContents[(int)Tab.Research] = BuildResearchTab(onResearch, out researchChips, out researchRecord, out research);
 
             // 오프라인 복귀 요약.
-            RectTransform overlay = AddPanel("Offline summary overlay", safeAreaRoot, new Color(0.02f, 0.04f, 0.07f, 0.78f));
+            // 뒤에서 청소가 계속되는 것이 보이도록 어둡게 덮는 정도를 낮춘다.
+            RectTransform overlay = AddPanel("Offline summary overlay", safeAreaRoot, new Color(0.02f, 0.04f, 0.07f, 0.5f));
             overlay.anchorMin = Vector2.zero;
             overlay.anchorMax = Vector2.one;
             overlay.offsetMin = overlay.offsetMax = Vector2.zero;
@@ -216,8 +217,8 @@ namespace SpaceJunkCleaner
             AddLabel(continueButton.transform, "계속하기", 22, Ink, TextAlignmentOptions.Center, 0.5f, -24f, 24f, bold: true);
             returnOverlay.SetActive(false);
 
-            // 귀환 확인 창. 열린 동안만 청소를 멈춘다.
-            RectTransform confirmDim = Overlay("Return confirm overlay", 0.82f);
+            // 귀환 확인 창. 열려 있어도 청소는 계속되고, 받을 칩 수는 Refresh 때마다 갱신한다.
+            RectTransform confirmDim = Overlay("Return confirm overlay", 0.5f);
             confirmOverlay = confirmDim.gameObject;
             RectTransform confirm = AddFrame("Return confirm", confirmDim);
             StretchRow(confirm, 0.5f, -180f, 180f, 28f);
@@ -243,7 +244,8 @@ namespace SpaceJunkCleaner
             confirmOverlay.SetActive(false);
 
             // 귀환 직후 연구 칩 지급. 화면이 어두워지고 칩 수가 올라간다.
-            RectTransform gainDim = Overlay("Chip gain overlay", 0.7f);
+            RectTransform gainDim = Overlay("Chip gain overlay", 0.45f);
+            gainDim.GetComponent<Image>().raycastTarget = false;
             chipGain = gainDim.gameObject.AddComponent<CanvasGroup>();
             chipGainLabel = AddLabel(gainDim, "", 40, Violet, TextAlignmentOptions.Center, 0.55f, -30f, 30f, bold: true);
             chipGainLabel.font = UiFonts.BoldOutline;
@@ -483,6 +485,12 @@ namespace SpaceJunkCleaner
             returnButton.interactable = canReturn;
             ((Image)returnButton.targetGraphic).color = canReturn ? Violet : Rail;
 
+            if (confirmOverlay.activeSelf)
+            {
+                confirmChips.text = $"연구 칩 +{run.RunChips}";
+                confirmBest.text = $"이번 회차 최고 스테이지  {run.Info.Name}";
+            }
+
             researchChips.text = $"연구 칩 {run.Chips}";
             researchRecord.text = $"귀환 {run.Returns}회 · 최고 {new StageInfo(run.BestStage).Name}";
             foreach (var row in research)
@@ -619,26 +627,29 @@ namespace SpaceJunkCleaner
             return content.gameObject;
         }
 
-        private GameObject BuildWeaponTab(UnityAction onDraw, UnityAction onToggle,
-            out TextMeshProUGUI hint, out (Button, TextMeshProUGUI) draw, out (Button, TextMeshProUGUI) toggle)
+        // 무기 탭(F1). 장착 칸 셋과 보유 무기 다섯 칸을 그림 중심으로 보여 주고 아래에 작은 이름을 단다.
+        private const int InventoryColumns = CleanupCombat.AuxiliaryCount;
+
+        private GameObject BuildWeaponTab(UnityAction onDraw, UnityAction onToggle, out TextMeshProUGUI hint,
+            out (Button, TextMeshProUGUI, Image) draw, out (Button, TextMeshProUGUI, Image) toggle)
         {
             RectTransform content = TabContent("Weapon tab");
-            AddLabel(content, "장착 중", 17, Color.white, TextAlignmentOptions.Left, 1f, -27f, -2f, bold: true);
+            AddLabel(content, "장착 중", 16, Color.white, TextAlignmentOptions.Left, 1f, -24f, -2f, bold: true);
             for (int i = 0; i < weaponSlots.Length; i++)
             {
                 int slot = i;
-                weaponSlots[i] = AddWeaponTile(content, $"Slot {i}", i, 3, -79f, -32f, () => TapSlot(slot));
+                weaponSlots[i] = AddWeaponTile(content, $"Slot {i}", i, 3, -98f, -28f, () => TapSlot(slot), 40f);
             }
-            AddLabel(content, "미장착 무기", 17, Color.white, TextAlignmentOptions.Left, 1f, -112f, -85f, bold: true);
+            AddLabel(content, "보유 무기", 16, Color.white, TextAlignmentOptions.Left, 1f, -126f, -104f, bold: true);
             for (int i = 0; i < inventory.Length; i++)
             {
                 var weapon = (CleanupWeapon)(i + 1);
-                inventory[i] = AddWeaponTile(content, CleanupCombat.Name(weapon), i % 3, 3,
-                    -157f - i / 3 * 44f, -118f - i / 3 * 44f, () => TapInventory(weapon));
+                inventory[i] = AddWeaponTile(content, CleanupCombat.Name(weapon), i, InventoryColumns,
+                    -192f, -130f, () => TapInventory(weapon), 34f);
             }
-            hint = AddLabel(content, "", 14, Muted, TextAlignmentOptions.Left, 1f, -234f, -205f);
-            draw = AddWeaponTile(content, "Draw weapon", 0, 2, -288f, -240f, onDraw);
-            toggle = AddWeaponTile(content, "Toggle automatic draws", 1, 2, -288f, -240f, onToggle);
+            hint = AddLabel(content, "", 14, Muted, TextAlignmentOptions.Left, 1f, -218f, -196f);
+            draw = AddWeaponTile(content, "Draw weapon", 0, 2, -266f, -224f, onDraw, 0f);
+            toggle = AddWeaponTile(content, "Toggle automatic draws", 1, 2, -266f, -224f, onToggle, 0f);
             return content.gameObject;
         }
 
@@ -765,20 +776,37 @@ namespace SpaceJunkCleaner
             _ => "연구"
         };
 
-        private static (Button Button, TextMeshProUGUI Label) AddWeaponTile(
-            Transform parent, string name, int column, int columns, float bottom, float top, UnityAction onTap)
+        /// <summary>무기 칸. iconSize가 0보다 크면 위쪽에 무기 그림, 아래에 작은 이름을 둔다.</summary>
+        private static (Button Button, TextMeshProUGUI Label, Image Icon) AddWeaponTile(Transform parent, string name,
+            int column, int columns, float bottom, float top, UnityAction onTap, float iconSize)
         {
             (Button button, _) = AddButton(parent, name, Rail, onTap);
             var rect = (RectTransform)button.transform;
+            PlaceTile(rect, column, columns, bottom, top);
+            Image icon = null;
+            if (iconSize > 0f)
+            {
+                RectTransform iconRect = MakeRect("Weapon icon", rect);
+                iconRect.anchorMin = iconRect.anchorMax = new Vector2(0.5f, 1f);
+                iconRect.pivot = new Vector2(0.5f, 1f);
+                iconRect.anchoredPosition = new Vector2(0f, -5f);
+                iconRect.sizeDelta = new Vector2(iconSize, iconSize);
+                icon = iconRect.gameObject.AddComponent<Image>();
+                icon.preserveAspect = true;
+                icon.raycastTarget = false;
+            }
+            TextMeshProUGUI label = AddLabel(rect, "", 15, Muted, TextAlignmentOptions.Center, 0.5f, -20f, 20f, bold: true);
+            label.rectTransform.offsetMin = new Vector2(4f, label.rectTransform.offsetMin.y);
+            label.rectTransform.offsetMax = new Vector2(-4f, label.rectTransform.offsetMax.y);
+            return (button, label, icon);
+        }
+
+        private static void PlaceTile(RectTransform rect, int column, int columns, float bottom, float top)
+        {
             rect.anchorMin = new Vector2((float)column / columns, 1f);
             rect.anchorMax = new Vector2((float)(column + 1) / columns, 1f);
             rect.offsetMin = new Vector2(column == 0 ? 16f : 4f, bottom);
             rect.offsetMax = new Vector2(column == columns - 1 ? -16f : -4f, top);
-            TextMeshProUGUI label = AddLabel(rect, "", 15, Muted, TextAlignmentOptions.Center, 0.5f,
-                -20f, 20f, bold: true);
-            label.rectTransform.offsetMin = new Vector2(4f, label.rectTransform.offsetMin.y);
-            label.rectTransform.offsetMax = new Vector2(-4f, label.rectTransform.offsetMax.y);
-            return (button, label);
         }
 
         private void TapSlot(int slot)
@@ -818,11 +846,12 @@ namespace SpaceJunkCleaner
             for (int slot = 0; slot < weaponSlots.Length; slot++)
             {
                 CleanupWeapon weapon = run.WeaponAt(slot);
-                string text = slot == 0 ? "기본 레이저\n고정" : weapon == CleanupWeapon.Laser
-                    ? $"보조 {slot}\n빈 슬롯" : CleanupCombat.Name(weapon);
+                bool empty = slot != 0 && weapon == CleanupWeapon.Laser;
+                string text = slot == 0 ? "기본 레이저 · 고정" : empty ? $"보조 {slot}\n빈 슬롯" : CleanupCombat.Name(weapon);
                 var tile = weaponSlots[slot];
                 tile.Button.interactable = slot != 0;
-                PaintWeaponTile(tile, text, slot == 0 ? Lilac : slot == selectedSlot ? Mint : Rail);
+                PaintWeaponTile(tile, text, slot == 0 ? Lilac : slot == selectedSlot ? Mint : Rail,
+                    empty ? null : UiArt.WeaponIcon(weapon));
             }
 
             int slotIndex = 0;
@@ -834,15 +863,9 @@ namespace SpaceJunkCleaner
                 tile.Button.gameObject.SetActive(visible);
                 if (!visible)
                     continue;
-                var rect = (RectTransform)tile.Button.transform;
-                int column = slotIndex % 3;
-                int row = slotIndex / 3;
-                rect.anchorMin = new Vector2(column / 3f, 1f);
-                rect.anchorMax = new Vector2((column + 1) / 3f, 1f);
-                rect.offsetMin = new Vector2(column == 0 ? 16f : 4f, -157f - row * 44f);
-                rect.offsetMax = new Vector2(column == 2 ? -16f : -4f, -118f - row * 44f);
+                PlaceTile((RectTransform)tile.Button.transform, slotIndex, InventoryColumns, -192f, -130f);
                 slotIndex++;
-                PaintWeaponTile(tile, CleanupCombat.Name(weapon), weapon == selectedWeapon ? Mint : Rail);
+                PaintWeaponTile(tile, CleanupCombat.Name(weapon), weapon == selectedWeapon ? Mint : Rail, UiArt.WeaponIcon(weapon));
             }
 
             weaponHint.text = selectedSlot != 0 ? $"보조 {selectedSlot}에 넣을 무기를 골라주세요"
@@ -851,17 +874,43 @@ namespace SpaceJunkCleaner
             drawButton.Button.interactable = run.CanDraw;
             string drawText = run.DrawCost == 0 ? "모든 무기 해금 완료"
                 : $"무기 뽑기   {CleanupNumber.Format(run.DrawCost)} 고철";
-            PaintWeaponTile(drawButton, drawText, run.CanDraw ? Mint : Rail);
+            PaintWeaponTile(drawButton, drawText, run.CanDraw ? Mint : Rail, null);
             autoButton.Button.interactable = run.DrawCost > 0;
             PaintWeaponTile(autoButton, $"자동 뽑기  {(run.AutoDraw && run.DrawCost > 0 ? "켜짐" : "꺼짐")}",
-                run.AutoDraw && run.DrawCost > 0 ? Lilac : Rail);
+                run.AutoDraw && run.DrawCost > 0 ? Lilac : Rail, null);
         }
 
-        private static void PaintWeaponTile((Button Button, TextMeshProUGUI Label) tile, string text, Color color)
+        /// <summary>
+        /// 칸 색·이름·그림을 바꾼다. 그림이 있으면 그림 아래에 작은 이름을, 없으면(빈 슬롯, 뽑기 버튼) 이름을 가운데에 크게 쓴다.
+        /// </summary>
+        private static void PaintWeaponTile((Button Button, TextMeshProUGUI Label, Image Icon) tile, string text, Color color, Sprite icon)
         {
             ((Image)tile.Button.targetGraphic).color = color;
             tile.Label.text = text;
             tile.Label.color = color == Rail ? Color.white : Ink;
+            bool showIcon = tile.Icon && icon;
+            if (tile.Icon)
+            {
+                tile.Icon.enabled = showIcon;
+                tile.Icon.sprite = icon;
+            }
+            RectTransform label = tile.Label.rectTransform;
+            if (showIcon)
+            {
+                tile.Label.fontSize = 12;
+                label.anchorMin = new Vector2(0f, 0f);
+                label.anchorMax = new Vector2(1f, 0f);
+                label.offsetMin = new Vector2(2f, 3f);
+                label.offsetMax = new Vector2(-2f, 19f);
+            }
+            else
+            {
+                tile.Label.fontSize = 15;
+                label.anchorMin = new Vector2(0f, 0.5f);
+                label.anchorMax = new Vector2(1f, 0.5f);
+                label.offsetMin = new Vector2(4f, -20f);
+                label.offsetMax = new Vector2(-4f, 20f);
+            }
         }
 
         public void UpdateSafeArea()

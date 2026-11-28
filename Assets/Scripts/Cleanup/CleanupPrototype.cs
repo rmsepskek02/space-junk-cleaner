@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -28,9 +29,9 @@ namespace SpaceJunkCleaner
         private Sprite pixel;
         private Sprite debrisSprite;
         private Sprite hullSprite;
-        private Text scrapLabel;
-        private Text progressLabel;
-        private Text stateLabel;
+        private TextMeshProUGUI scrapLabel;
+        private TextMeshProUGUI progressLabel;
+        private TextMeshProUGUI stateLabel;
         private RectTransform hud;
         private Rect safeArea;
         private Vector2Int screenSize;
@@ -79,7 +80,7 @@ namespace SpaceJunkCleaner
             CreateDebris();
             CreateRobot();
             CreateHud();
-            RefreshHud("SEARCHING");
+            RefreshHud("탐색 중");
             FollowRobot();
         }
 
@@ -117,7 +118,7 @@ namespace SpaceJunkCleaner
             if (grid.Remaining == 0)
             {
                 phase = Phase.Complete;
-                RefreshHud("SECTOR CLEAR");
+                RefreshHud("구역 청소 완료");
                 return;
             }
 
@@ -125,7 +126,7 @@ namespace SpaceJunkCleaner
             {
                 phase = Phase.Stalled;
                 Debug.LogError("Cleanup Prototype has debris with no reachable attack position.");
-                RefreshHud("ROUTE UNAVAILABLE");
+                RefreshHud("경로 없음");
                 return;
             }
 
@@ -138,7 +139,7 @@ namespace SpaceJunkCleaner
             waypoint = path.Dequeue();
             phase = Phase.Flying;
             engine.color = mint;
-            RefreshHud("IN TRANSIT");
+            RefreshHud("이동 중");
         }
 
         private void Fly(float distance)
@@ -173,7 +174,7 @@ namespace SpaceJunkCleaner
             engine.color = new Color(0.19f, 0.42f, 0.51f);
             phase = Phase.Cleaning;
             timer = 0.28f;
-            RefreshHud("CLEANING");
+            RefreshHud("청소 중");
         }
 
         private void Fire()
@@ -199,7 +200,7 @@ namespace SpaceJunkCleaner
             scrap += reward;
             phase = Phase.Departing;
             timer = 0.2f;
-            RefreshHud($"+{reward} SCRAP");
+            RefreshHud($"+{reward} 고철");
         }
 
         private void Face(Vector3 direction)
@@ -309,21 +310,18 @@ namespace SpaceJunkCleaner
 
             hud = new GameObject("Safe area", typeof(RectTransform)).GetComponent<RectTransform>();
             hud.SetParent(canvas.transform, false);
-            Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            Text title = AddLabel("SECTOR 01", font, new Vector2(0,1), new Vector2(20,-18), new Vector2(210,28), 17, muted);
-            title.fontStyle = FontStyle.Bold;
-            scrapLabel = AddLabel("", font, new Vector2(1,1), new Vector2(-20,-17), new Vector2(230,42), 25, mint);
-            scrapLabel.alignment = TextAnchor.MiddleRight;
-            scrapLabel.fontStyle = FontStyle.Bold;
-            progressLabel = AddLabel("", font, new Vector2(0,1), new Vector2(20,-48), new Vector2(250,28), 17, Color.white);
-            stateLabel = AddLabel("", font, new Vector2(.5f,0), new Vector2(0,20), new Vector2(340,30), 17, mint);
-            stateLabel.alignment = TextAnchor.MiddleCenter;
+            AddLabel("섹터 01", UiFonts.Bold, new Vector2(0,1), new Vector2(20,-18), new Vector2(210,28), 17, muted);
+            scrapLabel = AddLabel("", UiFonts.BoldOutline, new Vector2(1,1), new Vector2(-20,-17), new Vector2(230,42), 25, mint);
+            scrapLabel.alignment = TextAlignmentOptions.Right;
+            progressLabel = AddLabel("", UiFonts.Bold, new Vector2(0,1), new Vector2(20,-48), new Vector2(250,28), 17, Color.white);
+            stateLabel = AddLabel("", UiFonts.Bold, new Vector2(.5f,0), new Vector2(0,20), new Vector2(340,30), 17, mint);
+            stateLabel.alignment = TextAlignmentOptions.Center;
             UpdateHudSafeArea();
         }
 
-        private Text AddLabel(string value, Font font, Vector2 anchor, Vector2 position, Vector2 size, int fontSize, Color color)
+        private TextMeshProUGUI AddLabel(string value, TMP_FontAsset font, Vector2 anchor, Vector2 position, Vector2 size, int fontSize, Color color)
         {
-            var label = new GameObject("HUD label", typeof(RectTransform), typeof(Text)).GetComponent<Text>();
+            var label = new GameObject("HUD label", typeof(RectTransform), typeof(TextMeshProUGUI)).GetComponent<TextMeshProUGUI>();
             RectTransform rect = label.rectTransform;
             rect.SetParent(hud, false);
             rect.anchorMin = rect.anchorMax = rect.pivot = anchor;
@@ -334,14 +332,16 @@ namespace SpaceJunkCleaner
             label.color = color;
             label.text = value;
             label.raycastTarget = false;
-            label.alignment = TextAnchor.MiddleLeft;
+            label.alignment = TextAlignmentOptions.Left;
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            label.overflowMode = TextOverflowModes.Overflow;
             return label;
         }
 
         private void RefreshHud(string status)
         {
-            scrapLabel.text = $"SCRAP {scrap}";
-            progressLabel.text = $"CLEARED {initialDebris - grid.Remaining} / {initialDebris}";
+            scrapLabel.text = $"고철 {scrap}";
+            progressLabel.text = $"청소 {initialDebris - grid.Remaining} / {initialDebris}";
             stateLabel.text = status;
         }
 

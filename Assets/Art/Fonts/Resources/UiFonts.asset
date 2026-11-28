@@ -1,0 +1,17 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5c2a9e1f7b3d4e8a9f6c1d2b3a4e5f60, type: 3}
+  m_Name: UiFonts
+  m_EditorClassIdentifier: 
+  bold: {fileID: 11400000, guid: 96af9a121e352e245859ce1ae3a13b2b, type: 2}
+  boldOutline: {fileID: 11400000, guid: c7e6ee830097dff4f9310f46a3b6cd77, type: 2}
+  light: {fileID: 11400000, guid: 58c71976882d99940aedcaa81b1248c5, type: 2}

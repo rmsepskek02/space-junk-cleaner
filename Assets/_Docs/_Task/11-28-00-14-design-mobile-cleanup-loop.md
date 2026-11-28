@@ -194,3 +194,24 @@ Unity 6000.3.10f1의 Universal 2D 프로젝트에서 기존 `Main` 씬을 사용
 - 작은 잔해 샘플 1종(`Debris_Small_01`, 부서진 태양전지판 조각)을 만들었다. 원본 SVG는 `ArtSource/Sprites`에 두고, `node ArtSource/render-sprites.js`로 `Assets/Art/Sprites`에 256×256 PNG를 렌더링한다. 이 환경에는 SVG 변환기가 없어 미리 설치된 Chromium으로 렌더링한다.
 - `Assets/Editor/ArtImportSettings.cs`를 추가해 `Assets/Art/Sprites`의 PNG를 스프라이트, 1칸 256px, 중앙 피벗, 밉맵 없음으로 가져오게 했다. 샘플의 .meta에서 설정이 적용된 것을 확인했다.
 - 남은 항목. 샘플 스타일 확인, 나머지 스프라이트, 폰트 가져오기와 아틀라스 축소, 연출 스크립트, 2단계 연결, 실기기 가독성 확인.
+
+## 11-28 11:20 HUD 폰트와 한글 문구 적용 Plan
+
+- 목표. 화면의 모든 UI 텍스트를 메이플스토리 TextMeshPro 폰트 에셋과 한글 문구로 바꾸고, 이를 프로젝트 규칙으로 고정한다.
+- 범위. `main`을 받아 병합한 뒤(새 커밋 없음), 폰트 패키지를 가져오고 `CleanupPrototype.cs`의 HUD 생성·갱신부만 수정한다. 다른 PC에서 이 파일을 수정 중이므로 이동·청소 로직은 건드리지 않아 병합 충돌 범위를 HUD 함수로 한정한다. `AGENTS.md`에 UI 폰트 규칙(5번)을 추가한다.
+- 순서.
+  1. 폰트 패키지를 가져와 `Assets/Art/Fonts`로 옮긴다. 아틀라스를 4096에서 2048로 줄이고 동적 모드를 유지하며, 부족할 때 대비해 다중 아틀라스를 켠다.
+  2. TMP Settings의 기본 폰트를 `Maplestory Bold SDF`로 지정한다.
+  3. HUD의 uGUI `Text`를 `TextMeshProUGUI`로 바꾼다. 구역·진행도·상태는 Bold, 고철 수치는 Bold 외곽선을 쓴다.
+  4. 문구를 한글로 바꾼다. 섹터 01, 고철, 청소, 탐색 중, 이동 중, 청소 중, +N 고철, 구역 청소 완료, 경로 없음.
+- 완료 기준. 컴파일 오류가 없고, Play 모드 세로 화면에서 한글 HUD가 메이플스토리체로 표시되며 잘리거나 네모로 깨지지 않는다. 기존과 같이 14/14, 고철 57로 끝난다. 모바일 가독성은 실기기 Build and Run으로 확인한다.
+
+### HUD 폰트 적용 결과 (11-28 11:50)
+
+- `origin/main`에는 새 커밋이 없어 병합할 변경이 없었다. 다른 PC의 `CleanupPrototype.cs` 작업은 아직 push되지 않았으므로, 이번 수정은 HUD 생성·갱신부와 상태 문구로 한정했다.
+- 폰트 패키지를 `Assets/Art/Fonts`로 옮겼다. 세 폰트 에셋 모두 아틀라스를 2048×2048로 줄였고(에셋당 약 33MB → 8.5MB), 동적 모드와 다중 아틀라스를 켰다. 기존 글자 207/244/157자를 누락 없이 다시 채웠다. TMP Settings의 기본 폰트를 `Maplestory Bold SDF`로 지정했다.
+- `UiFonts`(ScriptableObject, `Assets/Art/Fonts/Resources/UiFonts.asset`)로 코드에서 만드는 UI가 Bold, Bold 외곽선, Light 폰트를 가져오게 했다.
+- HUD의 uGUI `Text`를 `TextMeshProUGUI`로 바꾸고 문구를 한글로 바꿨다. 섹터 01, 청소 N / 14, 고철 N(외곽선 폰트), 탐색 중, 이동 중, 청소 중, +N 고철, 구역 청소 완료, 경로 없음.
+- `AGENTS.md`에 UI 텍스트 폰트 규칙(5번)을 추가했다.
+- Editor 검증. batchmode Play 모드에서 조작 없이 17.6초 만에 청소 14/14, 고철 57, 구역 청소 완료로 끝났다. 보상은 큰 잔해 +8 세 번, 작은 잔해 +3 열한 번으로 합계 57이 맞았다. 모든 라벨이 메이플스토리 폰트로 한 줄에 표시되고 넘침이 없었다. 540×960 캡처에서 한글이 깨지지 않는 것을 확인했다.
+- 남은 항목. 실기기 Build and Run으로 휴대폰 화면의 한글 HUD 크기와 가독성 확인. 외곽선 폰트의 외곽선 색과 두께는 실기기에서 보고 조정한다.

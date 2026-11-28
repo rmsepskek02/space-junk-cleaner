@@ -164,7 +164,7 @@ namespace SpaceJunkCleaner
                     grid.RemoveRestoredDebris(cleared);
             }
 
-            hud = new CleanupHud(transform, BuyUpgrade, EquipWeapon, DrawWeapon, ToggleAutoDraw,
+            hud = new CleanupHud(transform, BuyUpgrade, EquipWeapon, DrawWeapon, ToggleAutoDraw, ToggleAutoMerge, MergeNow,
                 BuyResearch, RequestReturn, ConfirmReturn);
             if (restored != null)
                 ApplyOffline(restored.savedAtUtcMs, UtcNow());
@@ -228,7 +228,7 @@ namespace SpaceJunkCleaner
             combatTime += delta;
             if (run.AutoDraw && run.CanDraw)
             {
-                run.SpendAutomatically();
+                SpendAndAnnounce();
                 RefreshWeaponProgress();
                 UpdateLens();
             }
@@ -399,10 +399,10 @@ namespace SpaceJunkCleaner
                 RestartStage();
 
             SaveProgress(settleNow);
-            bool spent = result.AcquiredWeapons != 0 || result.UpgradeScrap > 0d || result.DrawScrap > 0d;
+            bool spent = result.AcquiredWeapons != 0 || result.UpgradeScrap > 0d || result.Draws > 0 || result.Merges > 0;
             if (result.Debris > 0 || result.StagesCleared > 0 || result.BossFails > 0 || spent)
-                hud.ShowReturnSummary(result, run.Scrap - settleScrap + result.DrawScrap + result.UpgradeScrap,
-                    run.Upgrades.Levels, settleFrom, run.Info.Name, settleCapped);
+                hud.ShowReturnSummary(result, run.Scrap - settleScrap + result.UpgradeScrap,
+                    run.Upgrades.Levels, CleanupOffline.Grades(run), settleFrom, run.Info.Name, settleCapped);
             if (result.BossFails > 0)
                 stalledGlow = true;
         }
@@ -520,7 +520,7 @@ namespace SpaceJunkCleaner
             shots.FireDue(combatTime, grid, run, removed, cell, target, ShowHit, OnDebrisCleared, ShowPulse);
             if (removed.Count != clearedBefore)
             {
-                run.SpendAutomatically();
+                SpendAndAnnounce();
                 RefreshWeaponProgress();
                 UpdateLens();
             }
@@ -814,7 +814,7 @@ namespace SpaceJunkCleaner
                 effects.PlayUpgrade(robot, run.LaserTier, $"{CleanupResearch.Name(kind)}{level}");
             }
 
-            run.SpendAutomatically();
+            SpendAndAnnounce();
             SaveProgress(UtcNow());
             hud.Refresh(run, stalled: phase == Phase.Stalled);
             UpdateLens();
@@ -939,15 +939,71 @@ namespace SpaceJunkCleaner
 
         private void DrawWeapon()
         {
-            if (run.TryDraw() != CleanupWeapon.Laser)
-                RefreshWeaponProgress();
+            int[] before = CleanupOffline.Grades(run);
+            if (run.TryDraw() == CleanupWeapon.Laser)
+                return;
+            if (run.AutoMerge)
+                run.MergeAll();
+            AnnounceWeapons(before);
+            RefreshWeaponProgress();
         }
 
         private void ToggleAutoDraw()
         {
             run.ToggleAutoDraw();
-            run.SpendAutomatically();
+            SpendAndAnnounce();
             RefreshWeaponProgress();
+            UpdateLens();
+        }
+
+        private void ToggleAutoMerge()
+        {
+            run.ToggleAutoMerge();
+            SpendAndAnnounce();
+            RefreshWeaponProgress();
+        }
+
+        // 자동 합성을 끈 경우 무기 탭의 "합성하기"로 직접 합친다.
+        private void MergeNow()
+        {
+            int[] before = CleanupOffline.Grades(run);
+            if (run.MergeAll() == 0)
+                return;
+            AnnounceWeapons(before);
+            RefreshWeaponProgress();
+        }
+
+        /// <summary>자동 소비(업그레이드·뽑기·합성)를 하고 새 무기·등급 상승을 알린다.</summary>
+        private void SpendAndAnnounce()
+        {
+            int[] before = CleanupOffline.Grades(run);
+            run.SpendAutomatically();
+            AnnounceWeapons(before);
+        }
+
+        // 새로 얻은 무기나 가장 높이 오른 등급 하나를 로봇 위 글자로 알린다.
+        private void AnnounceWeapons(int[] before)
+        {
+            int[] after = CleanupOffline.Grades(run);
+            int best = -1;
+            bool unlocked = false;
+            for (int i = 0; i < after.Length; i++)
+            {
+                if (after[i] <= before[i])
+                    continue;
+                bool isNew = before[i] < 0;
+                if (best < 0 || (isNew && !unlocked) || (isNew == unlocked && after[i] > after[best]))
+                {
+                    best = i;
+                    unlocked = isNew;
+                }
+            }
+            if (best < 0 || !effects)
+                return;
+            var weapon = (CleanupWeapon)(best + 1);
+            string label = unlocked ? $"새 무기 {CleanupCombat.Name(weapon)}!" :
+                $"{CleanupCombat.Name(weapon)} {CleanupCombat.GradeName(after[best])} 등급!";
+            effects.PlayUpgrade(robot, run.LaserTier, label);
             UpdateLens();
         }
 

@@ -16,11 +16,11 @@
 | 구분 | 구성 | 책임 |
 | --- | --- | --- |
 | 진행 | [CleanupPrototype](../Scripts/Cleanup/CleanupPrototype.cs) | 씬 초기화, 로봇 상태(탐색·비행·청소·출발·스테이지 전환·워프), 보스전 시간과 파편, 귀환, 저장·복귀 연결, 카메라 |
-| 규칙 | [CleanupRun](../Scripts/Cleanup/CleanupRun.cs) | 회차 상태(스테이지, 청소 수, 고철, 업그레이드, 적립 칩, 반복 청소)와 영구 상태(연구 칩, 연구, 무기, 최고 기록, 귀환 횟수). 피해·간격·이동·고철 배율 계산, 귀환, 자동 소비 |
+| 규칙 | [CleanupRun](../Scripts/Cleanup/CleanupRun.cs) | 회차 상태(스테이지, 청소 수, 고철, 업그레이드, 적립 칩, 반복 청소)와 영구 상태(연구 칩, 연구, 무기 부품, 무기 종류 × 등급 보유 수, 장착, 최고 기록, 귀환 횟수). 피해·간격·이동·고철 배율 계산, 귀환, 뽑기·합성, 자동 소비 |
 | 규칙 | [CleanupStage](../Scripts/Cleanup/CleanupStage.cs) | 챕터-스테이지 정의, 스테이지 번호 시드의 맵 생성, 체력·보상 곡선, 보스·파편 수치 |
 | 규칙 | [CleanupGrid](../Scripts/Cleanup/CleanupGrid.cs) | 격자와 잔해, 보스 9칸 한 대상, BFS 목표 찾기(보스는 다른 잔해가 없을 때만), 타격과 제거 |
 | 규칙 | [CleanupBoss](../Scripts/Cleanup/CleanupBoss.cs) | 보스전 60초, 6초마다 파편 낙하 칸 고르기와 떨어뜨리기 |
-| 규칙 | [CleanupWeapon](../Scripts/Cleanup/CleanupWeapon.cs) | 무기 여섯 종의 기본값과 타격 방식(`CleanupCombat`), 슬롯별 다음 발사 시각(`CleanupShots`) |
+| 규칙 | [CleanupWeapon](../Scripts/Cleanup/CleanupWeapon.cs) | 무기 여섯 종의 기본값과 타격 방식, 등급 배율·B 등급 특성, 뽑기 비용(`CleanupCombat`), 슬롯별 다음 발사 시각(`CleanupShots`) |
 | 규칙 | [CleanupUpgrades](../Scripts/Cleanup/CleanupUpgrades.cs) · [CleanupResearch](../Scripts/Cleanup/CleanupResearch.cs) | 회차 업그레이드와 영구 연구의 효과·비용 |
 | 규칙 | [CleanupOffline](../Scripts/Cleanup/CleanupOffline.cs) | 오프라인 정산 세션 |
 | 저장 | [CleanupSave](../Scripts/Cleanup/CleanupSave.cs) | JSON 저장, 이전 형식 이행, 검증, 백업 |
@@ -47,10 +47,11 @@ Seeking ─▶ Flying ─▶ Cleaning ─▶ Departing ─▶ Seeking …
 
 ## 4. 전투와 보상
 
-- 피해. 최종 피해 = 무기 기본 피해 × (1 + 공격력 레벨) × 1.25^영구 공격력. 발사 간격과 조준 시간은 ÷ (1 + 0.05 × 공격 속도 레벨). 한 함수(`CleanupRun.DamageFor`, `ShotInterval`)에 모아 무기와 연구가 같은 계산을 쓴다.
+- 피해. 최종 피해 = 무기 기본 피해 × 2^등급 × (1 + 공격력 레벨) × 1.25^영구 공격력. 발사 간격과 조준 시간은 ÷ (1 + 0.05 × 공격 속도 레벨). 한 함수(`CleanupRun.DamageFor`, `ShotInterval`)에 모아 무기와 연구가 같은 계산을 쓴다.
 - 보상 한 번 확정. 잔해 체력이 0 이하가 되는 순간 `CleanupGrid.TryHit`이 격자에서 지우고 보상을 돌려주며, 그때만 `CleanupRun.CreditCleanup`이 고철을 준다. 이미 지운 칸은 다시 맞힐 수 없어 여러 무기가 같은 잔해를 맞혀도 중복 지급이 없다.
 - 한 번의 사격에서 같은 대상은 한 번만 맞는다(맞힌 대상의 기준 칸을 모아 둔다). 보스 9칸을 관통·회전 커터·쌍발 레이저·펄스 확산이 두 번 맞히지 않는다.
 - 관통. 기본 레이저가 로봇 → 목표 방향으로 1~3칸을 더 검사해 잔해에 50% 피해를 준다. 벽이나 격자 밖에서 멈춘다.
+- 무기 부품·뽑기·합성(F7). 부품은 `AdvanceStage`에서 연구 칩과 같은 조건(그 회차에서 처음 깬 스테이지)으로 적립한다. 보유는 보조 무기 다섯 종 × 등급 다섯(D~S)의 보유 수 배열이고, 무기 종류의 등급은 보유 중 가장 높은 등급이다. 뽑기는 다섯 종을 해금하기 전에는 미보유 무기 하나(저장된 시드와 해금 수로 결정), 그 뒤에는 뽑은 횟수와 시드로 정한 무기의 D 하나를 더한다. 합성은 낮은 등급부터 두 개씩 다음 등급 하나로 바꾼다. 자동 소비(`SpendAutomatically`)는 고철로 업그레이드, 부품으로 뽑기, 그다음 자동 합성을 한다. 두 재화가 나뉘어 있어 순서를 다투지 않는다.
 
 ## 5. 보스
 
@@ -79,6 +80,7 @@ Seeking ─▶ Flying ─▶ Cleaning ─▶ Departing ─▶ Seeking …
 | 4 | 스테이지, 업그레이드 네 개, 큰 수 고철(double) | |
 | 5 | 연구 칩, 적립 칩, 연구, 자동 강화 켜짐, 최고 스테이지, 귀환 횟수. 이후 반복 청소 여부, 실패 뒤 업그레이드 여부, 회차 최고 클리어를 덧붙임(빠지면 0·false라 번호 유지) | 연구 0, 최고 스테이지 = 현재 |
 | 6(PC B) | 보유 무기, 보조 슬롯 두 칸, 자동 뽑기, 뽑기 시드 | 해금 무기를 보유로, 장착 무기를 보조 1칸에 |
+| 7 | 무기 부품, 무기 종류 × 등급 보유 수, 자동 합성, 뽑은 횟수 | 가진 무기를 D 하나씩으로, 자동 합성 켜짐, 부품 0 |
 
 ## 8. 그림과 연출
 

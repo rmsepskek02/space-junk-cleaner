@@ -25,6 +25,12 @@ namespace SpaceJunkCleaner
         private static readonly Color Ink = new(0.035f, 0.12f, 0.14f);
         private static readonly Color Gold = new(1f, 0.84f, 0.42f);
         private static readonly Color Short = new(1f, 0.55f, 0.6f);
+        private static readonly Color PartsColor = new(1f, 0.72f, 0.36f);
+        // 등급 D·C·B·A·S 글자 색.
+        private static readonly Color[] GradeColors =
+        {
+            new(0.78f, 0.84f, 0.9f), new(0.43f, 1f, 0.85f), new(0.4f, 0.78f, 1f), new(0.75f, 0.6f, 1f), new(1f, 0.84f, 0.42f)
+        };
         private static readonly Color Violet = new(0.66f, 0.55f, 1f);
         private static readonly Color VioletRow = new(0.66f, 0.55f, 1f, 0.13f);
         private const float ChipGainDuration = 1.6f;
@@ -52,6 +58,14 @@ namespace SpaceJunkCleaner
         private readonly TextMeshProUGUI weaponHint;
         private readonly (Button Button, TextMeshProUGUI Label, Image Icon) drawButton;
         private readonly (Button Button, TextMeshProUGUI Label, Image Icon) autoButton;
+        // 무기 부품과 합성(F7).
+        private readonly (Button Button, TextMeshProUGUI Label, Image Icon) mergeToggle;
+        private readonly (Button Button, TextMeshProUGUI Label, Image Icon) mergeButton;
+        private readonly System.Collections.Generic.Dictionary<Button, TextMeshProUGUI> gradeBadges = new();
+        private readonly TextMeshProUGUI parts;
+        private readonly RectTransform partsIcon;
+        private int awayDraws;
+        private int awayMerges;
         private readonly UnityAction<int, CleanupWeapon> equip;
         private int selectedSlot;
         private CleanupWeapon selectedWeapon;
@@ -74,7 +88,6 @@ namespace SpaceJunkCleaner
         private bool guideShown;
         private float glowAge;
         private readonly TextMeshProUGUI returnWeapons;
-        private double awayDrawScrap;
         private double awayUpgradeScrap;
         private int awayWeapons;
         private readonly Button returnButton;
@@ -106,7 +119,8 @@ namespace SpaceJunkCleaner
         private Vector2Int screenSize;
 
         public CleanupHud(Transform parent, UnityAction<UpgradeKind> onBuy, UnityAction<int, CleanupWeapon> onEquip,
-            UnityAction onDraw, UnityAction onToggleAuto, UnityAction<ResearchKind> onResearch,
+            UnityAction onDraw, UnityAction onToggleAuto, UnityAction onToggleAutoMerge, UnityAction onMerge,
+            UnityAction<ResearchKind> onResearch,
             UnityAction onReturnPressed, UnityAction onReturnConfirmed)
         {
             equip = onEquip;
@@ -133,6 +147,11 @@ namespace SpaceJunkCleaner
             stage = AddLabel(top, "", 26, Color.white, TextAlignmentOptions.Left, 1f, -44f, -12f, bold: true);
             scrap = AddLabel(top, "", 25, Mint, TextAlignmentOptions.Right, 1f, -44f, -12f, bold: true);
             scrapIcon = AddIcon(top, UiArt.IconScrap, new Vector2(1f, 1f), new Vector2(-16f, -28f));
+            // 무기 부품. 고철 왼쪽에 작게 둔다.
+            parts = AddLabel(top, "", 20, PartsColor, TextAlignmentOptions.Right, 1f, -44f, -12f, bold: true);
+            partsIcon = AddIcon(top, UiArt.IconParts, new Vector2(1f, 1f), new Vector2(-120f, -28f));
+            if (partsIcon)
+                partsIcon.sizeDelta = new Vector2(26f, 26f);
             progress = AddLabel(top, "", 17, Color.white, TextAlignmentOptions.Left, 1f, -72f, -48f);
             RectTransform progressRail = AddPanel("Progress rail", top, UiArt.BarRail ? Color.white : Rail, UiArt.BarRail);
             StretchRow(progressRail, 1f, -93f, -81f, 16f);
@@ -181,7 +200,8 @@ namespace SpaceJunkCleaner
             };
 
             tabContents[(int)Tab.Upgrade] = BuildUpgradeTab(onBuy, out upgrades);
-            tabContents[(int)Tab.Weapon] = BuildWeaponTab(onDraw, onToggleAuto, out weaponHint, out drawButton, out autoButton);
+            tabContents[(int)Tab.Weapon] = BuildWeaponTab(onDraw, onToggleAuto, onToggleAutoMerge, onMerge,
+                out weaponHint, out drawButton, out autoButton, out mergeToggle, out mergeButton);
             tabContents[(int)Tab.Research] = BuildResearchTab(onResearch, out researchChips, out researchRecord, out research);
 
             // 오프라인 복귀 요약.
@@ -206,7 +226,8 @@ namespace SpaceJunkCleaner
             {
                 awayDebris = 0;
                 awayScrap = 0d;
-                awayDrawScrap = 0d;
+                awayDraws = 0;
+                awayMerges = 0;
                 awayUpgradeScrap = 0d;
                 awayWeapons = 0;
                 awayChips = 0;
@@ -329,11 +350,12 @@ namespace SpaceJunkCleaner
         public int BuyCount => BuyCounts[buyMode];
 
         public void ShowReturnSummary(CleanupOffline.Result result, double earnedScrap, int[] upgradesAfter,
-            string fromStage, string toStage, bool capped)
+            int[] gradesAfter, string fromStage, string toStage, bool capped)
         {
             awayDebris += result.Debris;
             awayScrap += earnedScrap;
-            awayDrawScrap += result.DrawScrap;
+            awayDraws += result.Draws;
+            awayMerges += result.Merges;
             awayUpgradeScrap += result.UpgradeScrap;
             awayChips += result.Chips;
             awayWeapons |= result.AcquiredWeapons;
@@ -346,29 +368,46 @@ namespace SpaceJunkCleaner
             returnScrap.text = awayChips > 0
                 ? $"+{CleanupNumber.Format(awayScrap)} 고철   <color=#A88CFF>적립 칩 +{awayChips}</color>"
                 : $"+{CleanupNumber.Format(awayScrap)} 고철";
-            string acquired = "";
+            int newWeapons = 0;
             for (int i = 1; i <= CleanupCombat.AuxiliaryCount; i++)
-            {
-                if ((awayWeapons & (1 << i)) == 0)
-                    continue;
-                if (acquired.Length > 0)
-                    acquired += " · ";
-                acquired += CleanupCombat.Name((CleanupWeapon)i);
-            }
-            // 자동 소비. 뽑기에 쓴 고철과, 강화는 가장 많이 오른 업그레이드(예: 공격력 Lv 12 → 18).
-            string spending = awayDrawScrap > 0d ? $"뽑기 {CleanupNumber.Format(awayDrawScrap)} 고철" : "";
+                if ((awayWeapons & (1 << i)) != 0)
+                    newWeapons++;
+            // 무기 줄. 적립한 부품(연구 칩과 같은 수), 뽑기·합성 횟수, 새 무기, 가장 높이 오른 등급(F7).
+            var weaponLine = new System.Collections.Generic.List<string>();
+            if (awayChips > 0)
+                weaponLine.Add($"부품 +{awayChips}");
+            if (awayDraws > 0)
+                weaponLine.Add($"뽑기 {awayDraws}회");
+            if (newWeapons > 0)
+                weaponLine.Add($"새 무기 {newWeapons}종");
+            if (awayMerges > 0)
+                weaponLine.Add($"합성 {awayMerges}회");
+            string gradeUp = GradeChange(result.GradesBefore, gradesAfter);
+            if (gradeUp.Length > 0)
+                weaponLine.Add(gradeUp);
+            returnWeapons.text = string.Join(" · ", weaponLine);
+            // 자동 강화. 가장 많이 오른 업그레이드(예: 공격력 Lv 12 → 18).
             string upgrades = UpgradeChange(result.UpgradesBefore, upgradesAfter);
             if (upgrades.Length == 0 && awayUpgradeScrap > 0d)
                 upgrades = $"자동 강화 {CleanupNumber.Format(awayUpgradeScrap)} 고철";
-            if (upgrades.Length > 0)
-                spending = spending.Length > 0 ? $"{spending} · {upgrades}" : upgrades;
-            returnUpgrades.text = spending;
-            returnWeapons.text = acquired.Length > 0 ? $"새 무기  {acquired}" : "";
+            returnUpgrades.text = upgrades;
             returnBoss.text = awayKills + awayFails == 0 ? "" :
                 awayFails == 0 ? $"보스 격파 {awayKills}" :
                 awayKills == 0 ? $"<color=#FF8C99>보스 도전 실패 {awayFails}</color>" :
                 $"보스 격파 {awayKills}   <color=#FF8C99>실패 {awayFails}</color>";
             returnOverlay.SetActive(true);
+        }
+
+        /// <summary>가장 높은 등급이 된 무기 하나(예: "펄스 발사기 B 등급"). 오른 무기가 없으면 빈 글자.</summary>
+        private static string GradeChange(int[] before, int[] after)
+        {
+            if (before == null || after == null)
+                return "";
+            int best = -1;
+            for (int i = 0; i < after.Length && i < before.Length; i++)
+                if (after[i] > before[i] && after[i] > 0 && (best < 0 || after[i] > after[best]))
+                    best = i;
+            return best < 0 ? "" : $"{CleanupCombat.Name((CleanupWeapon)(best + 1))} {CleanupCombat.GradeName(after[best])} 등급";
         }
 
         /// <summary>자동 구매한 업그레이드. 가장 많이 오른 하나를 "공격력 Lv 12 → 18"처럼 보여 준다.</summary>
@@ -545,6 +584,11 @@ namespace SpaceJunkCleaner
             scrap.text = CleanupNumber.Format(run.Scrap);
             if (scrapIcon)
                 scrapIcon.anchoredPosition = new Vector2(-16f - scrap.preferredWidth - 6f, scrapIcon.anchoredPosition.y);
+            parts.text = run.Parts.ToString();
+            float partsRight = 16f + scrap.preferredWidth + 6f + (scrapIcon ? IconSize : 0f) + 16f;
+            parts.rectTransform.offsetMax = new Vector2(-partsRight, parts.rectTransform.offsetMax.y);
+            if (partsIcon)
+                partsIcon.anchoredPosition = new Vector2(-partsRight - parts.preferredWidth - 4f, partsIcon.anchoredPosition.y);
             string count = $"{run.ClearedDebris} / {run.TotalDebris}";
             progress.text = stalled ? $"경로 없음  {count}" :
                 run.Farming ? $"<color=#FF8C99>반복 청소</color>  {count}" : $"청소  {count}";
@@ -714,8 +758,9 @@ namespace SpaceJunkCleaner
         // 무기 탭(F1). 장착 칸 셋과 보유 무기 다섯 칸을 그림 중심으로 보여 주고 아래에 작은 이름을 단다.
         private const int InventoryColumns = CleanupCombat.AuxiliaryCount;
 
-        private GameObject BuildWeaponTab(UnityAction onDraw, UnityAction onToggle, out TextMeshProUGUI hint,
-            out (Button, TextMeshProUGUI, Image) draw, out (Button, TextMeshProUGUI, Image) toggle)
+        private GameObject BuildWeaponTab(UnityAction onDraw, UnityAction onToggle, UnityAction onToggleMerge, UnityAction onMerge,
+            out TextMeshProUGUI hint, out (Button, TextMeshProUGUI, Image) draw, out (Button, TextMeshProUGUI, Image) toggle,
+            out (Button, TextMeshProUGUI, Image) mergeAuto, out (Button, TextMeshProUGUI, Image) mergeNow)
         {
             RectTransform content = TabContent("Weapon tab");
             AddLabel(content, "장착 중", 16, Color.white, TextAlignmentOptions.Left, 1f, -24f, -2f, bold: true);
@@ -723,6 +768,7 @@ namespace SpaceJunkCleaner
             {
                 int slot = i;
                 weaponSlots[i] = AddWeaponTile(content, $"Slot {i}", i, 3, -98f, -28f, () => TapSlot(slot), 40f);
+                gradeBadges[weaponSlots[i].Button] = AddGradeBadge(weaponSlots[i].Button.transform);
             }
             AddLabel(content, "보유 무기", 16, Color.white, TextAlignmentOptions.Left, 1f, -126f, -104f, bold: true);
             for (int i = 0; i < inventory.Length; i++)
@@ -730,11 +776,50 @@ namespace SpaceJunkCleaner
                 var weapon = (CleanupWeapon)(i + 1);
                 inventory[i] = AddWeaponTile(content, CleanupCombat.Name(weapon), i, InventoryColumns,
                     -192f, -130f, () => TapInventory(weapon), 34f);
+                gradeBadges[inventory[i].Button] = AddGradeBadge(inventory[i].Button.transform);
             }
-            hint = AddLabel(content, "", 14, Muted, TextAlignmentOptions.Left, 1f, -218f, -196f);
-            draw = AddWeaponTile(content, "Draw weapon", 0, 2, -266f, -224f, onDraw, 0f);
-            toggle = AddWeaponTile(content, "Toggle automatic draws", 1, 2, -266f, -224f, onToggle, 0f);
+            hint = AddLabel(content, "", 14, Muted, TextAlignmentOptions.Left, 1f, -220f, -198f);
+            hint.rectTransform.offsetMax = new Vector2(-150f, hint.rectTransform.offsetMax.y);
+            // 자동 합성을 끈 경우에만 보이는 직접 합성 버튼.
+            mergeNow = AddWeaponTile(content, "Merge now", 1, 1, -224f, -196f, onMerge, 0f);
+            var mergeRect = (RectTransform)mergeNow.Item1.transform;
+            mergeRect.anchorMin = mergeRect.anchorMax = new Vector2(1f, 1f);
+            mergeRect.pivot = new Vector2(1f, 1f);
+            mergeRect.sizeDelta = new Vector2(130f, 28f);
+            mergeRect.anchoredPosition = new Vector2(-16f, -196f);
+            draw = AddWeaponTile(content, "Draw weapon", 0, 3, -270f, -230f, onDraw, 0f);
+            toggle = AddWeaponTile(content, "Toggle automatic draws", 1, 3, -270f, -230f, onToggle, 0f);
+            mergeAuto = AddWeaponTile(content, "Toggle automatic merges", 2, 3, -270f, -230f, onToggleMerge, 0f);
             return content.gameObject;
+        }
+
+        // 무기 칸 왼쪽 위의 등급 글자(D~S).
+        private static TextMeshProUGUI AddGradeBadge(Transform tile)
+        {
+            RectTransform rect = MakeRect("Grade", tile);
+            rect.anchorMin = rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = new Vector2(6f, -2f);
+            rect.sizeDelta = new Vector2(28f, 24f);
+            var label = rect.gameObject.AddComponent<TextMeshProUGUI>();
+            label.font = UiFonts.BoldOutline;
+            label.fontSize = 18;
+            label.alignment = TextAlignmentOptions.TopLeft;
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            label.raycastTarget = false;
+            return label;
+        }
+
+        private void PaintGrade(Button tile, CleanupRun run, CleanupWeapon weapon, bool show)
+        {
+            if (!gradeBadges.TryGetValue(tile, out TextMeshProUGUI badge))
+                return;
+            badge.gameObject.SetActive(show && weapon != CleanupWeapon.Laser);
+            if (!badge.gameObject.activeSelf)
+                return;
+            int grade = run.GradeOf(weapon);
+            badge.text = CleanupCombat.GradeName(grade);
+            badge.color = GradeColors[grade];
         }
 
         private GameObject BuildResearchTab(UnityAction<ResearchKind> onResearch, out TextMeshProUGUI chips,
@@ -936,6 +1021,7 @@ namespace SpaceJunkCleaner
                 tile.Button.interactable = slot != 0;
                 PaintWeaponTile(tile, text, slot == 0 ? Lilac : slot == selectedSlot ? Mint : Rail,
                     empty ? null : UiArt.WeaponIcon(weapon));
+                PaintGrade(tile.Button, run, weapon, !empty);
             }
 
             int slotIndex = 0;
@@ -950,18 +1036,23 @@ namespace SpaceJunkCleaner
                 PlaceTile((RectTransform)tile.Button.transform, slotIndex, InventoryColumns, -192f, -130f);
                 slotIndex++;
                 PaintWeaponTile(tile, CleanupCombat.Name(weapon), weapon == selectedWeapon ? Mint : Rail, UiArt.WeaponIcon(weapon));
+                PaintGrade(tile.Button, run, weapon, true);
             }
 
             weaponHint.text = selectedSlot != 0 ? $"보조 {selectedSlot}에 넣을 무기를 골라주세요"
                 : selectedWeapon != CleanupWeapon.Laser ? "바꿀 보조 슬롯을 골라주세요"
                 : slotIndex == 0 ? "미장착 무기가 없습니다" : "슬롯과 무기를 차례로 누르면 교체됩니다";
+            // 뽑기는 무기 부품으로 한다(F7). 다섯 종 해금 뒤에는 합성 재료가 되는 복제 뽑기다.
             drawButton.Button.interactable = run.CanDraw;
-            string drawText = run.DrawCost == 0 ? "모든 무기 해금 완료"
-                : $"무기 뽑기   {CleanupNumber.Format(run.DrawCost)} 고철";
+            string drawText = run.UnlockedCount < CleanupCombat.AuxiliaryCount
+                ? $"뽑기  부품 {run.DrawCost}" : $"복제 뽑기  부품 {run.DrawCost}";
             PaintWeaponTile(drawButton, drawText, run.CanDraw ? Mint : Rail, null);
-            autoButton.Button.interactable = run.DrawCost > 0;
-            PaintWeaponTile(autoButton, $"자동 뽑기  {(run.AutoDraw && run.DrawCost > 0 ? "켜짐" : "꺼짐")}",
-                run.AutoDraw && run.DrawCost > 0 ? Lilac : Rail, null);
+            PaintWeaponTile(autoButton, $"자동 뽑기 {(run.AutoDraw ? "켜짐" : "꺼짐")}", run.AutoDraw ? Lilac : Rail, null);
+            PaintWeaponTile(mergeToggle, $"자동 합성 {(run.AutoMerge ? "켜짐" : "꺼짐")}", run.AutoMerge ? Lilac : Rail, null);
+            int mergeable = run.MergeableCount;
+            mergeButton.Button.gameObject.SetActive(!run.AutoMerge && mergeable > 0);
+            PaintWeaponTile(mergeButton, $"합성하기 ({mergeable})", Mint, null);
+            mergeButton.Label.fontSize = 14;
         }
 
         /// <summary>

@@ -20,7 +20,8 @@ namespace SpaceJunkCleaner.Editor
             ["UI_Panel_01"] = new Vector4(28, 28, 28, 28),
             ["UI_Button_01"] = new Vector4(24, 24, 24, 24),
             ["UI_Bar_Rail_01"] = new Vector4(12, 12, 12, 12),
-            ["UI_Bar_Fill_01"] = new Vector4(12, 12, 12, 12)
+            ["UI_Bar_Fill_01"] = new Vector4(12, 12, 12, 12),
+            ["UI_Banner_01"] = new Vector4(56, 40, 56, 40)
         };
 
         private void OnPreprocessTexture()

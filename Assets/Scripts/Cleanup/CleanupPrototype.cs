@@ -26,6 +26,7 @@ namespace SpaceJunkCleaner
         private Transform robot;
         private SpriteRenderer engine;
         private CleanupEffects effects;
+        private CleanupCelebration celebration;
         private SpriteRenderer beam;
         private Camera worldCamera;
         private Sprite pixel;
@@ -108,6 +109,8 @@ namespace SpaceJunkCleaner
             CreateRobot();
             effects = new GameObject("Cleanup effects").AddComponent<CleanupEffects>();
             effects.transform.SetParent(transform, false);
+            celebration = new GameObject("Cleanup celebration").AddComponent<CleanupCelebration>();
+            celebration.transform.SetParent(transform, false);
             phase = run.IsComplete ? Phase.Complete : Phase.Seeking;
             hud.Refresh(run);
             FollowRobot();
@@ -208,6 +211,9 @@ namespace SpaceJunkCleaner
             if (grid.Remaining == 0)
             {
                 phase = Phase.Complete;
+                // 실시간 플레이에서 마지막 잔해를 치운 순간에만 축하한다(불러오기·오프라인 완료는 제외).
+                effects.PlayCelebration(robot.position);
+                celebration.Play(run.ClearedDebris, run.TotalDebris, run.Scrap);
                 return;
             }
 

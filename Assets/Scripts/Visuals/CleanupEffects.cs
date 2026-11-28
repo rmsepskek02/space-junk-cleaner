@@ -23,13 +23,18 @@ namespace SpaceJunkCleaner
         private const float ImpactInset = 0.2f;
         private const int PopupOrder = 10;
         private static readonly Color Mint = new(0.43f, 1f, 0.85f);
+        private static readonly Color Gold = new(1f, 0.84f, 0.42f);
+        private static readonly Color Orange = new(1f, 0.6f, 0.3f);
+        private static readonly Color[] Festive = { Mint, Gold, Color.white, Orange };
 
         private readonly List<Particle> active = new();
         private readonly Dictionary<Kind, Stack<SpriteRenderer>> pools = new();
         private readonly List<Popup> popups = new();
         private readonly Stack<TextMeshPro> freePopups = new();
+        private readonly List<Firework> pendingFireworks = new();
+        private float clock;
 
-        private enum Kind { Shard, Burst, Beam, Muzzle, Impact, Spark }
+        private enum Kind { Shard, Burst, Beam, Muzzle, Impact, Spark, Confetti }
 
         /// <summary>레이저 그림이 있으면 true. 없으면 호출자가 기존 막대 빔을 그린다.</summary>
         public bool HasLaserArt => CleanupArt.FxBeam;
@@ -45,6 +50,13 @@ namespace SpaceJunkCleaner
             public float ScaleFrom;
             public float ScaleTo;
             public float Length;
+            public Color Color;
+        }
+
+        private struct Firework
+        {
+            public float At;
+            public Vector3 Position;
             public Color Color;
         }
 
@@ -118,6 +130,55 @@ namespace SpaceJunkCleaner
             }
         }
 
+        /// <summary>구역 청소 완료 축하. 1.6초에 걸친 축포 7번과 솟았다 떨어지는 색종이 40조각.</summary>
+        public void PlayCelebration(Vector3 center)
+        {
+            for (int i = 0; i < 7; i++)
+            {
+                Vector3 offset = (Vector3)(Random.insideUnitCircle * 2.4f) + new Vector3(0f, 0.8f, 0f);
+                pendingFireworks.Add(new Firework
+                {
+                    At = clock + i * 0.22f + Random.Range(0f, 0.08f),
+                    Position = center + offset,
+                    Color = Festive[i % Festive.Length]
+                });
+            }
+
+            for (int i = 0; i < 40; i++)
+            {
+                Vector3 direction = Quaternion.Euler(0f, 0f, Random.Range(-55f, 55f)) * Vector3.up;
+                Spawn(Kind.Confetti, CleanupArt.FxConfetti, 11, center, Random.value * 360f,
+                    new Particle
+                    {
+                        Velocity = direction * Random.Range(4.5f, 7.5f),
+                        Spin = Random.Range(-720f, 720f),
+                        Life = Random.Range(1.4f, 2f),
+                        ScaleFrom = Random.Range(1.2f, 1.8f),
+                        Color = Festive[i % Festive.Length]
+                    });
+            }
+        }
+
+        private void LaunchFirework(Firework firework)
+        {
+            Spawn(Kind.Burst, CleanupArt.FxBurst, 9, firework.Position, Random.value * 90f,
+                new Particle { Life = 0.35f, ScaleFrom = 0.5f, ScaleTo = 2.6f, Color = firework.Color });
+            for (int i = 0; i < 10; i++)
+            {
+                float angle = (i * 36f + Random.Range(-12f, 12f)) * Mathf.Deg2Rad;
+                var direction = new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0f);
+                Spawn(Kind.Shard, CleanupArt.FxShard, 9, firework.Position, Random.value * 360f,
+                    new Particle
+                    {
+                        Velocity = direction * Random.Range(2.6f, 3.8f),
+                        Spin = Random.Range(-540f, 540f),
+                        Life = Random.Range(0.5f, 0.7f),
+                        ScaleFrom = Random.Range(0.45f, 0.7f),
+                        Color = Color.Lerp(firework.Color, Color.white, 0.25f)
+                    });
+            }
+        }
+
         public void PlayScrap(Vector3 position, int amount)
         {
             TextMeshPro label = freePopups.Count > 0 ? freePopups.Pop() : CreatePopup();
@@ -160,6 +221,15 @@ namespace SpaceJunkCleaner
         private void Update()
         {
             float delta = Time.deltaTime;
+            clock += delta;
+            for (int i = pendingFireworks.Count - 1; i >= 0; i--)
+            {
+                if (pendingFireworks[i].At > clock)
+                    continue;
+                LaunchFirework(pendingFireworks[i]);
+                pendingFireworks.RemoveAt(i);
+            }
+
             for (int i = active.Count - 1; i >= 0; i--)
             {
                 Particle p = active[i];
@@ -179,7 +249,13 @@ namespace SpaceJunkCleaner
                     p.Velocity *= 1f - 3.5f * delta;
                     view.position += p.Velocity * delta;
                 }
-                if (p.Kind == Kind.Shard)
+                if (p.Kind == Kind.Confetti)
+                {
+                    p.Velocity += Vector3.down * (7f * delta);
+                    p.Velocity *= 1f - 1.2f * delta;
+                    view.position += p.Velocity * delta;
+                }
+                if (p.Kind is Kind.Shard or Kind.Confetti)
                     view.Rotate(0f, 0f, p.Spin * delta);
 
                 Apply(p, t);
@@ -224,6 +300,11 @@ namespace SpaceJunkCleaner
                 case Kind.Shard:
                     view.localScale = Vector3.one * (p.ScaleFrom * (1f - 0.4f * t));
                     color.a = 1f - t * t;
+                    break;
+                case Kind.Confetti:
+                    // 회전축이 기울어진 듯 세로 폭이 출렁이며 펄럭인다.
+                    view.localScale = new Vector3(p.ScaleFrom, p.ScaleFrom * (0.35f + 0.65f * Mathf.Abs(Mathf.Sin(t * 14f + p.Spin))), 1f);
+                    color.a = t < 0.7f ? 1f : 1f - (t - 0.7f) / 0.3f;
                     break;
                 case Kind.Spark:
                     view.localScale = new Vector3(p.ScaleFrom * (1f - 0.6f * t), p.ScaleFrom * 0.8f, 1f);

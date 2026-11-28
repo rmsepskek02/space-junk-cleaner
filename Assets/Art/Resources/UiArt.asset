@@ -18,3 +18,4 @@ MonoBehaviour:
   barFill: {fileID: 21300000, guid: 9ccc27d55caede19c890ff97480c44d7, type: 3}
   iconScrap: {fileID: 21300000, guid: f4ee2365cde95a0efb3f767de8903fc9, type: 3}
   iconLaser: {fileID: 21300000, guid: fbebb71ce0b297f73bc1217a2ef20aa4, type: 3}
+  banner: {fileID: 21300000, guid: 8ac12e924b7102e819ed2664742e40a3, type: 3}

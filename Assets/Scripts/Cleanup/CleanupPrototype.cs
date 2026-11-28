@@ -7,12 +7,12 @@ namespace SpaceJunkCleaner
 {
     internal sealed class CleanupPrototype : MonoBehaviour
     {
-        private const int Width = CleanupBalance.Width;
-        private const int Height = CleanupBalance.Height;
         private const float BeamDuration = 0.12f;
         private const float PulseDuration = 0.2f;
+        // 스테이지 완료 띠를 보여 주는 동안 기다렸다가 다음 스테이지로 넘어간다.
+        private const float StageClearPause = 1.3f;
 
-        private readonly CleanupGrid grid = new(Width, Height);
+        private CleanupGrid grid;
         private readonly List<Vector2Int> removed = new();
         private readonly Queue<Vector2Int> path = new();
         private readonly Dictionary<Vector2Int, SpriteRenderer> debrisViews = new();
@@ -21,7 +21,7 @@ namespace SpaceJunkCleaner
         private static readonly Color LaserHeat = new(1f, 0.45f, 0.32f);
         private static readonly Color Lilac = new(0.75f, 0.66f, 1f);
         private static readonly Color Amber = new(1f, 0.74f, 0.38f);
-        private Vector2Int cell = CleanupBalance.StartCell;
+        private Vector2Int cell;
         private Vector2Int target;
         private Vector2Int waypoint;
         private Transform robot;
@@ -46,7 +46,7 @@ namespace SpaceJunkCleaner
         private float pulseTime;
         private Phase phase;
 
-        private enum Phase { Seeking, Flying, Cleaning, Departing, Complete, Stalled }
+        private enum Phase { Seeking, Flying, Cleaning, Departing, StageClear, Stalled }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void InitializeMainScene()
@@ -90,27 +90,28 @@ namespace SpaceJunkCleaner
             {
                 var backdrop = new GameObject("Cleanup backdrop").AddComponent<CleanupBackdrop>();
                 backdrop.transform.SetParent(transform, false);
-                backdrop.Build(worldCamera, Width, Height);
+                backdrop.Build(worldCamera, CleanupStage.MapWidth, CleanupStage.MaxHeight);
             }
             else
             {
                 CreateStars();
             }
-            CleanupBalance.Populate(grid);
             save = new CleanupSave(Application.persistentDataPath);
-            CleanupSaveData restored = save.Load(grid);
-            run = new CleanupRun(grid.Remaining, restored?.removed.Length ?? 0,
-                restored?.scrap ?? 0, restored?.laserLevel ?? 1, restored?.pulseUnlocked ?? false,
+            CleanupSaveData restored = save.Load();
+            int stageIndex = restored?.stage ?? 1;
+            grid = CleanupStage.Build(stageIndex);
+            run = new CleanupRun(stageIndex, grid.Remaining, restored?.removed.Length ?? 0,
+                restored?.scrapValue ?? 0d, restored?.upgrades, restored?.pulseUnlocked ?? false,
                 restored?.weapon ?? CleanupWeapon.Laser, restored?.focusedUnlocked ?? false);
+            cell = restored?.cell ?? run.Info.StartCell;
             if (restored != null)
             {
-                cell = restored.cell;
                 removed.AddRange(restored.removed);
                 foreach (Vector2Int cleared in removed)
                     grid.RemoveRestoredDebris(cleared);
             }
 
-            hud = new CleanupHud(transform, UpgradeLaser, SelectWeapon);
+            hud = new CleanupHud(transform, BuyUpgrade, SelectWeapon);
             if (restored != null)
                 ApplyOffline(restored.savedAtUtcMs, UtcNow());
             else
@@ -123,7 +124,7 @@ namespace SpaceJunkCleaner
             effects.transform.SetParent(transform, false);
             celebration = new GameObject("Cleanup celebration").AddComponent<CleanupCelebration>();
             celebration.transform.SetParent(transform, false);
-            phase = run.IsComplete ? Phase.Complete : Phase.Seeking;
+            phase = Phase.Seeking;
             hud.Refresh(run);
             FollowRobot();
         }
@@ -141,6 +142,7 @@ namespace SpaceJunkCleaner
             }
 
             hud.UpdateSafeArea();
+            hud.Tick(delta);
             if (pausedAt.HasValue || hud.IsReturnSummaryOpen)
                 return;
 
@@ -150,7 +152,7 @@ namespace SpaceJunkCleaner
                     FindNextTarget();
                     break;
                 case Phase.Flying:
-                    Fly(CleanupBalance.FlightSpeed * delta);
+                    Fly(run.FlightSpeed * delta);
                     break;
                 case Phase.Cleaning:
                     if ((timer -= delta) <= 0f)
@@ -159,6 +161,10 @@ namespace SpaceJunkCleaner
                 case Phase.Departing:
                     if ((timer -= delta) <= 0f)
                         FindNextTarget();
+                    break;
+                case Phase.StageClear:
+                    if ((timer -= delta) <= 0f)
+                        NextStage();
                     break;
             }
 
@@ -188,16 +194,20 @@ namespace SpaceJunkCleaner
                 return;
 
             pausedAt = null;
+            int previousStage = run.Stage;
             int previouslyRemoved = removed.Count;
             ApplyOffline(since, UtcNow());
-            for (int i = previouslyRemoved; i < removed.Count; i++)
-                RemoveDebrisView(removed[i]);
+            if (run.Stage != previousStage)
+                RebuildStageViews();
+            else
+                for (int i = previouslyRemoved; i < removed.Count; i++)
+                    RemoveDebrisView(removed[i]);
 
             robot.position = ToWorld(cell);
             beam.enabled = false;
             pulseFlash.enabled = false;
             engine.color = mint;
-            phase = run.IsComplete ? Phase.Complete : Phase.Seeking;
+            phase = Phase.Seeking;
             hud.Refresh(run);
             FollowRobot();
         }
@@ -210,14 +220,19 @@ namespace SpaceJunkCleaner
 
         private void ApplyOffline(long since, long now)
         {
-            int oldCount = run.ClearedDebris;
-            int oldScrap = run.Scrap;
-            if (now > since)
-                CleanupOffline.Advance(grid, run, removed, ref cell, (now - since) / 1000d);
+            // 기기 시각이 저장 시각보다 이전이면 정산하지 않고 기준 시각만 새로 저장한다.
+            string fromStage = run.Info.Name;
+            double oldScrap = run.Scrap;
+            double elapsed = (now - since) / 1000d;
+            bool capped = elapsed > CleanupBalance.OfflineCapSeconds;
+            CleanupOffline.Result result = default;
+            if (elapsed > 0d)
+                result = CleanupOffline.Advance(ref grid, run, removed, ref cell,
+                    System.Math.Min(elapsed, CleanupBalance.OfflineCapSeconds));
 
             SaveProgress(now);
-            if (run.ClearedDebris > oldCount)
-                hud.ShowReturnSummary(run.ClearedDebris - oldCount, run.Scrap - oldScrap, run.IsComplete);
+            if (result.Debris > 0 || result.StagesCleared > 0)
+                hud.ShowReturnSummary(result.Debris, run.Scrap - oldScrap, fromStage, run.Info.Name, capped);
         }
 
         private void SaveProgress(long now) => save.Write(run, removed, cell, now);
@@ -227,10 +242,12 @@ namespace SpaceJunkCleaner
         {
             if (grid.Remaining == 0)
             {
-                phase = Phase.Complete;
-                // 실시간 플레이에서 마지막 잔해를 치운 순간에만 축하한다(불러오기·오프라인 완료는 제외).
-                effects.PlayCelebration(robot.position);
-                celebration.Play(run.ClearedDebris, run.TotalDebris, run.Scrap);
+                // 스테이지 완료. 완료 띠를 잠깐 보여 준 뒤 다음 스테이지로 넘어간다.
+                // 보스 격파 축하(CleanupCelebration)는 3단계 보스 스테이지에서 쓴다.
+                phase = Phase.StageClear;
+                timer = StageClearPause;
+                engine.color = mint;
+                hud.ShowStageClear(run.Info.Name);
                 return;
             }
 
@@ -285,7 +302,7 @@ namespace SpaceJunkCleaner
             engine.color = new Color(0.19f, 0.42f, 0.51f);
             phase = Phase.Cleaning;
             undamagedColor = debrisViews[target].color;
-            timer = CleanupBalance.AimTime;
+            timer = run.AimTime;
         }
 
         private void Fire()
@@ -296,7 +313,7 @@ namespace SpaceJunkCleaner
             Color shotColor = ShotColor();
             if (effects.HasLaserArt)
             {
-                effects.PlayLaser(start, end, BeamDuration, run.LaserLevel, shotColor);
+                effects.PlayLaser(start, end, BeamDuration, run.LaserTier, shotColor);
             }
             else
             {
@@ -314,7 +331,7 @@ namespace SpaceJunkCleaner
                 SpriteRenderer view = debrisViews[target];
                 Color hitColor = view.sprite == debrisSprite ? Color.white : LaserHeat;
                 view.color = Color.Lerp(view.color, hitColor, 0.28f);
-                timer = CleanupCombat.ShotInterval(weapon);
+                timer = run.ShotInterval(weapon);
                 return;
             }
 
@@ -331,7 +348,7 @@ namespace SpaceJunkCleaner
             hud.Refresh(run);
         }
 
-        private void OnDebrisCleared(Vector2Int coordinate, CleanupBalance.DebrisKind kind, int reward)
+        private void OnDebrisCleared(Vector2Int coordinate, CleanupBalance.DebrisKind kind, double reward)
         {
             RemoveDebrisView(coordinate);
             Vector3 position = ToWorld(coordinate);
@@ -345,15 +362,40 @@ namespace SpaceJunkCleaner
             debrisViews.Remove(coordinate);
         }
 
-        private void UpgradeLaser()
+        private void BuyUpgrade(UpgradeKind kind)
         {
-            if (phase != Phase.Stalled && run.TryUpgradeLaser())
-            {
-                SaveProgress(UtcNow());
-                hud.Refresh(run);
-                effects.PlayUpgrade(robot, run.LaserLevel);
-                UpdateLens();
-            }
+            if (phase == Phase.Stalled)
+                return;
+            int bought = run.TryBuyUpgrade(kind, hud.BuyCount);
+            if (bought <= 0)
+                return;
+
+            SaveProgress(UtcNow());
+            hud.Refresh(run);
+            effects.PlayUpgrade(robot, run.LaserTier, $"{CleanupUpgrades.Name(kind)} Lv. {run.Upgrades.Level(kind)}");
+            UpdateLens();
+        }
+
+        private void NextStage()
+        {
+            grid = CleanupStage.Build(run.Stage + 1);
+            run.AdvanceStage(grid.Remaining);
+            removed.Clear();
+            cell = run.Info.StartCell;
+            RebuildStageViews();
+            SaveProgress(UtcNow());
+            hud.Refresh(run);
+            phase = Phase.Seeking;
+        }
+
+        private void RebuildStageViews()
+        {
+            foreach (SpriteRenderer view in debrisViews.Values)
+                Destroy(view.gameObject);
+            debrisViews.Clear();
+            CreateDebrisViews();
+            robot.position = ToWorld(cell);
+            FollowRobot();
         }
 
         private void SelectWeapon(CleanupWeapon weapon)
@@ -370,7 +412,7 @@ namespace SpaceJunkCleaner
         {
             CleanupWeapon.Pulse => Lilac,
             CleanupWeapon.Focused => Amber,
-            _ => CleanupEffects.LaserColor(run.LaserLevel)
+            _ => CleanupEffects.LaserColor(run.LaserTier)
         };
 
         private void UpdateLens()
@@ -389,11 +431,15 @@ namespace SpaceJunkCleaner
         {
             float halfHeight = worldCamera.orthographicSize;
             float halfWidth = halfHeight * worldCamera.aspect;
-            Vector3 center = robot.position + Vector3.up * 1.05f;
-            worldCamera.transform.position = new Vector3(
-                ClampView(center.x, halfWidth, Width),
-                ClampView(center.y, halfHeight, Height),
-                -10f);
+            // 상단 HUD와 하단 패널에 가리지 않은 영역의 가운데에 로봇이 오도록 카메라를 내린다.
+            // 맵 아래·위 끝에서도 그렇게 되도록 가려진 만큼 맵 밖까지 카메라가 갈 수 있게 한다.
+            (float bottom, float top) = hud != null ? hud.ObscuredFractions() : (0f, 0f);
+            float view = halfHeight * 2f;
+            float visibleCenter = (bottom + (1f - top)) * 0.5f;
+            float offset = (visibleCenter - 0.5f) * view;
+            float y = Mathf.Clamp(robot.position.y - offset,
+                halfHeight - 0.5f - bottom * view, grid.Height - 0.5f - halfHeight + top * view);
+            worldCamera.transform.position = new Vector3(ClampView(robot.position.x, halfWidth, grid.Width), y, -10f);
         }
 
         private static float ClampView(float center, float half, int size) =>
@@ -473,8 +519,8 @@ namespace SpaceJunkCleaner
             for (int i = 0; i < 280; i++)
             {
                 float size = i % 8 == 0 ? 0.055f : 0.026f;
-                var position = new Vector3((float)random.NextDouble() * Width - 0.5f,
-                    (float)random.NextDouble() * Height - 0.5f, 0f);
+                var position = new Vector3((float)random.NextDouble() * CleanupStage.MapWidth - 0.5f,
+                    (float)random.NextDouble() * CleanupStage.MaxHeight - 0.5f, 0f);
                 CreateSprite("Star", pixel, position, Vector2.one * size,
                     new Color(0.46f, 0.64f, 0.77f, i % 8 == 0 ? 0.72f : 0.34f), 0);
             }

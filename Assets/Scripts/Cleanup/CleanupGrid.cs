@@ -26,10 +26,14 @@ namespace SpaceJunkCleaner
         public int Remaining => debris.Count;
         public IEnumerable<KeyValuePair<Vector2Int, Debris>> DebrisCells => debris;
 
-        public void Add(Vector2Int cell, CleanupBalance.DebrisKind kind) => debris.Add(cell, new Debris(kind));
+        public int Width => width;
+        public int Height => height;
+
+        public void Add(Vector2Int cell, CleanupBalance.DebrisKind kind, double health, double reward) =>
+            debris.Add(cell, new Debris(kind, health, reward));
         public void Block(Vector2Int cell) => walls.Add(cell);
         public bool ContainsDebris(Vector2Int cell) => debris.ContainsKey(cell);
-        public int HealthAt(Vector2Int cell) => debris[cell].Health;
+        public double HealthAt(Vector2Int cell) => debris[cell].Health;
         public void RemoveRestoredDebris(Vector2Int cell) => debris.Remove(cell);
 
         public void ResetDamage()
@@ -38,7 +42,7 @@ namespace SpaceJunkCleaner
                 target.ResetHealth();
         }
 
-        public bool TryHit(Vector2Int cell, int damage, out int reward, out CleanupBalance.DebrisKind kind)
+        public bool TryHit(Vector2Int cell, double damage, out double reward, out CleanupBalance.DebrisKind kind)
         {
             reward = 0;
             kind = default;
@@ -106,18 +110,21 @@ namespace SpaceJunkCleaner
 
         internal sealed class Debris
         {
-            public Debris(CleanupBalance.DebrisKind kind)
+            public Debris(CleanupBalance.DebrisKind kind, double health, double reward)
             {
                 Kind = kind;
-                (Health, Reward) = CleanupBalance.Stats(kind);
+                MaxHealth = health;
+                Health = health;
+                Reward = reward;
             }
 
             public CleanupBalance.DebrisKind Kind { get; }
-            public int Health { get; private set; }
-            public int Reward { get; }
-            public void ResetHealth() => Health = CleanupBalance.Stats(Kind).Health;
+            public double MaxHealth { get; }
+            public double Health { get; private set; }
+            public double Reward { get; }
+            public void ResetHealth() => Health = MaxHealth;
 
-            public bool TakeDamage(int damage)
+            public bool TakeDamage(double damage)
             {
                 Health -= damage;
                 return Health <= 0;

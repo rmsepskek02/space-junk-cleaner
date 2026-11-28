@@ -18,8 +18,10 @@ namespace SpaceJunkCleaner
             _ => 0
         };
 
-        public static int Damage(CleanupWeapon weapon, int level) => weapon == CleanupWeapon.Focused ? level + 2 : level;
+        /// <summary>무기 기본 피해. 최종 피해 = 기본 피해 × 공격력 업그레이드 배율(CleanupRun.WeaponDamage).</summary>
+        public static double BaseDamage(CleanupWeapon weapon) => weapon == CleanupWeapon.Focused ? 3d : 1d;
 
+        /// <summary>무기 기본 발사 간격. 공격 속도 업그레이드는 CleanupRun.ShotInterval에서 나눈다.</summary>
         public static float ShotInterval(CleanupWeapon weapon) => weapon switch
         {
             CleanupWeapon.Pulse => 0.86f,
@@ -27,17 +29,17 @@ namespace SpaceJunkCleaner
             _ => CleanupBalance.ShotInterval
         };
 
-        public static int SplashDamage(int damage) => damage > 1 ? damage - 1 : 1;
+        public static double SplashDamage(double damage) => damage > 1d ? damage - 1d : 1d;
 
-        public static bool Strike(CleanupGrid grid, CleanupRun run, List<Vector2Int> removed, Vector2Int target, int damage,
-            Action<Vector2Int, CleanupBalance.DebrisKind, int> onCleared = null)
+        public static bool Strike(CleanupGrid grid, CleanupRun run, List<Vector2Int> removed, Vector2Int target, double damage,
+            Action<Vector2Int, CleanupBalance.DebrisKind, double> onCleared = null)
         {
             if (!TryClear(grid, run, removed, target, damage, onCleared))
                 return false;
 
             if (run.Weapon == CleanupWeapon.Pulse)
             {
-                int splash = SplashDamage(run.LaserDamage);
+                double splash = SplashDamage(run.WeaponDamage);
                 foreach (Vector2Int offset in CleanupGrid.NeighborOffsets)
                     TryClear(grid, run, removed, target + offset, splash, onCleared);
             }
@@ -45,15 +47,15 @@ namespace SpaceJunkCleaner
             return true;
         }
 
-        private static bool TryClear(CleanupGrid grid, CleanupRun run, List<Vector2Int> removed, Vector2Int target, int damage,
-            Action<Vector2Int, CleanupBalance.DebrisKind, int> onCleared)
+        private static bool TryClear(CleanupGrid grid, CleanupRun run, List<Vector2Int> removed, Vector2Int target, double damage,
+            Action<Vector2Int, CleanupBalance.DebrisKind, double> onCleared)
         {
-            if (!grid.TryHit(target, damage, out int reward, out CleanupBalance.DebrisKind kind))
+            if (!grid.TryHit(target, damage, out double reward, out CleanupBalance.DebrisKind kind))
                 return false;
 
             removed.Add(target);
-            run.CreditCleanup(reward);
-            onCleared?.Invoke(target, kind, reward);
+            double credited = run.CreditCleanup(reward);
+            onCleared?.Invoke(target, kind, credited);
             return true;
         }
     }

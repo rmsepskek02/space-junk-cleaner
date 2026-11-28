@@ -9,7 +9,8 @@ namespace SpaceJunkCleaner
 {
     /// <summary>
     /// 청소 화면 HUD(F9). 상단에 챕터·스테이지, 고철, 청소 진행, 하단에 강화·무기·연구 탭 패널을 둔다.
-    /// 같은 탭을 다시 누르면 패널이 접힌다. 화면에 보이는 글자는 메이플스토리 TextMeshPro 폰트를 쓴다(AGENTS.md 5번).
+    /// 같은 탭을 다시 누르면 패널이 접힌다. 상단 둘째 줄의 보라색 귀환 버튼은 확인 창을 거쳐 귀환한다(F2).
+    /// 화면에 보이는 글자는 메이플스토리 TextMeshPro 폰트를 쓴다(AGENTS.md 5번).
     /// </summary>
     internal sealed class CleanupHud
     {
@@ -24,6 +25,9 @@ namespace SpaceJunkCleaner
         private static readonly Color Ink = new(0.035f, 0.12f, 0.14f);
         private static readonly Color Gold = new(1f, 0.84f, 0.42f);
         private static readonly Color Short = new(1f, 0.55f, 0.6f);
+        private static readonly Color Violet = new(0.66f, 0.55f, 1f);
+        private static readonly Color VioletRow = new(0.66f, 0.55f, 1f, 0.13f);
+        private const float ChipGainDuration = 1.6f;
         private const float IconSize = 34f;
         private const float ExpandedHeight = 372f;
         private const float CollapsedHeight = 68f;
@@ -51,8 +55,23 @@ namespace SpaceJunkCleaner
         private readonly TextMeshProUGUI returnStage;
         private readonly TextMeshProUGUI returnDebris;
         private readonly TextMeshProUGUI returnScrap;
+        private readonly Button returnButton;
+        private readonly TextMeshProUGUI returnLabel;
+        private readonly GameObject confirmOverlay;
+        private readonly TextMeshProUGUI confirmChips;
+        private readonly TextMeshProUGUI confirmBest;
+        private readonly CanvasGroup chipGain;
+        private readonly TextMeshProUGUI chipGainLabel;
+        private readonly TextMeshProUGUI chipGainTotal;
+        private readonly TextMeshProUGUI researchChips;
+        private readonly TextMeshProUGUI researchRecord;
+        private readonly (ResearchKind Kind, TextMeshProUGUI Title, TextMeshProUGUI Effect, Button Button, TextMeshProUGUI Price)[] research;
+        private int chipGainAmount;
+        private int chipGainBalance;
+        private float chipGainTime = -1f;
         private int awayDebris;
         private double awayScrap;
+        private int awayChips;
         private string awayFrom;
         private Tab activeTab = Tab.Upgrade;
         private bool collapsed;
@@ -63,7 +82,8 @@ namespace SpaceJunkCleaner
         private Rect safeArea;
         private Vector2Int screenSize;
 
-        public CleanupHud(Transform parent, UnityAction<UpgradeKind> onBuy, UnityAction<CleanupWeapon> onWeapon)
+        public CleanupHud(Transform parent, UnityAction<UpgradeKind> onBuy, UnityAction<CleanupWeapon> onWeapon,
+            UnityAction<ResearchKind> onResearch, UnityAction onReturnPressed, UnityAction onReturnConfirmed)
         {
             var canvasObject = new GameObject("Cleanup HUD", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             canvasObject.transform.SetParent(parent, false);
@@ -95,6 +115,19 @@ namespace SpaceJunkCleaner
             progressFill.anchorMin = Vector2.zero;
             progressFill.offsetMin = progressFill.offsetMax = Vector2.zero;
 
+            // 기지 귀환 버튼. 적립 칩이 기준 미만이면 어둡게 "N/3", 이상이면 보라색 "+N".
+            (returnButton, _) = AddButton(top, "Return", Rail, onReturnPressed);
+            var returnRect = (RectTransform)returnButton.transform;
+            returnRect.anchorMin = returnRect.anchorMax = returnRect.pivot = new Vector2(1f, 1f);
+            returnRect.sizeDelta = new Vector2(150f, 30f);
+            returnRect.anchoredPosition = new Vector2(-14f, -46f);
+            RectTransform returnIcon = AddIcon(returnRect, UiArt.IconChip, new Vector2(0f, 0.5f), new Vector2(8f, 0f));
+            if (returnIcon)
+                returnIcon.sizeDelta = new Vector2(22f, 22f);
+            returnLabel = AddLabel(returnRect, "", 15, Muted, TextAlignmentOptions.Center, 0.5f, -15f, 15f, bold: true);
+            returnLabel.rectTransform.offsetMin = new Vector2(returnIcon ? 30f : 8f, -15f);
+            returnLabel.rectTransform.offsetMax = new Vector2(-6f, 15f);
+
             // 스테이지 완료 띠. 잠깐 떴다 사라진다.
             RectTransform stripRect = AddFrame("Stage clear strip", safeAreaRoot);
             stripRect.anchorMin = stripRect.anchorMax = new Vector2(0.5f, 0.7f);
@@ -123,7 +156,7 @@ namespace SpaceJunkCleaner
 
             tabContents[(int)Tab.Upgrade] = BuildUpgradeTab(onBuy, out upgrades);
             tabContents[(int)Tab.Weapon] = BuildWeaponTab(onWeapon, out weaponSummary, out weapons);
-            tabContents[(int)Tab.Research] = BuildResearchTab();
+            tabContents[(int)Tab.Research] = BuildResearchTab(onResearch, out researchChips, out researchRecord, out research);
 
             // 오프라인 복귀 요약.
             RectTransform overlay = AddPanel("Offline summary overlay", safeAreaRoot, new Color(0.02f, 0.04f, 0.07f, 0.78f));
@@ -143,6 +176,7 @@ namespace SpaceJunkCleaner
             {
                 awayDebris = 0;
                 awayScrap = 0d;
+                awayChips = 0;
                 awayFrom = null;
                 returnOverlay.SetActive(false);
             });
@@ -150,11 +184,81 @@ namespace SpaceJunkCleaner
             AddLabel(continueButton.transform, "계속하기", 22, Ink, TextAlignmentOptions.Center, 0.5f, -24f, 24f, bold: true);
             returnOverlay.SetActive(false);
 
+            // 귀환 확인 창. 열린 동안만 청소를 멈춘다.
+            RectTransform confirmDim = Overlay("Return confirm overlay", 0.82f);
+            confirmOverlay = confirmDim.gameObject;
+            RectTransform confirm = AddFrame("Return confirm", confirmDim);
+            StretchRow(confirm, 0.5f, -180f, 180f, 28f);
+            AddLabel(confirm, "기지 귀환", 23, Color.white, TextAlignmentOptions.Center, 1f, -56f, -15f, bold: true);
+            RectTransform confirmIcon = AddIcon(confirm, UiArt.IconChip, new Vector2(0.5f, 1f), new Vector2(-96f, -88f));
+            if (confirmIcon)
+                confirmIcon.sizeDelta = new Vector2(40f, 40f);
+            confirmChips = AddLabel(confirm, "", 30, Violet, TextAlignmentOptions.Center, 1f, -110f, -66f, bold: true);
+            confirmChips.font = UiFonts.BoldOutline;
+            confirmBest = AddLabel(confirm, "", 15, Muted, TextAlignmentOptions.Center, 1f, -140f, -114f);
+            AddInfoBox(confirm, "초기화", "스테이지 1-1부터\n고철 · 강화 레벨", Short, 0);
+            AddInfoBox(confirm, "유지", "연구 · 연구 칩\n무기 · 최고 기록", Mint, 1);
+            (Button cancel, _) = AddButton(confirm, "Cancel", Rail, () => confirmOverlay.SetActive(false));
+            PlaceHalf((RectTransform)cancel.transform, 0);
+            AddLabel(cancel.transform, "취소", 21, Muted, TextAlignmentOptions.Center, 0.5f, -24f, 24f, bold: true);
+            (Button accept, _) = AddButton(confirm, "Accept", Violet, () =>
+            {
+                confirmOverlay.SetActive(false);
+                onReturnConfirmed();
+            });
+            PlaceHalf((RectTransform)accept.transform, 1);
+            AddLabel(accept.transform, "귀환", 21, Ink, TextAlignmentOptions.Center, 0.5f, -24f, 24f, bold: true);
+            confirmOverlay.SetActive(false);
+
+            // 귀환 직후 연구 칩 지급. 화면이 어두워지고 칩 수가 올라간다.
+            RectTransform gainDim = Overlay("Chip gain overlay", 0.7f);
+            chipGain = gainDim.gameObject.AddComponent<CanvasGroup>();
+            chipGainLabel = AddLabel(gainDim, "", 40, Violet, TextAlignmentOptions.Center, 0.55f, -30f, 30f, bold: true);
+            chipGainLabel.font = UiFonts.BoldOutline;
+            chipGainTotal = AddLabel(gainDim, "", 18, Muted, TextAlignmentOptions.Center, 0.55f, -70f, -40f);
+            RectTransform gainIcon = AddIcon(gainDim, UiArt.IconChip, new Vector2(0.5f, 0.55f), new Vector2(0f, 64f));
+            if (gainIcon)
+            {
+                gainIcon.pivot = new Vector2(0.5f, 0.5f);
+                gainIcon.sizeDelta = new Vector2(64f, 64f);
+            }
+            gainDim.gameObject.SetActive(false);
+
             ShowTab(Tab.Upgrade);
             UpdateSafeArea();
         }
 
         public bool IsReturnSummaryOpen => returnOverlay.activeSelf;
+        public bool IsReturnConfirmOpen => confirmOverlay.activeSelf;
+        public bool IsChipGainShowing => chipGainTime >= 0f;
+
+        /// <summary>귀환 확인 창을 연다. 받을 칩과 이번 회차 최고 스테이지를 보여 준다.</summary>
+        public void ShowReturnConfirm(CleanupRun run)
+        {
+            confirmChips.text = $"연구 칩 +{run.RunChips}";
+            confirmBest.text = $"이번 회차 최고 스테이지  {run.Info.Name}";
+            confirmOverlay.SetActive(true);
+        }
+
+        public void CloseReturnConfirm() => confirmOverlay.SetActive(false);
+
+        /// <summary>귀환 직후 칩 지급 연출. gained개를 받아 보유 칩이 total개가 됐다.</summary>
+        public void ShowChipGain(int gained, int total)
+        {
+            chipGainAmount = gained;
+            chipGainBalance = total;
+            chipGainTime = 0f;
+            chipGain.alpha = 1f;
+            chipGain.gameObject.SetActive(true);
+            UpdateChipGain();
+        }
+
+        /// <summary>펼친 연구 탭을 연다. 귀환 직후 연구를 권할 때 쓴다.</summary>
+        public void OpenResearchTab()
+        {
+            collapsed = false;
+            ShowTab(Tab.Research);
+        }
 
         /// <summary>상단 HUD와 하단 패널이 가리는 화면 비율(아래, 위). 카메라가 보이는 영역 가운데에 로봇을 둘 때 쓴다.</summary>
         public (float Bottom, float Top) ObscuredFractions()
@@ -173,14 +277,17 @@ namespace SpaceJunkCleaner
         /// <summary>선택한 한 번에 구매할 레벨 수. 0이면 최대.</summary>
         public int BuyCount => BuyCounts[buyMode];
 
-        public void ShowReturnSummary(int debris, double earnedScrap, string fromStage, string toStage, bool capped)
+        public void ShowReturnSummary(int debris, double earnedScrap, int chips, string fromStage, string toStage, bool capped)
         {
             awayDebris += debris;
             awayScrap += earnedScrap;
+            awayChips += chips;
             awayFrom ??= fromStage;
             returnStage.text = awayFrom == toStage ? $"스테이지 {toStage}" : $"스테이지 {awayFrom} → {toStage}";
             returnDebris.text = capped ? $"청소한 잔해 {awayDebris}   (최대 30분 정산)" : $"청소한 잔해 {awayDebris}";
-            returnScrap.text = $"+{CleanupNumber.Format(awayScrap)} 고철";
+            returnScrap.text = awayChips > 0
+                ? $"+{CleanupNumber.Format(awayScrap)} 고철   <color=#A88CFF>적립 칩 +{awayChips}</color>"
+                : $"+{CleanupNumber.Format(awayScrap)} 고철";
             returnOverlay.SetActive(true);
         }
 
@@ -194,10 +301,30 @@ namespace SpaceJunkCleaner
         /// <summary>매 프레임 호출. 스테이지 완료 띠를 사라지게 한다.</summary>
         public void Tick(float delta)
         {
+            if (chipGainTime >= 0f)
+            {
+                chipGainTime += delta;
+                UpdateChipGain();
+            }
             if (stripTime <= 0f)
                 return;
             stripTime -= delta;
             strip.alpha = Mathf.Clamp01(stripTime / 0.35f);
+        }
+
+        private void UpdateChipGain()
+        {
+            if (chipGainTime >= ChipGainDuration)
+            {
+                chipGainTime = -1f;
+                chipGain.gameObject.SetActive(false);
+                return;
+            }
+            float count = Mathf.Clamp01(chipGainTime / 0.8f);
+            int shown = Mathf.RoundToInt(chipGainAmount * (1f - (1f - count) * (1f - count)));
+            chipGainLabel.text = $"연구 칩 +{shown}";
+            chipGainTotal.text = $"보유 연구 칩 {chipGainBalance - chipGainAmount + shown}";
+            chipGain.alpha = Mathf.Clamp01((ChipGainDuration - chipGainTime) / 0.3f);
         }
 
         public void Refresh(CleanupRun run, bool stalled = false)
@@ -224,6 +351,58 @@ namespace SpaceJunkCleaner
             weaponSummary.text = $"{WeaponName(run.Weapon)}   피해 {CleanupNumber.Format(run.WeaponDamage)}   " +
                 $"간격 {run.ShotInterval(run.Weapon):0.00}초";
             RefreshWeaponSlots(run);
+
+            bool canReturn = run.CanReturn;
+            returnLabel.text = canReturn ? $"기지 귀환  +{run.RunChips}" :
+                $"귀환  {run.RunChips}/{CleanupResearch.ReturnThreshold}";
+            returnLabel.color = canReturn ? Ink : Muted;
+            returnButton.interactable = canReturn;
+            ((Image)returnButton.targetGraphic).color = canReturn ? Violet : Rail;
+
+            researchChips.text = $"연구 칩 {run.Chips}";
+            researchRecord.text = $"귀환 {run.Returns}회 · 최고 {new StageInfo(run.BestStage).Name}";
+            foreach (var row in research)
+                RefreshResearchRow(run, row);
+        }
+
+        private static void RefreshResearchRow(CleanupRun run,
+            (ResearchKind Kind, TextMeshProUGUI Title, TextMeshProUGUI Effect, Button Button, TextMeshProUGUI Price) row)
+        {
+            CleanupResearch state = run.Research;
+            int level = state.Level(row.Kind);
+            string levelText = state.IsMaxed(row.Kind) && row.Kind == ResearchKind.AutoUpgrade ? "보유" : $"Lv {level}";
+            row.Title.text = $"{CleanupResearch.Name(row.Kind)}  <size=13><color=#A8C7DE>{levelText}</color></size>" +
+                $"  <size=12><color=#B9A8FF>{CleanupResearch.Group(row.Kind)}</color></size>";
+            row.Effect.text = state.EffectText(row.Kind);
+
+            Color fill;
+            Color ink;
+            bool interactable;
+            if (row.Kind == ResearchKind.AutoUpgrade && state.HasAutoUpgrade)
+            {
+                row.Price.text = run.AutoUpgradeOn ? "켜짐" : "꺼짐";
+                interactable = true;
+                fill = run.AutoUpgradeOn ? Mint : Rail;
+                ink = run.AutoUpgradeOn ? Ink : Muted;
+            }
+            else if (state.IsMaxed(row.Kind))
+            {
+                row.Price.text = "최대";
+                interactable = false;
+                fill = Rail;
+                ink = Muted;
+            }
+            else
+            {
+                int cost = state.Cost(row.Kind);
+                interactable = run.CanBuyResearch(row.Kind);
+                row.Price.text = interactable ? $"<size=17>칩 {cost}</size>" : $"칩 {cost}\n<color=#FF8C99>부족 {cost - run.Chips}</color>";
+                fill = interactable ? Violet : Rail;
+                ink = interactable ? Ink : Muted;
+            }
+            row.Button.interactable = interactable;
+            ((Image)row.Button.targetGraphic).color = fill;
+            row.Price.color = ink;
         }
 
         private void RefreshUpgradeRow(CleanupRun run,
@@ -329,11 +508,74 @@ namespace SpaceJunkCleaner
             return content.gameObject;
         }
 
-        private GameObject BuildResearchTab()
+        private GameObject BuildResearchTab(UnityAction<ResearchKind> onResearch, out TextMeshProUGUI chips,
+            out TextMeshProUGUI record, out (ResearchKind, TextMeshProUGUI, TextMeshProUGUI, Button, TextMeshProUGUI)[] rows)
         {
+            // 보유 칩, 공격 확장(관통)을 맨 위에 강조, 그 아래 영구 성장 세 줄과 편의 한 줄. 칩 비용 버튼은 보라색.
             RectTransform content = TabContent("Research tab");
-            AddLabel(content, "연구는 기지 귀환과 함께 열립니다", 18, Muted, TextAlignmentOptions.Center, 0.5f, -20f, 20f, bold: true);
+            RectTransform chipIcon = AddIcon(content, UiArt.IconChip, new Vector2(0f, 1f), new Vector2(16f, -19f));
+            if (chipIcon)
+                chipIcon.sizeDelta = new Vector2(26f, 26f);
+            chips = AddLabel(content, "", 18, Violet, TextAlignmentOptions.Left, 1f, -34f, -4f, bold: true);
+            chips.rectTransform.offsetMin = new Vector2(chipIcon ? 48f : 16f, -34f);
+            record = AddLabel(content, "", 14, Muted, TextAlignmentOptions.Right, 1f, -34f, -4f);
+
+            rows = new (ResearchKind, TextMeshProUGUI, TextMeshProUGUI, Button, TextMeshProUGUI)[CleanupResearch.Count];
+            for (int i = 0; i < CleanupResearch.Count; i++)
+            {
+                ResearchKind kind = CleanupResearch.All[i];
+                float top = -38f - i * 53f;
+                if (kind == ResearchKind.Pierce)
+                {
+                    RectTransform highlight = AddPanel("Attack expansion", content, VioletRow);
+                    StretchRow(highlight, 1f, top - 52f, top, 8f);
+                }
+                TextMeshProUGUI title = AddLabel(content, "", 17, Color.white, TextAlignmentOptions.Left, 1f, top - 28f, top - 2f, bold: true);
+                TextMeshProUGUI effect = AddLabel(content, "", 13, Muted, TextAlignmentOptions.Left, 1f, top - 50f, top - 28f);
+                title.rectTransform.offsetMax -= new Vector2(140f, 0f);
+                effect.rectTransform.offsetMax -= new Vector2(140f, 0f);
+                (Button button, _) = AddButton(content, CleanupResearch.Name(kind), Violet, () => onResearch(kind));
+                var rect = (RectTransform)button.transform;
+                rect.anchorMin = rect.anchorMax = new Vector2(1f, 1f);
+                rect.pivot = new Vector2(1f, 1f);
+                rect.sizeDelta = new Vector2(124f, 46f);
+                rect.anchoredPosition = new Vector2(-16f, top - 3f);
+                TextMeshProUGUI price = AddLabel(rect, "", 14, Ink, TextAlignmentOptions.Center, 0.5f, -23f, 23f, bold: true);
+                price.textWrappingMode = TextWrappingModes.Normal;
+                price.lineSpacing = -14f;
+                rows[i] = (kind, title, effect, button, price);
+            }
             return content.gameObject;
+        }
+
+        private RectTransform Overlay(string name, float dim)
+        {
+            RectTransform overlay = AddPanel(name, safeAreaRoot, new Color(0.02f, 0.04f, 0.07f, dim));
+            overlay.anchorMin = Vector2.zero;
+            overlay.anchorMax = Vector2.one;
+            overlay.offsetMin = overlay.offsetMax = Vector2.zero;
+            overlay.GetComponent<Image>().raycastTarget = true;
+            return overlay;
+        }
+
+        private static void AddInfoBox(Transform parent, string title, string body, Color accent, int column)
+        {
+            RectTransform box = AddPanel(title, parent, Rail, UiArt.Button);
+            box.anchorMin = new Vector2(column * 0.5f, 1f);
+            box.anchorMax = new Vector2((column + 1) * 0.5f, 1f);
+            box.offsetMin = new Vector2(column == 0 ? 20f : 6f, -258f);
+            box.offsetMax = new Vector2(column == 0 ? -6f : -20f, -152f);
+            AddLabel(box, title, 18, accent, TextAlignmentOptions.Center, 1f, -38f, -10f, bold: true);
+            TextMeshProUGUI text = AddLabel(box, body, 15, Color.white, TextAlignmentOptions.Center, 1f, -96f, -40f);
+            text.textWrappingMode = TextWrappingModes.Normal;
+        }
+
+        private static void PlaceHalf(RectTransform rect, int column)
+        {
+            rect.anchorMin = new Vector2(column * 0.5f, 0f);
+            rect.anchorMax = new Vector2((column + 1) * 0.5f, 0f);
+            rect.offsetMin = new Vector2(column == 0 ? 20f : 6f, 16f);
+            rect.offsetMax = new Vector2(column == 0 ? -6f : -20f, 72f);
         }
 
         private RectTransform TabContent(string name)

@@ -33,6 +33,8 @@ namespace SpaceJunkCleaner
             debris.Add(cell, new Debris(kind, health, reward));
         public void Block(Vector2Int cell) => walls.Add(cell);
         public bool ContainsDebris(Vector2Int cell) => debris.ContainsKey(cell);
+        /// <summary>빔이 지나갈 수 있는 칸(격자 안, 벽 아님).</summary>
+        public bool IsOpen(Vector2Int cell) => InBounds(cell) && !walls.Contains(cell);
         public double HealthAt(Vector2Int cell) => debris[cell].Health;
         public void RemoveRestoredDebris(Vector2Int cell) => debris.Remove(cell);
 

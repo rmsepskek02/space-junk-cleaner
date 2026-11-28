@@ -11,10 +11,15 @@ namespace SpaceJunkCleaner
         private const float PulseDuration = 0.2f;
         // 스테이지 완료 띠를 보여 주는 동안 기다렸다가 다음 스테이지로 넘어간다.
         private const float StageClearPause = 1.3f;
+        // 귀환 워프. 로봇이 빛기둥과 함께 위로 솟구쳐 사라진다.
+        private const float WarpDuration = 1f;
+        private const float WarpRise = 3.5f;
+        private static readonly Color Violet = new(0.66f, 0.55f, 1f);
 
         private CleanupGrid grid;
         private readonly List<Vector2Int> removed = new();
         private readonly Queue<Vector2Int> path = new();
+        private readonly List<Vector2Int> pierced = new();
         private readonly Dictionary<Vector2Int, SpriteRenderer> debrisViews = new();
         private readonly Color mint = new(0.43f, 1f, 0.85f);
         private const float DebrisArtScale = 0.8f;
@@ -45,8 +50,10 @@ namespace SpaceJunkCleaner
         private float beamTime;
         private float pulseTime;
         private Phase phase;
+        private Vector3 warpOrigin;
+        private int warpChips;
 
-        private enum Phase { Seeking, Flying, Cleaning, Departing, StageClear, Stalled }
+        private enum Phase { Seeking, Flying, Cleaning, Departing, StageClear, Warping, Stalled }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void InitializeMainScene()
@@ -100,9 +107,7 @@ namespace SpaceJunkCleaner
             CleanupSaveData restored = save.Load();
             int stageIndex = restored?.stage ?? 1;
             grid = CleanupStage.Build(stageIndex);
-            run = new CleanupRun(stageIndex, grid.Remaining, restored?.removed.Length ?? 0,
-                restored?.scrapValue ?? 0d, restored?.upgrades, restored?.pulseUnlocked ?? false,
-                restored?.weapon ?? CleanupWeapon.Laser, restored?.focusedUnlocked ?? false);
+            run = new CleanupRun(restored, grid.Remaining);
             cell = restored?.cell ?? run.Info.StartCell;
             if (restored != null)
             {
@@ -111,7 +116,7 @@ namespace SpaceJunkCleaner
                     grid.RemoveRestoredDebris(cleared);
             }
 
-            hud = new CleanupHud(transform, BuyUpgrade, SelectWeapon);
+            hud = new CleanupHud(transform, BuyUpgrade, SelectWeapon, BuyResearch, RequestReturn, ConfirmReturn);
             if (restored != null)
                 ApplyOffline(restored.savedAtUtcMs, UtcNow());
             else
@@ -143,7 +148,12 @@ namespace SpaceJunkCleaner
 
             hud.UpdateSafeArea();
             hud.Tick(delta);
-            if (pausedAt.HasValue || hud.IsReturnSummaryOpen)
+            if (phase == Phase.Warping)
+            {
+                Warp(delta);
+                return;
+            }
+            if (pausedAt.HasValue || hud.IsReturnSummaryOpen || hud.IsReturnConfirmOpen || hud.IsChipGainShowing)
                 return;
 
             switch (phase)
@@ -170,7 +180,11 @@ namespace SpaceJunkCleaner
 
         }
 
-        private void LateUpdate() => FollowRobot();
+        private void LateUpdate()
+        {
+            if (phase != Phase.Warping)
+                FollowRobot();
+        }
 
         private void OnApplicationPause(bool paused)
         {
@@ -183,6 +197,10 @@ namespace SpaceJunkCleaner
                     return;
 
                 pausedAt = UtcNow();
+                // 귀환은 이미 저장됐으므로 연출만 끝낸다. 확인 창은 복귀 뒤 다시 누르게 닫는다.
+                if (phase == Phase.Warping)
+                    FinishWarp();
+                hud.CloseReturnConfirm();
                 grid.ResetDamage();
                 if (phase == Phase.Cleaning)
                     debrisViews[target].color = undamagedColor;
@@ -209,6 +227,7 @@ namespace SpaceJunkCleaner
             engine.color = mint;
             phase = Phase.Seeking;
             hud.Refresh(run);
+            UpdateLens();
             FollowRobot();
         }
 
@@ -232,7 +251,7 @@ namespace SpaceJunkCleaner
 
             SaveProgress(now);
             if (result.Debris > 0 || result.StagesCleared > 0)
-                hud.ShowReturnSummary(result.Debris, run.Scrap - oldScrap, fromStage, run.Info.Name, capped);
+                hud.ShowReturnSummary(result.Debris, run.Scrap - oldScrap, result.Chips, fromStage, run.Info.Name, capped);
         }
 
         private void SaveProgress(long now) => save.Write(run, removed, cell, now);
@@ -311,26 +330,47 @@ namespace SpaceJunkCleaner
             Vector3 end = ToWorld(target);
             CleanupWeapon weapon = run.Weapon;
             Color shotColor = ShotColor();
+            int clearedBefore = removed.Count;
+            pierced.Clear();
+            bool cleared = CleanupCombat.Strike(grid, run, removed, cell, target, run.WeaponDamage, OnDebrisCleared, pierced.Add);
+
+            // 관통하면 빔을 마지막으로 뚫은 잔해까지 늘이고, 앞 잔해와 중간 잔해에도 명중 불꽃을 낸다.
+            Vector3 beamEnd = pierced.Count > 0 ? ToWorld(pierced[^1]) : end;
             if (effects.HasLaserArt)
             {
-                effects.PlayLaser(start, end, BeamDuration, run.LaserTier, shotColor);
+                effects.PlayLaser(start, beamEnd, BeamDuration, run.LaserTier, shotColor);
+                Vector3 direction = (beamEnd - start).normalized;
+                if (pierced.Count > 0)
+                    effects.PlayImpact(end - direction * 0.2f, direction);
+                for (int i = 0; i < pierced.Count - 1; i++)
+                    effects.PlayImpact(ToWorld(pierced[i]) - direction * 0.2f, direction);
             }
             else
             {
-                Vector3 offset = end - start;
-                beam.transform.position = (start + end) * 0.5f;
+                Vector3 offset = beamEnd - start;
+                beam.transform.position = (start + beamEnd) * 0.5f;
                 beam.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(offset.y, offset.x) * Mathf.Rad2Deg);
                 beam.transform.localScale = new Vector3(offset.magnitude, 0.075f, 1f);
                 beam.color = shotColor;
                 beamTime = BeamDuration;
                 beam.enabled = true;
             }
+            foreach (Vector2Int hit in pierced)
+                if (debrisViews.TryGetValue(hit, out SpriteRenderer behind))
+                    TintHit(behind);
 
-            if (!CleanupCombat.Strike(grid, run, removed, target, run.WeaponDamage, OnDebrisCleared))
+            if (removed.Count != clearedBefore)
             {
-                SpriteRenderer view = debrisViews[target];
-                Color hitColor = view.sprite == debrisSprite ? Color.white : LaserHeat;
-                view.color = Color.Lerp(view.color, hitColor, 0.28f);
+                // 관통으로 뒤 잔해만 치운 경우에도 보상을 저장하고, 자동 강화 장치가 켜져 있으면 바로 산다.
+                if (run.AutoUpgrades && run.AutoBuyUpgrades())
+                    UpdateLens();
+                SaveProgress(UtcNow());
+                hud.Refresh(run);
+            }
+
+            if (!cleared)
+            {
+                TintHit(debrisViews[target]);
                 timer = run.ShotInterval(weapon);
                 return;
             }
@@ -344,8 +384,12 @@ namespace SpaceJunkCleaner
             }
             phase = Phase.Departing;
             timer = CleanupBalance.DepartureTime;
-            SaveProgress(UtcNow());
-            hud.Refresh(run);
+        }
+
+        private void TintHit(SpriteRenderer view)
+        {
+            Color hitColor = view.sprite == debrisSprite ? Color.white : LaserHeat;
+            view.color = Color.Lerp(view.color, hitColor, 0.28f);
         }
 
         private void OnDebrisCleared(Vector2Int coordinate, CleanupBalance.DebrisKind kind, double reward)
@@ -364,7 +408,7 @@ namespace SpaceJunkCleaner
 
         private void BuyUpgrade(UpgradeKind kind)
         {
-            if (phase == Phase.Stalled)
+            if (phase is Phase.Stalled or Phase.Warping)
                 return;
             int bought = run.TryBuyUpgrade(kind, hud.BuyCount);
             if (bought <= 0)
@@ -374,6 +418,86 @@ namespace SpaceJunkCleaner
             hud.Refresh(run);
             effects.PlayUpgrade(robot, run.LaserTier, $"{CleanupUpgrades.Name(kind)} Lv. {run.Upgrades.Level(kind)}");
             UpdateLens();
+        }
+
+        private void BuyResearch(ResearchKind kind)
+        {
+            if (phase == Phase.Warping)
+                return;
+            if (kind == ResearchKind.AutoUpgrade && run.Research.HasAutoUpgrade)
+            {
+                run.ToggleAutoUpgrade();
+            }
+            else
+            {
+                if (!run.TryBuyResearch(kind))
+                    return;
+                string level = kind == ResearchKind.AutoUpgrade ? "" : $" Lv. {run.Research.Level(kind)}";
+                effects.PlayUpgrade(robot, run.LaserTier, $"{CleanupResearch.Name(kind)}{level}");
+            }
+
+            if (run.AutoUpgrades)
+                run.AutoBuyUpgrades();
+            SaveProgress(UtcNow());
+            hud.Refresh(run, stalled: phase == Phase.Stalled);
+            UpdateLens();
+        }
+
+        // 귀환 버튼. 스테이지 전환·워프 중에는 열지 않는다(전환 중 칩 적립을 놓치지 않게).
+        private void RequestReturn()
+        {
+            if (!run.CanReturn || phase is Phase.StageClear or Phase.Warping or Phase.Stalled)
+                return;
+            hud.ShowReturnConfirm(run);
+        }
+
+        /// <summary>
+        /// 귀환 확정. 칩 지급과 초기화를 먼저 한 번에 저장한 뒤 연출을 보여 준다.
+        /// 연출 중 앱이 꺼져도 저장은 이미 귀환한 상태라 칩을 두 번 받지 않는다.
+        /// </summary>
+        private void ConfirmReturn()
+        {
+            hud.CloseReturnConfirm();
+            if (!run.CanReturn || phase is Phase.StageClear or Phase.Warping or Phase.Stalled)
+                return;
+
+            CleanupGrid first = CleanupStage.Build(1);
+            warpChips = run.Return(first.Remaining);
+            grid = first;
+            removed.Clear();
+            cell = run.Info.StartCell;
+            SaveProgress(UtcNow());
+
+            beam.enabled = false;
+            pulseFlash.enabled = false;
+            engine.color = Violet;
+            warpOrigin = robot.position;
+            Face(Vector3.up);
+            effects.PlayWarp(warpOrigin, Violet, 6f, WarpDuration + 0.3f);
+            timer = WarpDuration;
+            phase = Phase.Warping;
+        }
+
+        private void Warp(float delta)
+        {
+            timer -= delta;
+            float t = Mathf.Clamp01(1f - timer / WarpDuration);
+            robot.position = warpOrigin + Vector3.up * (WarpRise * t * t);
+            robot.localScale = new Vector3(1f - 0.85f * t, 1f + 0.8f * t, 1f);
+            if (timer <= 0f)
+                FinishWarp();
+        }
+
+        private void FinishWarp()
+        {
+            robot.localScale = Vector3.one;
+            engine.color = mint;
+            RebuildStageViews();
+            hud.ShowChipGain(warpChips, run.Chips);
+            hud.OpenResearchTab();
+            hud.Refresh(run);
+            UpdateLens();
+            phase = Phase.Seeking;
         }
 
         private void NextStage()

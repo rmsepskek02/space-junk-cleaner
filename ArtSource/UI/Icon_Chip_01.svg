@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- 연구 칩 아이콘 01: 다리가 달린 보라색 연구 칩. 원색으로 쓴다. 캔버스를 거의 채운다. -->
+  <g stroke="#111a24" stroke-width="3" stroke-linecap="round">
+    <path d="M22 4 V12 M32 4 V12 M42 4 V12 M22 52 V60 M32 52 V60 M42 52 V60"/>
+    <path d="M4 22 H12 M4 32 H12 M4 42 H12 M52 22 H60 M52 32 H60 M52 42 H60"/>
+  </g>
+  <g stroke="#d9ceff" stroke-width="1.6" stroke-linecap="round">
+    <path d="M22 5 V12 M32 5 V12 M42 5 V12 M22 52 V59 M32 52 V59 M42 52 V59"/>
+    <path d="M5 22 H12 M5 32 H12 M5 42 H12 M52 22 H59 M52 32 H59 M52 42 H59"/>
+  </g>
+  <rect x="10" y="10" width="44" height="44" rx="9" fill="#8a6cf0"/>
+  <rect x="10" y="10" width="44" height="18" rx="9" fill="#a68cff"/>
+  <rect x="10" y="10" width="44" height="44" rx="9" fill="none" stroke="#111a24" stroke-width="4"/>
+  <rect x="20" y="20" width="24" height="24" rx="5" fill="#2a1d55" stroke="#111a24" stroke-width="2"/>
+  <path d="M26 32 H30 L32 27 L35 37 L37 32 H39" fill="none" stroke="#e2d8ff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="16" cy="16" r="2.4" fill="#efe9ff"/>
+</svg>

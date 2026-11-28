@@ -23,6 +23,7 @@ namespace SpaceJunkCleaner
         [SerializeField] private Sprite fxSpark;
         [SerializeField] private Sprite fxConfetti;
         [SerializeField] private Sprite fxRing;
+        [SerializeField] private Sprite fxWarp;
         [SerializeField] private Sprite[] backdropNebulae;
         [SerializeField] private Sprite backdropStarDot;
         [SerializeField] private Sprite backdropStarGlint;
@@ -40,6 +41,7 @@ namespace SpaceJunkCleaner
         public static Sprite FxSpark => Instance ? Instance.fxSpark : null;
         public static Sprite FxConfetti => Instance ? Instance.fxConfetti : null;
         public static Sprite FxRing => Instance ? Instance.fxRing : null;
+        public static Sprite FxWarp => Instance ? Instance.fxWarp : null;
         public static Sprite[] BackdropNebulae => Instance ? Instance.backdropNebulae : null;
         public static Sprite BackdropStarDot => Instance ? Instance.backdropStarDot : null;
         public static Sprite BackdropStarGlint => Instance ? Instance.backdropStarGlint : null;

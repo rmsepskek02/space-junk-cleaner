@@ -19,6 +19,13 @@ namespace SpaceJunkCleaner
         public int stage;
         public double scrapValue;
         public int[] upgrades;
+        // 형식 5. 귀환과 영구 연구.
+        public int runChips;
+        public int chips;
+        public int[] research;
+        public bool autoUpgradeOn;
+        public int bestStage;
+        public int returns;
         // 형식 1~3. 단일 480개 구역 시절 값이며 이행할 때만 읽는다.
         public int sector;
         public int scrap;
@@ -27,13 +34,13 @@ namespace SpaceJunkCleaner
 
     internal sealed class CleanupSave
     {
-        public const int Version = 4;
+        public const int Version = 5;
         private readonly string path;
         private bool loadedBackup;
 
         public CleanupSave(string directory) => path = Path.Combine(directory, "cleanup-progress.json");
 
-        /// <summary>저장을 읽어 형식 4로 맞춘다. 본 파일이 없거나 깨졌으면 백업을 읽는다.</summary>
+        /// <summary>저장을 읽어 형식 5로 맞춘다. 본 파일이 없거나 깨졌으면 백업을 읽는다.</summary>
         public CleanupSaveData Load()
         {
             CleanupSaveData data = Read(path);
@@ -58,7 +65,13 @@ namespace SpaceJunkCleaner
                 focusedUnlocked = run.FocusedUnlocked,
                 stage = run.Stage,
                 scrapValue = run.Scrap,
-                upgrades = run.Upgrades.Levels
+                upgrades = run.Upgrades.Levels,
+                runChips = run.RunChips,
+                chips = run.Chips,
+                research = run.Research.Levels,
+                autoUpgradeOn = run.AutoUpgradeOn,
+                bestStage = run.BestStage,
+                returns = run.Returns
             };
 
             string pending = path + ".tmp";
@@ -103,10 +116,23 @@ namespace SpaceJunkCleaner
         }
 
         /// <summary>
-        /// 형식 1~3 이행. 무기 해금·장착과 고철을 옮기고 레이저 레벨 L은 공격력 레벨 L-1로 바꾼다.
-        /// 480개 구역 진행은 새 스테이지 구조와 맞지 않아 1-1부터 시작한다.
+        /// 이전 형식 이행. 형식 1~3은 무기 해금·장착과 고철을 옮기고 레이저 레벨 L은 공격력 레벨 L-1로 바꾼다.
+        /// 480개 구역 진행은 새 스테이지 구조와 맞지 않아 1-1부터 시작한다. 형식 4는 귀환·연구 칸을 0으로 채운다.
         /// </summary>
         private static void Migrate(CleanupSaveData data)
+        {
+            if (data.version < 4)
+                MigrateSector(data);
+            data.runChips = 0;
+            data.chips = 0;
+            data.research = new int[CleanupResearch.Count];
+            data.autoUpgradeOn = false;
+            data.bestStage = Math.Max(1, data.stage);
+            data.returns = 0;
+            data.version = Version;
+        }
+
+        private static void MigrateSector(CleanupSaveData data)
         {
             if (data.version == 1)
             {
@@ -122,16 +148,20 @@ namespace SpaceJunkCleaner
             data.upgrades[(int)UpgradeKind.Attack] = Mathf.Clamp(data.laserLevel - 1, 0, 3);
             data.removed = Array.Empty<Vector2Int>();
             data.cell = new StageInfo(1).StartCell;
-            data.version = Version;
         }
 
         private static bool IsValid(CleanupSaveData data)
         {
             if (data.stage < 1 || data.scrapValue < 0d || double.IsNaN(data.scrapValue) || double.IsInfinity(data.scrapValue) ||
-                data.removed == null || data.upgrades == null || data.upgrades.Length != CleanupUpgrades.Count)
+                data.removed == null || data.upgrades == null || data.upgrades.Length != CleanupUpgrades.Count ||
+                data.research == null || data.research.Length != CleanupResearch.Count ||
+                data.chips < 0 || data.runChips < 0 || data.returns < 0 || data.bestStage < 1)
                 return false;
             foreach (int level in data.upgrades)
                 if (level < 0)
+                    return false;
+            for (int i = 0; i < CleanupResearch.Count; i++)
+                if (data.research[i] < 0 || data.research[i] > CleanupResearch.MaxLevel((ResearchKind)i))
                     return false;
 
             bool weaponValid = data.weapon switch

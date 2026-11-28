@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="512" viewBox="0 0 128 512">
+  <!-- 워프 빛기둥 01: 흰색으로 그리고 코드에서 색을 입힌다. 아래쪽이 밝고 위로 갈수록 옅어진다. 128×512px = 0.5×2칸 -->
+  <defs>
+    <linearGradient id="side" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+      <stop offset="0.25" stop-color="#fff" stop-opacity="0.22"/>
+      <stop offset="0.5" stop-color="#fff" stop-opacity="0.55"/>
+      <stop offset="0.75" stop-color="#fff" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="height" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+      <stop offset="0.06" stop-color="#fff" stop-opacity="1"/>
+      <stop offset="0.55" stop-color="#fff" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <mask id="fade">
+      <rect width="128" height="512" fill="url(#height)"/>
+    </mask>
+  </defs>
+  <g mask="url(#fade)">
+    <rect width="128" height="512" fill="url(#side)"/>
+    <rect x="46" width="36" height="512" fill="#fff" opacity="0.7"/>
+    <rect x="57" width="14" height="512" fill="#fff"/>
+  </g>
+  <g fill="#fff">
+    <rect x="22" y="120" width="4" height="60" rx="2" opacity="0.7"/>
+    <rect x="100" y="210" width="4" height="80" rx="2" opacity="0.6"/>
+    <rect x="34" y="300" width="3" height="50" rx="1.5" opacity="0.8"/>
+    <rect x="90" y="80" width="3" height="44" rx="1.5" opacity="0.5"/>
+  </g>
+</svg>

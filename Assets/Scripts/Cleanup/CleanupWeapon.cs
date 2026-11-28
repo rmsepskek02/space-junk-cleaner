@@ -18,7 +18,7 @@ namespace SpaceJunkCleaner
             _ => 0
         };
 
-        /// <summary>무기 기본 피해. 최종 피해 = 기본 피해 × 공격력 업그레이드 배율(CleanupRun.WeaponDamage).</summary>
+        /// <summary>무기 기본 피해. 최종 피해 = 기본 피해 × 공격력 업그레이드 × 영구 공격력 연구(CleanupRun.WeaponDamage).</summary>
         public static double BaseDamage(CleanupWeapon weapon) => weapon == CleanupWeapon.Focused ? 3d : 1d;
 
         /// <summary>무기 기본 발사 간격. 공격 속도 업그레이드는 CleanupRun.ShotInterval에서 나눈다.</summary>
@@ -31,10 +31,32 @@ namespace SpaceJunkCleaner
 
         public static double SplashDamage(double damage) => damage > 1d ? damage - 1d : 1d;
 
-        public static bool Strike(CleanupGrid grid, CleanupRun run, List<Vector2Int> removed, Vector2Int target, double damage,
-            Action<Vector2Int, CleanupBalance.DebrisKind, double> onCleared = null)
+        /// <summary>
+        /// from 칸에서 target을 한 번 쏜다. target을 치웠으면 true.
+        /// 관통 레이저 연구가 있으면 기본 레이저는 target 뒤 일직선 칸의 잔해에도 피해 × 50%를 준다(F3).
+        /// 뒤 잔해를 맞힐 때마다 onPierced에 그 칸을 알린다. 보상은 잔해를 치운 순간 한 번만 확정한다.
+        /// </summary>
+        public static bool Strike(CleanupGrid grid, CleanupRun run, List<Vector2Int> removed, Vector2Int from, Vector2Int target,
+            double damage, Action<Vector2Int, CleanupBalance.DebrisKind, double> onCleared = null, Action<Vector2Int> onPierced = null)
         {
-            if (!TryClear(grid, run, removed, target, damage, onCleared))
+            bool cleared = TryClear(grid, run, removed, target, damage, onCleared);
+            if (run.Weapon == CleanupWeapon.Laser && run.Research.PierceCells > 0)
+            {
+                var direction = new Vector2Int(Math.Sign(target.x - from.x), Math.Sign(target.y - from.y));
+                Vector2Int behind = target;
+                for (int i = 0; i < run.Research.PierceCells && direction != Vector2Int.zero; i++)
+                {
+                    behind += direction;
+                    if (!grid.IsOpen(behind))
+                        break;
+                    if (!grid.ContainsDebris(behind))
+                        continue;
+                    onPierced?.Invoke(behind);
+                    TryClear(grid, run, removed, behind, damage * CleanupResearch.PierceRatio, onCleared);
+                }
+            }
+
+            if (!cleared)
                 return false;
 
             if (run.Weapon == CleanupWeapon.Pulse)

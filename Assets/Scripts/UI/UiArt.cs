@@ -19,6 +19,7 @@ namespace SpaceJunkCleaner
         [SerializeField] private Sprite iconScrap;
         [SerializeField] private Sprite iconLaser;
         [SerializeField] private Sprite banner;
+        [SerializeField] private Sprite iconChip;
 
         private static UiArt instance;
         private static bool loaded;
@@ -30,6 +31,7 @@ namespace SpaceJunkCleaner
         public static Sprite IconScrap => Instance ? Instance.iconScrap : null;
         public static Sprite IconLaser => Instance ? Instance.iconLaser : null;
         public static Sprite Banner => Instance ? Instance.banner : null;
+        public static Sprite IconChip => Instance ? Instance.iconChip : null;
 
         private static UiArt Instance
         {

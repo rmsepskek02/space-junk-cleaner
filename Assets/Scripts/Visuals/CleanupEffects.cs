@@ -53,7 +53,7 @@ namespace SpaceJunkCleaner
         // 레벨마다 빔이 18%씩 굵어진다.
         private static float BeamWidth(int level) => 1f + 0.18f * (Mathf.Max(1, level) - 1);
 
-        private enum Kind { Shard, Burst, Beam, Muzzle, Impact, Spark, Confetti, Ring, Sparkle }
+        private enum Kind { Shard, Burst, Beam, Muzzle, Impact, Spark, Confetti, Ring, Sparkle, Warp }
 
         /// <summary>레이저 그림이 있으면 true. 없으면 호출자가 기존 막대 빔을 그린다.</summary>
         public bool HasLaserArt => CleanupArt.FxBeam;
@@ -69,6 +69,7 @@ namespace SpaceJunkCleaner
             public float ScaleFrom;
             public float ScaleTo;
             public float Length;
+            public Vector3 Origin;
             public Color Color;
         }
 
@@ -103,6 +104,12 @@ namespace SpaceJunkCleaner
                 new Particle { Life = duration, ScaleFrom = width, ScaleTo = 0.25f * width, Length = length, Color = laser });
             Spawn(Kind.Muzzle, CleanupArt.FxMuzzle, 9, start, Random.value * 90f,
                 new Particle { Life = MuzzleLife, ScaleFrom = 0.7f * width, ScaleTo = 1.4f * width, Color = Color.Lerp(laser, Color.white, 0.4f) });
+            PlayImpact(hit, direction);
+        }
+
+        /// <summary>명중 불꽃. direction은 빔이 나아가는 방향이며 불꽃은 반대쪽으로 튄다. 관통한 뒤 잔해에도 쓴다.</summary>
+        public void PlayImpact(Vector3 hit, Vector3 direction)
+        {
             Spawn(Kind.Impact, CleanupArt.FxImpact, 9, hit, Random.value * 90f,
                 new Particle { Life = ImpactLife, ScaleFrom = 0.5f, ScaleTo = 1.1f, Color = Color.white });
 
@@ -198,6 +205,17 @@ namespace SpaceJunkCleaner
                         Color = Color.Lerp(firework.Color, Color.white, 0.25f)
                     });
             }
+        }
+
+        /// <summary>귀환 워프. position에서 위로 솟는 빛기둥(height칸)과 고리.</summary>
+        public void PlayWarp(Vector3 position, Color color, float height, float duration)
+        {
+            Spawn(Kind.Warp, CleanupArt.FxWarp, 7, position, 0f,
+                new Particle { Life = duration, ScaleFrom = 2.2f, Length = height * 0.5f, Origin = position, Color = color });
+            Spawn(Kind.Ring, CleanupArt.FxRing, 9, position, 0f,
+                new Particle { Life = 0.5f, ScaleFrom = 0.4f, ScaleTo = 2.6f, Color = color });
+            Spawn(Kind.Burst, CleanupArt.FxBurst, 8, position, Random.value * 90f,
+                new Particle { Life = 0.3f, ScaleFrom = 0.6f, ScaleTo = 2f, Color = Color.Lerp(color, Color.white, 0.6f) });
         }
 
         public void PlayScrap(Vector3 position, double amount) => PlayText(position, $"+{CleanupNumber.Format(amount)}", Mint);
@@ -360,6 +378,16 @@ namespace SpaceJunkCleaner
                     view.localScale = new Vector3(p.Length, Mathf.Lerp(p.ScaleFrom, p.ScaleTo, t), 1f);
                     color.a = 1f - t;
                     break;
+                case Kind.Warp:
+                {
+                    // 바닥(Origin)에서 위로 빠르게 자라고, 끝으로 갈수록 가늘어지며 사라진다. 그림 높이는 2칸이다.
+                    float grow = Mathf.Min(1f, t / 0.25f);
+                    float scaleY = p.Length * (1f - (1f - grow) * (1f - grow));
+                    view.localScale = new Vector3(p.ScaleFrom * (1f - 0.7f * t * t), Mathf.Max(0.01f, scaleY), 1f);
+                    view.position = p.Origin + Vector3.up * scaleY;
+                    color.a = t < 0.1f ? t / 0.1f : 1f - Mathf.Pow((t - 0.1f) / 0.9f, 2f);
+                    break;
+                }
                 case Kind.Shard:
                     view.localScale = Vector3.one * (p.ScaleFrom * (1f - 0.4f * t));
                     color.a = 1f - t * t;

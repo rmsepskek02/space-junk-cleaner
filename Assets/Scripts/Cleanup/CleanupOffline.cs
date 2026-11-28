@@ -27,37 +27,113 @@ namespace SpaceJunkCleaner
             public int[] UpgradesBefore;
         }
 
+        /// <summary>한 번에 끝까지 정산한다. 검증과 시뮬레이션에서 쓴다.</summary>
         public static Result Advance(ref CleanupGrid grid, CleanupRun run, List<Vector2Int> removed,
             ref Vector2Int cell, double seconds)
         {
-            var result = new Result { UpgradesBefore = run.Upgrades.Levels };
-            int ownedAtStart = run.OwnedWeapons;
-            var path = new Queue<Vector2Int>();
-            var shots = new CleanupShots();
-            var random = new System.Random(run.Stage * 7349 + 101);
-            var forbidden = new HashSet<Vector2Int>();
-            double elapsed = 0d;
-            // 보스 도전을 시작한 시각(처음 보스를 조준한 때). 도전 전이면 음수.
-            double bossStart = -1d;
-            int volley = 1;
-            // 보스 실패 뒤 반복 청소 중에 앱을 껐으면 재도전 준비이므로 강화를 먼저 한다(F1·F4 합의).
-            ApplyAutomaticSpending(run, ref result, preparingBossRetry: run.Farming);
+            var session = new Session(grid, run, removed, cell, seconds);
+            session.Step(double.PositiveInfinity);
+            grid = session.Grid;
+            cell = session.Cell;
+            return session.Result;
+        }
 
-            while (elapsed < seconds)
+        /// <summary>
+        /// 나눠서 진행하는 정산. 휴대폰에서 30분 정산이 한 프레임에 끝나지 않을 수 있어(Editor 최대 약 0.3초),
+        /// Step에 준 시간(밀리초)만큼 잔해 단위로 계산하고 멈춘다. 끝까지 나눠 계산한 결과는 한 번에 계산한 것과 같다.
+        /// </summary>
+        public sealed class Session
+        {
+            private readonly CleanupRun run;
+            private readonly List<Vector2Int> removed;
+            private readonly double seconds;
+            private readonly int ownedAtStart;
+            private readonly Queue<Vector2Int> path = new();
+            private readonly CleanupShots shots = new();
+            private readonly System.Random random;
+            private readonly HashSet<Vector2Int> forbidden = new();
+            private readonly System.Diagnostics.Stopwatch watch = new();
+            private Result result;
+            private double elapsed;
+            // 보스 도전을 시작한 시각(처음 보스를 조준한 때). 도전 전이면 음수.
+            private double bossStart = -1d;
+            private int volley = 1;
+
+            public Session(CleanupGrid grid, CleanupRun run, List<Vector2Int> removed, Vector2Int cell, double seconds)
+            {
+                Grid = grid;
+                Cell = cell;
+                this.run = run;
+                this.removed = removed;
+                this.seconds = seconds;
+                result = new Result { UpgradesBefore = run.Upgrades.Levels };
+                ownedAtStart = run.OwnedWeapons;
+                random = new System.Random(run.Stage * 7349 + 101);
+                // 보스 실패 뒤 반복 청소 중에 앱을 껐으면 재도전 준비이므로 강화를 먼저 한다(F1·F4 합의).
+                ApplyAutomaticSpending(run, ref result, preparingBossRetry: run.Farming);
+            }
+
+            public CleanupGrid Grid { get; private set; }
+            public Vector2Int Cell { get; private set; }
+            public bool Done { get; private set; }
+            /// <summary>지금까지 계산에 쓴 시간(밀리초)과 Step 호출 수. 실기기 성능 확인용.</summary>
+            public double TotalMs { get; private set; }
+            public int Steps { get; private set; }
+
+            public Result Result
+            {
+                get
+                {
+                    Result value = result;
+                    value.AcquiredWeapons = run.OwnedWeapons & ~ownedAtStart;
+                    return value;
+                }
+            }
+
+            /// <summary>최대 budgetMs 동안 계산한다. 정산이 끝났으면 true.</summary>
+            public bool Step(double budgetMs)
+            {
+                watch.Restart();
+                while (!Done && watch.Elapsed.TotalMilliseconds < budgetMs)
+                    Done = !Advance();
+                TotalMs += watch.Elapsed.TotalMilliseconds;
+                Steps++;
+                return Done;
+            }
+
+            // 잔해 하나(또는 스테이지 전환 하나)만큼 진행한다. 더 진행할 수 없으면 false.
+            private bool Advance()
+            {
+                if (elapsed >= seconds)
+                    return false;
+                CleanupGrid grid = Grid;
+                Vector2Int cell = Cell;
+                try
+                {
+                    return AdvanceOne(ref grid, ref cell);
+                }
+                finally
+                {
+                    Grid = grid;
+                    Cell = cell;
+                }
+            }
+
+            private bool AdvanceOne(ref CleanupGrid grid, ref Vector2Int cell)
             {
                 if (grid.Remaining == 0)
                 {
                     elapsed += CleanupBalance.StageClearPause;
                     if (elapsed > seconds)
-                        break;
+                        return false;
                     ClearStage(ref grid, run, removed, ref cell, ref result);
                     bossStart = -1d;
                     volley = 1;
-                    continue;
+                    return true;
                 }
 
                 if (!grid.TryFindTarget(cell, path, out Vector2Int target))
-                    break;
+                    return false;
                 if (run.InBossFight && grid.HasBoss && bossStart < 0d && grid.IsBoss(target))
                     bossStart = elapsed;
 
@@ -68,7 +144,7 @@ namespace SpaceJunkCleaner
                     elapsed += stepTime;
                 }
                 if (path.Count > 0)
-                    break;
+                    return false;
 
                 shots.Begin(elapsed, run.AimTime);
                 int before = removed.Count;
@@ -128,16 +204,15 @@ namespace SpaceJunkCleaner
                     FailBoss(ref grid, run, removed, ref cell, ref result);
                     bossStart = -1d;
                     volley = 1;
-                    continue;
+                    return true;
                 }
                 if (outOfTime)
-                    break;
+                    return false;
                 if (retarget)
-                    continue;
+                    return true;
                 elapsed += CleanupBalance.DepartureTime;
+                return true;
             }
-            result.AcquiredWeapons = run.OwnedWeapons & ~ownedAtStart;
-            return result;
         }
 
         private static void ClearStage(ref CleanupGrid grid, CleanupRun run, List<Vector2Int> removed,

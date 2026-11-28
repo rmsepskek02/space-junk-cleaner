@@ -80,6 +80,7 @@ namespace SpaceJunkCleaner
         private readonly Button returnButton;
         private readonly TextMeshProUGUI returnLabel;
         private readonly GameObject confirmOverlay;
+        private readonly GameObject settlingOverlay;
         private readonly TextMeshProUGUI confirmChips;
         private readonly TextMeshProUGUI confirmBest;
         private readonly CanvasGroup chipGain;
@@ -262,6 +263,14 @@ namespace SpaceJunkCleaner
             }
             gainDim.gameObject.SetActive(false);
 
+            // 오프라인 정산을 여러 프레임에 나눠 계산하는 동안 보여 준다.
+            RectTransform settlingDim = Overlay("Settling overlay", 0.6f);
+            RectTransform settlingFrame = AddFrame("Settling", settlingDim);
+            StretchRow(settlingFrame, 0.5f, -40f, 40f, 90f);
+            AddLabel(settlingFrame, "자리를 비운 동안 정산 중", 18, Color.white, TextAlignmentOptions.Center, 0.5f, -20f, 20f, bold: true);
+            settlingOverlay = settlingDim.gameObject;
+            settlingOverlay.SetActive(false);
+
             ShowTab(Tab.Upgrade);
             UpdateSafeArea();
         }
@@ -281,6 +290,8 @@ namespace SpaceJunkCleaner
         }
 
         public void CloseReturnConfirm() => confirmOverlay.SetActive(false);
+
+        public void ShowSettling(bool show) => settlingOverlay.SetActive(show);
 
         /// <summary>귀환 직후 칩 지급 연출. gained개를 받아 보유 칩이 total개가 됐다.</summary>
         public void ShowChipGain(int gained, int total)

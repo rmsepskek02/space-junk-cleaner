@@ -56,6 +56,14 @@ namespace SpaceJunkCleaner
         private CleanupHud hud;
         private CleanupSave save;
         private long? pausedAt;
+        // 나눠 진행 중인 오프라인 정산(F4). 끝날 때까지 청소를 멈추고 "정산 중"을 보여 준다.
+        private CleanupOffline.Session settling;
+        private long settleNow;
+        private string settleFrom;
+        private double settleScrap;
+        private bool settleCapped;
+        // 한 프레임에 정산에 쓰는 시간(밀리초). 60fps 한 프레임(약 16ms)의 절반이다.
+        private const double SettleBudgetMs = 8d;
         private double combatTime;
         private float timer;
         private float beamTime;
@@ -204,6 +212,15 @@ namespace SpaceJunkCleaner
                 Warp(delta);
                 return;
             }
+            if (settling != null)
+            {
+                if (settling.Step(SettleBudgetMs))
+                {
+                    FinishOffline();
+                    ResumeAfterOffline();
+                }
+                return;
+            }
             // 귀환 확인 창, 복귀 요약, 칩 지급 화면이 떠 있어도 청소는 계속한다.
             if (pausedAt.HasValue)
                 return;
@@ -276,6 +293,13 @@ namespace SpaceJunkCleaner
                 if (pausedAt.HasValue)
                     return;
 
+                // 정산 도중에 다시 나가면 남은 정산을 마저 끝내고 저장한다.
+                if (settling != null)
+                {
+                    settling.Step(double.PositiveInfinity);
+                    FinishOffline();
+                    ResumeAfterOffline();
+                }
                 pausedAt = UtcNow();
                 // 귀환은 이미 저장됐으므로 연출만 끝낸다. 확인 창은 복귀 뒤 다시 누르게 닫는다.
                 if (phase == Phase.Warping)
@@ -304,7 +328,13 @@ namespace SpaceJunkCleaner
 
             pausedAt = null;
             ApplyOffline(since, UtcNow());
-            // 보스 파편처럼 배치가 달라졌을 수 있으므로 화면을 새 격자로 다시 만든다.
+            if (settling == null)
+                ResumeAfterOffline();
+        }
+
+        /// <summary>정산이 끝난 뒤 화면을 새 격자로 다시 만들고 청소를 이어 간다(보스 파편처럼 배치가 달라졌을 수 있다).</summary>
+        private void ResumeAfterOffline()
+        {
             RebuildStageViews();
 
             robot.position = ToWorld(cell);
@@ -322,6 +352,11 @@ namespace SpaceJunkCleaner
 
         private void OnApplicationQuit()
         {
+            if (run != null && settling != null)
+            {
+                settling.Step(double.PositiveInfinity);
+                FinishOffline();
+            }
             if (run != null && !pausedAt.HasValue)
                 SaveProgress(UtcNow());
         }
@@ -329,23 +364,45 @@ namespace SpaceJunkCleaner
         private void ApplyOffline(long since, long now)
         {
             // 기기 시각이 저장 시각보다 이전이면 정산하지 않고 기준 시각만 새로 저장한다.
-            string fromStage = run.Info.Name;
-            double oldScrap = run.Scrap;
             double elapsed = (now - since) / 1000d;
-            bool capped = elapsed > CleanupBalance.OfflineCapSeconds;
-            CleanupOffline.Result result = default;
-            if (elapsed > 0d)
-                result = CleanupOffline.Advance(ref grid, run, removed, ref cell,
-                    System.Math.Min(elapsed, CleanupBalance.OfflineCapSeconds));
+            if (elapsed <= 0d)
+            {
+                SaveProgress(now);
+                return;
+            }
+
+            settleFrom = run.Info.Name;
+            settleScrap = run.Scrap;
+            settleNow = now;
+            settleCapped = elapsed > CleanupBalance.OfflineCapSeconds;
+            settling = new CleanupOffline.Session(grid, run, removed, cell,
+                System.Math.Min(elapsed, CleanupBalance.OfflineCapSeconds));
+            // 대부분은 첫 프레임 안에 끝난다. 끝나지 않으면 Update에서 프레임마다 이어 계산하고 "정산 중"을 보여 준다.
+            if (settling.Step(SettleBudgetMs))
+                FinishOffline();
+            else
+                hud.ShowSettling(true);
+        }
+
+        private void FinishOffline()
+        {
+            grid = settling.Grid;
+            cell = settling.Cell;
+            CleanupOffline.Result result = settling.Result;
+            // 개발 빌드에서만 정산 시간을 남긴다(실기기 Build and Run의 로그로 확인).
+            if (Debug.isDebugBuild)
+                Debug.Log($"Offline settlement {settling.TotalMs:0.0} ms over {settling.Steps} frames, {result.Debris} debris.");
+            settling = null;
+            hud.ShowSettling(false);
             // 오프라인이 보스전 도중에 끝났으면 보스전은 처음부터 다시 시작한다.
             if (run.InBossFight && (grid.Remaining != CleanupStage.Build(run.Stage).Remaining || removed.Count > 0))
                 RestartStage();
 
-            SaveProgress(now);
+            SaveProgress(settleNow);
             bool spent = result.AcquiredWeapons != 0 || result.UpgradeScrap > 0d || result.DrawScrap > 0d;
             if (result.Debris > 0 || result.StagesCleared > 0 || result.BossFails > 0 || spent)
-                hud.ShowReturnSummary(result, run.Scrap - oldScrap + result.DrawScrap + result.UpgradeScrap,
-                    run.Upgrades.Levels, fromStage, run.Info.Name, capped);
+                hud.ShowReturnSummary(result, run.Scrap - settleScrap + result.DrawScrap + result.UpgradeScrap,
+                    run.Upgrades.Levels, settleFrom, run.Info.Name, settleCapped);
             if (result.BossFails > 0)
                 stalledGlow = true;
         }

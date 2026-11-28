@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320">
+  <!-- Heavy 잔해 01: 주황 도장의 로켓 엔진 블록. 1칸 = 256px, 캔버스 1.25칸, 피벗 중앙.
+       외곽 약 290px(0.8배 표시 시 0.91칸) -->
+  <defs>
+    <clipPath id="body">
+      <polygon points="74,20 246,16 304,76 306,236 252,302 72,306 16,250 14,80"/>
+    </clipPath>
+  </defs>
+  <!-- 두께 -->
+  <polygon points="74,32 246,28 304,88 306,248 252,314 72,318 16,262 14,92" fill="#2a160c"/>
+  <g clip-path="url(#body)">
+    <rect width="320" height="320" fill="#d77a37"/>
+    <!-- 밝은 면 -->
+    <polygon points="0,0 250,0 150,160 0,180" fill="#f0a158"/>
+    <!-- 어두운 면 -->
+    <polygon points="150,160 320,120 320,320 140,320" fill="#a6532a"/>
+    <!-- 경고 줄무늬 띠 -->
+    <g transform="rotate(-8 160 270)">
+      <rect x="-20" y="250" width="360" height="42" fill="#f2c14e"/>
+      <g fill="#1d1a17">
+        <polygon points="0,250 26,250 -2,292 -28,292"/>
+        <polygon points="52,250 78,250 50,292 24,292"/>
+        <polygon points="104,250 130,250 102,292 76,292"/>
+        <polygon points="156,250 182,250 154,292 128,292"/>
+        <polygon points="208,250 234,250 206,292 180,292"/>
+        <polygon points="260,250 286,250 258,292 232,292"/>
+        <polygon points="312,250 338,250 310,292 284,292"/>
+      </g>
+    </g>
+    <!-- 배관 -->
+    <path d="M40 70 C40 120 70 130 90 160" stroke="#1d1410" stroke-width="20" fill="none" stroke-linecap="round"/>
+    <path d="M40 70 C40 120 70 130 90 160" stroke="#8c99a8" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <path d="M276 60 L276 120" stroke="#1d1410" stroke-width="18" stroke-linecap="round"/>
+    <path d="M276 60 L276 120" stroke="#6f7c8c" stroke-width="8" stroke-linecap="round"/>
+    <!-- 리벳 판 -->
+    <rect x="200" y="36" width="54" height="34" rx="4" fill="#b86232"/>
+    <g fill="#ffd9a8"><circle cx="210" cy="46" r="4"/><circle cx="244" cy="46" r="4"/><circle cx="210" cy="60" r="4"/><circle cx="244" cy="60" r="4"/></g>
+  </g>
+  <!-- 엔진 노즐 -->
+  <circle cx="160" cy="150" r="78" fill="#151b23"/>
+  <circle cx="160" cy="150" r="70" fill="#3d4858"/>
+  <circle cx="160" cy="150" r="70" fill="none" stroke="#6f7d90" stroke-width="6" stroke-dasharray="1 0"/>
+  <path d="M104 112 A70 70 0 0 1 200 96" stroke="#a7b4c4" stroke-width="7" fill="none" stroke-linecap="round"/>
+  <circle cx="160" cy="150" r="46" fill="#232b36"/>
+  <circle cx="160" cy="150" r="28" fill="#0e1218"/>
+  <circle cx="160" cy="150" r="28" fill="none" stroke="#ff8a3c" stroke-width="4" opacity="0.55"/>
+  <circle cx="150" cy="140" r="7" fill="#46505e"/>
+  <!-- 외곽선 -->
+  <polygon points="74,20 246,16 304,76 306,236 252,302 72,306 16,250 14,80"
+           fill="none" stroke="#111a24" stroke-width="10" stroke-linejoin="round"/>
+  <!-- 상단 하이라이트 -->
+  <path d="M24 82 L78 28 L240 24" stroke="#ffe0bd" stroke-width="6" fill="none"
+        stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+</svg>

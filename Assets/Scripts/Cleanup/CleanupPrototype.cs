@@ -18,6 +18,8 @@ namespace SpaceJunkCleaner
         private readonly Color mint = new(0.43f, 1f, 0.85f);
         // 1칸 = 256px 스프라이트를 기존 도형 크기에 맞춰 줄여 그린다.
         private const float DebrisArtScale = 0.8f;
+        // 원색 스프라이트 잔해는 맞을수록 레이저 열을 받은 듯 붉게 달아오른다.
+        private static readonly Color LaserHeat = new(1f, 0.45f, 0.32f);
         private Vector2Int cell = CleanupBalance.StartCell;
         private Vector2Int target;
         private Vector2Int waypoint;
@@ -264,7 +266,9 @@ namespace SpaceJunkCleaner
 
             if (!grid.TryHit(target, run.LaserDamage, out int reward))
             {
-                debrisViews[target].color = Color.Lerp(debrisViews[target].color, Color.white, 0.28f);
+                SpriteRenderer view = debrisViews[target];
+                Color hitColor = view.sprite == debrisSprite ? Color.white : LaserHeat;
+                view.color = Color.Lerp(view.color, hitColor, 0.28f);
                 timer = CleanupBalance.ShotInterval;
                 return;
             }

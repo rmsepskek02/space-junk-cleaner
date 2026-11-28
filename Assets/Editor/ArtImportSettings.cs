@@ -19,6 +19,7 @@ namespace SpaceJunkCleaner.Editor
 
             var importer = (TextureImporter)assetImporter;
             importer.textureType = TextureImporterType.Sprite;
+            importer.textureShape = TextureImporterShape.Texture2D;
             importer.spriteImportMode = SpriteImportMode.Single;
             importer.spritePixelsPerUnit = PixelsPerCell;
             importer.alphaIsTransparency = true;

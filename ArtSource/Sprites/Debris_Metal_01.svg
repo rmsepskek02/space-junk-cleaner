@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- Metal 잔해 01: 찢겨 나간 파란 강철 선체 판. 1칸 = 256px, 피벗 중앙. 외곽 약 0.9칸(0.8배 표시 시 0.72칸) -->
+  <defs>
+    <clipPath id="body">
+      <polygon points="22,72 60,28 200,22 238,58 242,148 220,168 232,196 196,234 70,238 24,202"/>
+    </clipPath>
+  </defs>
+  <!-- 두께(그림자 측) -->
+  <polygon points="22,82 60,38 200,32 238,68 242,158 220,178 232,206 196,244 70,248 24,212" fill="#141b29"/>
+  <g clip-path="url(#body)">
+    <rect width="256" height="256" fill="#6a7cab"/>
+    <!-- 밝은 면 -->
+    <polygon points="0,0 190,0 120,128 0,150" fill="#97a8d1"/>
+    <!-- 어두운 면 -->
+    <polygon points="120,128 256,92 256,256 116,256" fill="#4b5785"/>
+    <!-- 보강 리브 -->
+    <g stroke-linecap="round">
+      <path d="M10 98 L246 82" stroke="#2f3858" stroke-width="16"/>
+      <path d="M10 92 L246 76" stroke="#b3c1e2" stroke-width="5" opacity="0.7"/>
+      <path d="M10 172 L246 156" stroke="#2f3858" stroke-width="16"/>
+      <path d="M10 166 L246 150" stroke="#8a9ac2" stroke-width="5" opacity="0.6"/>
+    </g>
+    <!-- 패널 이음선 -->
+    <path d="M128 24 L120 98 M116 172 L110 240" stroke="#323c5e" stroke-width="4"/>
+    <!-- 찌그러진 자국 -->
+    <ellipse cx="176" cy="124" rx="30" ry="18" fill="#3e4874" transform="rotate(-18 176 124)"/>
+    <ellipse cx="170" cy="118" rx="18" ry="8" fill="#7d8fbd" transform="rotate(-18 170 118)" opacity="0.8"/>
+    <!-- 볼트 -->
+    <g fill="#d6e0f4">
+      <circle cx="44" cy="96" r="6"/><circle cx="84" cy="93" r="6"/>
+      <circle cx="44" cy="170" r="6"/><circle cx="84" cy="167" r="6"/>
+      <circle cx="160" cy="87" r="5.5" fill="#aab8da"/><circle cx="208" cy="84" r="5.5" fill="#aab8da"/>
+      <circle cx="160" cy="161" r="5.5" fill="#8d9cc2"/>
+    </g>
+  </g>
+  <!-- 찢긴 모서리 단면 -->
+  <polygon points="242,148 220,168 232,196 238,190 228,170 246,152" fill="#1d2438"/>
+  <!-- 외곽선 -->
+  <polygon points="22,72 60,28 200,22 238,58 242,148 220,168 232,196 196,234 70,238 24,202"
+           fill="none" stroke="#111a24" stroke-width="8" stroke-linejoin="round"/>
+  <!-- 상단 하이라이트 -->
+  <path d="M30 72 L62 36 L196 30" stroke="#e1e9fa" stroke-width="5" fill="none"
+        stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+</svg>

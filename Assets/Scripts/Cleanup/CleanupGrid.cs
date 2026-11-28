@@ -22,6 +22,10 @@ namespace SpaceJunkCleaner
         private readonly int height;
         private Debris boss;
         private int objects;
+        // 경로 찾기에 쓰는 모음. 오프라인 정산은 잔해마다 경로를 찾으므로 매번 새로 만들지 않고 비워 다시 쓴다.
+        private readonly Queue<Vector2Int> frontier = new();
+        private readonly Dictionary<Vector2Int, Vector2Int> parent = new();
+        private readonly Stack<Vector2Int> reversePath = new();
 
         public CleanupGrid(int width, int height)
         {
@@ -153,9 +157,10 @@ namespace SpaceJunkCleaner
         {
             path.Clear();
             target = default;
-            var frontier = new Queue<Vector2Int>();
-            var parent = new Dictionary<Vector2Int, Vector2Int> { [origin] = origin };
-            var reversePath = new Stack<Vector2Int>();
+            frontier.Clear();
+            parent.Clear();
+            reversePath.Clear();
+            parent[origin] = origin;
             frontier.Enqueue(origin);
 
             while (frontier.Count > 0)

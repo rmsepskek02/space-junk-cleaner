@@ -13,6 +13,7 @@ namespace SpaceJunkCleaner.Editor
         private const string SpriteFolder = "Assets/Art/Sprites/";
         private const float PixelsPerCell = 256f;
         private const string UiFolder = "Assets/Art/UI/";
+        private const string IconFolder = "Assets/Art/Icon/";
 
         // 9-slice 테두리(왼쪽, 아래, 오른쪽, 위, 픽셀). 목록에 없는 UI 그림은 테두리 없이 가져온다.
         private static readonly System.Collections.Generic.Dictionary<string, Vector4> UiBorders = new()
@@ -29,6 +30,19 @@ namespace SpaceJunkCleaner.Editor
             if (assetPath.StartsWith(UiFolder))
             {
                 PreprocessUi();
+                return;
+            }
+
+            if (assetPath.StartsWith(IconFolder))
+            {
+                // 앱 아이콘은 빌드 때 크기별로 줄여 쓰므로 원본 품질을 유지한다.
+                var icon = (TextureImporter)assetImporter;
+                icon.textureType = TextureImporterType.Default;
+                icon.textureShape = TextureImporterShape.Texture2D;
+                icon.alphaIsTransparency = true;
+                icon.mipmapEnabled = false;
+                icon.npotScale = TextureImporterNPOTScale.None;
+                icon.textureCompression = TextureImporterCompression.Uncompressed;
                 return;
             }
 

@@ -16,3 +16,7 @@
 **/.vs/
 /.utmp/
 /.vscode/
+
+# Python cache from Tools scripts
+__pycache__/
+*.pyc

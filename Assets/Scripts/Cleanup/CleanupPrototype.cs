@@ -13,6 +13,12 @@ namespace SpaceJunkCleaner
         private const float WarpDuration = 1f;
         private const float WarpRise = 3.5f;
         private static readonly Color Violet = new(0.66f, 0.55f, 1f);
+        private static readonly Color Gold = new(1f, 0.84f, 0.42f);
+        private static readonly Color Danger = new(1f, 0.55f, 0.6f);
+        // 파편은 예고 1초 가운데 마지막 0.4초 동안 포물선으로 날아간다.
+        private const float ArcTime = 0.4f;
+        // 정체 판정(F2·F6). 한 스테이지가 2.5분을 넘거나 직전 세 스테이지 평균의 2배를 넘으면 귀환 버튼을 강조한다.
+        private const float SlowStageSeconds = 150f;
 
         private CleanupGrid grid;
         private readonly List<Vector2Int> removed = new();
@@ -54,6 +60,25 @@ namespace SpaceJunkCleaner
         private Phase phase;
         private Vector3 warpOrigin;
         private int warpChips;
+        private CleanupBossView bossView;
+        private float bossTime;
+        private int volley;
+        private bool telegraphing;
+        private bool arcsLaunched;
+        private bool fragmentsLanded;
+        // 보스 도전은 로봇이 처음 보스를 조준할 때 시작한다. 그때부터 60초와 파편 낙하를 잰다.
+        private bool bossEngaged;
+        private List<(Vector2Int Cell, CleanupBalance.DebrisKind Kind)> volleyPicks = new();
+        private readonly HashSet<Vector2Int> forbidden = new();
+        private readonly System.Random volleyRandom = new();
+        private readonly Queue<float> recentStages = new();
+        private float stageElapsed;
+        private bool stalledGlow;
+        private float shakeTime;
+        private Transition transition;
+
+        // 스테이지 완료 띠(또는 보스 실패 띠) 뒤에 할 일.
+        private enum Transition { Next, Fail, RetryBoss, RepeatFarm }
 
         private enum Phase { Seeking, Flying, Cleaning, Departing, StageClear, Warping, Stalled }
 
@@ -142,7 +167,14 @@ namespace SpaceJunkCleaner
             effects.transform.SetParent(transform, false);
             celebration = new GameObject("Cleanup celebration").AddComponent<CleanupCelebration>();
             celebration.transform.SetParent(transform, false);
+            // 오프라인에서 보스를 격파했으면 복귀 요약을 닫은 뒤 배너만 짧게 띄운다(F8).
+            hud.SummaryClosed += lastBoss =>
+            {
+                if (lastBoss != null)
+                    celebration.Show($"보스 {lastBoss} 격파!", "자리를 비운 동안", 2f);
+            };
             phase = Phase.Seeking;
+            BeginStage();
             hud.Refresh(run);
             FollowRobot();
         }
@@ -173,11 +205,29 @@ namespace SpaceJunkCleaner
                 return;
 
             combatTime += delta;
-            if (run.AutoDraw && run.CanDraw)
+            if (phase is Phase.Seeking or Phase.Flying or Phase.Cleaning or Phase.Departing)
             {
-                run.SpendAutomatically();
-                RefreshWeaponProgress();
-                UpdateLens();
+                stageElapsed += delta;
+                UpdateStallGlow();
+                if (run.InBossFight && grid.HasBoss && bossEngaged)
+                {
+                    TickBoss(delta);
+                    if (phase == Phase.StageClear)
+                        return;
+                    if (fragmentsLanded && grid.IsBoss(target))
+                    {
+                        robot.position = ToWorld(cell);
+                        FindNextTarget();
+                        return;
+                    }
+                }
+
+                if (run.AutoDraw && run.CanDraw)
+                {
+                    run.SpendAutomatically();
+                    RefreshWeaponProgress();
+                    UpdateLens();
+                }
             }
 
             switch (phase)
@@ -206,8 +256,16 @@ namespace SpaceJunkCleaner
 
         private void LateUpdate()
         {
-            if (phase != Phase.Warping)
-                FollowRobot();
+            if (phase == Phase.Warping)
+                return;
+            FollowRobot();
+            if (shakeTime > 0f)
+            {
+                // 보스 격파 화면 흔들림 0.3초.
+                shakeTime -= Time.deltaTime;
+                float strength = 0.18f * Mathf.Clamp01(shakeTime / 0.3f);
+                worldCamera.transform.position += (Vector3)(UnityEngine.Random.insideUnitCircle * strength);
+            }
         }
 
         private void OnApplicationPause(bool paused)
@@ -225,10 +283,18 @@ namespace SpaceJunkCleaner
                 if (phase == Phase.Warping)
                     FinishWarp();
                 hud.CloseReturnConfirm();
-                grid.ResetDamage();
-                foreach (var hit in hitViewColors)
-                    debrisViews[hit.Key].color = hit.Value;
-                hitViewColors.Clear();
+                if (run.InBossFight && grid.HasBoss)
+                {
+                    RestartStage();
+                }
+                else
+                {
+                    grid.ResetDamage();
+                    foreach (var hit in hitViewColors)
+                        if (debrisViews.TryGetValue(hit.Key, out SpriteRenderer view))
+                            view.color = hit.Value;
+                    hitViewColors.Clear();
+                }
                 SaveProgress(pausedAt.Value);
                 return;
             }
@@ -237,14 +303,9 @@ namespace SpaceJunkCleaner
                 return;
 
             pausedAt = null;
-            int previousStage = run.Stage;
-            int previouslyRemoved = removed.Count;
             ApplyOffline(since, UtcNow());
-            if (run.Stage != previousStage)
-                RebuildStageViews();
-            else
-                for (int i = previouslyRemoved; i < removed.Count; i++)
-                    RemoveDebrisView(removed[i]);
+            // 보스 파편처럼 배치가 달라졌을 수 있으므로 화면을 새 격자로 다시 만든다.
+            RebuildStageViews();
 
             robot.position = ToWorld(cell);
             beam.enabled = false;
@@ -253,6 +314,7 @@ namespace SpaceJunkCleaner
             shots.Reset();
             engine.color = mint;
             phase = Phase.Seeking;
+            BeginStage();
             hud.Refresh(run);
             UpdateLens();
             FollowRobot();
@@ -275,26 +337,76 @@ namespace SpaceJunkCleaner
             if (elapsed > 0d)
                 result = CleanupOffline.Advance(ref grid, run, removed, ref cell,
                     System.Math.Min(elapsed, CleanupBalance.OfflineCapSeconds));
+            // 오프라인이 보스전 도중에 끝났으면 보스전은 처음부터 다시 시작한다.
+            if (run.InBossFight && grid.HasBoss && (grid.Remaining != CleanupStage.Build(run.Stage).Remaining || removed.Count > 0))
+                RestartStage();
 
             SaveProgress(now);
-            if (result.Debris > 0 || result.StagesCleared > 0 || result.AcquiredWeapons != 0 || result.UpgradeScrap > 0d)
-                hud.ShowReturnSummary(result.Debris, run.Scrap - oldScrap + result.DrawScrap + result.UpgradeScrap,
-                    result.DrawScrap, result.UpgradeScrap, result.AcquiredWeapons, result.Chips, fromStage, run.Info.Name, capped);
+            if (result.Debris > 0 || result.StagesCleared > 0 || result.BossFails > 0 ||
+                result.AcquiredWeapons != 0 || result.UpgradeScrap > 0d)
+                hud.ShowReturnSummary(result, run.Scrap - oldScrap + result.DrawScrap + result.UpgradeScrap,
+                    run.Upgrades.Levels, fromStage, run.Info.Name, capped);
+            if (result.BossFails > 0)
+                stalledGlow = true;
         }
 
-        private void SaveProgress(long now) => save.Write(run, removed, cell, now);
+        /// <summary>
+        /// 저장. 보스전 도중에는 제거 목록 없이 시작 칸으로 저장해 다시 실행하면 보스전을 처음부터 시작한다
+        /// (끝내지 못한 사격을 이어하기에서 다시 시작하는 원칙과 같다).
+        /// </summary>
+        private void SaveProgress(long now)
+        {
+            if (!run.InBossFight)
+            {
+                save.Write(run, removed, cell, now);
+                return;
+            }
+
+            var stageRemoved = new List<Vector2Int>();
+            Vector2Int stageCell = run.Info.StartCell;
+            if (!grid.HasBoss)
+            {
+                // 격파 보상을 받은 보스는 복원하지 않는다. 원래 배치에 없던 파편은 저장에서 제외한다.
+                CleanupGrid initial = CleanupStage.Build(run.Stage);
+                foreach (Vector2Int coordinate in removed)
+                    if (initial.ContainsDebris(coordinate) && !stageRemoved.Contains(coordinate))
+                        stageRemoved.Add(coordinate);
+                stageCell = cell;
+            }
+            save.Write(run, stageRemoved, stageCell, now);
+        }
+
+        private void RestartStage()
+        {
+            grid = CleanupStage.Build(run.Stage);
+            run.RestartStage(grid.Remaining);
+            removed.Clear();
+            cell = run.Info.StartCell;
+        }
         private static long UtcNow() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 
         private void FindNextTarget()
         {
+            fragmentsLanded = false;
             if (grid.Remaining == 0)
             {
-                // 스테이지 완료. 완료 띠를 잠깐 보여 준 뒤 다음 스테이지로 넘어간다.
-                // 보스 격파 축하(CleanupCelebration)는 3단계 보스 스테이지에서 쓴다.
+                // 스테이지 완료. 띠를 잠깐 보여 준 뒤 다음으로 넘어간다.
+                // 반복 청소 중이면 실패 뒤 업그레이드를 샀을 때만 보스에 재도전하고, 아니면 같은 스테이지를 다시 청소한다.
                 phase = Phase.StageClear;
                 timer = CleanupBalance.StageClearPause;
                 engine.color = mint;
-                hud.ShowStageClear(run.Info.Name);
+                if (run.Farming)
+                {
+                    transition = run.UpgradedSinceFail ? Transition.RetryBoss : Transition.RepeatFarm;
+                    hud.ShowStrip(run.UpgradedSinceFail ? "보스 재도전!" : $"{run.Info.Name} 반복 청소", run.UpgradedSinceFail ? Gold : Danger);
+                }
+                else
+                {
+                    transition = Transition.Next;
+                    // 보스 격파 배너가 떠 있으면 완료 띠는 겹치므로 띄우지 않는다.
+                    if (!celebration.IsShowing)
+                        hud.ShowStageClear(run.Info.Name);
+                }
                 return;
             }
 
@@ -304,6 +416,14 @@ namespace SpaceJunkCleaner
                 Debug.LogError("Cleanup Prototype has debris with no reachable attack position.");
                 hud.Refresh(run, stalled: true);
                 return;
+            }
+
+            if (run.InBossFight && !bossEngaged && grid.IsBoss(target))
+            {
+                // 주변 잔해를 다 치우고 처음 보스를 조준했다. 여기서부터 60초와 파편 낙하를 잰다.
+                bossEngaged = true;
+                hud.ShowStrip("보스 도전!  60초", Danger);
+                hud.SetBossTimer(CleanupBoss.TimeLimit);
             }
 
             if (path.Count == 0)
@@ -361,6 +481,13 @@ namespace SpaceJunkCleaner
                 RefreshWeaponProgress();
                 UpdateLens();
             }
+            if (bossView)
+            {
+                if (grid.HasBoss)
+                    bossView.SetHealth(grid.BossHealth / grid.BossMaxHealth);
+                else
+                    BossDefeated();
+            }
             if (!grid.ContainsDebris(target))
             {
                 phase = Phase.Departing;
@@ -371,10 +498,14 @@ namespace SpaceJunkCleaner
         private void ShowHit(CleanupWeapon weapon, Vector2Int from, Vector2Int coordinate)
         {
             Vector3 end = ToWorld(coordinate);
-            SpriteRenderer view = debrisViews[coordinate];
-            hitViewColors.TryAdd(coordinate, view.color);
-            Color hitColor = view.sprite == debrisSprite ? Color.white : LaserHeat;
-            view.color = Color.Lerp(view.color, hitColor, 0.28f);
+            if (grid.IsBoss(coordinate) && bossView)
+                bossView.Hit();
+            if (debrisViews.TryGetValue(coordinate, out SpriteRenderer view))
+            {
+                hitViewColors.TryAdd(coordinate, view.color);
+                Color hitColor = view.sprite == debrisSprite ? Color.white : LaserHeat;
+                view.color = Color.Lerp(view.color, hitColor, 0.28f);
+            }
             if (weapon == CleanupWeapon.Cutter)
             {
                 cutterFlash.transform.position = robot.position;
@@ -438,9 +569,139 @@ namespace SpaceJunkCleaner
 
         private void RemoveDebrisView(Vector2Int coordinate)
         {
-            Destroy(debrisViews[coordinate].gameObject);
+            if (!debrisViews.TryGetValue(coordinate, out SpriteRenderer view))
+                return;
+            Destroy(view.gameObject);
             debrisViews.Remove(coordinate);
             hitViewColors.Remove(coordinate);
+        }
+
+        /// <summary>새 스테이지를 시작할 때 부른다. 보스전이면 보스 화면과 시간을 준비하고 시작 띠를 보여 준다.</summary>
+        private void BeginStage()
+        {
+            stageElapsed = 0f;
+            bossTime = 0f;
+            volley = 1;
+            telegraphing = false;
+            arcsLaunched = false;
+            fragmentsLanded = false;
+            bossEngaged = false;
+            if (bossView)
+                Destroy(bossView.gameObject);
+            bossView = null;
+            if (!run.InBossFight || !grid.HasBoss)
+                return;
+
+            bossView = new GameObject("Cleanup boss").AddComponent<CleanupBossView>();
+            bossView.transform.SetParent(transform, false);
+            bossView.Build(ToWorld(grid.BossCenter), CleanupBoss.Name(run.Info), run.Info.Chapter, pixel);
+            bossView.SetHealth(grid.BossHealth / grid.BossMaxHealth);
+            hud.ShowStrip($"{run.Info.Name} 보스", Danger);
+        }
+
+        /// <summary>보스전 시간과 파편 낙하. 6초마다 1초 예고 뒤 파편 2~3개가 떨어진다.</summary>
+        private void TickBoss(float delta)
+        {
+            bossTime += delta;
+            hud.SetBossTimer(CleanupBoss.TimeLimit - bossTime);
+            if (bossTime >= CleanupBoss.TimeLimit)
+            {
+                FailBossFight();
+                return;
+            }
+
+            float landing = CleanupBoss.LandingTime(volley);
+            if (!telegraphing && bossTime >= landing - CleanupBoss.Telegraph)
+            {
+                telegraphing = true;
+                arcsLaunched = false;
+                UpdateForbidden();
+                volleyPicks = CleanupBoss.PickVolley(grid, forbidden, volleyRandom);
+                foreach ((Vector2Int pick, _) in volleyPicks)
+                    effects.PlayWarning(ToWorld(pick), CleanupBoss.Telegraph);
+            }
+            if (!telegraphing)
+                return;
+
+            bossView.SetCharge(1f - (landing - bossTime) / CleanupBoss.Telegraph);
+            if (!arcsLaunched && bossTime >= landing - ArcTime)
+            {
+                arcsLaunched = true;
+                foreach ((Vector2Int pick, CleanupBalance.DebrisKind kind) in volleyPicks)
+                {
+                    Sprite art = CleanupArt.Debris(kind, pick) ?? debrisSprite;
+                    effects.PlayArc(ToWorld(grid.BossCenter), ToWorld(pick), art, ArcTime, DebrisArtScale);
+                }
+            }
+            if (bossTime < landing)
+                return;
+
+            telegraphing = false;
+            bossView.SetCharge(0f);
+            UpdateForbidden();
+            List<Vector2Int> landed = CleanupBoss.Land(grid, run.Info, volleyPicks, forbidden);
+            volley++;
+            if (landed.Count == 0)
+                return;
+            foreach (Vector2Int fragment in landed)
+            {
+                foreach (var entry in grid.DebrisCells)
+                    if (entry.Key == fragment)
+                    {
+                        CreateDebrisView(entry.Key, entry.Value);
+                        break;
+                    }
+                effects.PlayBreak(ToWorld(fragment), CleanupBalance.DebrisKind.Light);
+            }
+            run.AddDebris(landed.Count);
+            fragmentsLanded = landed.Count > 0;
+            hud.Refresh(run);
+            hud.SetBossTimer(CleanupBoss.TimeLimit - bossTime);
+        }
+
+        // 파편이 떨어지면 안 되는 칸. 로봇이 있는 칸과 가는 길.
+        private void UpdateForbidden()
+        {
+            forbidden.Clear();
+            forbidden.Add(cell);
+            if (phase == Phase.Flying)
+                forbidden.Add(waypoint);
+            foreach (Vector2Int step in path)
+                forbidden.Add(step);
+        }
+
+        private void FailBossFight()
+        {
+            phase = Phase.StageClear;
+            timer = CleanupBalance.StageClearPause;
+            transition = Transition.Fail;
+            engine.color = mint;
+            hud.ShowStrip("보스 도전 실패", Danger);
+            stalledGlow = true;
+            hud.SetReturnGlow(run.CanReturn);
+        }
+
+        private void BossDefeated()
+        {
+            Vector3 center = bossView.transform.position;
+            Destroy(bossView.gameObject);
+            bossView = null;
+            for (int i = 0; i < 6; i++)
+                effects.PlayBreak(center + (Vector3)(UnityEngine.Random.insideUnitCircle * 1.2f), CleanupBalance.DebrisKind.Heavy);
+            effects.PlayCelebration(center);
+            shakeTime = 0.3f;
+            celebration.Show("보스 격파!", $"{run.Info.Name}  {CleanupBoss.Name(run.Info)}", 1.6f);
+            hud.Refresh(run);
+        }
+
+        private void UpdateStallGlow()
+        {
+            float average = 0f;
+            foreach (float seconds in recentStages)
+                average += seconds;
+            average = recentStages.Count > 0 ? average / recentStages.Count : 0f;
+            bool slow = stageElapsed > SlowStageSeconds || (recentStages.Count == 3 && stageElapsed > 2f * average);
+            hud.SetReturnGlow(stalledGlow || slow);
         }
 
         private void BuyUpgrade(UpgradeKind kind)
@@ -531,6 +792,9 @@ namespace SpaceJunkCleaner
             robot.localScale = Vector3.one;
             engine.color = mint;
             RebuildStageViews();
+            stalledGlow = false;
+            recentStages.Clear();
+            BeginStage();
             hud.ShowChipGain(warpChips, run.Chips);
             hud.OpenResearchTab();
             hud.Refresh(run);
@@ -540,11 +804,39 @@ namespace SpaceJunkCleaner
 
         private void NextStage()
         {
-            grid = CleanupStage.Build(run.Stage + 1);
-            run.AdvanceStage(grid.Remaining);
+            switch (transition)
+            {
+                case Transition.Fail:
+                    // 보스 실패. 직전 스테이지를 반복 청소하며 고철을 모은다.
+                    grid = CleanupStage.Build(run.Stage - 1);
+                    run.FailBoss(grid.Remaining);
+                    if (run.AutoUpgrades)
+                    {
+                        run.SpendAutomatically(preparingBossRetry: true);
+                        UpdateLens();
+                    }
+                    break;
+                case Transition.RepeatFarm:
+                    grid = CleanupStage.Build(run.Stage);
+                    run.RepeatFarm(grid.Remaining);
+                    break;
+                default:
+                    if (!run.Farming)
+                    {
+                        recentStages.Enqueue(stageElapsed);
+                        while (recentStages.Count > 3)
+                            recentStages.Dequeue();
+                        stalledGlow = false;
+                    }
+                    grid = CleanupStage.Build(run.Stage + 1);
+                    run.AdvanceStage(grid.Remaining);
+                    break;
+            }
+            transition = Transition.Next;
             removed.Clear();
             cell = run.Info.StartCell;
             RebuildStageViews();
+            BeginStage();
             SaveProgress(UtcNow());
             hud.Refresh(run);
             phase = Phase.Seeking;
@@ -618,7 +910,17 @@ namespace SpaceJunkCleaner
             float view = halfHeight * 2f;
             float visibleCenter = (bottom + (1f - top)) * 0.5f;
             float offset = (visibleCenter - 0.5f) * view;
-            float y = Mathf.Clamp(robot.position.y - offset,
+            // 보스 가까이에서는 로봇과 보스 사이를 비춰 보스 이름·체력 바가 상단 HUD에 가리지 않게 한다.
+            float focus = robot.position.y;
+            if (bossView)
+            {
+                // 보스 가운데를 비추되 로봇이 보이는 영역 아래 끝에서 0.8칸 안쪽에 남도록 한다.
+                float bossY = bossView.transform.position.y;
+                float visibleHalf = (1f - top - bottom) * halfHeight;
+                if (bossY > focus && bossY - focus < visibleHalf * 2.6f)
+                    focus = Mathf.Min(bossY, focus + Mathf.Max(0f, visibleHalf - 0.8f));
+            }
+            float y = Mathf.Clamp(focus - offset,
                 halfHeight - 0.5f - bottom * view, grid.Height - 0.5f - halfHeight + top * view);
             worldCamera.transform.position = new Vector3(ClampView(robot.position.x, halfWidth, grid.Width), y, -10f);
         }
@@ -631,29 +933,29 @@ namespace SpaceJunkCleaner
         private void CreateDebrisViews()
         {
             foreach (var entry in grid.DebrisCells)
-            {
-                (float size, Color shell, Color plateColor) = entry.Value.Kind switch
-                {
-                    CleanupBalance.DebrisKind.Light => (0.54f, new Color(0.44f, 0.62f, 0.71f), new Color(0.76f, 0.84f, 0.87f)),
-                    CleanupBalance.DebrisKind.Metal => (0.72f, new Color(0.42f, 0.49f, 0.66f), new Color(0.68f, 0.76f, 0.9f)),
-                    _ => (0.91f, new Color(0.84f, 0.49f, 0.25f), new Color(1f, 0.71f, 0.38f))
-                };
-                Sprite art = CleanupArt.Debris(entry.Value.Kind, entry.Key);
-                SpriteRenderer view = art
-                    ? CreateSprite("Debris", art, ToWorld(entry.Key), Vector2.one * DebrisArtScale, Color.white, 2)
-                    : CreateSprite("Debris", debrisSprite, ToWorld(entry.Key), Vector2.one * size, shell, 2);
-                view.transform.Rotate(0f, 0f, (entry.Key.x * 43 + entry.Key.y * 19) % 360);
-                if (art)
-                {
-                    debrisViews.Add(entry.Key, view);
-                    continue;
-                }
+                if (!entry.Value.IsBoss)
+                    CreateDebrisView(entry.Key, entry.Value);
+        }
 
-                SpriteRenderer plate = CreateSprite("Debris plate", pixel, Vector3.zero, new Vector2(0.38f, 0.13f),
-                    plateColor, 3);
-                plate.transform.SetParent(view.transform, false);
-                debrisViews.Add(entry.Key, view);
-            }
+        private void CreateDebrisView(Vector2Int coordinate, CleanupGrid.Debris debris)
+        {
+            (float size, Color shell, Color plateColor) = debris.Kind switch
+            {
+                CleanupBalance.DebrisKind.Light => (0.54f, new Color(0.44f, 0.62f, 0.71f), new Color(0.76f, 0.84f, 0.87f)),
+                CleanupBalance.DebrisKind.Metal => (0.72f, new Color(0.42f, 0.49f, 0.66f), new Color(0.68f, 0.76f, 0.9f)),
+                _ => (0.91f, new Color(0.84f, 0.49f, 0.25f), new Color(1f, 0.71f, 0.38f))
+            };
+            Sprite art = CleanupArt.Debris(debris.Kind, coordinate);
+            SpriteRenderer view = art
+                ? CreateSprite("Debris", art, ToWorld(coordinate), Vector2.one * DebrisArtScale, Color.white, 2)
+                : CreateSprite("Debris", debrisSprite, ToWorld(coordinate), Vector2.one * size, shell, 2);
+            view.transform.Rotate(0f, 0f, (coordinate.x * 43 + coordinate.y * 19) % 360);
+            debrisViews.Add(coordinate, view);
+            if (art)
+                return;
+
+            SpriteRenderer plate = CreateSprite("Debris plate", pixel, Vector3.zero, new Vector2(0.38f, 0.13f), plateColor, 3);
+            plate.transform.SetParent(view.transform, false);
         }
 
         private void CreateRobot()

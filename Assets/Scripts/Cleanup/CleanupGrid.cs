@@ -3,6 +3,10 @@ using UnityEngine;
 
 namespace SpaceJunkCleaner
 {
+    /// <summary>
+    /// 스테이지 격자. 칸마다 잔해 하나를 가리키며, 보스는 3×3칸 9칸이 같은 잔해 하나를 가리킨다(F6).
+    /// 피해와 보상은 잔해(대상) 단위로 한 번만 확정한다.
+    /// </summary>
     internal sealed class CleanupGrid
     {
         private static readonly Vector2Int[] Directions =
@@ -16,6 +20,8 @@ namespace SpaceJunkCleaner
         private readonly HashSet<Vector2Int> walls = new();
         private readonly int width;
         private readonly int height;
+        private Debris boss;
+        private int objects;
 
         public CleanupGrid(int width, int height)
         {
@@ -23,20 +29,80 @@ namespace SpaceJunkCleaner
             this.height = height;
         }
 
-        public int Remaining => debris.Count;
-        public IEnumerable<KeyValuePair<Vector2Int, Debris>> DebrisCells => debris;
+        /// <summary>남은 잔해 수. 보스는 하나로 센다.</summary>
+        public int Remaining => objects;
+        /// <summary>칸별 잔해. 보스는 Origin 칸 하나로만 내보낸다.</summary>
+        public IEnumerable<KeyValuePair<Vector2Int, Debris>> DebrisCells
+        {
+            get
+            {
+                foreach (KeyValuePair<Vector2Int, Debris> entry in debris)
+                    if (entry.Value.Origin == entry.Key)
+                        yield return entry;
+            }
+        }
 
         public int Width => width;
         public int Height => height;
+        public bool HasBoss => boss != null && debris.ContainsKey(boss.Origin);
+        public Vector2Int BossCenter => boss?.Origin ?? default;
+        public double BossHealth => HasBoss ? boss.Health : 0d;
+        public double BossMaxHealth => boss?.MaxHealth ?? 0d;
 
-        public void Add(Vector2Int cell, CleanupBalance.DebrisKind kind, double health, double reward) =>
-            debris.Add(cell, new Debris(kind, health, reward));
+        /// <summary>떨어진 보스 파편 중 남아 있는 수.</summary>
+        public int FragmentCount
+        {
+            get
+            {
+                int count = 0;
+                foreach (Debris value in debris.Values)
+                    if (value.IsFragment)
+                        count++;
+                return count;
+            }
+        }
+
+        public void Add(Vector2Int cell, CleanupBalance.DebrisKind kind, double health, double reward, bool fragment = false)
+        {
+            debris.Add(cell, new Debris(kind, health, reward, cell, false, fragment));
+            objects++;
+        }
+
+        /// <summary>center를 가운데로 하는 3×3칸 보스를 놓는다.</summary>
+        public void AddBoss(Vector2Int center, double health, double reward)
+        {
+            boss = new Debris(CleanupBalance.DebrisKind.Heavy, health, reward, center, true, false);
+            foreach (Vector2Int cell in BossCells(center))
+                debris.Add(cell, boss);
+            objects++;
+        }
+
+        public static IEnumerable<Vector2Int> BossCells(Vector2Int center)
+        {
+            for (int y = -1; y <= 1; y++)
+                for (int x = -1; x <= 1; x++)
+                    yield return center + new Vector2Int(x, y);
+        }
+
         public void Block(Vector2Int cell) => walls.Add(cell);
         public bool ContainsDebris(Vector2Int cell) => debris.ContainsKey(cell);
+        public bool IsBoss(Vector2Int cell) => debris.TryGetValue(cell, out Debris value) && value.IsBoss;
+        /// <summary>두 칸이 같은 잔해(예: 같은 보스)를 가리키면 true.</summary>
+        public bool SameTarget(Vector2Int a, Vector2Int b) =>
+            debris.TryGetValue(a, out Debris first) && debris.TryGetValue(b, out Debris second) && first == second;
         /// <summary>빔이 지나갈 수 있는 칸(격자 안, 벽 아님).</summary>
         public bool IsOpen(Vector2Int cell) => InBounds(cell) && !walls.Contains(cell);
+        /// <summary>잔해도 벽도 없는 칸.</summary>
+        public bool IsEmpty(Vector2Int cell) => IsOpen(cell) && !debris.ContainsKey(cell);
         public double HealthAt(Vector2Int cell) => debris[cell].Health;
-        public void RemoveRestoredDebris(Vector2Int cell) => debris.Remove(cell);
+        public Vector2Int OriginAt(Vector2Int cell) => debris[cell].Origin;
+
+        public void RemoveRestoredDebris(Vector2Int cell)
+        {
+            if (!debris.TryGetValue(cell, out Debris value))
+                return;
+            Remove(value);
+        }
 
         public void ResetDamage()
         {
@@ -44,20 +110,46 @@ namespace SpaceJunkCleaner
                 target.ResetHealth();
         }
 
-        public bool TryHit(Vector2Int cell, double damage, out double reward, out CleanupBalance.DebrisKind kind)
+        /// <summary>
+        /// 잔해에 피해를 준다. 치웠으면 true와 보상, 종류, 그 잔해의 기준 칸(origin)을 돌려준다.
+        /// 보스는 9칸이 같은 대상이라 어느 칸을 맞혀도 체력 하나가 줄고, 치우면 9칸을 함께 비운다.
+        /// </summary>
+        public bool TryHit(Vector2Int cell, double damage, out double reward, out CleanupBalance.DebrisKind kind, out Vector2Int origin)
         {
             reward = 0;
             kind = default;
-            if (damage <= 0 || !debris.TryGetValue(cell, out Debris target) || !target.TakeDamage(damage))
+            origin = cell;
+            if (damage <= 0 || !debris.TryGetValue(cell, out Debris target))
+                return false;
+            origin = target.Origin;
+            if (!target.TakeDamage(damage))
                 return false;
 
-            debris.Remove(cell);
+            Remove(target);
             reward = target.Reward;
             kind = target.Kind;
             return true;
         }
 
-        public bool TryFindTarget(Vector2Int origin, Queue<Vector2Int> path, out Vector2Int target)
+        private void Remove(Debris target)
+        {
+            if (target.IsBoss)
+                foreach (Vector2Int cell in BossCells(target.Origin))
+                    debris.Remove(cell);
+            else
+                debris.Remove(target.Origin);
+            objects--;
+        }
+
+        /// <summary>
+        /// 가장 가까운 공격 자리와 목표를 찾는다. 보스는 닿을 수 있는 다른 잔해가 없을 때만 목표로 삼는다
+        /// (보스 주변 잔해와 파편을 먼저 치운다).
+        /// </summary>
+        public bool TryFindTarget(Vector2Int origin, Queue<Vector2Int> path, out Vector2Int target) =>
+            TryFindTarget(origin, path, out target, includeBoss: false) ||
+            (HasBoss && TryFindTarget(origin, path, out target, includeBoss: true));
+
+        private bool TryFindTarget(Vector2Int origin, Queue<Vector2Int> path, out Vector2Int target, bool includeBoss)
         {
             path.Clear();
             target = default;
@@ -76,8 +168,10 @@ namespace SpaceJunkCleaner
                     foreach (Vector2Int direction in Directions)
                     {
                         Vector2Int next = current + direction;
-                        if (debris.ContainsKey(next))
+                        if (debris.TryGetValue(next, out Debris found))
                         {
+                            if (found.IsBoss && !includeBoss)
+                                continue;
                             if (attackCell == null || ComesBefore(next, target))
                             {
                                 attackCell = current;
@@ -112,18 +206,25 @@ namespace SpaceJunkCleaner
 
         internal sealed class Debris
         {
-            public Debris(CleanupBalance.DebrisKind kind, double health, double reward)
+            public Debris(CleanupBalance.DebrisKind kind, double health, double reward, Vector2Int origin, bool boss, bool fragment)
             {
                 Kind = kind;
                 MaxHealth = health;
                 Health = health;
                 Reward = reward;
+                Origin = origin;
+                IsBoss = boss;
+                IsFragment = fragment;
             }
 
             public CleanupBalance.DebrisKind Kind { get; }
             public double MaxHealth { get; }
             public double Health { get; private set; }
             public double Reward { get; }
+            /// <summary>잔해의 기준 칸. 보스는 가운데 칸이다.</summary>
+            public Vector2Int Origin { get; }
+            public bool IsBoss { get; }
+            public bool IsFragment { get; }
             public void ResetHealth() => Health = MaxHealth;
 
             public bool TakeDamage(double damage)

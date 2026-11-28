@@ -30,6 +30,10 @@ namespace SpaceJunkCleaner
         public bool autoUpgradeOn;
         public int bestStage;
         public int returns;
+        // 형식 7. 보스 전환과 반복 청소 상태.
+        public bool farming;
+        public bool upgradedSinceFail;
+        public int runCleared;
         // 형식 1~3. 단일 480개 구역 시절 값이며 이행할 때만 읽는다.
         public int sector;
         public int scrap;
@@ -38,13 +42,13 @@ namespace SpaceJunkCleaner
 
     internal sealed class CleanupSave
     {
-        public const int Version = 6;
+        public const int Version = 7;
         private readonly string path;
         private bool loadedBackup;
 
         public CleanupSave(string directory) => path = Path.Combine(directory, "cleanup-progress.json");
 
-        /// <summary>저장을 읽어 형식 6으로 맞춘다. 본 파일이 없거나 깨졌으면 백업을 읽는다.</summary>
+        /// <summary>저장을 읽어 형식 7로 맞춘다. 본 파일이 없거나 깨졌으면 백업을 읽는다.</summary>
         public CleanupSaveData Load()
         {
             CleanupSaveData data = Read(path);
@@ -76,7 +80,10 @@ namespace SpaceJunkCleaner
                 research = run.Research.Levels,
                 autoUpgradeOn = run.AutoUpgradeOn,
                 bestStage = run.BestStage,
-                returns = run.Returns
+                returns = run.Returns,
+                farming = run.Farming,
+                upgradedSinceFail = run.UpgradedSinceFail,
+                runCleared = run.RunCleared
             };
 
             string pending = path + ".tmp";
@@ -145,6 +152,12 @@ namespace SpaceJunkCleaner
                 data.drawSeed = new System.Random().Next(1, int.MaxValue);
             }
 
+            // 형식 6까지는 이 스테이지를 일반 잔해 맵으로 저장했을 수 있다.
+            if (!data.farming && new StageInfo(data.stage).IsBossStage)
+            {
+                data.removed = Array.Empty<Vector2Int>();
+                data.cell = new StageInfo(data.stage).StartCell;
+            }
             data.version = Version;
         }
 
@@ -172,7 +185,8 @@ namespace SpaceJunkCleaner
             if (data.stage < 1 || data.scrapValue < 0d || double.IsNaN(data.scrapValue) || double.IsInfinity(data.scrapValue) ||
                 data.removed == null || data.upgrades == null || data.upgrades.Length != CleanupUpgrades.Count ||
                 data.research == null || data.research.Length != CleanupResearch.Count ||
-                data.chips < 0 || data.runChips < 0 || data.returns < 0 || data.bestStage < 1)
+                data.chips < 0 || data.runChips < 0 || data.returns < 0 || data.bestStage < 1 || data.runCleared < 0 ||
+                (data.farming && new StageInfo(data.stage + 1).IsBossStage == false))
                 return false;
             foreach (int level in data.upgrades)
                 if (level < 0)
@@ -200,7 +214,7 @@ namespace SpaceJunkCleaner
             foreach (Vector2Int cell in data.removed)
                 if (!grid.ContainsDebris(cell) || !removed.Add(cell))
                     return false;
-            return !grid.ContainsDebris(data.cell) || removed.Contains(data.cell);
+            return !grid.ContainsDebris(data.cell) || removed.Contains(grid.OriginAt(data.cell));
         }
     }
 }

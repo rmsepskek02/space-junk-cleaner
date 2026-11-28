@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="768" height="768" viewBox="0 0 768 768">
+  <!-- 보스 균열 01: 체력 2/3 아래에서 본체 위에 겹친다. 보스 그림과 같은 768px, 피벗 중앙. 균열 사이로 주황 열기가 보인다. -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M232 214 L282 268 L268 318 L318 352" stroke="#111a24" stroke-width="16"/>
+    <path d="M232 214 L282 268 L268 318 L318 352" stroke="#ff8a3d" stroke-width="5"/>
+    <path d="M282 268 L330 250" stroke="#111a24" stroke-width="10"/>
+    <path d="M552 470 L500 506 L512 552 L462 584" stroke="#111a24" stroke-width="16"/>
+    <path d="M552 470 L500 506 L512 552 L462 584" stroke="#ff8a3d" stroke-width="5"/>
+    <path d="M500 506 L458 494" stroke="#111a24" stroke-width="10"/>
+  </g>
+  <g fill="#ffb067">
+    <circle cx="300" cy="336" r="6"/><circle cx="488" cy="566" r="5"/>
+  </g>
+</svg>

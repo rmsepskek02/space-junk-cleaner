@@ -1,86 +1,176 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
 namespace SpaceJunkCleaner
 {
-    /// <summary>
-    /// 오프라인 정산(F4 일부). 온라인과 같은 목표 선택·시간 계산으로 잔해를 하나씩 치우고,
-    /// 스테이지를 깨면 칩을 적립하고 다음 스테이지 배치를 만들어 이어 간다.
-    /// 연구 효과(관통, 영구 공격력, 고철 분석, 자동 강화 장치)도 온라인과 같이 반영한다. 보스는 3단계에서 더한다.
-    /// </summary>
     internal static class CleanupOffline
     {
         public struct Result
         {
             public int Debris;
             public int StagesCleared;
-            public double DrawScrap;
-            public int AcquiredWeapons;
             public int Chips;
+            public int BossKills;
+            public int BossFails;
+            public string LastBoss;
+            public int[] UpgradesBefore;
+            public double DrawScrap;
             public double UpgradeScrap;
+            public int AcquiredWeapons;
         }
 
         public static Result Advance(ref CleanupGrid grid, CleanupRun run, List<Vector2Int> removed,
             ref Vector2Int cell, double seconds)
         {
-            var result = new Result();
+            var result = new Result { UpgradesBefore = run.Upgrades.Levels };
             int ownedAtStart = run.OwnedWeapons;
             var path = new Queue<Vector2Int>();
+            var forbidden = new HashSet<Vector2Int>();
             var shots = new CleanupShots();
+            CleanupGrid current = grid;
+            Vector2Int position = cell;
             double elapsed = 0d;
-            ApplyAutomaticSpending(run, ref result);
+            double bossStart = double.PositiveInfinity;
+            int volley = 1;
+            var random = new System.Random(run.Stage * 7349 + 101);
 
+            AddSpending(run.SpendAutomatically(), ref result);
             while (elapsed < seconds)
             {
-                if (grid.Remaining == 0)
+                if (current.Remaining == 0)
                 {
                     elapsed += CleanupBalance.StageClearPause;
                     if (elapsed > seconds)
                         break;
-                    grid = CleanupStage.Build(run.Stage + 1);
-                    result.Chips += run.AdvanceStage(grid.Remaining);
-                    removed.Clear();
-                    cell = run.Info.StartCell;
-                    result.StagesCleared++;
+                    ClearStage();
                     continue;
                 }
 
-                if (!grid.TryFindTarget(cell, path, out Vector2Int target))
+                if (!current.TryFindTarget(position, path, out Vector2Int target))
                     break;
 
-                double stepTime = 1d / run.FlightSpeed;
-                while (path.Count > 0 && elapsed + stepTime <= seconds)
+                bool aimingAtBoss = current.IsBoss(target);
+                if (aimingAtBoss && double.IsPositiveInfinity(bossStart))
+                    bossStart = elapsed;
+
+                bool interrupted = false;
+                while (path.Count > 0)
                 {
-                    cell = path.Dequeue();
-                    elapsed += stepTime;
+                    if (!AdvanceTime(elapsed + 1d / run.FlightSpeed, aimingAtBoss))
+                    {
+                        interrupted = true;
+                        break;
+                    }
+                    position = path.Dequeue();
                 }
-                if (path.Count > 0)
-                    break;
+                if (interrupted)
+                    continue;
 
                 shots.Begin(elapsed, run.AimTime);
-                int before = removed.Count;
-                while (grid.ContainsDebris(target))
+                while (current.ContainsDebris(target))
                 {
-                    double next = shots.Next(run);
-                    if (next > seconds)
+                    if (!AdvanceTime(shots.Next(run), aimingAtBoss))
+                    {
+                        interrupted = true;
                         break;
-                    elapsed = next;
-                    shots.FireDue(elapsed, grid, run, removed, cell, target);
-                    ApplyAutomaticSpending(run, ref result);
+                    }
+
+                    int before = removed.Count;
+                    bool hadBoss = current.HasBoss;
+                    shots.FireDue(elapsed, current, run, removed, position, target);
+                    if (hadBoss && !current.HasBoss)
+                    {
+                        result.BossKills++;
+                        result.LastBoss = run.Info.Name;
+                    }
+                    if (removed.Count != before)
+                    {
+                        result.Debris += removed.Count - before;
+                        AddSpending(run.SpendAutomatically(), ref result);
+                    }
+                }
+                if (!interrupted)
+                    AdvanceTime(elapsed + CleanupBalance.DepartureTime, aimingAtBoss: false);
+            }
+
+            result.AcquiredWeapons = run.OwnedWeapons & ~ownedAtStart;
+            grid = current;
+            cell = position;
+            return result;
+
+            bool AdvanceTime(double until, bool aimingAtBoss)
+            {
+                double horizon = Math.Min(until, seconds);
+                while (current.HasBoss && !double.IsPositiveInfinity(bossStart))
+                {
+                    double failure = bossStart + CleanupBoss.TimeLimit;
+                    double landing = bossStart + CleanupBoss.LandingTime(volley);
+                    if (failure <= horizon && failure <= landing)
+                    {
+                        elapsed = failure + CleanupBalance.StageClearPause;
+                        result.BossFails++;
+                        current = CleanupStage.Build(run.Stage - 1);
+                        run.FailBoss(current.Remaining);
+                        AddSpending(run.SpendAutomatically(preparingBossRetry: true), ref result);
+                        BeginStage();
+                        return false;
+                    }
+                    if (landing > horizon)
+                        break;
+
+                    elapsed = landing;
+                    volley++;
+                    forbidden.Clear();
+                    forbidden.Add(position);
+                    foreach (Vector2Int coordinate in path)
+                        forbidden.Add(coordinate);
+                    var picks = CleanupBoss.PickVolley(current, forbidden, random);
+                    int landed = CleanupBoss.Land(current, run.Info, picks, forbidden).Count;
+                    run.AddDebris(landed);
+                    if (aimingAtBoss && landed > 0)
+                        return false;
                 }
 
-                result.Debris += removed.Count - before;
-                if (grid.ContainsDebris(target))
-                    break;
-                elapsed += CleanupBalance.DepartureTime;
+                elapsed = horizon;
+                return until <= seconds;
             }
-            result.AcquiredWeapons = run.OwnedWeapons & ~ownedAtStart;
-            return result;
+
+            void ClearStage()
+            {
+                if (run.Farming)
+                {
+                    AddSpending(run.SpendAutomatically(forceUpgrade: true), ref result);
+                    if (!run.UpgradedSinceFail)
+                    {
+                        current = CleanupStage.Build(run.Stage);
+                        run.RepeatFarm(current.Remaining);
+                        BeginStage();
+                        return;
+                    }
+                }
+
+                bool wasFarming = run.Farming;
+                current = CleanupStage.Build(run.Stage + 1);
+                result.Chips += run.AdvanceStage(current.Remaining);
+                if (!wasFarming)
+                    result.StagesCleared++;
+                BeginStage();
+            }
+
+            void BeginStage()
+            {
+                removed.Clear();
+                path.Clear();
+                position = run.Info.StartCell;
+                bossStart = double.PositiveInfinity;
+                volley = 1;
+                random = new System.Random(run.Stage * 7349 + 101);
+            }
         }
 
-        private static void ApplyAutomaticSpending(CleanupRun run, ref Result result)
+        private static void AddSpending((double DrawScrap, double UpgradeScrap) spending, ref Result result)
         {
-            var spending = run.SpendAutomatically();
             result.DrawScrap += spending.DrawScrap;
             result.UpgradeScrap += spending.UpgradeScrap;
         }

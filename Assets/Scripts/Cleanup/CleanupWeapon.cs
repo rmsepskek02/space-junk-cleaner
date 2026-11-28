@@ -49,10 +49,22 @@ namespace SpaceJunkCleaner
             Action<Vector2Int, CleanupBalance.DebrisKind, double> onCleared, Action<Vector2Int> onPulse)
         {
             double damage = run.DamageFor(weapon);
+            bool bossHit = false;
+
+            bool Strike(Vector2Int from, Vector2Int coordinate, double power, bool showHit = true)
+            {
+                if (grid.IsBoss(coordinate))
+                {
+                    if (bossHit)
+                        return false;
+                    bossHit = true;
+                }
+                return Hit(grid, run, removed, weapon, from, coordinate, power, showHit ? onHit : null, onCleared);
+            }
             if (weapon == CleanupWeapon.Laser)
             {
                 bool hasPrimary = grid.ContainsDebris(primary);
-                Hit(grid, run, removed, weapon, origin, primary, damage, onHit, onCleared);
+                Strike(origin, primary, damage);
                 if (hasPrimary)
                 {
                     Vector2Int direction = PierceDirection(origin, primary);
@@ -63,8 +75,7 @@ namespace SpaceJunkCleaner
                         Vector2Int behind = primary + direction * step;
                         if (!grid.IsOpen(behind))
                             break;
-                        Hit(grid, run, removed, weapon, primary, behind, damage * CleanupResearch.PierceRatio,
-                            onHit, onCleared);
+                        Strike(primary, behind, damage * CleanupResearch.PierceRatio);
                     }
                 }
                 return;
@@ -73,14 +84,27 @@ namespace SpaceJunkCleaner
             if (weapon == CleanupWeapon.Cutter)
             {
                 Vector2 forward = ((Vector2)(primary - origin)).normalized;
+                Vector2Int? bossCell = null;
+                bool hitDebris = false;
                 for (int y = -2; y <= 2; y++)
                 for (int x = -2; x <= 2; x++)
                 {
                     var offset = new Vector2Int(x, y);
                     if (offset.sqrMagnitude > 4 || Vector2.Dot(forward, ((Vector2)offset).normalized) < 0.5f)
                         continue;
-                    Hit(grid, run, removed, weapon, origin, origin + offset, damage, onHit, onCleared);
+                    Vector2Int candidate = origin + offset;
+                    if (grid.IsBoss(candidate))
+                    {
+                        bossCell ??= candidate;
+                        continue;
+                    }
+                    if (!grid.ContainsDebris(candidate))
+                        continue;
+                    Strike(origin, candidate, damage);
+                    hitDebris = true;
                 }
+                if (!hitDebris && bossCell.HasValue)
+                    Strike(origin, bossCell.Value, damage);
                 return;
             }
 
@@ -90,30 +114,30 @@ namespace SpaceJunkCleaner
             switch (weapon)
             {
                 case CleanupWeapon.Pulse:
-                    if (Hit(grid, run, removed, weapon, origin, first, damage, onHit, onCleared))
+                    if (Strike(origin, first, damage))
                     {
                         onPulse?.Invoke(first);
                         foreach (Vector2Int offset in CleanupGrid.NeighborOffsets)
-                            Hit(grid, run, removed, weapon, first, first + offset, Math.Max(1d, damage - 1d), null, onCleared);
+                            Strike(first, first + offset, Math.Max(1d, damage - 1d), showHit: false);
                     }
                     break;
                 case CleanupWeapon.Twin:
                     bool hasSecond = FindAuxiliaryTarget(grid, weapon, origin, primary, out Vector2Int second, first);
-                    Hit(grid, run, removed, weapon, origin, first, damage, onHit, onCleared);
+                    Strike(origin, first, damage);
                     if (hasSecond)
-                        Hit(grid, run, removed, weapon, origin, second, damage, onHit, onCleared);
+                        Strike(origin, second, damage);
                     break;
                 case CleanupWeapon.Chain:
-                    Hit(grid, run, removed, weapon, origin, first, damage, onHit, onCleared);
+                    Strike(origin, first, damage);
                     if (FindAuxiliaryTarget(grid, weapon, first, first, out Vector2Int hop, first, range: 2))
                     {
-                        Hit(grid, run, removed, weapon, first, hop, damage, onHit, onCleared);
+                        Strike(first, hop, damage);
                         if (FindAuxiliaryTarget(grid, weapon, hop, hop, out Vector2Int last, hop, first, range: 2))
-                            Hit(grid, run, removed, weapon, hop, last, damage, onHit, onCleared);
+                            Strike(hop, last, damage);
                     }
                     break;
                 default:
-                    Hit(grid, run, removed, weapon, origin, first, damage, onHit, onCleared);
+                    Strike(origin, first, damage);
                     break;
             }
         }
@@ -122,6 +146,7 @@ namespace SpaceJunkCleaner
         {
             Vector2Int direction = PierceDirection(origin, primary);
             Vector2Int end = primary;
+            bool bossHit = grid.IsBoss(primary);
             if (direction == Vector2Int.zero)
                 return end;
             for (int step = 1; step <= maxCells; step++)
@@ -129,8 +154,15 @@ namespace SpaceJunkCleaner
                 Vector2Int behind = primary + direction * step;
                 if (!grid.IsOpen(behind))
                     break;
-                if (grid.ContainsDebris(behind))
-                    end = behind;
+                if (!grid.ContainsDebris(behind))
+                    continue;
+                if (grid.IsBoss(behind))
+                {
+                    if (bossHit)
+                        continue;
+                    bossHit = true;
+                }
+                end = behind;
             }
             return end;
         }
@@ -143,6 +175,7 @@ namespace SpaceJunkCleaner
         {
             target = default;
             double best = double.NegativeInfinity;
+            bool bestIsBoss = false;
             for (int y = -range; y <= range; y++)
             for (int x = -range; x <= range; x++)
             {
@@ -150,8 +183,17 @@ namespace SpaceJunkCleaner
                 if (distance > range * range)
                     continue;
                 Vector2Int candidate = origin + new Vector2Int(x, y);
-                if (candidate == exclude || candidate == otherExclude || !grid.ContainsDebris(candidate))
+                if (!grid.ContainsDebris(candidate) ||
+                    (exclude.HasValue && grid.SameTarget(candidate, exclude.Value)) ||
+                    (otherExclude.HasValue && grid.SameTarget(candidate, otherExclude.Value)))
                     continue;
+                bool isBoss = grid.IsBoss(candidate);
+                if (best != double.NegativeInfinity && bestIsBoss != isBoss)
+                {
+                    if (isBoss)
+                        continue;
+                    best = double.NegativeInfinity;
+                }
 
                 double priority = weapon switch
                 {
@@ -164,6 +206,7 @@ namespace SpaceJunkCleaner
                     (target == primary || distance >= bestDistance)))
                     continue;
                 best = priority;
+                bestIsBoss = isBoss;
                 target = candidate;
             }
             return best != double.NegativeInfinity;
@@ -185,12 +228,12 @@ namespace SpaceJunkCleaner
             if (!grid.ContainsDebris(target))
                 return false;
             onHit?.Invoke(weapon, from, target);
-            if (!grid.TryHit(target, damage, out double reward, out CleanupBalance.DebrisKind kind))
+            if (!grid.TryHit(target, damage, out double reward, out CleanupBalance.DebrisKind kind, out Vector2Int origin))
                 return false;
 
-            removed.Add(target);
+            removed.Add(origin);
             double credited = run.CreditCleanup(reward);
-            onCleared?.Invoke(target, kind, credited);
+            onCleared?.Invoke(origin, kind, credited);
             return true;
         }
     }

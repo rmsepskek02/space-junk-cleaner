@@ -40,3 +40,7 @@ MonoBehaviour:
   fxConfetti: {fileID: 21300000, guid: 72e05d18b433ffe53bacbd614be8f600, type: 3}
   fxRing: {fileID: 21300000, guid: 9acdc82d759507815b16ac80044e2151, type: 3}
   fxWarp: {fileID: 21300000, guid: 8b5192037c0a4b6019f702c1c9a70ba5, type: 3}
+  bossBody: {fileID: 21300000, guid: 69a635334475cfc51b98d45aa9e5c3a6, type: 3}
+  bossCracks:
+  - {fileID: 21300000, guid: ae6da9835a3b6dcbbbcc0ae79c58b5f5, type: 3}
+  - {fileID: 21300000, guid: e452891b343ead8b7b52760cff581934, type: 3}

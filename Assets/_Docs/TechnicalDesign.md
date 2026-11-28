@@ -11,17 +11,17 @@ Unity 6000.3.10f1의 Universal 2D 프로젝트다. [Main 씬](../Scenes/Main.uni
 | [CleanupPrototype](../Scripts/Cleanup/CleanupPrototype.cs) | 씬 초기화와 로봇의 탐색·비행·청소·출발·완료 상태, 카메라, 저장과 복귀 연결 |
 | [CleanupGrid](../Scripts/Cleanup/CleanupGrid.cs) | 격자·잔해 체력, BFS 경로 탐색과 접근할 목표 선택, 타격과 제거 |
 | [CleanupBalance](../Scripts/Cleanup/CleanupBalance.cs) | 35×47 배치와 잔해 기본값, 비행·조준·사격 시간 및 강화 비용 |
-| [CleanupRun](../Scripts/Cleanup/CleanupRun.cs) | 제거 수, 고철, 공용 피해 레벨, 펄스 소유 및 장착 상태 |
-| [CleanupCombat](../Scripts/Cleanup/CleanupWeapon.cs) | 두 무기의 사격 간격과 반복·범위 타격 처리, 좌표별 제거 보상 |
+| [CleanupRun](../Scripts/Cleanup/CleanupRun.cs) | 제거 수, 고철, 공용 피해 레벨, 펄스·집중 레이저 소유 및 장착 상태 |
+| [CleanupCombat](../Scripts/Cleanup/CleanupWeapon.cs) | 세 무기의 피해·발사 간격, 범위 타격과 좌표별 제거 보상 |
 | [CleanupHud](../Scripts/Cleanup/CleanupHud.cs) | 화면 안전 영역, 실시간 HUD, 강화 버튼, 복귀 요약 |
-| [CleanupSave](../Scripts/Cleanup/CleanupSave.cs) | 버전 1 호환, JSON 검증과 저장, 주 저장본과 백업 처리 |
+| [CleanupSave](../Scripts/Cleanup/CleanupSave.cs) | 버전 1·2 호환, JSON 검증과 저장, 주 저장본과 백업 처리 |
 | [CleanupOffline](../Scripts/Cleanup/CleanupOffline.cs) | 온라인과 같은 목표 탐색과 이동·조준·사격 상수로 오프라인 청소 계산 |
 
-목표는 4방향 격자에서 접근 가능한 첫 거리 층의 잔해를 고른다. 같은 거리에서는 좌표의 y, x 순서로 고른다. 파괴된 잔해는 격자에서 제거하고 보상과 제거 좌표를 기록한다. 이미 부서진 좌표는 다시 타격 보상을 줄 수 없다. 펄스는 기본 레이저와 같은 직접 피해를 가하며, 주 목표가 파괴될 때 인접 상하좌우에 피해를 준다. 사격 간격은 0.86초이고 범위 피해는 레벨 1~4에서 각각 1, 1, 2, 3이다. UI는 강화 요청을 전달하고, 구매 가능 여부와 결과는 실행 상태에서 결정한다.
+목표는 4방향 격자에서 접근 가능한 첫 거리 층의 잔해를 고른다. 같은 거리에서는 좌표의 y, x 순서로 고른다. 파괴된 잔해는 격자에서 제거하고 보상과 제거 좌표를 기록한다. 이미 부서진 좌표는 다시 타격 보상을 줄 수 없다. 펄스는 기본 레이저와 같은 직접 피해를 가하며, 주 목표가 파괴될 때 인접 상하좌우에 피해를 준다. 사격 간격은 0.86초이고 범위 피해는 레벨 1~4에서 각각 1, 1, 2, 3이다. 집중 레이저는 단일 대상 피해에 2를 더하고 사격 간격 1.10초를 쓴다. UI는 강화 요청을 전달하고, 구매 가능 여부와 결과는 실행 상태에서 결정한다.
 
 ## 저장과 오프라인 정산
 
-`Application.persistentDataPath`의 `cleanup-progress.json`에 저장 형식 버전, 구역, 고철, 레이저 레벨, 마지막 격자 위치, 제거 좌표 목록, UTC 저장 시각, 장착 무기와 펄스 해금 여부를 기록한다. 버전 1은 기존 진행을 읽고 기본 레이저를 장착한다. 새 저장을 임시 파일에 쓴 뒤 교체하고 주 저장본이 읽히지 않으면 유효한 백업을 확인한다. 잔해 제거 및 보상, 강화 구매, 무기 해금·전환, 앱 일시 정지 등에서 저장한다.
+`Application.persistentDataPath`의 `cleanup-progress.json`에 저장 형식 버전, 구역, 고철, 레이저 레벨, 마지막 격자 위치, 제거 좌표 목록, UTC 저장 시각, 장착 무기와 각 해금 상태를 기록한다. 버전 1은 기존 진행과 기본 레이저를 복원한다. 버전 2는 펄스 해금과 장착을 유지한다. 버전 3은 집중 레이저 상태도 기록한다. 새 저장을 임시 파일에 쓴 뒤 교체하고 주 저장본이 읽히지 않으면 유효한 백업을 확인한다. 잔해 제거 및 보상, 강화 구매, 무기 해금·전환, 앱 일시 정지 등에서 저장한다.
 
 복귀 시 경과 시간 안에 제거를 마칠 수 있는 대상만 이동·조준·사격 시간으로 계산한다. 제거 위치, 보상, 새 정산 시각을 하나의 저장본에 함께 반영한다. 현재 구역이 완료되면 계산을 멈춘다. 저장 단위는 잔해 제거이므로 앱을 종료하기 전에 끝내지 못한 사격은 이어하기에서 다시 시작한다.
 

@@ -230,7 +230,7 @@ namespace SpaceJunkCleaner
                 data.removed == null || data.upgrades == null || data.upgrades.Length != CleanupUpgrades.Count ||
                 data.research == null || data.research.Length != CleanupResearch.Count ||
                 data.chips < 0 || data.runChips < 0 || data.returns < 0 || data.bestStage < 1 || data.runCleared < 0 ||
-                (data.farming && new StageInfo(data.stage + 1).IsBossStage == false))
+                (data.farming && new StageInfo(data.stage).IsBossStage))
                 return false;
             foreach (int level in data.upgrades)
                 if (level < 0)

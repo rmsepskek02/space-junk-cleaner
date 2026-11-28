@@ -224,16 +224,22 @@ namespace SpaceJunkCleaner
         {
             if (run.Farming)
             {
-                // 반복 스테이지를 깼다. 보스 재도전 준비이므로 강화를 먼저 하고, 산 것이 있으면 재도전한다.
+                // 반복 청소 중. 보스 앞(N-4)이 아니면 다음 스테이지로 간다. 보스 앞이면 재도전 준비로 강화를 먼저 하고,
+                // 산 것이 있으면 재도전, 없으면 챕터 첫 스테이지로 돌아간다.
                 ApplyAutomaticSpending(run, ref result, preparingBossRetry: true);
-                if (run.UpgradedSinceFail)
+                if (!run.AtBossGate)
+                {
+                    grid = CleanupStage.Build(run.Stage + 1);
+                    run.ContinueFarm(grid.Remaining);
+                }
+                else if (run.UpgradedSinceFail)
                 {
                     grid = CleanupStage.Build(run.Stage + 1);
                     run.AdvanceStage(grid.Remaining);
                 }
                 else
                 {
-                    grid = CleanupStage.Build(run.Stage);
+                    grid = CleanupStage.Build(run.ChapterStart);
                     run.RepeatFarm(grid.Remaining);
                 }
             }
@@ -256,7 +262,7 @@ namespace SpaceJunkCleaner
             ref Vector2Int cell, ref Result result)
         {
             result.BossFails++;
-            grid = CleanupStage.Build(run.Stage - 1);
+            grid = CleanupStage.Build(run.ChapterStart);
             run.FailBoss(grid.Remaining);
             // 보스 실패 직후에는 강화를 먼저 하고 남은 고철로 뽑기를 한다(F1·F4 합의).
             ApplyAutomaticSpending(run, ref result, preparingBossRetry: true);

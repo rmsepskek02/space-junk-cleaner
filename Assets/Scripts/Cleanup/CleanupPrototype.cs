@@ -90,7 +90,7 @@ namespace SpaceJunkCleaner
         private Transition transition;
 
         // 스테이지 완료 띠(또는 보스 실패 띠) 뒤에 할 일.
-        private enum Transition { Next, Fail, RetryBoss, RepeatFarm }
+        private enum Transition { Next, Fail, RetryBoss, RepeatFarm, ContinueFarm }
 
         private enum Phase { Seeking, Flying, Cleaning, Departing, StageClear, Warping, Stalled }
 
@@ -440,10 +440,20 @@ namespace SpaceJunkCleaner
                 engine.color = mint;
                 if (run.Farming)
                 {
-                    transition = run.UpgradedSinceFail ? Transition.RetryBoss : Transition.RepeatFarm;
-                    hud.ShowStrip(run.UpgradedSinceFail ? "보스 재도전!" : $"{run.Info.Name} 반복 청소", run.UpgradedSinceFail ? Gold : Danger);
-                    if (run.UpgradedSinceFail)
-                        CleanupAudio.Play(Sfx.StageClear);
+                    // 보스 앞(N-4)이 아니면 다음 스테이지로, 보스 앞이면 재도전하거나 챕터 첫 스테이지부터 다시 청소한다.
+                    if (!run.AtBossGate)
+                    {
+                        transition = Transition.ContinueFarm;
+                        int left = CleanupStage.StagesPerChapter - 1 - run.Info.Sub;
+                        hud.ShowStrip($"{run.Info.Name} 완료 · 보스까지 {left}스테이지", Gold);
+                    }
+                    else
+                    {
+                        transition = run.UpgradedSinceFail ? Transition.RetryBoss : Transition.RepeatFarm;
+                        hud.ShowStrip(run.UpgradedSinceFail ? "보스 재도전!" : $"강화 부족 · {run.Info.Chapter}-1부터 다시 청소",
+                            run.UpgradedSinceFail ? Gold : Danger);
+                    }
+                    CleanupAudio.Play(Sfx.StageClear);
                 }
                 else
                 {
@@ -770,7 +780,7 @@ namespace SpaceJunkCleaner
             timer = CleanupBalance.StageClearPause;
             transition = Transition.Fail;
             engine.color = mint;
-            hud.ShowStrip("보스 도전 실패", Danger);
+            hud.ShowStrip($"보스 도전 실패 · {run.Info.Chapter}-1부터 다시 청소", Danger);
             CleanupAudio.Play(Sfx.BossFail);
             stalledGlow = true;
             hud.SetReturnGlow(run.CanReturn);
@@ -910,12 +920,16 @@ namespace SpaceJunkCleaner
             switch (transition)
             {
                 case Transition.Fail:
-                    // 보스 실패. 직전 스테이지를 반복 청소하며 고철을 모은다.
-                    grid = CleanupStage.Build(run.Stage - 1);
+                    // 보스 실패. 챕터 첫 스테이지부터 보스 앞까지 반복 청소하며 고철을 모은다.
+                    grid = CleanupStage.Build(run.ChapterStart);
                     run.FailBoss(grid.Remaining);
                     break;
+                case Transition.ContinueFarm:
+                    grid = CleanupStage.Build(run.Stage + 1);
+                    run.ContinueFarm(grid.Remaining);
+                    break;
                 case Transition.RepeatFarm:
-                    grid = CleanupStage.Build(run.Stage);
+                    grid = CleanupStage.Build(run.ChapterStart);
                     run.RepeatFarm(grid.Remaining);
                     break;
                 default:

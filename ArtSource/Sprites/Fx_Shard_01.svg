@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- 파괴 파편 01: 회색조로 그리고 코드에서 잔해 종류별 색을 입힌다. 64px = 0.25칸 -->
+  <defs><clipPath id="s"><polygon points="10,22 30,6 56,18 50,46 24,58 8,42"/></clipPath></defs>
+  <g clip-path="url(#s)">
+    <rect width="64" height="64" fill="#d8d8d8"/>
+    <polygon points="0,0 48,0 28,32 0,40" fill="#ffffff"/>
+    <polygon points="28,32 64,26 64,64 26,64" fill="#9a9a9a"/>
+  </g>
+  <polygon points="10,22 30,6 56,18 50,46 24,58 8,42" fill="none" stroke="#111a24" stroke-width="5" stroke-linejoin="round"/>
+</svg>

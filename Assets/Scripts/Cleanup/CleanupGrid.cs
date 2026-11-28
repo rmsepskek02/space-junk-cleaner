@@ -28,6 +28,7 @@ namespace SpaceJunkCleaner
         public void Block(Vector2Int cell) => walls.Add(cell);
         public bool ContainsDebris(Vector2Int cell) => debris.ContainsKey(cell);
         public int HealthAt(Vector2Int cell) => debris[cell].Health;
+        public CleanupBalance.DebrisKind KindAt(Vector2Int cell) => debris[cell].Kind;
         public void RemoveRestoredDebris(Vector2Int cell) => debris.Remove(cell);
 
         public void ResetDamage(Vector2Int cell)

@@ -25,6 +25,7 @@ namespace SpaceJunkCleaner
         private Vector2Int waypoint;
         private Transform robot;
         private SpriteRenderer engine;
+        private CleanupEffects effects;
         private SpriteRenderer beam;
         private Camera worldCamera;
         private Sprite pixel;
@@ -96,6 +97,8 @@ namespace SpaceJunkCleaner
 
             CreateDebrisViews();
             CreateRobot();
+            effects = new GameObject("Cleanup effects").AddComponent<CleanupEffects>();
+            effects.transform.SetParent(transform, false);
             phase = run.IsComplete ? Phase.Complete : Phase.Seeking;
             hud.Refresh(run);
             FollowRobot();
@@ -264,6 +267,7 @@ namespace SpaceJunkCleaner
             beamTime = BeamDuration;
             beam.enabled = true;
 
+            CleanupBalance.DebrisKind kind = grid.KindAt(target);
             if (!grid.TryHit(target, run.LaserDamage, out int reward))
             {
                 SpriteRenderer view = debrisViews[target];
@@ -276,6 +280,8 @@ namespace SpaceJunkCleaner
             RemoveDebrisView(target);
             removed.Add(target);
             run.CreditCleanup(reward);
+            effects.PlayBreak(end, kind);
+            effects.PlayScrap(end, reward);
             phase = Phase.Departing;
             timer = CleanupBalance.DepartureTime;
             SaveProgress(UtcNow());

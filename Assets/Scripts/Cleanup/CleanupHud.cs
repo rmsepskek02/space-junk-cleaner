@@ -14,10 +14,12 @@ namespace SpaceJunkCleaner
         private static readonly Color Mint = new(0.43f, 1f, 0.85f);
         private static readonly Color Muted = new(0.66f, 0.78f, 0.87f);
         private static readonly Color Ink = new(0.035f, 0.12f, 0.14f);
+        private const float IconSize = 34f;
         private readonly RectTransform safeAreaRoot;
         private readonly TextMeshProUGUI scrap;
         private readonly TextMeshProUGUI progress;
         private readonly RectTransform progressFill;
+        private readonly RectTransform scrapIcon;
         private readonly TextMeshProUGUI level;
         private readonly TextMeshProUGUI damage;
         private readonly Button upgrade;
@@ -49,23 +51,33 @@ namespace SpaceJunkCleaner
 
             safeAreaRoot = MakeRect("Safe area", canvasObject.transform);
 
-            RectTransform top = AddPanel("Sector HUD", safeAreaRoot, Panel);
+            RectTransform top = AddFrame("Sector HUD", safeAreaRoot);
             StretchRow(top, 1f, -120f, -12f, 14f);
             AddLabel(top, "섹터 01", 19, Muted, TextAlignmentOptions.Left, 1f, -43f, -13f);
             scrap = AddLabel(top, "", 25, Mint, TextAlignmentOptions.Right, 1f, -43f, -13f, bold: true);
             progress = AddLabel(top, "", 18, Color.white, TextAlignmentOptions.Left, 1f, -77f, -47f);
-            RectTransform progressRail = AddPanel("Progress rail", top, Rail);
-            StretchRow(progressRail, 1f, -96f, -88f, 16f);
-            progressFill = AddPanel("Progress fill", progressRail, Mint);
+            scrapIcon = AddIcon(top, UiArt.IconScrap, new Vector2(1f, 1f), new Vector2(-16f, -28f));
+            RectTransform progressRail = AddPanel("Progress rail", top, UiArt.BarRail ? Color.white : Rail, UiArt.BarRail);
+            if (UiArt.BarRail)
+                StretchRow(progressRail, 1f, -99f, -87f, 16f);
+            else
+                StretchRow(progressRail, 1f, -96f, -88f, 16f);
+            progressFill = AddPanel("Progress fill", progressRail, Mint, UiArt.BarFill);
             progressFill.anchorMin = Vector2.zero;
             progressFill.offsetMin = progressFill.offsetMax = Vector2.zero;
 
-            RectTransform card = AddPanel("Laser upgrade card", safeAreaRoot, Panel);
+            RectTransform card = AddFrame("Laser upgrade card", safeAreaRoot);
             StretchRow(card, 0f, 12f, 165f, 14f);
             level = AddLabel(card, "", 23, Color.white, TextAlignmentOptions.Left, 1f, -41f, -13f, bold: true);
             damage = AddLabel(card, "", 19, Muted, TextAlignmentOptions.Left, 1f, -72f, -45f);
+            if (AddIcon(card, UiArt.IconLaser, new Vector2(0f, 1f), new Vector2(16f, -27f)))
+            {
+                // 아이콘 오른쪽으로 제목과 피해량을 맞춘다.
+                level.rectTransform.offsetMin += new Vector2(IconSize + 8f, 0f);
+                damage.rectTransform.offsetMin += new Vector2(IconSize + 8f, 0f);
+            }
 
-            RectTransform buttonRect = AddPanel("Upgrade laser", card, Mint);
+            RectTransform buttonRect = AddPanel("Upgrade laser", card, Mint, UiArt.Button);
             StretchRow(buttonRect, 0f, 12f, 67f, 16f);
             Image buttonImage = buttonRect.GetComponent<Image>();
             buttonImage.raycastTarget = true;
@@ -87,12 +99,12 @@ namespace SpaceJunkCleaner
             overlay.GetComponent<Image>().raycastTarget = true;
             returnOverlay = overlay.gameObject;
 
-            RectTransform summary = AddPanel("Offline summary", overlay, Panel);
+            RectTransform summary = AddFrame("Offline summary", overlay);
             StretchRow(summary, 0.5f, -114f, 114f, 32f);
             AddLabel(summary, "자리를 비운 동안", 23, Color.white, TextAlignmentOptions.Center, 1f, -56f, -15f, bold: true);
             returnDebris = AddLabel(summary, "", 21, Muted, TextAlignmentOptions.Center, 1f, -94f, -60f);
             returnScrap = AddLabel(summary, "", 24, Mint, TextAlignmentOptions.Center, 1f, -135f, -96f, bold: true);
-            RectTransform continueRect = AddPanel("Continue", summary, Mint);
+            RectTransform continueRect = AddPanel("Continue", summary, Mint, UiArt.Button);
             StretchRow(continueRect, 0f, 15f, 71f, 20f);
             Image continueImage = continueRect.GetComponent<Image>();
             continueImage.raycastTarget = true;
@@ -125,6 +137,8 @@ namespace SpaceJunkCleaner
         public void Refresh(CleanupRun run, bool stalled = false)
         {
             scrap.text = $"고철 {run.Scrap}";
+            if (scrapIcon)
+                scrapIcon.anchoredPosition = new Vector2(-16f - scrap.preferredWidth - 6f, scrapIcon.anchoredPosition.y);
             string progressText = $"{run.ClearedDebris} / {run.TotalDebris}";
             progress.text = run.IsComplete ? $"구역 청소 완료  {progressText}" :
                 stalled ? $"경로 없음  {progressText}" : $"청소  {progressText}";
@@ -163,11 +177,37 @@ namespace SpaceJunkCleaner
             return rect;
         }
 
-        private static RectTransform AddPanel(string name, Transform parent, Color color)
+        // 그림이 있으면 9-slice로 늘려 그리고, 없으면 단색 사각형으로 그린다.
+        private static RectTransform AddPanel(string name, Transform parent, Color color, Sprite sprite = null)
         {
             RectTransform rect = MakeRect(name, parent);
             Image image = rect.gameObject.AddComponent<Image>();
             image.color = color;
+            image.raycastTarget = false;
+            if (sprite)
+            {
+                image.sprite = sprite;
+                image.type = Image.Type.Sliced;
+                image.pixelsPerUnitMultiplier = UiArt.SliceScale;
+            }
+            return rect;
+        }
+
+        private static RectTransform AddFrame(string name, Transform parent) =>
+            AddPanel(name, parent, UiArt.Panel ? Color.white : Panel, UiArt.Panel);
+
+        private static RectTransform AddIcon(Transform parent, Sprite sprite, Vector2 anchor, Vector2 position)
+        {
+            if (!sprite)
+                return null;
+            RectTransform rect = MakeRect("Icon", parent);
+            rect.anchorMin = rect.anchorMax = anchor;
+            rect.pivot = new Vector2(anchor.x, 0.5f);
+            rect.anchoredPosition = position;
+            rect.sizeDelta = new Vector2(IconSize, IconSize);
+            Image image = rect.gameObject.AddComponent<Image>();
+            image.sprite = sprite;
+            image.preserveAspect = true;
             image.raycastTarget = false;
             return rect;
         }

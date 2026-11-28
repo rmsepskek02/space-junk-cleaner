@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a80f3e0b2fc309cc380d5b1f7fb2e98a, type: 3}
+  m_Name: UiArt
+  m_EditorClassIdentifier: 
+  panel: {fileID: 21300000, guid: 1979d64d1bd52ee6e8d96f9851f3a880, type: 3}
+  button: {fileID: 21300000, guid: ab97dfef845af174d96d749dba61841c, type: 3}
+  barRail: {fileID: 21300000, guid: 16f5b96b5b03ed84b85eae9c2dc51f29, type: 3}
+  barFill: {fileID: 21300000, guid: 9ccc27d55caede19c890ff97480c44d7, type: 3}
+  iconScrap: {fileID: 21300000, guid: f4ee2365cde95a0efb3f767de8903fc9, type: 3}
+  iconLaser: {fileID: 21300000, guid: fbebb71ce0b297f73bc1217a2ef20aa4, type: 3}

@@ -1,20 +1,23 @@
-// ArtSource/Sprites/*.svg를 같은 이름의 PNG로 Assets/Art/Sprites에 렌더링한다.
-// 사용법: node ArtSource/render-sprites.js [파일명.svg ...]
+// ArtSource/Sprites/*.svg는 Assets/Art/Sprites로, ArtSource/UI/*.svg는 Assets/Art/UI로 같은 이름의 PNG를 렌더링한다.
+// 사용법: node ArtSource/render-sprites.js [파일명.svg ...]  (생략하면 전부)
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
 
-const srcDir = path.join(__dirname, 'Sprites');
-const outDir = path.join(__dirname, '..', 'Assets', 'Art', 'Sprites');
+const folders = ['Sprites', 'UI'].map(name => ({
+  src: path.join(__dirname, name),
+  out: path.join(__dirname, '..', 'Assets', 'Art', name)
+})).filter(f => fs.existsSync(f.src));
 
 (async () => {
-  const names = process.argv.slice(2).length
-    ? process.argv.slice(2)
-    : fs.readdirSync(srcDir).filter(f => f.endsWith('.svg'));
-  fs.mkdirSync(outDir, { recursive: true });
+  const wanted = process.argv.slice(2);
+  const jobs = folders.flatMap(f => fs.readdirSync(f.src)
+    .filter(n => n.endsWith('.svg') && (!wanted.length || wanted.includes(n)))
+    .map(n => ({ name: n, srcDir: f.src, outDir: f.out })));
   const browser = await chromium.launch();
   const page = await browser.newPage({ deviceScaleFactor: 1 });
-  for (const name of names) {
+  for (const { name, srcDir, outDir } of jobs) {
+    fs.mkdirSync(outDir, { recursive: true });
     const svg = fs.readFileSync(path.join(srcDir, name), 'utf8');
     const w = +svg.match(/width="(\d+)"/)[1];
     const h = +svg.match(/height="(\d+)"/)[1];

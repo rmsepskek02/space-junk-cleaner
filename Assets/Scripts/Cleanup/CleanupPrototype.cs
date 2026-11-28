@@ -38,6 +38,7 @@ namespace SpaceJunkCleaner
         private SpriteRenderer engine;
         private CleanupEffects effects;
         private CleanupCelebration celebration;
+        private CleanupWeaponReveal reveal;
         private SpriteRenderer lens;
         private SpriteRenderer beam;
         private SpriteRenderer pulseFlash;
@@ -181,6 +182,12 @@ namespace SpaceJunkCleaner
             effects.transform.SetParent(transform, false);
             celebration = new GameObject("Cleanup celebration").AddComponent<CleanupCelebration>();
             celebration.transform.SetParent(transform, false);
+            reveal = new GameObject("Cleanup weapon reveal").AddComponent<CleanupWeaponReveal>();
+            reveal.transform.SetParent(transform, false);
+            reveal.Target = hud.WeaponTabScreenPoint;
+            reveal.GradeColor = CleanupHud.GradeColor;
+            reveal.Arrived += hud.WeaponArrived;
+            reveal.Blocked = () => celebration.IsShowing;
             // 오프라인에서 보스를 격파했으면 복귀 요약을 닫은 뒤 배너만 짧게 띄운다(F8).
             hud.SummaryClosed += lastBoss =>
             {
@@ -1004,31 +1011,20 @@ namespace SpaceJunkCleaner
             AnnounceWeapons(before);
         }
 
-        // 새로 얻은 무기나 가장 높이 오른 등급 하나를 로봇 위 글자로 알린다.
+        // 새로 얻은 무기와 오른 등급을 공개 카드로 차례로 보여 준다(새 무기 먼저). 소리는 카드가 뜰 때 난다.
         private void AnnounceWeapons(int[] before)
         {
             int[] after = CleanupOffline.Grades(run);
-            int best = -1;
-            bool unlocked = false;
+            bool changed = false;
             for (int i = 0; i < after.Length; i++)
             {
                 if (after[i] <= before[i])
                     continue;
-                bool isNew = before[i] < 0;
-                if (best < 0 || (isNew && !unlocked) || (isNew == unlocked && after[i] > after[best]))
-                {
-                    best = i;
-                    unlocked = isNew;
-                }
+                changed = true;
+                reveal?.Enqueue((CleanupWeapon)(i + 1), before[i], after[i]);
             }
-            if (best < 0 || !effects)
-                return;
-            var weapon = (CleanupWeapon)(best + 1);
-            string label = unlocked ? $"새 무기 {CleanupCombat.Name(weapon)}!" :
-                $"{CleanupCombat.Name(weapon)} {CleanupCombat.GradeName(after[best])} 등급!";
-            effects.PlayUpgrade(robot, run.LaserTier, label);
-            CleanupAudio.Play(unlocked ? Sfx.NewWeapon : Sfx.Merge);
-            UpdateLens();
+            if (changed)
+                UpdateLens();
         }
 
         private void RefreshWeaponProgress()

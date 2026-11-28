@@ -25,7 +25,7 @@
 | 규칙 | [CleanupOffline](../Scripts/Cleanup/CleanupOffline.cs) | 오프라인 정산 세션 |
 | 저장 | [CleanupSave](../Scripts/Cleanup/CleanupSave.cs) | JSON 저장, 이전 형식 이행, 검증, 백업 |
 | 화면 | [CleanupHud](../Scripts/Cleanup/CleanupHud.cs) | 상단 HUD, 하단 탭, 띠·확인 창·복귀 요약·칩 지급·정산 중 창, 강조 맥동 |
-| 화면 | [CleanupEffects](../Scripts/Visuals/CleanupEffects.cs) · [CleanupBossView](../Scripts/Visuals/CleanupBossView.cs) · [CleanupCelebration](../Scripts/Visuals/CleanupCelebration.cs) · [CleanupBackdrop](../Scripts/Visuals/CleanupBackdrop.cs) | 빔·번개·톱날·충격파·파괴·고철 숫자, 보스 화면, 축하 배너, 배경 |
+| 화면 | [CleanupEffects](../Scripts/Visuals/CleanupEffects.cs) · [CleanupBossView](../Scripts/Visuals/CleanupBossView.cs) · [CleanupCelebration](../Scripts/Visuals/CleanupCelebration.cs) · [CleanupWeaponReveal](../Scripts/Visuals/CleanupWeaponReveal.cs) · [CleanupBackdrop](../Scripts/Visuals/CleanupBackdrop.cs) | 빔·번개·톱날·충격파·파괴·고철 숫자, 보스 화면, 축하 배너, 새 무기·등급 상승 카드(대기열, 무기 탭으로 날아감), 배경 |
 | 그림 | [CleanupArt](../Scripts/Visuals/CleanupArt.cs) · [UiArt](../Scripts/UI/UiArt.cs) | Resources의 스프라이트 묶음. 비어 있으면 코드로 그린 도형을 쓴다. |
 | 에디터 | [AndroidBuild](../Editor/AndroidBuild.cs) · [ArtImportSettings](../Editor/ArtImportSettings.cs) · [AppIconSetup](../Editor/AppIconSetup.cs) · [SaveResetMenu](../Editor/SaveResetMenu.cs) | 빌드, 그림 가져오기 설정, 앱 아이콘, 저장 초기화 |
 

@@ -114,6 +114,13 @@ namespace SpaceJunkCleaner
         private string awayFrom;
         private Tab activeTab = Tab.Upgrade;
         private bool collapsed;
+        // 새 무기·등급 상승 카드가 무기 탭에 닿았을 때의 반짝임과 "!" 표시.
+        private bool weaponNew;
+        private float tabFlash = -1f;
+        private float tilePulse = -1f;
+        private CleanupWeapon pulseWeapon;
+        private const float TabFlashTime = 0.7f;
+        private const float TilePulseTime = 0.6f;
         private int buyMode;
         private float stripTime;
         private CleanupRun lastRun;
@@ -475,6 +482,7 @@ namespace SpaceJunkCleaner
             }
             AnimateReturnGlow(delta);
             AnimateGuide(delta);
+            AnimateWeaponArrival(delta);
             if (stripTime <= 0f)
                 return;
             stripTime -= delta;
@@ -929,25 +937,102 @@ namespace SpaceJunkCleaner
             ShowTab(tab);
         }
 
+        /// <summary>등급 D~S 글자 색. 공개 카드도 같은 색을 쓴다.</summary>
+        public static Color GradeColor(int grade) => GradeColors[Mathf.Clamp(grade, 0, GradeColors.Length - 1)];
+
+        /// <summary>무기 탭 버튼 가운데의 화면 좌표. 공개 카드가 이곳으로 날아간다.</summary>
+        public Vector2 WeaponTabScreenPoint()
+        {
+            foreach (var entry in tabs)
+            {
+                if (entry.Tab != Tab.Weapon)
+                    continue;
+                var rect = (RectTransform)entry.Button.transform;
+                return RectTransformUtility.WorldToScreenPoint(null, rect.TransformPoint(rect.rect.center));
+            }
+            return new Vector2(Screen.width * 0.5f, 0f);
+        }
+
+        /// <summary>
+        /// 공개 카드가 무기 탭에 닿았다. 탭 버튼을 반짝이고, 무기 탭이 열려 있으면 그 무기 칸을 키웠다 돌리며,
+        /// 닫혀 있으면 무기 탭을 열 때까지 "!"를 단다.
+        /// </summary>
+        public void WeaponArrived(CleanupWeapon weapon)
+        {
+            tabFlash = 0f;
+            if (activeTab == Tab.Weapon && !collapsed)
+            {
+                tilePulse = 0f;
+                pulseWeapon = weapon;
+            }
+            else
+            {
+                weaponNew = true;
+            }
+            PaintTabs();
+        }
+
+        /// <summary>검증용. 무기 탭의 "!" 표시가 켜져 있는가.</summary>
+        public bool WeaponTabMarked => weaponNew;
+
+        private void AnimateWeaponArrival(float delta)
+        {
+            if (tabFlash >= 0f)
+            {
+                tabFlash += delta;
+                if (tabFlash >= TabFlashTime)
+                    tabFlash = -1f;
+                PaintTabs();
+            }
+            if (tilePulse < 0f)
+                return;
+            tilePulse += delta;
+            int index = (int)pulseWeapon - 1;
+            if (index < 0 || index >= inventory.Length)
+            {
+                tilePulse = -1f;
+                return;
+            }
+            Transform tile = inventory[index].Button.transform;
+            if (tilePulse >= TilePulseTime)
+            {
+                tilePulse = -1f;
+                tile.localScale = Vector3.one;
+                return;
+            }
+            tile.localScale = Vector3.one * (1f + 0.18f * Mathf.Sin(tilePulse / TilePulseTime * Mathf.PI));
+        }
+
         private void ShowTab(Tab tab)
         {
             activeTab = tab;
+            if (tab == Tab.Weapon && !collapsed)
+                weaponNew = false;
             panel.offsetMax = new Vector2(-14f, 12f + (collapsed ? CollapsedHeight : ExpandedHeight));
             for (int i = 0; i < tabContents.Length; i++)
                 tabContents[i].SetActive(!collapsed && i == (int)tab);
+            PaintTabs();
+        }
+
+        private void PaintTabs()
+        {
             foreach (var entry in tabs)
             {
-                bool selected = entry.Tab == tab && !collapsed;
-                ((Image)entry.Button.targetGraphic).color = selected ? Mint : Rail;
+                bool selected = entry.Tab == activeTab && !collapsed;
+                Color color = selected ? Mint : Rail;
+                // 카드가 닿으면 무기 탭이 금색으로 번쩍였다가 돌아온다.
+                if (entry.Tab == Tab.Weapon && tabFlash >= 0f)
+                    color = Color.Lerp(Gold, color, tabFlash / TabFlashTime);
+                ((Image)entry.Button.targetGraphic).color = color;
                 entry.Label.color = selected ? Ink : Muted;
                 entry.Label.text = TabText(entry.Tab);
             }
         }
 
-        private static string TabText(Tab tab) => tab switch
+        private string TabText(Tab tab) => tab switch
         {
             Tab.Upgrade => "강화",
-            Tab.Weapon => "무기",
+            Tab.Weapon => weaponNew ? "무기 <color=#FFD66B>!</color>" : "무기",
             _ => "연구"
         };
 

@@ -3,7 +3,7 @@
 - 작성. 2026-11-28 17:52 KST
 - 상태. 기획 논의
 - 목표. 앞으로 구현할 기능을 한 문서에서 하나씩 구체적으로 합의하고, 두 PC가 겹치지 않게 나눠 구현한다.
-- 관련 문서. [게임 기획서](../GameDesign.md) · [기술서](../TechnicalDesign.md) · [3슬롯 무기 장착 논의](11-28-14-45-design-multi-weapon-loadout.md) · [실기기 코어 루프 분석](../../../_docs/2026-11-28_과제_코어루프_실기기_분석.md) · [레퍼런스 분석 PDF](../총잡이_고양이_루프_분석과_Unity_개발_기획안.pdf)
+- 관련 문서. [게임 기획서](../GameDesign.md) · [기술서](../TechnicalDesign.md) · [F1 무기 기획서](../FeatureDesign.md) · [무기 논의와 작업 이력](11-28-14-45-design-multi-weapon-loadout.md) · [실기기 코어 루프 분석](../../../_docs/2026-11-28_과제_코어루프_실기기_분석.md) · [레퍼런스 분석 PDF](../총잡이_고양이_루프_분석과_Unity_개발_기획안.pdf)
 
 ## 문서 사용 규칙
 
@@ -52,7 +52,7 @@
 | F6 | 스테이지 구조(챕터-스테이지, 자동 전환, 난이도 상승, 보스) | P0 | 합의 | PC A | CleanupBalance, CleanupGrid, CleanupPrototype, CleanupSave, CleanupOffline |
 | F5 | 회차 업그레이드 확장(상한 없음, 공격력·공격 속도·이동 속도·고철 획득량) | P0 | 합의 | PC A | CleanupBalance, CleanupRun, CleanupHud, CleanupSave |
 | F9 | UI 개편(스테이지 표시, 업그레이드 목록, 귀환·연구 화면) | P0 | 합의 | PC A | CleanupHud, 새 화면 |
-| F1 | 3슬롯 무기 장착과 병렬 사격, 별도 장착 화면 | P1 | PC B에서 논의 후 문서 공유 예정 | PC B | CleanupWeapon, CleanupRun, CleanupPrototype, CleanupHud, CleanupSave, CleanupOffline |
+| F1 | 3슬롯 무기 장착과 병렬 사격, 별도 장착 화면 | P1 | [합의 사항 및 열린 결정](../FeatureDesign.md) | PC B | CleanupWeapon, CleanupRun, CleanupPrototype, CleanupHud, CleanupSave, CleanupOffline |
 | F2 | 기지 귀환(환생). 초기화·유지·지급과 확인 창 | P0 | 합의 | PC A | CleanupRun, CleanupSave, CleanupPrototype, 새 귀환 UI |
 | F3 | 영구 연구. 연구 칩으로 기본 레이저에 새 특성(예: 관통) 추가 | P0 | 합의 | PC A | CleanupWeapon(타격), CleanupGrid, CleanupSave, 새 연구 UI |
 | F4 | 오프라인 정산에 장착·연구 효과, 스테이지·보스 진행, 보스 실패 시 자동 업그레이드 반영, 중복 지급 방지 | P0 | 합의 | PC A | CleanupOffline, CleanupSave |
@@ -188,7 +188,7 @@
   2. 보스 스테이지. 진행 문구가 "보스 스테이지"로 바뀌고 진행 바 자리에 제한 시간 바와 남은 시간이 나온다. 보스 위에 이름과 체력 바, 떨어질 파편 자리에 빨간 예고 원.
   3. 하단 패널. 강화·무기·연구 탭. 펼친 상태는 화면의 약 45%, 같은 탭을 다시 누르면 탭 줄만 남기고 접혀 청소 화면을 넓게 본다. 처음 실행과 귀환 직후는 펼친 상태.
      - 강화 탭. F5 업그레이드 네 줄과 ×1·×10·최대 토글.
-     - 무기 탭. F1 장착 화면(PC B 문서에 따름).
+     - 무기 탭. [F1 장착 화면](../FeatureDesign.md)의 두 번 탭 교체와 자동 뽑기 조작을 제공한다.
      - 연구 탭. 보유 연구 칩, "공격 확장" 묶음을 맨 위에 강조, 그 아래 "영구 성장"과 "편의". 칩 비용 버튼은 보라색.
   4. 팝업. 귀환 확인 창(획득 칩을 크게, 초기화·유지를 두 칸으로), 오프라인 복귀 요약(F4 항목), 보스 시작·실패 띠, 스테이지 완료 띠, 보스 격파 축하.
   5. 숫자 표시. 1,000 이상은 K, 100만 이상은 M, 10억 이상은 B로 줄인다.
@@ -221,6 +221,7 @@
   - 저장. PC A가 저장 형식을 올릴 때 무기 데이터 칸은 PC B의 구조를 그대로 유지한다. 저장 버전 번호는 올리는 쪽이 이 문서에 기록한다.
   - 피해 계산. 최종 피해 = 무기 기본 피해 × 업그레이드(F5) × 연구(F3). 이 계산은 한 함수로 모으고, PC A가 F5 때 만들어 PC B가 무기 기본값을 넣는다.
   - 하단 패널. PC A가 탭 틀을 만들고, 무기 탭 내용은 PC B가 채운다.
+  - 고철 소비. F1 자동 뽑기와 F4·F5 자동 강화가 동시에 가능한 시점의 우선순위는 논의 중이다.
   - 병합. 각 단계가 끝날 때마다 main에 병합하고, 시작 전에 main을 받는다.
 
 

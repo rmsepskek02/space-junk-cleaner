@@ -1,51 +1,97 @@
 # Space Junk Cleaner 기술서
 
-## 실행 환경
+[게임 기획서](GameDesign.md)의 규칙을 어떻게 구현했는지 정리한다. 작업별 설계와 검증 기록은 `_Task` 문서에 있다.
 
-Unity 6000.3.10f1의 Universal 2D 프로젝트다. [Main 씬](../Scenes/Main.unity)에서 자동 청소가 시작된다. SpriteRenderer와 직교 카메라로 게임을 그리며, uGUI와 Input System으로 화면과 입력을 처리한다. UI 텍스트는 TextMeshPro와 [메이플스토리 폰트 에셋](../Art/Fonts)으로 한글을 표시하며, 코드로 만드는 UI는 [UiFonts](../Scripts/UI/UiFonts.cs)에서 폰트를 가져온다. 실기기 검증은 Unity의 **File → Build and Run**으로 연결된 Android에 설치해 진행한다.
+## 1. 실행 환경
 
-## 현재 코드의 역할
+- Unity 6000.3.10f1, Universal 2D 템플릿, Android 세로 화면. [Main 씬](../Scenes/Main.unity)을 열면 `CleanupPrototype`이 스스로 만들어져 자동 청소를 시작한다.
+- 화면은 SpriteRenderer와 직교 카메라, UI는 uGUI와 Input System으로 처리한다. UI는 모두 코드로 만든다.
+- UI 글자는 TextMeshPro와 [메이플스토리 폰트 에셋](../Art/Fonts)을 쓰고, 코드에서는 [UiFonts](../Scripts/UI/UiFonts.cs)로 가져온다([AGENTS.md](../../AGENTS.md) 5번).
+- 실기기 확인은 Unity **File → Build and Run**으로 연결된 Android에 설치해 진행한다. 저장 초기화는 에디터 메뉴([SaveResetMenu](../Editor/SaveResetMenu.cs))로 한다.
 
-| 구성 | 책임 |
-| --- | --- |
-| [CleanupPrototype](../Scripts/Cleanup/CleanupPrototype.cs) | 씬 초기화와 로봇의 탐색·비행·청소·출발·완료 상태, 카메라, 저장과 복귀 연결 |
-| [CleanupGrid](../Scripts/Cleanup/CleanupGrid.cs) | 격자·잔해 체력, BFS 경로 탐색과 접근할 목표 선택, 타격과 제거 |
-| [CleanupBalance](../Scripts/Cleanup/CleanupBalance.cs) | 35×47 배치와 잔해 기본값, 비행·조준·사격 시간 및 강화 비용 |
-| [CleanupRun](../Scripts/Cleanup/CleanupRun.cs) | 제거 수, 고철, 공용 피해 레벨, 펄스·집중 레이저 소유 및 장착 상태 |
-| [CleanupCombat](../Scripts/Cleanup/CleanupWeapon.cs) | 세 무기의 피해·발사 간격, 범위 타격과 좌표별 제거 보상 |
-| [CleanupHud](../Scripts/Cleanup/CleanupHud.cs) | 화면 안전 영역, 실시간 HUD, 강화 버튼, 복귀 요약 |
-| [CleanupSave](../Scripts/Cleanup/CleanupSave.cs) | 버전 1·2 호환, JSON 검증과 저장, 주 저장본과 백업 처리 |
-| [CleanupOffline](../Scripts/Cleanup/CleanupOffline.cs) | 온라인과 같은 목표 탐색과 이동·조준·사격 상수로 오프라인 청소 계산 |
+## 2. 코드 구조
 
-목표는 4방향 격자에서 접근 가능한 첫 거리 층의 잔해를 고른다. 같은 거리에서는 좌표의 y, x 순서로 고른다. 파괴된 잔해는 격자에서 제거하고 보상과 제거 좌표를 기록한다. 이미 부서진 좌표는 다시 타격 보상을 줄 수 없다. 펄스는 기본 레이저와 같은 직접 피해를 가하며, 주 목표가 파괴될 때 인접 상하좌우에 피해를 준다. 사격 간격은 0.86초이고 범위 피해는 레벨 1~4에서 각각 1, 1, 2, 3이다. 집중 레이저는 단일 대상 피해에 2를 더하고 사격 간격 1.10초를 쓴다. UI는 강화 요청을 전달하고, 구매 가능 여부와 결과는 실행 상태에서 결정한다.
+규칙(무엇이 일어나는가)과 화면(어떻게 보이는가)을 나눴다. 규칙 쪽은 MonoBehaviour가 아닌 일반 클래스라 온라인과 오프라인 정산이 같은 코드를 쓴다.
 
-## 저장과 오프라인 정산
+| 구분 | 구성 | 책임 |
+| --- | --- | --- |
+| 진행 | [CleanupPrototype](../Scripts/Cleanup/CleanupPrototype.cs) | 씬 초기화, 로봇 상태(탐색·비행·청소·출발·스테이지 전환·워프), 보스전 시간과 파편, 귀환, 저장·복귀 연결, 카메라 |
+| 규칙 | [CleanupRun](../Scripts/Cleanup/CleanupRun.cs) | 회차 상태(스테이지, 청소 수, 고철, 업그레이드, 적립 칩, 반복 청소)와 영구 상태(연구 칩, 연구, 무기, 최고 기록, 귀환 횟수). 피해·간격·이동·고철 배율 계산, 귀환, 자동 소비 |
+| 규칙 | [CleanupStage](../Scripts/Cleanup/CleanupStage.cs) | 챕터-스테이지 정의, 스테이지 번호 시드의 맵 생성, 체력·보상 곡선, 보스·파편 수치 |
+| 규칙 | [CleanupGrid](../Scripts/Cleanup/CleanupGrid.cs) | 격자와 잔해, 보스 9칸 한 대상, BFS 목표 찾기(보스는 다른 잔해가 없을 때만), 타격과 제거 |
+| 규칙 | [CleanupBoss](../Scripts/Cleanup/CleanupBoss.cs) | 보스전 60초, 6초마다 파편 낙하 칸 고르기와 떨어뜨리기 |
+| 규칙 | [CleanupWeapon](../Scripts/Cleanup/CleanupWeapon.cs) | 무기 여섯 종의 기본값과 타격 방식(`CleanupCombat`), 슬롯별 다음 발사 시각(`CleanupShots`) |
+| 규칙 | [CleanupUpgrades](../Scripts/Cleanup/CleanupUpgrades.cs) · [CleanupResearch](../Scripts/Cleanup/CleanupResearch.cs) | 회차 업그레이드와 영구 연구의 효과·비용 |
+| 규칙 | [CleanupOffline](../Scripts/Cleanup/CleanupOffline.cs) | 오프라인 정산 세션 |
+| 저장 | [CleanupSave](../Scripts/Cleanup/CleanupSave.cs) | JSON 저장, 이전 형식 이행, 검증, 백업 |
+| 화면 | [CleanupHud](../Scripts/Cleanup/CleanupHud.cs) | 상단 HUD, 하단 탭, 띠·확인 창·복귀 요약·칩 지급·정산 중 창, 강조 맥동 |
+| 화면 | [CleanupEffects](../Scripts/Visuals/CleanupEffects.cs) · [CleanupBossView](../Scripts/Visuals/CleanupBossView.cs) · [CleanupCelebration](../Scripts/Visuals/CleanupCelebration.cs) · [CleanupBackdrop](../Scripts/Visuals/CleanupBackdrop.cs) | 빔·번개·톱날·충격파·파괴·고철 숫자, 보스 화면, 축하 배너, 배경 |
+| 그림 | [CleanupArt](../Scripts/Visuals/CleanupArt.cs) · [UiArt](../Scripts/UI/UiArt.cs) | Resources의 스프라이트 묶음. 비어 있으면 코드로 그린 도형을 쓴다. |
+| 에디터 | [AndroidBuild](../Editor/AndroidBuild.cs) · [ArtImportSettings](../Editor/ArtImportSettings.cs) · [AppIconSetup](../Editor/AppIconSetup.cs) · [SaveResetMenu](../Editor/SaveResetMenu.cs) | 빌드, 그림 가져오기 설정, 앱 아이콘, 저장 초기화 |
 
-`Application.persistentDataPath`의 `cleanup-progress.json`에 저장 형식 버전, 구역, 고철, 레이저 레벨, 마지막 격자 위치, 제거 좌표 목록, UTC 저장 시각, 장착 무기와 각 해금 상태를 기록한다. 버전 1은 기존 진행과 기본 레이저를 복원한다. 버전 2는 펄스 해금과 장착을 유지한다. 버전 3은 집중 레이저 상태도 기록한다. 새 저장을 임시 파일에 쓴 뒤 교체하고 주 저장본이 읽히지 않으면 유효한 백업을 확인한다. 잔해 제거 및 보상, 강화 구매, 무기 해금·전환, 앱 일시 정지 등에서 저장한다.
+## 3. 실행 흐름
 
-복귀 시 경과 시간 안에 제거를 마칠 수 있는 대상만 이동·조준·사격 시간으로 계산한다. 제거 위치, 보상, 새 정산 시각을 하나의 저장본에 함께 반영한다. 현재 구역이 완료되면 계산을 멈춘다. 저장 단위는 잔해 제거이므로 앱을 종료하기 전에 끝내지 못한 사격은 이어하기에서 다시 시작한다.
+`CleanupPrototype`은 상태 하나를 가지고 매 프레임 진행한다.
 
-## 다음 무기 구조의 기술 검토
+```
+Seeking ─▶ Flying ─▶ Cleaning ─▶ Departing ─▶ Seeking …
+   │                                         (스테이지 잔해를 다 치움)
+   └──────────────────────────────▶ StageClear ─▶ 다음 / 실패 / 재도전 / 반복
+귀환 확정 ─▶ Warping ─▶ Seeking(1-1)
+```
 
-현재 코드는 단일 장착을 사용한다. 세 무기를 함께 사용하는 구현은 장착 상태, 발사 순서, 타격 보상, 이전 저장의 이행과 오프라인 계산에 영향을 준다. 기본 레이저는 항상 장착된다. 처음부터 사용 가능한 보조 슬롯 두 칸은 빈 상태로 시작하며, 해금한 무기를 배치한다. 기본 레이저는 로봇의 이동 목표를 사용하며, 보조 무기는 각자 사거리와 우선순위로 조준한다. 귀환 영구 강화 효과가 정해지면 저장 형식을 구체화한다.
+- Seeking. `CleanupGrid.TryFindTarget`이 4방향 BFS로 가장 가까운 공격 자리와 목표를 고른다. 같은 거리에서는 y, x 순서. 보스는 닿을 수 있는 다른 잔해가 없을 때만 목표가 된다.
+- Cleaning. `CleanupShots`가 슬롯마다 다음 발사 시각을 들고 있다가 때가 되면 `CleanupCombat.Fire`로 그 무기의 타격을 처리한다.
+- StageClear. 1.3초 띠를 보여 준 뒤 전환 종류에 따라 다음 스테이지, 보스 실패(직전 스테이지 반복), 보스 재도전, 반복 청소 한 번 더로 넘어간다.
+- 창(귀환 확인, 복귀 요약, 칩 지급)은 상태를 멈추지 않는다. 앱 일시 정지와 오프라인 정산 중에만 멈춘다.
 
-[기능 구현 기획서](FeatureDesign.md)
+## 4. 전투와 보상
 
-## 후속 구현 방향
+- 피해. 최종 피해 = 무기 기본 피해 × (1 + 공격력 레벨) × 1.25^영구 공격력. 발사 간격과 조준 시간은 ÷ (1 + 0.05 × 공격 속도 레벨). 한 함수(`CleanupRun.DamageFor`, `ShotInterval`)에 모아 무기와 연구가 같은 계산을 쓴다.
+- 보상 한 번 확정. 잔해 체력이 0 이하가 되는 순간 `CleanupGrid.TryHit`이 격자에서 지우고 보상을 돌려주며, 그때만 `CleanupRun.CreditCleanup`이 고철을 준다. 이미 지운 칸은 다시 맞힐 수 없어 여러 무기가 같은 잔해를 맞혀도 중복 지급이 없다.
+- 한 번의 사격에서 같은 대상은 한 번만 맞는다(맞힌 대상의 기준 칸을 모아 둔다). 보스 9칸을 관통·회전 커터·쌍발 레이저·펄스 확산이 두 번 맞히지 않는다.
+- 관통. 기본 레이저가 로봇 → 목표 방향으로 1~3칸을 더 검사해 잔해에 50% 피해를 준다. 벽이나 격자 밖에서 멈춘다.
 
-| 기능 | 기술 설계 방향 |
-| --- | --- |
-| 무기와 타격 | 신규 무기와 등급을 추가할 때 공통 타격과 좌표별 보상 처리를 재사용한다. |
-| 무기 합성 | 여러 무기의 보유와 등급을 저장한다. 같은 등급 합성에서 재료 차감과 결과 지급을 한 번에 반영한다. |
-| 귀환과 영구 연구 | 회차 상태와 영구 상태를 분리한다. 회차 초기화와 연구 칩 지급을 함께 기록하고, 영구 강화를 다음 출격 시작 상태에 반영한다. |
-| 오프라인과 호환성 | 장착 무기 효과를 온라인과 오프라인 계산에 공통으로 적용한다. 저장 형식 확장 시 기존 저장의 기본 장착과 영구 상태에 안전한 기본값을 사용한다. |
+## 5. 보스
 
-귀환 조건, 무기 유지 범위와 스테이지 이동은 [공통 코어 루프 로드맵](_Task/11-28-17-52-plan-core-loop-feature-roadmap.md)을 기준으로 데이터 구조를 확정한다.
+- `CleanupStage.Build`가 보스 스테이지에서 잔해 무리 다섯 개와 3×3칸 보스를 놓는다. 격자의 9칸이 같은 `Debris` 객체를 가리키고, 남은 잔해 수는 대상 단위로 센다.
+- 보스전 시간은 처음 보스를 조준할 때 시작한다. 처음에는 스테이지 도착부터 쟀으나 주변 잔해를 먼저 치우는 규칙과 합쳐지면 잔해 약 50개에만 45초 이상 걸려 공격력과 관계없이 실패해, 밸런스 시뮬레이션(보스와 싸우는 시간 기준)에 맞게 바꿨다.
+- 파편. `CleanupBoss.PickVolley`가 보스 둘레 공격 자리 가운데 로봇 칸과 가는 길을 뺀 빈칸에서 2~3개를 고르고(빈 공격 자리 하나 이상, 최대 8개), 1초 예고 뒤 `Land`가 잔해로 만든다. 보스를 쏘던 중 파편이 떨어지면 다시 조준한다.
+- 보스전 도중에는 제거 목록 없이 시작 칸으로 저장한다. 다시 실행하거나 앱이 일시 정지되면 보스전을 처음부터 시작한다(끝내지 못한 사격은 이어하기에서 다시 시작하는 원칙).
 
-## 검증 기준
+## 6. 오프라인 정산
 
-- 에디터에서 480개 접근과 제거 보상 중복 방지, 고철 15 첫 강화, 완료 후 재실행 시 상태 유지를 확인했다.
-- Android에서 백그라운드 복귀 및 강제 종료 이후 진행과 구매한 레벨이 복원되는 것을 확인했다.
-- 후속 기능은 동일 배치에서 타격 결과 비교, 합성 전후 재실행, 귀환 직후 강제 종료, 장착 효과의 오프라인 반영을 각각 검증한다.
+- `CleanupOffline.Session`이 온라인과 같은 함수(목표 찾기, 칸 단위 이동, `CleanupShots` 발사 시각, 보스 시간·파편, 자동 소비)로 경과 시간을 진행한다. 상한은 30분이고 기기 시각이 저장 시각보다 이르면 정산하지 않는다.
+- 나눠 계산. `Step(밀리초)`가 주어진 시간만큼 잔해 단위로 계산하고 멈춘다. 앱은 한 프레임에 최대 8ms만 쓰고, 끝나지 않으면 "정산 중" 창을 띄운 채 다음 프레임에 잇는다. 정산 도중 다시 나가거나 종료하면 남은 정산을 마저 끝내고 저장한다. 나눠 계산한 결과는 한 번에 계산한 결과와 같다.
+- 측정(Editor, 30분). 처음 최대 328ms(무기 세 자루, 잔해 약 2,000개)였고, BFS가 매번 만들던 모음을 재사용해 135ms로 줄였다. 나누면 3~10프레임, 한 프레임 최대 8.4ms. 개발 빌드는 정산 시간을 로그로 남긴다.
+- 보스 실패 뒤에는 강화를 먼저 하고(뽑기는 그다음) 반복 청소하며, 산 것이 있으면 반복 스테이지를 깬 뒤 재도전한다. 반복 청소 중에 앱을 껐어도 정산을 시작할 때 강화를 먼저 한다.
 
-[게임 기획서](GameDesign.md) · [작업 이력과 APK 경로](WorkHistory.md) · [구현 Plan](_Task/11-28-00-14-design-mobile-cleanup-loop.md)
+## 7. 저장
+
+- `Application.persistentDataPath/cleanup-progress.json`. 새 내용을 임시 파일에 쓴 뒤 교체하고 이전 본을 `.bak`로 남긴다. 본 파일이 깨졌으면 백업을 읽는다.
+- 저장 시점. 잔해 제거, 구매, 장착, 스테이지 전환, 귀환, 앱 일시 정지·종료.
+- 귀환은 칩 지급과 초기화를 한 번의 저장으로 확정한 뒤 연출을 보여 준다. 연출 중 앱이 꺼져도 칩을 두 번 받지 않는다.
+- 검증. 읽을 때 스테이지 배치를 다시 만들어 제거 좌표와 로봇 칸이 맞는지, 레벨·칩·무기 값이 범위 안인지 확인하고, 맞지 않으면 백업을 쓴다.
+
+| 형식 | 추가한 내용 | 이전 형식 이행 |
+| --- | --- | --- |
+| 1~3 | 1구역 480개 시절. 구역, 고철, 레이저 레벨, 무기 해금·장착 | 4로 옮길 때 1-1부터 시작, 레이저 레벨 L은 공격력 L−1 |
+| 4 | 스테이지, 업그레이드 네 개, 큰 수 고철(double) | |
+| 5 | 연구 칩, 적립 칩, 연구, 자동 강화 켜짐, 최고 스테이지, 귀환 횟수. 이후 반복 청소 여부, 실패 뒤 업그레이드 여부, 회차 최고 클리어를 덧붙임(빠지면 0·false라 번호 유지) | 연구 0, 최고 스테이지 = 현재 |
+| 6(PC B) | 보유 무기, 보조 슬롯 두 칸, 자동 뽑기, 뽑기 시드 | 해금 무기를 보유로, 장착 무기를 보조 1칸에 |
+
+## 8. 그림과 연출
+
+- 원본은 `ArtSource`의 SVG이고 `node ArtSource/render-sprites.js`가 Playwright로 PNG를 만든다. `Sprites`는 1칸 = 256px, `UI`는 화면 2배 해상도로 그린다.
+- [ArtImportSettings](../Editor/ArtImportSettings.cs)가 폴더별로 스프라이트 크기, 9-slice 테두리, 압축을 맞춘다.
+- 흰색으로 그린 연출 그림(빔, 번개, 빛기둥, 베기 자국, 고리)은 코드에서 색을 입혀 무기·상황마다 다시 쓴다. 연출 객체는 미리 만들어 재사용한다.
+
+## 9. 검증
+
+- 작업마다 Unity Editor Play 모드에서 일회용 검증 스크립트로 Play를 돌려 로그와 캡처(540×960)로 확인하고, 결과를 해당 `_Task` 문서에 적은 뒤 스크립트는 지운다. Android 영향이 있는 작업은 사용자가 Build and Run으로 실기기에서 확인한다.
+- 주요 검증.
+  - 1단계 스테이지·업그레이드·저장 이행·30분 상한([기록](_Task/11-28-20-24-implement-stage-progression-and-upgrades.md)).
+  - 2단계 칩 적립·귀환 중복 방지·관통·연구 효과([기록](_Task/11-28-20-59-implement-return-and-research.md)).
+  - 3단계 보스·파편·실패와 반복·오프라인 보스·첫 벽, F1 병합 뒤 재검증([기록](_Task/11-28-21-40-implement-boss-and-offline-progress.md)).
+  - 통합 흐름. 새 게임부터 보스, 귀환, 연구, 보스전 중 귀환, 반복 청소·보스전 중 일시 정지까지 한 판에서 돌리며 매 프레임 "청소 수 + 남은 잔해 = 스테이지 잔해 수", "잔해 화면 수 = 격자 잔해 수", "보스 화면은 보스전일 때만"을 확인했다. 위반 0([기록](_Task/11-28-23-14-verify-integrated-core-loop-flow.md)).
+  - 오프라인 정산 시간과 나눠 계산한 결과의 일치([기록](_Task/11-28-23-42-measure-offline-settlement-cost.md)).

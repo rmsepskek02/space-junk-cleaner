@@ -1,0 +1,179 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace SpaceJunkCleaner
+{
+    internal enum Sfx
+    {
+        Laser, Focused, Pulse, Chain, Twin, Cutter,
+        BreakLight, BreakMetal, BreakHeavy, Scrap,
+        Upgrade, StageClear, Click,
+        BossAlarm, BossWarning, Fragment, BossKill, BossFail,
+        Warp, ChipGain, NewWeapon, Merge
+    }
+
+    /// <summary>
+    /// 효과음과 배경음악. 소리는 ArtSource/Audio/make-audio.py로 직접 합성한 WAV(Resources/Audio)다.
+    /// 효과음 통로 여러 개를 돌려 쓰고, 자주 나는 소리(사격·고철·파괴)는 짧은 간격 안에 다시 내지 않으며 음높이를 조금씩 흔든다.
+    /// 효과음·배경음악 켜기/끄기는 기기에 남긴다. 게임 규칙에는 관여하지 않는다.
+    /// </summary>
+    internal sealed class CleanupAudio : MonoBehaviour
+    {
+        private const int Voices = 12;
+        private const float MusicVolume = 0.5f;
+        private const string SfxKey = "audio_sfx_on";
+        private const string MusicKey = "audio_bgm_on";
+
+        // 소리별 파일 이름, 음량, 다시 낼 수 있는 최소 간격(초), 음높이 흔들림.
+        // 음량 기준(11-29 조정). 배경음악(0.5) 실효 크기 약 0.10에 맞춰, 자주 겹치는 전투 소리는 그 절반 아래,
+        // 업그레이드·보스·성장 같은 사건 소리는 배경음악과 비슷하게 둔다.
+        private static readonly Dictionary<Sfx, (string File, float Volume, float Gap, float Jitter)> Table = new()
+        {
+            [Sfx.Laser] = ("sfx_laser", 0.13f, 0.07f, 0.06f),
+            [Sfx.Focused] = ("sfx_focused", 0.18f, 0.08f, 0.04f),
+            [Sfx.Pulse] = ("sfx_pulse", 0.2f, 0.08f, 0.05f),
+            [Sfx.Chain] = ("sfx_chain", 0.2f, 0.08f, 0.08f),
+            [Sfx.Twin] = ("sfx_twin", 0.14f, 0.08f, 0.05f),
+            [Sfx.Cutter] = ("sfx_cutter", 0.2f, 0.1f, 0.06f),
+            [Sfx.BreakLight] = ("sfx_break_light", 0.18f, 0.05f, 0.1f),
+            [Sfx.BreakMetal] = ("sfx_break_metal", 0.18f, 0.05f, 0.08f),
+            [Sfx.BreakHeavy] = ("sfx_break_heavy", 0.22f, 0.06f, 0.06f),
+            [Sfx.Scrap] = ("sfx_scrap", 0.09f, 0.06f, 0.04f),
+            [Sfx.Upgrade] = ("sfx_upgrade", 0.36f, 0.05f, 0f),
+            [Sfx.StageClear] = ("sfx_stage_clear", 0.36f, 0.3f, 0f),
+            [Sfx.Click] = ("sfx_click", 0.3f, 0.03f, 0f),
+            [Sfx.BossAlarm] = ("sfx_boss_alarm", 0.3f, 1f, 0f),
+            [Sfx.BossWarning] = ("sfx_boss_warning", 0.27f, 0.3f, 0f),
+            [Sfx.Fragment] = ("sfx_fragment", 0.2f, 0.05f, 0.08f),
+            [Sfx.BossKill] = ("sfx_boss_kill", 0.48f, 1f, 0f),
+            [Sfx.BossFail] = ("sfx_boss_fail", 0.39f, 1f, 0f),
+            [Sfx.Warp] = ("sfx_warp", 0.42f, 1f, 0f),
+            [Sfx.ChipGain] = ("sfx_chip_gain", 0.36f, 0.5f, 0f),
+            [Sfx.NewWeapon] = ("sfx_new_weapon", 0.42f, 0.3f, 0f),
+            [Sfx.Merge] = ("sfx_merge", 0.36f, 0.2f, 0f),
+        };
+
+        private readonly Dictionary<Sfx, AudioClip> clips = new();
+        private readonly Dictionary<Sfx, float> lastPlayed = new();
+        private readonly AudioSource[] voices = new AudioSource[Voices];
+        private AudioSource music;
+        private int nextVoice;
+
+        public static CleanupAudio Instance { get; private set; }
+        public bool SfxOn { get; private set; }
+        public bool MusicOn { get; private set; }
+        /// <summary>검증용. 지금까지 실제로 재생한 효과음 수.</summary>
+        public Dictionary<Sfx, int> PlayCounts { get; } = new();
+
+        private void Awake()
+        {
+            Instance = this;
+            foreach (var entry in Table)
+            {
+                AudioClip clip = Resources.Load<AudioClip>("Audio/" + entry.Value.File);
+                if (clip)
+                    clips[entry.Key] = clip;
+            }
+            for (int i = 0; i < Voices; i++)
+            {
+                voices[i] = gameObject.AddComponent<AudioSource>();
+                voices[i].playOnAwake = false;
+            }
+            music = gameObject.AddComponent<AudioSource>();
+            music.clip = Resources.Load<AudioClip>("Audio/bgm_space_cleanup");
+            music.loop = true;
+            music.playOnAwake = false;
+            music.volume = MusicVolume;
+            SfxOn = Load(SfxKey);
+            MusicOn = Load(MusicKey);
+            if (MusicOn && music.clip)
+                music.Play();
+        }
+
+        private void OnDestroy()
+        {
+            if (Instance == this)
+                Instance = null;
+        }
+
+        /// <summary>효과음을 낸다. volume은 표의 음량에 곱한다.</summary>
+        public static void Play(Sfx sound, float volume = 1f) => Instance?.PlayInternal(sound, volume);
+
+        private void PlayInternal(Sfx sound, float volume)
+        {
+            if (!SfxOn || !clips.TryGetValue(sound, out AudioClip clip))
+                return;
+            (string _, float baseVolume, float gap, float jitter) = Table[sound];
+            float now = Time.unscaledTime;
+            if (lastPlayed.TryGetValue(sound, out float last) && now - last < gap)
+                return;
+            lastPlayed[sound] = now;
+            AudioSource voice = voices[nextVoice];
+            nextVoice = (nextVoice + 1) % Voices;
+            voice.pitch = 1f + Random.Range(-jitter, jitter);
+            voice.PlayOneShot(clip, baseVolume * volume);
+            PlayCounts[sound] = PlayCounts.TryGetValue(sound, out int count) ? count + 1 : 1;
+        }
+
+        public void ToggleSfx()
+        {
+            SfxOn = !SfxOn;
+            Save(SfxKey, SfxOn);
+            if (SfxOn)
+                PlayInternal(Sfx.Click, 1f);
+        }
+
+        public void ToggleMusic()
+        {
+            MusicOn = !MusicOn;
+            Save(MusicKey, MusicOn);
+            if (MusicOn && music.clip)
+                music.Play();
+            else
+                music.Stop();
+        }
+
+        // 설정 저장은 기기의 PlayerPrefs. 읽지 못하면 켜진 것으로 본다.
+        private static bool Load(string key)
+        {
+            try
+            {
+                return PlayerPrefs.GetInt(key, 1) == 1;
+            }
+            catch (System.Exception)
+            {
+                return true;
+            }
+        }
+
+        private static void Save(string key, bool on)
+        {
+            try
+            {
+                PlayerPrefs.SetInt(key, on ? 1 : 0);
+                PlayerPrefs.Save();
+            }
+            catch (System.Exception)
+            {
+                // 저장하지 못해도 이번 실행에서는 바뀐 설정을 쓴다.
+            }
+        }
+
+        public static Sfx BreakSound(CleanupBalance.DebrisKind kind) => kind switch
+        {
+            CleanupBalance.DebrisKind.Light => Sfx.BreakLight,
+            CleanupBalance.DebrisKind.Metal => Sfx.BreakMetal,
+            _ => Sfx.BreakHeavy
+        };
+
+        public static Sfx WeaponSound(CleanupWeapon weapon) => weapon switch
+        {
+            CleanupWeapon.Focused => Sfx.Focused,
+            CleanupWeapon.Pulse => Sfx.Pulse,
+            CleanupWeapon.Chain => Sfx.Chain,
+            CleanupWeapon.Twin => Sfx.Twin,
+            CleanupWeapon.Cutter => Sfx.Cutter,
+            _ => Sfx.Laser
+        };
+    }
+}

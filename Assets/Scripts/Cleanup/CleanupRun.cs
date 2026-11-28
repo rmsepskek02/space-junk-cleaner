@@ -21,6 +21,17 @@ namespace SpaceJunkCleaner
             if (saved?.auxiliary != null)
                 Array.Copy(saved.auxiliary, auxiliary, auxiliary.Length);
             AutoDraw = saved?.autoDraw ?? true;
+            // 무기 부품과 등급(F7, 형식 7).
+            Parts = Math.Max(0, saved?.parts ?? 0);
+            AutoMerge = saved?.autoMerge ?? true;
+            DrawCount = Math.Max(0, saved?.drawCount ?? 0);
+            if (saved?.weaponCopies != null && saved.weaponCopies.Length == copies.Length)
+                Array.Copy(saved.weaponCopies, copies, copies.Length);
+            else
+                for (int weapon = 1; weapon <= CleanupCombat.AuxiliaryCount; weapon++)
+                    if ((OwnedWeapons & (1 << weapon)) != 0)
+                        copies[CopyIndex((CleanupWeapon)weapon, 0)] = 1;
+            SyncOwned();
             DrawSeed = saved?.drawSeed ?? new Random().Next(1, int.MaxValue);
             Research.Restore(saved?.research);
             Chips = Math.Max(0, saved?.chips ?? 0);
@@ -45,7 +56,80 @@ namespace SpaceJunkCleaner
         public bool AutoDraw { get; private set; }
         public int DrawSeed { get; }
         public int DrawCost => CleanupCombat.DrawCost(UnlockedCount);
-        public bool CanDraw => DrawCost > 0 && Scrap >= DrawCost;
+        public bool CanDraw => Parts >= DrawCost;
+
+        // 무기 부품(F7). 그 회차에서 처음 깬 스테이지에서 챕터 비례로 얻고 귀환해도 남는다. 무기 뽑기에만 쓴다.
+        public int Parts { get; private set; }
+        public bool AutoMerge { get; private set; }
+        /// <summary>지금까지 뽑은 횟수. 복제 뽑기 결과를 저장마다 같게 정하는 데 쓴다.</summary>
+        public int DrawCount { get; private set; }
+        // 보조 무기 종류(1~5) × 등급(D~S) 보유 수.
+        private readonly int[] copies = new int[CleanupCombat.AuxiliaryCount * CleanupCombat.GradeCount];
+        public int[] WeaponCopies => (int[])copies.Clone();
+
+        private static int CopyIndex(CleanupWeapon weapon, int grade) =>
+            ((int)weapon - 1) * CleanupCombat.GradeCount + grade;
+
+        public int Copies(CleanupWeapon weapon, int grade) =>
+            weapon == CleanupWeapon.Laser ? 0 : copies[CopyIndex(weapon, grade)];
+
+        /// <summary>그 무기의 가장 높은 등급(0 = D … 4 = S). 기본 레이저와 미보유 무기는 0.</summary>
+        public int GradeOf(CleanupWeapon weapon)
+        {
+            if (weapon == CleanupWeapon.Laser)
+                return 0;
+            for (int grade = CleanupCombat.GradeCount - 1; grade > 0; grade--)
+                if (copies[CopyIndex(weapon, grade)] > 0)
+                    return grade;
+            return 0;
+        }
+
+        /// <summary>지금 합칠 수 있는 쌍의 수.</summary>
+        public int MergeableCount
+        {
+            get
+            {
+                int count = 0;
+                for (int weapon = 1; weapon <= CleanupCombat.AuxiliaryCount; weapon++)
+                    for (int grade = 0; grade < CleanupCombat.GradeCount - 1; grade++)
+                        count += copies[CopyIndex((CleanupWeapon)weapon, grade)] / 2;
+                return count;
+            }
+        }
+
+        private void SyncOwned()
+        {
+            for (int weapon = 1; weapon <= CleanupCombat.AuxiliaryCount; weapon++)
+            {
+                bool owned = false;
+                for (int grade = 0; grade < CleanupCombat.GradeCount; grade++)
+                    owned |= copies[CopyIndex((CleanupWeapon)weapon, grade)] > 0;
+                if (owned)
+                    OwnedWeapons |= 1 << weapon;
+            }
+        }
+
+        public void ToggleAutoMerge() => AutoMerge = !AutoMerge;
+
+        /// <summary>같은 무기·같은 등급 두 개를 다음 등급 하나로 합친다. 낮은 등급부터 되는 만큼. 합친 횟수를 돌려준다.</summary>
+        public int MergeAll()
+        {
+            int merged = 0;
+            for (int weapon = 1; weapon <= CleanupCombat.AuxiliaryCount; weapon++)
+            {
+                for (int grade = 0; grade < CleanupCombat.GradeCount - 1; grade++)
+                {
+                    int index = CopyIndex((CleanupWeapon)weapon, grade);
+                    while (copies[index] >= 2)
+                    {
+                        copies[index] -= 2;
+                        copies[index + 1]++;
+                        merged++;
+                    }
+                }
+            }
+            return merged;
+        }
         public CleanupWeapon WeaponAt(int slot) => slot == 0 ? CleanupWeapon.Laser : auxiliary[slot - 1];
         public int UnlockedCount
         {
@@ -79,7 +163,11 @@ namespace SpaceJunkCleaner
         public bool InBossFight => Info.IsBossStage && !Farming;
         public bool AutoUpgrades => AutoUpgradeOn && Research.HasAutoUpgrade;
 
-        public double DamageFor(CleanupWeapon weapon) => CleanupCombat.BaseDamage(weapon) * Upgrades.DamageMultiplier * Research.DamageMultiplier;
+        /// <summary>최종 피해 = 기본 피해 × 2^등급 × (1 + 공격력 레벨) × 영구 공격력.</summary>
+        public double DamageFor(CleanupWeapon weapon) => CleanupCombat.BaseDamage(weapon) *
+            CleanupCombat.GradeMultiplier(GradeOf(weapon)) * Upgrades.DamageMultiplier * Research.DamageMultiplier;
+        /// <summary>B 등급 이상이면 무기 특성이 한 단계 강해진다.</summary>
+        public bool Enhanced(CleanupWeapon weapon) => GradeOf(weapon) >= CleanupCombat.EnhancedGrade;
         public float ShotInterval(CleanupWeapon weapon) => (float)(CleanupCombat.ShotInterval(weapon) / Upgrades.SpeedDivisor);
         public float AimTime => (float)(CleanupBalance.AimTime / Upgrades.SpeedDivisor);
         public float FlightSpeed => (float)(CleanupBalance.FlightSpeed * Upgrades.MoveMultiplier);
@@ -110,52 +198,71 @@ namespace SpaceJunkCleaner
 
         public void ToggleAutoDraw() => AutoDraw = !AutoDraw;
 
+        /// <summary>
+        /// 무기 부품으로 뽑는다. 다섯 종을 모두 얻기 전에는 아직 없는 무기 하나를 해금하고(빈 보조 슬롯이 있으면 장착),
+        /// 그 뒤로는 가진 무기 가운데 같은 확률로 D 등급 하나를 더한다. 합성은 SpendAutomatically나 MergeAll이 한다.
+        /// 뽑은 무기를 돌려주며, 뽑지 못했으면 기본 레이저.
+        /// </summary>
         public CleanupWeapon TryDraw()
         {
             int cost = DrawCost;
-            if (cost == 0 || Scrap < cost)
+            if (Parts < cost)
                 return CleanupWeapon.Laser;
 
             int count = UnlockedCount;
-            int pick = new Random(DrawSeed ^ (count * 7919)).Next(CleanupCombat.AuxiliaryCount - count);
-            for (int value = 1; value <= CleanupCombat.AuxiliaryCount; value++)
+            CleanupWeapon drawn = CleanupWeapon.Laser;
+            if (count < CleanupCombat.AuxiliaryCount)
             {
-                var weapon = (CleanupWeapon)value;
-                if (IsUnlocked(weapon) || pick-- != 0)
-                    continue;
-                Scrap -= cost;
-                OwnedWeapons |= 1 << value;
-                for (int slot = 0; slot < auxiliary.Length; slot++)
+                int pick = new Random(DrawSeed ^ (count * 7919)).Next(CleanupCombat.AuxiliaryCount - count);
+                for (int value = 1; value <= CleanupCombat.AuxiliaryCount; value++)
                 {
-                    if (auxiliary[slot] != CleanupWeapon.Laser)
+                    var weapon = (CleanupWeapon)value;
+                    if (IsUnlocked(weapon) || pick-- != 0)
                         continue;
-                    auxiliary[slot] = weapon;
+                    drawn = weapon;
+                    OwnedWeapons |= 1 << value;
+                    for (int slot = 0; slot < auxiliary.Length; slot++)
+                    {
+                        if (auxiliary[slot] != CleanupWeapon.Laser)
+                            continue;
+                        auxiliary[slot] = weapon;
+                        break;
+                    }
                     break;
                 }
-                return weapon;
             }
-            return CleanupWeapon.Laser;
+            else
+            {
+                drawn = (CleanupWeapon)(new Random(DrawSeed ^ (DrawCount * 104729 + 31)).Next(CleanupCombat.AuxiliaryCount) + 1);
+            }
+            if (drawn == CleanupWeapon.Laser)
+                return drawn;
+
+            Parts -= cost;
+            DrawCount++;
+            copies[CopyIndex(drawn, 0)]++;
+            return drawn;
         }
 
-        public (double DrawScrap, double UpgradeScrap) SpendAutomatically(bool preparingBossRetry = false)
+        /// <summary>
+        /// 자동 소비. 고철은 업그레이드(자동 강화 장치가 켜져 있거나 보스 재도전 준비일 때), 무기 부품은 자동 뽑기에 쓴다.
+        /// 두 재화가 나뉘어 있어 서로 순서를 다투지 않는다. 뽑은 수, 강화에 쓴 고철, 합친 수를 돌려준다.
+        /// </summary>
+        public (int Draws, double UpgradeScrap, int Merges) SpendAutomatically(bool preparingBossRetry = false)
         {
             double startScrap = Scrap;
-            if (preparingBossRetry)
+            if (preparingBossRetry || AutoUpgrades)
                 AutoBuyUpgrades();
-            double drawScrap = AutoDrawAvailable();
-            if (!preparingBossRetry && AutoUpgrades)
-                AutoBuyUpgrades();
-            return (drawScrap, startScrap - Scrap - drawScrap);
-        }
-
-        private double AutoDrawAvailable()
-        {
-            if (!AutoDraw)
-                return 0d;
-            double oldScrap = Scrap;
-            while (CanDraw)
-                TryDraw();
-            return oldScrap - Scrap;
+            int draws = 0;
+            int merges = 0;
+            if (AutoDraw)
+            {
+                while (CanDraw && TryDraw() != CleanupWeapon.Laser)
+                    draws++;
+            }
+            if (AutoMerge)
+                merges += MergeAll();
+            return (draws, startScrap - Scrap, merges);
         }
 
         /// <summary>잔해 하나의 보상을 고철 획득 배율과 함께 지급하고, 실제로 받은 고철을 돌려준다.</summary>
@@ -173,8 +280,10 @@ namespace SpaceJunkCleaner
             int chips = 0;
             if (Stage > RunCleared)
             {
+                // 연구 칩과 무기 부품은 그 회차에서 처음 깬 스테이지에서만 같은 챕터 비례로 받는다(F2·F7).
                 chips = CleanupResearch.ChipsFor(Info);
                 RunChips += chips;
+                Parts += chips;
                 RunCleared = Stage;
             }
             Farming = false;

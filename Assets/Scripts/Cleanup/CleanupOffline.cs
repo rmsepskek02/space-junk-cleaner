@@ -16,7 +16,11 @@ namespace SpaceJunkCleaner
         {
             public int Debris;
             public int StagesCleared;
-            public double DrawScrap;
+            /// <summary>무기 부품으로 뽑은 수와 합친 수(F7). 적립한 부품은 연구 칩과 같은 수(Chips)다.</summary>
+            public int Draws;
+            public int Merges;
+            /// <summary>정산 전 보조 무기 등급(무기 1~5, 0 = D). 복귀 요약에서 오른 등급을 찾는다.</summary>
+            public int[] GradesBefore;
             public int AcquiredWeapons;
             public int Chips;
             public double UpgradeScrap;
@@ -66,7 +70,7 @@ namespace SpaceJunkCleaner
                 this.run = run;
                 this.removed = removed;
                 this.seconds = seconds;
-                result = new Result { UpgradesBefore = run.Upgrades.Levels };
+                result = new Result { UpgradesBefore = run.Upgrades.Levels, GradesBefore = Grades(run) };
                 ownedAtStart = run.OwnedWeapons;
                 random = new System.Random(run.Stage * 7349 + 101);
                 // 보스 실패 뒤 반복 청소 중에 앱을 껐으면 재도전 준비이므로 강화를 먼저 한다(F1·F4 합의).
@@ -260,10 +264,19 @@ namespace SpaceJunkCleaner
             cell = run.Info.StartCell;
         }
 
+        public static int[] Grades(CleanupRun run)
+        {
+            var grades = new int[CleanupCombat.AuxiliaryCount];
+            for (int i = 0; i < grades.Length; i++)
+                grades[i] = run.IsUnlocked((CleanupWeapon)(i + 1)) ? run.GradeOf((CleanupWeapon)(i + 1)) : -1;
+            return grades;
+        }
+
         private static void ApplyAutomaticSpending(CleanupRun run, ref Result result, bool preparingBossRetry = false)
         {
             var spending = run.SpendAutomatically(preparingBossRetry);
-            result.DrawScrap += spending.DrawScrap;
+            result.Draws += spending.Draws;
+            result.Merges += spending.Merges;
             result.UpgradeScrap += spending.UpgradeScrap;
         }
     }

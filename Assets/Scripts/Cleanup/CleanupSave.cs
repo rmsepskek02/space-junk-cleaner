@@ -19,6 +19,11 @@ namespace SpaceJunkCleaner
         public CleanupWeapon[] auxiliary;
         public bool autoDraw;
         public int drawSeed;
+        // 형식 7(F7). 무기 부품, 보조 무기 종류 × 등급(D~S) 보유 수, 자동 합성, 뽑은 횟수.
+        public int parts;
+        public int[] weaponCopies;
+        public bool autoMerge;
+        public int drawCount;
         // 형식 4. 스테이지 진행과 상한 없는 업그레이드, 큰 수 고철.
         public int stage;
         public double scrapValue;
@@ -42,13 +47,13 @@ namespace SpaceJunkCleaner
 
     internal sealed class CleanupSave
     {
-        public const int Version = 7;
+        public const int Version = 8;
         private readonly string path;
         private bool loadedBackup;
 
         public CleanupSave(string directory) => path = Path.Combine(directory, "cleanup-progress.json");
 
-        /// <summary>저장을 읽어 형식 7로 맞춘다. 본 파일이 없거나 깨졌으면 백업을 읽는다.</summary>
+        /// <summary>저장을 읽어 최신 형식으로 맞춘다. 본 파일이 없거나 깨졌으면 백업을 읽는다.</summary>
         public CleanupSaveData Load()
         {
             CleanupSaveData data = Read(path);
@@ -73,6 +78,10 @@ namespace SpaceJunkCleaner
                 auxiliary = new[] { run.WeaponAt(1), run.WeaponAt(2) },
                 autoDraw = run.AutoDraw,
                 drawSeed = run.DrawSeed,
+                parts = run.Parts,
+                weaponCopies = run.WeaponCopies,
+                autoMerge = run.AutoMerge,
+                drawCount = run.DrawCount,
                 stage = run.Stage,
                 scrapValue = run.Scrap,
                 upgrades = run.Upgrades.Levels,
@@ -169,12 +178,28 @@ namespace SpaceJunkCleaner
                 data.drawSeed = new System.Random().Next(1, int.MaxValue);
             }
 
-            // 기존 형식은 보스 칸을 일반 스테이지 배치로 저장했을 수 있다.
-            var info = new StageInfo(data.stage);
-            if (info.IsBossStage && !data.farming)
+            bool hasWeaponInventory = data.weaponCopies != null && data.weaponCopies.Length > 0;
+            // 작업 브랜치의 형식 7만 보스 배치 기준으로 저장했다.
+            if (data.version < 7 || hasWeaponInventory)
             {
-                data.removed = Array.Empty<Vector2Int>();
-                data.cell = info.StartCell;
+                var info = new StageInfo(data.stage);
+                if (info.IsBossStage && !data.farming)
+                {
+                    data.removed = Array.Empty<Vector2Int>();
+                    data.cell = info.StartCell;
+                }
+            }
+
+            // 부품 도입 전의 해금 무기는 D 등급 하나씩으로 옮긴다.
+            if (!hasWeaponInventory)
+            {
+                data.weaponCopies = new int[CleanupCombat.AuxiliaryCount * CleanupCombat.GradeCount];
+                for (int weapon = 1; weapon <= CleanupCombat.AuxiliaryCount; weapon++)
+                    if ((data.ownedWeapons & (1 << weapon)) != 0)
+                        data.weaponCopies[(weapon - 1) * CleanupCombat.GradeCount] = 1;
+                data.autoMerge = true;
+                data.parts = 0;
+                data.drawCount = 0;
             }
 
             data.version = Version;
@@ -214,6 +239,12 @@ namespace SpaceJunkCleaner
                 if (data.research[i] < 0 || data.research[i] > CleanupResearch.MaxLevel((ResearchKind)i))
                     return false;
 
+            if (data.weaponCopies == null || data.weaponCopies.Length != CleanupCombat.AuxiliaryCount * CleanupCombat.GradeCount ||
+                data.parts < 0 || data.drawCount < 0)
+                return false;
+            foreach (int count in data.weaponCopies)
+                if (count < 0)
+                    return false;
             if ((data.ownedWeapons & ~CleanupCombat.AllAuxiliary) != 0 || data.drawSeed <= 0 ||
                 data.auxiliary == null || data.auxiliary.Length != CleanupCombat.SlotCount - 1)
                 return false;

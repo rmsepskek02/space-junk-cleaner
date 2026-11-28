@@ -11,10 +11,19 @@ namespace SpaceJunkCleaner
         public const int AuxiliaryCount = 5;
         public const int SlotCount = 3;
         public const int AllAuxiliary = (1 << (AuxiliaryCount + 1)) - 2;
-        private static readonly int[] DrawCosts = { 100, 400, 1500, 4000, 10000 };
+        // 무기 부품 뽑기 비용(F7). 처음 다섯 종 해금 1·2·4·6·8개, 그 뒤 복제 뽑기 5개.
+        private static readonly int[] DrawCosts = { 1, 2, 4, 6, 8 };
+        public const int DuplicateDrawCost = 5;
 
         public static int DrawCost(int unlockedCount) =>
-            unlockedCount < DrawCosts.Length ? DrawCosts[unlockedCount] : 0;
+            unlockedCount < DrawCosts.Length ? DrawCosts[unlockedCount] : DuplicateDrawCost;
+
+        // 등급 D·C·B·A·S. 등급마다 기본 피해 ×2, B 등급부터 특성 강화.
+        public const int GradeCount = 5;
+        public const int EnhancedGrade = 2;
+        private static readonly string[] GradeNames = { "D", "C", "B", "A", "S" };
+        public static string GradeName(int grade) => GradeNames[Math.Clamp(grade, 0, GradeCount - 1)];
+        public static double GradeMultiplier(int grade) => Math.Pow(2d, grade);
 
         public static string Name(CleanupWeapon weapon) => weapon switch
         {
@@ -49,6 +58,8 @@ namespace SpaceJunkCleaner
             Action<Vector2Int, CleanupBalance.DebrisKind, double> onCleared, Action<Vector2Int> onPulse)
         {
             double damage = run.DamageFor(weapon);
+            // B 등급 이상이면 특성이 한 단계 강해진다(F7).
+            bool enhanced = run.Enhanced(weapon);
             struck.Clear();
             if (weapon == CleanupWeapon.Laser)
             {
@@ -74,18 +85,20 @@ namespace SpaceJunkCleaner
             if (weapon == CleanupWeapon.Cutter)
             {
                 Vector2 forward = ((Vector2)(primary - origin)).normalized;
-                for (int y = -2; y <= 2; y++)
-                for (int x = -2; x <= 2; x++)
+                int radius = enhanced ? 3 : 2;
+                for (int y = -radius; y <= radius; y++)
+                for (int x = -radius; x <= radius; x++)
                 {
                     var offset = new Vector2Int(x, y);
-                    if (offset.sqrMagnitude > 4 || Vector2.Dot(forward, ((Vector2)offset).normalized) < 0.5f)
+                    if (offset.sqrMagnitude > radius * radius || Vector2.Dot(forward, ((Vector2)offset).normalized) < 0.5f)
                         continue;
                     Hit(grid, run, removed, weapon, origin, origin + offset, damage, onHit, onCleared);
                 }
                 return;
             }
 
-            if (!FindAuxiliaryTarget(grid, weapon, origin, primary, out Vector2Int first))
+            int range = weapon == CleanupWeapon.Focused && enhanced ? 4 : 3;
+            if (!FindAuxiliaryTarget(grid, weapon, origin, primary, out Vector2Int first, range: range))
                 return;
 
             switch (weapon)
@@ -96,6 +109,9 @@ namespace SpaceJunkCleaner
                         onPulse?.Invoke(first);
                         foreach (Vector2Int offset in CleanupGrid.NeighborOffsets)
                             Hit(grid, run, removed, weapon, first, first + offset, Math.Max(1d, damage - 1d), null, onCleared);
+                        if (enhanced)
+                            foreach (Vector2Int offset in Diagonals)
+                                Hit(grid, run, removed, weapon, first, first + offset, Math.Max(1d, damage - 1d), null, onCleared);
                     }
                     break;
                 case CleanupWeapon.Twin:
@@ -103,6 +119,9 @@ namespace SpaceJunkCleaner
                     Hit(grid, run, removed, weapon, origin, first, damage, onHit, onCleared);
                     if (hasSecond)
                         Hit(grid, run, removed, weapon, origin, second, damage, onHit, onCleared);
+                    if (hasSecond && enhanced &&
+                        FindAuxiliaryTarget(grid, weapon, origin, primary, out Vector2Int third, first, second))
+                        Hit(grid, run, removed, weapon, origin, third, damage, onHit, onCleared);
                     break;
                 case CleanupWeapon.Chain:
                     Hit(grid, run, removed, weapon, origin, first, damage, onHit, onCleared);
@@ -110,7 +129,11 @@ namespace SpaceJunkCleaner
                     {
                         Hit(grid, run, removed, weapon, first, hop, damage, onHit, onCleared);
                         if (FindAuxiliaryTarget(grid, weapon, hop, hop, out Vector2Int last, hop, first, range: 2))
+                        {
                             Hit(grid, run, removed, weapon, hop, last, damage, onHit, onCleared);
+                            if (enhanced && FindAuxiliaryTarget(grid, weapon, last, last, out Vector2Int extra, last, hop, range: 2))
+                                Hit(grid, run, removed, weapon, last, extra, damage, onHit, onCleared);
+                        }
                     }
                     break;
                 default:
@@ -118,6 +141,9 @@ namespace SpaceJunkCleaner
                     break;
             }
         }
+
+        private static readonly Vector2Int[] Diagonals =
+            { new(1, 1), new(-1, 1), new(1, -1), new(-1, -1) };
 
         public static Vector2Int PierceEnd(CleanupGrid grid, Vector2Int origin, Vector2Int primary, int maxCells)
         {

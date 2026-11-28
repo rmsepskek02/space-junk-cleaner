@@ -12,19 +12,31 @@ namespace SpaceJunkCleaner
         [SerializeField] private Sprite debrisLight;
         [SerializeField] private Sprite debrisMetal;
         [SerializeField] private Sprite debrisHeavy;
+        [SerializeField] private Sprite robotBody;
+        [SerializeField] private Sprite robotThruster;
 
         private static CleanupArt instance;
         private static bool loaded;
 
+        public static Sprite RobotBody => Instance ? Instance.robotBody : null;
+        public static Sprite RobotThruster => Instance ? Instance.robotThruster : null;
+
+        private static CleanupArt Instance
+        {
+            get
+            {
+                if (!loaded)
+                {
+                    instance = Resources.Load<CleanupArt>("CleanupArt");
+                    loaded = true;
+                }
+                return instance;
+            }
+        }
+
         public static Sprite Debris(CleanupBalance.DebrisKind kind)
         {
-            if (!loaded)
-            {
-                instance = Resources.Load<CleanupArt>("CleanupArt");
-                loaded = true;
-            }
-
-            if (!instance)
+            if (!Instance)
                 return null;
             return kind switch
             {

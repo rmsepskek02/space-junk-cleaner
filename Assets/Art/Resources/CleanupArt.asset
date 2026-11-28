@@ -15,3 +15,5 @@ MonoBehaviour:
   debrisLight: {fileID: 21300000, guid: 1954cb080d60fa8bca660ef6ee07d7f7, type: 3}
   debrisMetal: {fileID: 21300000, guid: 3b7e2a91c4d84f0e9a6b5c4d3e2f1a02, type: 3}
   debrisHeavy: {fileID: 21300000, guid: 4c8f3ba2d5e94a1f8b7c6d5e4f3a2b13, type: 3}
+  robotBody: {fileID: 21300000, guid: faf5d97af22cd2727934e5a4134a23de, type: 3}
+  robotThruster: {fileID: 21300000, guid: f1eff10a98c6a69e88ec691572bfdf92, type: 3}

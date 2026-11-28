@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="128" viewBox="0 0 64 128">
+  <!-- 로봇 엔진 불꽃 01: 흰색으로 그리고 코드에서 상태 색(비행 민트, 청소 어두운 청록)을 입힌다. -->
+  <defs>
+    <linearGradient id="outer" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.95"/>
+      <stop offset="0.6" stop-color="#ffffff" stop-opacity="0.6"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="core" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="1"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <path d="M32 4 C56 18 58 56 32 124 C6 56 8 18 32 4 Z" fill="url(#outer)"/>
+  <path d="M32 10 C44 22 44 46 32 84 C20 46 20 22 32 10 Z" fill="url(#core)"/>
+</svg>

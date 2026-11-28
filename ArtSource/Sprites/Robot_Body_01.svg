@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- 청소 로봇 본체 01: 위쪽이 앞. 1칸 = 256px, 피벗 중앙.
+       레이저 발사구 렌즈는 중심에서 위로 약 92px(0.36칸) -->
+  <defs>
+    <clipPath id="hull">
+      <path d="M128 34 C176 34 200 72 204 120 L206 188 C206 214 186 226 160 226 L96 226 C70 226 50 214 50 188 L52 120 C56 72 80 34 128 34 Z"/>
+    </clipPath>
+  </defs>
+  <!-- 수거 집게 팔 -->
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <path d="M70 112 L40 70 L46 40" stroke="#111a24" stroke-width="20" fill="none"/>
+    <path d="M70 112 L40 70 L46 40" stroke="#8fa3b3" stroke-width="10" fill="none"/>
+    <path d="M40 70 L22 52" stroke="#111a24" stroke-width="16" fill="none"/>
+    <path d="M40 70 L22 52" stroke="#6f8494" stroke-width="7" fill="none"/>
+    <path d="M186 112 L216 70 L210 40" stroke="#111a24" stroke-width="20" fill="none"/>
+    <path d="M186 112 L216 70 L210 40" stroke="#8fa3b3" stroke-width="10" fill="none"/>
+    <path d="M216 70 L234 52" stroke="#111a24" stroke-width="16" fill="none"/>
+    <path d="M216 70 L234 52" stroke="#6f8494" stroke-width="7" fill="none"/>
+  </g>
+  <!-- 측면 추진 포드 -->
+  <g stroke="#111a24" stroke-width="7">
+    <rect x="24" y="122" width="40" height="84" rx="16" fill="#c9d7e2"/>
+    <rect x="192" y="122" width="40" height="84" rx="16" fill="#aebfcd"/>
+  </g>
+  <rect x="31" y="178" width="26" height="12" rx="4" fill="#6effd9"/>
+  <rect x="199" y="178" width="26" height="12" rx="4" fill="#5ee0c0"/>
+  <!-- 레이저 발사구 -->
+  <rect x="113" y="16" width="30" height="40" rx="7" fill="#22313f" stroke="#111a24" stroke-width="6"/>
+  <circle cx="128" cy="36" r="9" fill="#6effd9"/>
+  <circle cx="125" cy="33" r="3.5" fill="#e9fff9"/>
+  <!-- 선체 -->
+  <g clip-path="url(#hull)">
+    <rect width="256" height="256" fill="#dfeaf2"/>
+    <polygon points="140,0 256,0 256,256 150,256" fill="#bccbd8"/>
+    <polygon points="0,0 110,0 70,256 0,256" fill="#edf4f9"/>
+    <!-- 후방 민트 띠 -->
+    <rect x="0" y="168" width="256" height="16" fill="#6effd9"/>
+    <rect x="128" y="168" width="128" height="16" fill="#52d3b4"/>
+    <!-- 패널 선 -->
+    <path d="M60 150 L196 150" stroke="#9fb1c0" stroke-width="4"/>
+    <!-- 후방 엔진 포트 -->
+    <rect x="104" y="200" width="48" height="30" rx="6" fill="#2b3a48"/>
+    <!-- 리벳 -->
+    <g fill="#8fa3b3"><circle cx="74" cy="200" r="4.5"/><circle cx="182" cy="200" r="4.5"/><circle cx="72" cy="132" r="4.5"/><circle cx="184" cy="132" r="4.5"/></g>
+  </g>
+  <!-- 조종석 돔 -->
+  <ellipse cx="128" cy="104" rx="36" ry="42" fill="#14566e" stroke="#111a24" stroke-width="6"/>
+  <ellipse cx="128" cy="110" rx="24" ry="28" fill="#0e4256"/>
+  <path d="M106 92 C110 76 122 70 134 70" stroke="#7fd0e8" stroke-width="7" fill="none" stroke-linecap="round"/>
+  <!-- 선체 외곽선 -->
+  <path d="M128 34 C176 34 200 72 204 120 L206 188 C206 214 186 226 160 226 L96 226 C70 226 50 214 50 188 L52 120 C56 72 80 34 128 34 Z"
+        fill="none" stroke="#111a24" stroke-width="8" stroke-linejoin="round"/>
+  <!-- 상단 하이라이트 -->
+  <path d="M68 104 C72 72 92 48 116 42" stroke="#ffffff" stroke-width="6" fill="none" stroke-linecap="round" opacity="0.9"/>
+</svg>

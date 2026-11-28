@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="24" viewBox="0 0 48 24">
+  <!-- 진행 바 채움 01: 흰색으로 그리고 코드에서 민트색을 입힌다. 9-slice 테두리 12px -->
+  <defs><clipPath id="f"><rect x="3" y="3" width="42" height="18" rx="9"/></clipPath></defs>
+  <g clip-path="url(#f)">
+    <rect width="48" height="24" fill="#e6e6e6"/>
+    <rect y="15" width="48" height="9" fill="#b9b9b9"/>
+    <rect x="6" y="6" width="36" height="3" rx="1.5" fill="#ffffff"/>
+  </g>
+</svg>

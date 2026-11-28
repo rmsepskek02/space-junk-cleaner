@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- 레이저 아이콘 01: 오른쪽 위로 빔을 쏘는 발사기. 원색으로 쓴다. 캔버스를 거의 채운다. -->
+  <g transform="rotate(-35 32 32)">
+    <rect x="28" y="22" width="36" height="20" rx="10" fill="#6effd9" opacity="0.35"/>
+    <rect x="28" y="28" width="36" height="8" rx="4" fill="#6effd9"/>
+    <rect x="40" y="30" width="22" height="4" rx="2" fill="#e9fff9"/>
+    <rect x="2" y="14" width="34" height="36" rx="9" fill="#dfeaf2" stroke="#111a24" stroke-width="4"/>
+    <rect x="4" y="36" width="30" height="12" fill="#b9c9d6"/>
+    <rect x="2" y="14" width="34" height="36" rx="9" fill="none" stroke="#111a24" stroke-width="4"/>
+    <rect x="9" y="21" width="12" height="20" rx="4" fill="#14566e"/>
+    <rect x="30" y="23" width="12" height="18" rx="4" fill="#22313f" stroke="#111a24" stroke-width="3"/>
+    <circle cx="39" cy="32" r="5" fill="#6effd9"/>
+  </g>
+</svg>

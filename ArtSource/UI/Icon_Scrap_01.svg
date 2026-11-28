@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- 고철 아이콘 01: 금속 조각 위의 육각 너트. 원색으로 쓴다. 캔버스를 거의 채운다. -->
+  <polygon points="3,26 18,6 38,10 30,30 8,40" fill="#6a7cab" stroke="#111a24" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M9 25 L19 12" stroke="#a3b3da" stroke-width="3" stroke-linecap="round"/>
+  <polygon points="38,12 60,24.5 60,49.5 38,62 16,49.5 16,24.5" fill="#c9d6df"/>
+  <polygon points="38,12 60,24.5 38,37 16,24.5" fill="#eef4f8"/>
+  <polygon points="38,37 60,24.5 60,49.5 38,62" fill="#9fb2c0"/>
+  <polygon points="38,12 60,24.5 60,49.5 38,62 16,49.5 16,24.5" fill="none" stroke="#111a24" stroke-width="4" stroke-linejoin="round"/>
+  <circle cx="38" cy="37" r="10" fill="#1b2633" stroke="#111a24" stroke-width="2"/>
+  <circle cx="34.5" cy="33.5" r="3" fill="#6effd9"/>
+</svg>

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <!-- 배경 성운 01: 보라·남색 구름. 흐림이 캔버스 안에서 완전히 사라지도록 중앙에 모아 그린다(가장자리 잘림 방지). -->
+  <defs>
+    <filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="30"/></filter>
+  </defs>
+  <g filter="url(#blur)">
+    <ellipse cx="246" cy="262" rx="120" ry="88" fill="#3a2a72" opacity="0.85"/>
+    <ellipse cx="284" cy="232" rx="96" ry="70" fill="#22377a" opacity="0.8"/>
+    <ellipse cx="222" cy="292" rx="80" ry="56" fill="#5a2f7d" opacity="0.6"/>
+    <ellipse cx="280" cy="286" rx="56" ry="40" fill="#7a4ca8" opacity="0.45"/>
+    <ellipse cx="252" cy="250" rx="34" ry="24" fill="#9b7fd6" opacity="0.35"/>
+  </g>
+</svg>

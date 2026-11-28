@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <!-- 배경 별 02: 흐린 점. 흰색, 코드에서 색을 입힌다. -->
+  <defs><radialGradient id="g" cx="0.5" cy="0.5" r="0.5">
+    <stop offset="0" stop-color="#fff" stop-opacity="1"/><stop offset="0.45" stop-color="#fff" stop-opacity="0.6"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+  </radialGradient></defs>
+  <circle cx="8" cy="8" r="7.5" fill="url(#g)"/>
+</svg>

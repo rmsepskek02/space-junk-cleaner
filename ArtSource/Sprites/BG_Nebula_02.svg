@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <!-- 배경 성운 02: 청록·파랑 구름. 흐림이 캔버스 안에서 완전히 사라지도록 중앙에 모아 그린다. -->
+  <defs>
+    <filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="30"/></filter>
+  </defs>
+  <g filter="url(#blur)">
+    <ellipse cx="256" cy="246" rx="128" ry="76" fill="#0f4c5c" opacity="0.85" transform="rotate(-20 256 246)"/>
+    <ellipse cx="226" cy="280" rx="88" ry="64" fill="#14366b" opacity="0.8"/>
+    <ellipse cx="290" cy="276" rx="72" ry="48" fill="#18756f" opacity="0.5"/>
+    <ellipse cx="262" cy="250" rx="36" ry="24" fill="#4fc2b0" opacity="0.3"/>
+  </g>
+</svg>

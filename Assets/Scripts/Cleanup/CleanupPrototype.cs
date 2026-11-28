@@ -27,6 +27,8 @@ namespace SpaceJunkCleaner
         private Transform robot;
         private SpriteRenderer engine;
         private CleanupEffects effects;
+        private CleanupCelebration celebration;
+        private SpriteRenderer lens;
         private SpriteRenderer beam;
         private SpriteRenderer pulseFlash;
         private Camera worldCamera;
@@ -84,7 +86,16 @@ namespace SpaceJunkCleaner
                 new(.5f, 1f), new(.15f, .85f), new(0f, .5f), new(.15f, .15f)
             });
 
-            CreateStars();
+            if (CleanupArt.HasBackdrop)
+            {
+                var backdrop = new GameObject("Cleanup backdrop").AddComponent<CleanupBackdrop>();
+                backdrop.transform.SetParent(transform, false);
+                backdrop.Build(worldCamera, Width, Height);
+            }
+            else
+            {
+                CreateStars();
+            }
             CleanupBalance.Populate(grid);
             save = new CleanupSave(Application.persistentDataPath);
             CleanupSaveData restored = save.Load(grid);
@@ -107,8 +118,11 @@ namespace SpaceJunkCleaner
 
             CreateDebrisViews();
             CreateRobot();
+            UpdateLens();
             effects = new GameObject("Cleanup effects").AddComponent<CleanupEffects>();
             effects.transform.SetParent(transform, false);
+            celebration = new GameObject("Cleanup celebration").AddComponent<CleanupCelebration>();
+            celebration.transform.SetParent(transform, false);
             phase = run.IsComplete ? Phase.Complete : Phase.Seeking;
             hud.Refresh(run);
             FollowRobot();
@@ -214,6 +228,9 @@ namespace SpaceJunkCleaner
             if (grid.Remaining == 0)
             {
                 phase = Phase.Complete;
+                // 실시간 플레이에서 마지막 잔해를 치운 순간에만 축하한다(불러오기·오프라인 완료는 제외).
+                effects.PlayCelebration(robot.position);
+                celebration.Play(run.ClearedDebris, run.TotalDebris, run.Scrap);
                 return;
             }
 
@@ -276,15 +293,10 @@ namespace SpaceJunkCleaner
             Vector3 start = robot.position + robot.up * 0.36f;
             Vector3 end = ToWorld(target);
             CleanupWeapon weapon = run.Weapon;
-            Color shotColor = weapon switch
-            {
-                CleanupWeapon.Pulse => Lilac,
-                CleanupWeapon.Focused => Amber,
-                _ => mint
-            };
+            Color shotColor = ShotColor();
             if (effects.HasLaserArt)
             {
-                effects.PlayLaser(start, end, BeamDuration, shotColor);
+                effects.PlayLaser(start, end, BeamDuration, run.LaserLevel, shotColor);
             }
             else
             {
@@ -339,6 +351,8 @@ namespace SpaceJunkCleaner
             {
                 SaveProgress(UtcNow());
                 hud.Refresh(run);
+                effects.PlayUpgrade(robot, run.LaserLevel);
+                UpdateLens();
             }
         }
 
@@ -349,6 +363,20 @@ namespace SpaceJunkCleaner
 
             SaveProgress(UtcNow());
             hud.Refresh(run, stalled: phase == Phase.Stalled);
+            UpdateLens();
+        }
+
+        private Color ShotColor() => run.Weapon switch
+        {
+            CleanupWeapon.Pulse => Lilac,
+            CleanupWeapon.Focused => Amber,
+            _ => CleanupEffects.LaserColor(run.LaserLevel)
+        };
+
+        private void UpdateLens()
+        {
+            if (lens)
+                lens.color = ShotColor();
         }
 
         private void Face(Vector3 direction)
@@ -412,6 +440,9 @@ namespace SpaceJunkCleaner
             {
                 // 본체 그림의 레이저 발사구는 중심에서 0.36칸 앞이다. 불꽃은 흰색 그림에 상태 색을 입힌다.
                 AddRobotPart("Body", body, Vector2.zero, Vector2.one, Color.white, 6);
+                // 발사구 렌즈에 현재 레이저 레벨 색 빛을 겹친다.
+                if (CleanupArt.BackdropStarDot)
+                    lens = AddRobotPart("Lens", CleanupArt.BackdropStarDot, new Vector2(0f, 0.36f), Vector2.one * 2.2f, mint, 7);
                 engine = AddRobotPart("Engine", thruster, new Vector2(0, -0.6f), Vector2.one, mint, 5);
             }
             else

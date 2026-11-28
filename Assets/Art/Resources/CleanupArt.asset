@@ -32,3 +32,10 @@ MonoBehaviour:
   fxMuzzle: {fileID: 21300000, guid: 6f932c097b8ecba57af5f353342ba697, type: 3}
   fxImpact: {fileID: 21300000, guid: 9bf0aff5e270d82a798eaa8317a7acf1, type: 3}
   fxSpark: {fileID: 21300000, guid: 11936e8faef82a54e9429aa82e76d76a, type: 3}
+  backdropNebulae:
+  - {fileID: 21300000, guid: 422d98e993a0f52f8b001a6b541b6031, type: 3}
+  - {fileID: 21300000, guid: 3f95ec3c17d8ac9c0b6f6d776ddec715, type: 3}
+  backdropStarDot: {fileID: 21300000, guid: 573568a8c20e2737ba4fe224673d387e, type: 3}
+  backdropStarGlint: {fileID: 21300000, guid: bc72cc0e6af90fd7e97815dbfbfd5fb0, type: 3}
+  fxConfetti: {fileID: 21300000, guid: 72e05d18b433ffe53bacbd614be8f600, type: 3}
+  fxRing: {fileID: 21300000, guid: 9acdc82d759507815b16ac80044e2151, type: 3}

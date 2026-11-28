@@ -27,6 +27,7 @@ namespace SpaceJunkCleaner
         private SpriteRenderer engine;
         private CleanupEffects effects;
         private CleanupCelebration celebration;
+        private SpriteRenderer lens;
         private SpriteRenderer beam;
         private Camera worldCamera;
         private Sprite pixel;
@@ -107,6 +108,7 @@ namespace SpaceJunkCleaner
 
             CreateDebrisViews();
             CreateRobot();
+            UpdateLens();
             effects = new GameObject("Cleanup effects").AddComponent<CleanupEffects>();
             effects.transform.SetParent(transform, false);
             celebration = new GameObject("Cleanup celebration").AddComponent<CleanupCelebration>();
@@ -277,7 +279,7 @@ namespace SpaceJunkCleaner
             Vector3 end = ToWorld(target);
             if (effects.HasLaserArt)
             {
-                effects.PlayLaser(start, end, BeamDuration);
+                effects.PlayLaser(start, end, BeamDuration, run.LaserLevel);
             }
             else
             {
@@ -322,7 +324,15 @@ namespace SpaceJunkCleaner
             {
                 SaveProgress(UtcNow());
                 hud.Refresh(run);
+                effects.PlayUpgrade(robot, run.LaserLevel);
+                UpdateLens();
             }
+        }
+
+        private void UpdateLens()
+        {
+            if (lens)
+                lens.color = CleanupEffects.LaserColor(run.LaserLevel);
         }
 
         private void Face(Vector3 direction)
@@ -386,6 +396,9 @@ namespace SpaceJunkCleaner
             {
                 // 본체 그림의 레이저 발사구는 중심에서 0.36칸 앞이다. 불꽃은 흰색 그림에 상태 색을 입힌다.
                 AddRobotPart("Body", body, Vector2.zero, Vector2.one, Color.white, 6);
+                // 발사구 렌즈에 현재 레이저 레벨 색 빛을 겹친다.
+                if (CleanupArt.BackdropStarDot)
+                    lens = AddRobotPart("Lens", CleanupArt.BackdropStarDot, new Vector2(0f, 0.36f), Vector2.one * 2.2f, mint, 7);
                 engine = AddRobotPart("Engine", thruster, new Vector2(0, -0.6f), Vector2.one, mint, 5);
             }
             else

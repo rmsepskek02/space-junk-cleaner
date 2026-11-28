@@ -16,6 +16,8 @@ namespace SpaceJunkCleaner
         private readonly Queue<Vector2Int> path = new();
         private readonly Dictionary<Vector2Int, SpriteRenderer> debrisViews = new();
         private readonly Color mint = new(0.43f, 1f, 0.85f);
+        // 1칸 = 256px 스프라이트를 기존 도형 크기에 맞춰 줄여 그린다.
+        private const float DebrisArtScale = 0.8f;
         private Vector2Int cell = CleanupBalance.StartCell;
         private Vector2Int target;
         private Vector2Int waypoint;
@@ -323,9 +325,17 @@ namespace SpaceJunkCleaner
                     CleanupBalance.DebrisKind.Metal => (0.72f, new Color(0.42f, 0.49f, 0.66f), new Color(0.68f, 0.76f, 0.9f)),
                     _ => (0.91f, new Color(0.84f, 0.49f, 0.25f), new Color(1f, 0.71f, 0.38f))
                 };
-                SpriteRenderer view = CreateSprite("Debris", debrisSprite, ToWorld(entry.Key),
-                    Vector2.one * size, shell, 2);
+                Sprite art = CleanupArt.Debris(entry.Value.Kind);
+                SpriteRenderer view = art
+                    ? CreateSprite("Debris", art, ToWorld(entry.Key), Vector2.one * DebrisArtScale, Color.white, 2)
+                    : CreateSprite("Debris", debrisSprite, ToWorld(entry.Key), Vector2.one * size, shell, 2);
                 view.transform.Rotate(0f, 0f, (entry.Key.x * 43 + entry.Key.y * 19) % 360);
+                if (art)
+                {
+                    debrisViews.Add(entry.Key, view);
+                    continue;
+                }
+
                 SpriteRenderer plate = CreateSprite("Debris plate", pixel, Vector3.zero, new Vector2(0.38f, 0.13f),
                     plateColor, 3);
                 plate.transform.SetParent(view.transform, false);

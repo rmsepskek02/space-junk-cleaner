@@ -40,7 +40,8 @@ namespace SpaceJunkCleaner
             // 보스 도전을 시작한 시각(처음 보스를 조준한 때). 도전 전이면 음수.
             double bossStart = -1d;
             int volley = 1;
-            ApplyAutomaticSpending(run, ref result);
+            // 보스 실패 뒤 반복 청소 중에 앱을 껐으면 재도전 준비이므로 강화를 먼저 한다(F1·F4 합의).
+            ApplyAutomaticSpending(run, ref result, preparingBossRetry: run.Farming);
 
             while (elapsed < seconds)
             {

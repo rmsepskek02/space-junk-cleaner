@@ -30,7 +30,7 @@ namespace SpaceJunkCleaner
         public bool autoUpgradeOn;
         public int bestStage;
         public int returns;
-        // 형식 5 덧붙임(3단계). 빠지면 0·false라 이전 형식 5 저장도 그대로 읽는다.
+        // 보스 전환과 반복 청소 상태.
         public bool farming;
         public bool upgradedSinceFail;
         public int runCleared;
@@ -42,13 +42,13 @@ namespace SpaceJunkCleaner
 
     internal sealed class CleanupSave
     {
-        public const int Version = 6;
+        public const int Version = 7;
         private readonly string path;
         private bool loadedBackup;
 
         public CleanupSave(string directory) => path = Path.Combine(directory, "cleanup-progress.json");
 
-        /// <summary>저장을 읽어 형식 6으로 맞춘다. 본 파일이 없거나 깨졌으면 백업을 읽는다.</summary>
+        /// <summary>저장을 읽어 형식 7로 맞춘다. 본 파일이 없거나 깨졌으면 백업을 읽는다.</summary>
         public CleanupSaveData Load()
         {
             CleanupSaveData data = Read(path);
@@ -60,14 +60,15 @@ namespace SpaceJunkCleaner
             return data;
         }
 
-        public bool Write(CleanupRun run, List<Vector2Int> removed, Vector2Int cell, long savedAt)
+        public bool Write(CleanupRun run, CleanupGrid grid, List<Vector2Int> removed, Vector2Int cell, long savedAt)
         {
+            bool restartBoss = run.InBossFight && grid.HasBoss;
             var data = new CleanupSaveData
             {
                 version = Version,
                 savedAtUtcMs = savedAt,
-                cell = cell,
-                removed = removed.ToArray(),
+                cell = restartBoss ? run.Info.StartCell : cell,
+                removed = restartBoss ? Array.Empty<Vector2Int>() : SavedRemovals(run, removed),
                 ownedWeapons = run.OwnedWeapons,
                 auxiliary = new[] { run.WeaponAt(1), run.WeaponAt(2) },
                 autoDraw = run.AutoDraw,
@@ -102,6 +103,22 @@ namespace SpaceJunkCleaner
                 Debug.LogWarning($"Could not save cleanup progress. {error.Message}");
                 return false;
             }
+        }
+
+        private static Vector2Int[] SavedRemovals(CleanupRun run, List<Vector2Int> removed)
+        {
+            if (!run.InBossFight)
+                return removed.ToArray();
+
+            // 격파한 보스와 원래 잔해는 유지한다. 일시적으로 떨어진 파편은 새 배치에 존재하지 않는다.
+            CleanupGrid initial = CleanupStage.Build(run.Stage);
+            var seen = new HashSet<Vector2Int>();
+            var result = new List<Vector2Int>();
+            foreach (Vector2Int coordinate in removed)
+                if (initial.ContainsDebris(coordinate) && initial.OriginAt(coordinate) == coordinate &&
+                    seen.Add(coordinate))
+                    result.Add(coordinate);
+            return result.ToArray();
         }
 
         private static CleanupSaveData Read(string file)
@@ -150,6 +167,14 @@ namespace SpaceJunkCleaner
                 data.auxiliary = new[] { data.weapon, CleanupWeapon.Laser };
                 data.autoDraw = true;
                 data.drawSeed = new System.Random().Next(1, int.MaxValue);
+            }
+
+            // 기존 형식은 보스 칸을 일반 스테이지 배치로 저장했을 수 있다.
+            var info = new StageInfo(data.stage);
+            if (info.IsBossStage && !data.farming)
+            {
+                data.removed = Array.Empty<Vector2Int>();
+                data.cell = info.StartCell;
             }
 
             data.version = Version;
@@ -206,9 +231,9 @@ namespace SpaceJunkCleaner
                 return false;
             var removed = new HashSet<Vector2Int>();
             foreach (Vector2Int cell in data.removed)
-                if (!grid.ContainsDebris(cell) || !removed.Add(cell))
+                if (!grid.ContainsDebris(cell) || grid.OriginAt(cell) != cell || !removed.Add(cell))
                     return false;
-            return !grid.ContainsDebris(data.cell) || removed.Contains(data.cell);
+            return !grid.ContainsDebris(data.cell) || removed.Contains(grid.OriginAt(data.cell));
         }
     }
 }

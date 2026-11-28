@@ -281,9 +281,9 @@ namespace SpaceJunkCleaner
                 if (phase == Phase.Warping)
                     FinishWarp();
                 hud.CloseReturnConfirm();
-                if (run.InBossFight)
+                if (run.InBossFight && grid.HasBoss)
                 {
-                    // 보스전은 저장하지 않으므로 처음부터 다시 시작하는 상태로 되돌린 뒤 오프라인 정산한다.
+                    // 살아 있는 보스의 도전 상태는 처음부터 시작하는 상태로 되돌린 뒤 오프라인 정산한다.
                     // 잔해 화면은 복귀할 때 새 격자로 다시 만든다.
                     RestartStage();
                     hitViewColors.Clear();
@@ -338,7 +338,7 @@ namespace SpaceJunkCleaner
                 result = CleanupOffline.Advance(ref grid, run, removed, ref cell,
                     System.Math.Min(elapsed, CleanupBalance.OfflineCapSeconds));
             // 오프라인이 보스전 도중에 끝났으면 보스전은 처음부터 다시 시작한다.
-            if (run.InBossFight && (grid.Remaining != CleanupStage.Build(run.Stage).Remaining || removed.Count > 0))
+            if (run.InBossFight && grid.HasBoss && (grid.Remaining != CleanupStage.Build(run.Stage).Remaining || removed.Count > 0))
                 RestartStage();
 
             SaveProgress(now);
@@ -350,17 +350,7 @@ namespace SpaceJunkCleaner
                 stalledGlow = true;
         }
 
-        /// <summary>
-        /// 저장. 보스전 도중에는 제거 목록 없이 시작 칸으로 저장해 다시 실행하면 보스전을 처음부터 시작한다
-        /// (끝내지 못한 사격을 이어하기에서 다시 시작하는 원칙과 같다).
-        /// </summary>
-        private void SaveProgress(long now)
-        {
-            if (run.InBossFight)
-                save.Write(run, new List<Vector2Int>(), run.Info.StartCell, now);
-            else
-                save.Write(run, removed, cell, now);
-        }
+        private void SaveProgress(long now) => save.Write(run, grid, removed, cell, now);
 
         private void RestartStage()
         {

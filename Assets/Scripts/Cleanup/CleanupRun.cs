@@ -9,16 +9,18 @@ namespace SpaceJunkCleaner
     internal sealed class CleanupRun
     {
         public CleanupRun(int stage, int stageDebris, int cleared = 0, double scrap = 0d, int[] upgradeLevels = null,
-            bool pulseUnlocked = false, CleanupWeapon weapon = CleanupWeapon.Laser, bool focusedUnlocked = false)
+            int ownedWeapons = 0, CleanupWeapon[] auxiliary = null, bool autoDraw = true, int drawSeed = 0)
         {
             Stage = Math.Max(1, stage);
             TotalDebris = stageDebris;
             ClearedDebris = cleared;
             Scrap = Math.Max(0d, scrap);
             Upgrades.Restore(upgradeLevels);
-            PulseUnlocked = pulseUnlocked;
-            FocusedUnlocked = focusedUnlocked;
-            Weapon = weapon;
+            OwnedWeapons = ownedWeapons;
+            if (auxiliary != null)
+                Array.Copy(auxiliary, this.auxiliary, this.auxiliary.Length);
+            AutoDraw = autoDraw;
+            DrawSeed = drawSeed == 0 ? new Random().Next(1, int.MaxValue) : drawSeed;
         }
 
         public int Stage { get; private set; }
@@ -27,12 +29,27 @@ namespace SpaceJunkCleaner
         public int ClearedDebris { get; private set; }
         public double Scrap { get; private set; }
         public CleanupUpgrades Upgrades { get; } = new();
-        public bool PulseUnlocked { get; private set; }
-        public bool FocusedUnlocked { get; private set; }
-        public CleanupWeapon Weapon { get; private set; }
+        private readonly CleanupWeapon[] auxiliary = new CleanupWeapon[CleanupCombat.SlotCount - 1];
+        public int OwnedWeapons { get; private set; }
+        public bool AutoDraw { get; private set; }
+        public int DrawSeed { get; }
+        public int DrawCost => CleanupCombat.DrawCost(UnlockedCount);
+        public bool CanDraw => DrawCost > 0 && Scrap >= DrawCost;
+        public CleanupWeapon WeaponAt(int slot) => slot == 0 ? CleanupWeapon.Laser : auxiliary[slot - 1];
+        public int UnlockedCount
+        {
+            get
+            {
+                int count = 0;
+                for (int weapon = 1; weapon <= CleanupCombat.AuxiliaryCount; weapon++)
+                    if (IsUnlocked((CleanupWeapon)weapon))
+                        count++;
+                return count;
+            }
+        }
         public bool IsStageComplete => ClearedDebris >= TotalDebris;
 
-        public double WeaponDamage => CleanupCombat.BaseDamage(Weapon) * Upgrades.DamageMultiplier;
+        public double DamageFor(CleanupWeapon weapon) => CleanupCombat.BaseDamage(weapon) * Upgrades.DamageMultiplier;
         public float ShotInterval(CleanupWeapon weapon) => (float)(CleanupCombat.ShotInterval(weapon) / Upgrades.SpeedDivisor);
         public float AimTime => (float)(CleanupBalance.AimTime / Upgrades.SpeedDivisor);
         public float FlightSpeed => (float)(CleanupBalance.FlightSpeed * Upgrades.MoveMultiplier);
@@ -47,18 +64,57 @@ namespace SpaceJunkCleaner
             }
         }
 
-        public bool IsUnlocked(CleanupWeapon weapon) => weapon switch
-        {
-            CleanupWeapon.Laser => true,
-            CleanupWeapon.Pulse => PulseUnlocked,
-            CleanupWeapon.Focused => FocusedUnlocked,
-            _ => false
-        };
+        public bool IsUnlocked(CleanupWeapon weapon) =>
+            weapon == CleanupWeapon.Laser || (OwnedWeapons & (1 << (int)weapon)) != 0;
 
-        public bool CanSelectWeapon(CleanupWeapon weapon)
+        public bool IsEquipped(CleanupWeapon weapon) => weapon == CleanupWeapon.Laser ||
+            auxiliary[0] == weapon || auxiliary[1] == weapon;
+
+        public bool TryEquip(int slot, CleanupWeapon weapon)
         {
-            int cost = CleanupCombat.UnlockCost(weapon);
-            return weapon != Weapon && (IsUnlocked(weapon) || (cost > 0 && Scrap >= cost));
+            if (slot < 1 || slot >= CleanupCombat.SlotCount || !IsUnlocked(weapon) || IsEquipped(weapon))
+                return false;
+            auxiliary[slot - 1] = weapon;
+            return true;
+        }
+
+        public void ToggleAutoDraw() => AutoDraw = !AutoDraw;
+
+        public CleanupWeapon TryDraw()
+        {
+            int cost = DrawCost;
+            if (cost == 0 || Scrap < cost)
+                return CleanupWeapon.Laser;
+
+            int count = UnlockedCount;
+            int pick = new Random(DrawSeed ^ (count * 7919)).Next(CleanupCombat.AuxiliaryCount - count);
+            for (int value = 1; value <= CleanupCombat.AuxiliaryCount; value++)
+            {
+                var weapon = (CleanupWeapon)value;
+                if (IsUnlocked(weapon) || pick-- != 0)
+                    continue;
+                Scrap -= cost;
+                OwnedWeapons |= 1 << value;
+                for (int slot = 0; slot < auxiliary.Length; slot++)
+                {
+                    if (auxiliary[slot] != CleanupWeapon.Laser)
+                        continue;
+                    auxiliary[slot] = weapon;
+                    break;
+                }
+                return weapon;
+            }
+            return CleanupWeapon.Laser;
+        }
+
+        public double AutoDrawAvailable()
+        {
+            if (!AutoDraw)
+                return 0d;
+            double oldScrap = Scrap;
+            while (CanDraw)
+                TryDraw();
+            return oldScrap - Scrap;
         }
 
         /// <summary>잔해 하나의 보상을 고철 획득 배율과 함께 지급하고, 실제로 받은 고철을 돌려준다.</summary>
@@ -94,23 +150,5 @@ namespace SpaceJunkCleaner
 
         /// <summary>오프라인 자동 구매. 가장 싼 업그레이드부터 고철이 떨어질 때까지 산다.</summary>
         public void AutoBuyUpgrades() => Scrap = Upgrades.BuyCheapestUntilBroke(Scrap);
-
-        public bool TrySelectWeapon(CleanupWeapon weapon)
-        {
-            if (!CanSelectWeapon(weapon))
-                return false;
-
-            if (!IsUnlocked(weapon))
-            {
-                Scrap -= CleanupCombat.UnlockCost(weapon);
-                if (weapon == CleanupWeapon.Pulse)
-                    PulseUnlocked = true;
-                else
-                    FocusedUnlocked = true;
-            }
-
-            Weapon = weapon;
-            return true;
-        }
     }
 }

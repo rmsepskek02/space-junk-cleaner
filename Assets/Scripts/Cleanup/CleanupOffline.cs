@@ -3,28 +3,33 @@ using UnityEngine;
 
 namespace SpaceJunkCleaner
 {
-    /// <summary>
-    /// 오프라인 정산(F4 일부). 온라인과 같은 목표 선택·시간 계산으로 잔해를 하나씩 치우고,
-    /// 스테이지를 깨면 다음 스테이지 배치를 만들어 이어 간다. 보스와 자동 업그레이드는 3단계에서 더한다.
-    /// </summary>
     internal static class CleanupOffline
     {
         public struct Result
         {
             public int Debris;
             public int StagesCleared;
+            public double DrawScrap;
+            public int AcquiredWeapons;
         }
 
         public static Result Advance(ref CleanupGrid grid, CleanupRun run, List<Vector2Int> removed,
             ref Vector2Int cell, double seconds)
         {
             var result = new Result();
+            int ownedAtStart = run.OwnedWeapons;
             var path = new Queue<Vector2Int>();
-            while (seconds >= run.AimTime)
+            var shots = new CleanupShots();
+            double elapsed = 0d;
+            result.DrawScrap += run.AutoDrawAvailable();
+
+            while (elapsed < seconds)
             {
                 if (grid.Remaining == 0)
                 {
-                    // 스테이지 완료. 실시간과 같이 다음 스테이지로 넘어간다.
+                    elapsed += CleanupBalance.StageClearPause;
+                    if (elapsed > seconds)
+                        break;
                     grid = CleanupStage.Build(run.Stage + 1);
                     run.AdvanceStage(grid.Remaining);
                     removed.Clear();
@@ -36,21 +41,33 @@ namespace SpaceJunkCleaner
                 if (!grid.TryFindTarget(cell, path, out Vector2Int target))
                     break;
 
-                double damage = run.WeaponDamage;
-                int shots = (int)System.Math.Ceiling(grid.HealthAt(target) / damage);
-                double cost = path.Count / (double)run.FlightSpeed + run.AimTime +
-                    (shots - 1) * (double)run.ShotInterval(run.Weapon);
-                if (seconds < cost)
+                double stepTime = 1d / run.FlightSpeed;
+                while (path.Count > 0 && elapsed + stepTime <= seconds)
+                {
+                    cell = path.Dequeue();
+                    elapsed += stepTime;
+                }
+                if (path.Count > 0)
                     break;
 
-                while (path.TryDequeue(out Vector2Int next))
-                    cell = next;
-
+                shots.Begin(elapsed, run.AimTime);
                 int before = removed.Count;
-                CleanupCombat.Strike(grid, run, removed, target, shots * damage);
+                while (grid.ContainsDebris(target))
+                {
+                    double next = shots.Next(run);
+                    if (next > seconds)
+                        break;
+                    elapsed = next;
+                    shots.FireDue(elapsed, grid, run, removed, cell, target);
+                    result.DrawScrap += run.AutoDrawAvailable();
+                }
+
                 result.Debris += removed.Count - before;
-                seconds -= cost + CleanupBalance.DepartureTime;
+                if (grid.ContainsDebris(target))
+                    break;
+                elapsed += CleanupBalance.DepartureTime;
             }
+            result.AcquiredWeapons = run.OwnedWeapons & ~ownedAtStart;
             return result;
         }
     }

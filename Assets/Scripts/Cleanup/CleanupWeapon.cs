@@ -4,52 +4,152 @@ using UnityEngine;
 
 namespace SpaceJunkCleaner
 {
-    internal enum CleanupWeapon { Laser = 0, Pulse = 1, Focused = 2 }
+    internal enum CleanupWeapon { Laser = 0, Pulse = 1, Focused = 2, Chain = 3, Twin = 4, Cutter = 5 }
 
     internal static class CleanupCombat
     {
-        public const int PulseUnlockCost = 40;
-        public const int FocusedUnlockCost = 80;
+        public const int AuxiliaryCount = 5;
+        public const int SlotCount = 3;
+        public const int AllAuxiliary = (1 << (AuxiliaryCount + 1)) - 2;
+        private static readonly int[] DrawCosts = { 100, 400, 1500, 4000, 10000 };
 
-        public static int UnlockCost(CleanupWeapon weapon) => weapon switch
+        public static int DrawCost(int unlockedCount) =>
+            unlockedCount < DrawCosts.Length ? DrawCosts[unlockedCount] : 0;
+
+        public static string Name(CleanupWeapon weapon) => weapon switch
         {
-            CleanupWeapon.Pulse => PulseUnlockCost,
-            CleanupWeapon.Focused => FocusedUnlockCost,
-            _ => 0
+            CleanupWeapon.Pulse => "펄스 발사기",
+            CleanupWeapon.Focused => "집중 레이저",
+            CleanupWeapon.Chain => "연쇄 방전기",
+            CleanupWeapon.Twin => "쌍발 레이저",
+            CleanupWeapon.Cutter => "회전 커터",
+            _ => "기본 레이저"
         };
 
-        /// <summary>무기 기본 피해. 최종 피해 = 기본 피해 × 공격력 업그레이드 배율(CleanupRun.WeaponDamage).</summary>
-        public static double BaseDamage(CleanupWeapon weapon) => weapon == CleanupWeapon.Focused ? 3d : 1d;
+        public static double BaseDamage(CleanupWeapon weapon) => weapon switch
+        {
+            CleanupWeapon.Focused => 3d,
+            CleanupWeapon.Twin => 0.75d,
+            CleanupWeapon.Cutter => 1.25d,
+            _ => 1d
+        };
 
-        /// <summary>무기 기본 발사 간격. 공격 속도 업그레이드는 CleanupRun.ShotInterval에서 나눈다.</summary>
         public static float ShotInterval(CleanupWeapon weapon) => weapon switch
         {
             CleanupWeapon.Pulse => 0.86f,
             CleanupWeapon.Focused => 1.1f,
+            CleanupWeapon.Chain => 1.2f,
+            CleanupWeapon.Twin => 0.9f,
+            CleanupWeapon.Cutter => 1.05f,
             _ => CleanupBalance.ShotInterval
         };
 
-        public static double SplashDamage(double damage) => damage > 1d ? damage - 1d : 1d;
-
-        public static bool Strike(CleanupGrid grid, CleanupRun run, List<Vector2Int> removed, Vector2Int target, double damage,
-            Action<Vector2Int, CleanupBalance.DebrisKind, double> onCleared = null)
+        public static void Fire(CleanupGrid grid, CleanupRun run, List<Vector2Int> removed, CleanupWeapon weapon,
+            Vector2Int origin, Vector2Int primary, Action<CleanupWeapon, Vector2Int, Vector2Int> onHit,
+            Action<Vector2Int, CleanupBalance.DebrisKind, double> onCleared, Action<Vector2Int> onPulse)
         {
-            if (!TryClear(grid, run, removed, target, damage, onCleared))
-                return false;
-
-            if (run.Weapon == CleanupWeapon.Pulse)
+            double damage = run.DamageFor(weapon);
+            if (weapon == CleanupWeapon.Laser)
             {
-                double splash = SplashDamage(run.WeaponDamage);
-                foreach (Vector2Int offset in CleanupGrid.NeighborOffsets)
-                    TryClear(grid, run, removed, target + offset, splash, onCleared);
+                Hit(grid, run, removed, weapon, origin, primary, damage, onHit, onCleared);
+                return;
             }
 
-            return true;
+            if (weapon == CleanupWeapon.Cutter)
+            {
+                Vector2 forward = ((Vector2)(primary - origin)).normalized;
+                for (int y = -2; y <= 2; y++)
+                for (int x = -2; x <= 2; x++)
+                {
+                    var offset = new Vector2Int(x, y);
+                    if (offset.sqrMagnitude > 4 || Vector2.Dot(forward, ((Vector2)offset).normalized) < 0.5f)
+                        continue;
+                    Hit(grid, run, removed, weapon, origin, origin + offset, damage, onHit, onCleared);
+                }
+                return;
+            }
+
+            if (!FindAuxiliaryTarget(grid, weapon, origin, primary, out Vector2Int first))
+                return;
+
+            switch (weapon)
+            {
+                case CleanupWeapon.Pulse:
+                    if (Hit(grid, run, removed, weapon, origin, first, damage, onHit, onCleared))
+                    {
+                        onPulse?.Invoke(first);
+                        foreach (Vector2Int offset in CleanupGrid.NeighborOffsets)
+                            Hit(grid, run, removed, weapon, first, first + offset, Math.Max(1d, damage - 1d), null, onCleared);
+                    }
+                    break;
+                case CleanupWeapon.Twin:
+                    bool hasSecond = FindAuxiliaryTarget(grid, weapon, origin, primary, out Vector2Int second, first);
+                    Hit(grid, run, removed, weapon, origin, first, damage, onHit, onCleared);
+                    if (hasSecond)
+                        Hit(grid, run, removed, weapon, origin, second, damage, onHit, onCleared);
+                    break;
+                case CleanupWeapon.Chain:
+                    Hit(grid, run, removed, weapon, origin, first, damage, onHit, onCleared);
+                    if (FindAuxiliaryTarget(grid, weapon, first, first, out Vector2Int hop, first, range: 2))
+                    {
+                        Hit(grid, run, removed, weapon, first, hop, damage, onHit, onCleared);
+                        if (FindAuxiliaryTarget(grid, weapon, hop, hop, out Vector2Int last, hop, first, range: 2))
+                            Hit(grid, run, removed, weapon, hop, last, damage, onHit, onCleared);
+                    }
+                    break;
+                default:
+                    Hit(grid, run, removed, weapon, origin, first, damage, onHit, onCleared);
+                    break;
+            }
         }
 
-        private static bool TryClear(CleanupGrid grid, CleanupRun run, List<Vector2Int> removed, Vector2Int target, double damage,
+        private static bool FindAuxiliaryTarget(CleanupGrid grid, CleanupWeapon weapon, Vector2Int origin,
+            Vector2Int primary, out Vector2Int target, Vector2Int? exclude = null, Vector2Int? otherExclude = null, int range = 3)
+        {
+            target = default;
+            double best = double.NegativeInfinity;
+            for (int y = -range; y <= range; y++)
+            for (int x = -range; x <= range; x++)
+            {
+                int distance = x * x + y * y;
+                if (distance > range * range)
+                    continue;
+                Vector2Int candidate = origin + new Vector2Int(x, y);
+                if (candidate == exclude || candidate == otherExclude || !grid.ContainsDebris(candidate))
+                    continue;
+
+                double priority = weapon switch
+                {
+                    CleanupWeapon.Focused => grid.HealthAt(candidate),
+                    CleanupWeapon.Pulse => NeighborCount(grid, candidate),
+                    _ => 0d
+                };
+                int bestDistance = (target - origin).sqrMagnitude;
+                if (priority < best || (priority == best && candidate != primary &&
+                    (target == primary || distance >= bestDistance)))
+                    continue;
+                best = priority;
+                target = candidate;
+            }
+            return best != double.NegativeInfinity;
+        }
+
+        private static int NeighborCount(CleanupGrid grid, Vector2Int cell)
+        {
+            int count = 0;
+            foreach (Vector2Int offset in CleanupGrid.NeighborOffsets)
+                if (grid.ContainsDebris(cell + offset))
+                    count++;
+            return count;
+        }
+
+        private static bool Hit(CleanupGrid grid, CleanupRun run, List<Vector2Int> removed, CleanupWeapon weapon,
+            Vector2Int from, Vector2Int target, double damage, Action<CleanupWeapon, Vector2Int, Vector2Int> onHit,
             Action<Vector2Int, CleanupBalance.DebrisKind, double> onCleared)
         {
+            if (!grid.ContainsDebris(target))
+                return false;
+            onHit?.Invoke(weapon, from, target);
             if (!grid.TryHit(target, damage, out double reward, out CleanupBalance.DebrisKind kind))
                 return false;
 
@@ -58,5 +158,52 @@ namespace SpaceJunkCleaner
             onCleared?.Invoke(target, kind, credited);
             return true;
         }
+    }
+
+    internal sealed class CleanupShots
+    {
+        private readonly double[] availableAt = new double[CleanupCombat.SlotCount];
+        private readonly CleanupWeapon[] scheduled = new CleanupWeapon[CleanupCombat.SlotCount];
+        private double aimedAt;
+
+        public void Begin(double now, double aimTime) => aimedAt = now + aimTime;
+
+        public void Reset()
+        {
+            Array.Clear(availableAt, 0, availableAt.Length);
+            Array.Clear(scheduled, 0, scheduled.Length);
+        }
+
+        public double Next(CleanupRun run)
+        {
+            double next = double.PositiveInfinity;
+            for (int slot = 0; slot < CleanupCombat.SlotCount; slot++)
+            {
+                CleanupWeapon weapon = run.WeaponAt(slot);
+                if (slot != 0 && weapon == CleanupWeapon.Laser)
+                    continue;
+                next = Math.Min(next, Math.Max(aimedAt, ReadyAt(slot, weapon)));
+            }
+            return next;
+        }
+
+        public void FireDue(double now, CleanupGrid grid, CleanupRun run, List<Vector2Int> removed,
+            Vector2Int origin, Vector2Int primary, Action<CleanupWeapon, Vector2Int, Vector2Int> onHit = null,
+            Action<Vector2Int, CleanupBalance.DebrisKind, double> onCleared = null, Action<Vector2Int> onPulse = null)
+        {
+            if (now < aimedAt)
+                return;
+            for (int slot = 0; slot < CleanupCombat.SlotCount; slot++)
+            {
+                CleanupWeapon weapon = run.WeaponAt(slot);
+                if ((slot != 0 && weapon == CleanupWeapon.Laser) || now < ReadyAt(slot, weapon))
+                    continue;
+                scheduled[slot] = weapon;
+                availableAt[slot] = now + run.ShotInterval(weapon);
+                CleanupCombat.Fire(grid, run, removed, weapon, origin, primary, onHit, onCleared, onPulse);
+            }
+        }
+
+        private double ReadyAt(int slot, CleanupWeapon weapon) => scheduled[slot] == weapon ? availableAt[slot] : 0d;
     }
 }

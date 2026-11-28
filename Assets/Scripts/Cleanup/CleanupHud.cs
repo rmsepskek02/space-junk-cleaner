@@ -43,14 +43,23 @@ namespace SpaceJunkCleaner
         private readonly GameObject[] tabContents = new GameObject[3];
         private readonly (Button Button, TextMeshProUGUI Label)[] buyModes = new (Button, TextMeshProUGUI)[3];
         private readonly (UpgradeKind Kind, TextMeshProUGUI Title, TextMeshProUGUI Effect, Button Button, TextMeshProUGUI Price)[] upgrades;
-        private readonly TextMeshProUGUI weaponSummary;
-        private readonly (CleanupWeapon Weapon, Button Button, TextMeshProUGUI Label)[] weapons;
+        private readonly (Button Button, TextMeshProUGUI Label)[] weaponSlots = new (Button, TextMeshProUGUI)[CleanupCombat.SlotCount];
+        private readonly (Button Button, TextMeshProUGUI Label)[] inventory = new (Button, TextMeshProUGUI)[CleanupCombat.AuxiliaryCount];
+        private readonly TextMeshProUGUI weaponHint;
+        private readonly (Button Button, TextMeshProUGUI Label) drawButton;
+        private readonly (Button Button, TextMeshProUGUI Label) autoButton;
+        private readonly UnityAction<int, CleanupWeapon> equip;
+        private int selectedSlot;
+        private CleanupWeapon selectedWeapon;
         private readonly CanvasGroup strip;
         private readonly TextMeshProUGUI stripLabel;
         private readonly GameObject returnOverlay;
         private readonly TextMeshProUGUI returnStage;
         private readonly TextMeshProUGUI returnDebris;
         private readonly TextMeshProUGUI returnScrap;
+        private readonly TextMeshProUGUI returnWeapons;
+        private double awayDrawScrap;
+        private int awayWeapons;
         private int awayDebris;
         private double awayScrap;
         private string awayFrom;
@@ -63,8 +72,10 @@ namespace SpaceJunkCleaner
         private Rect safeArea;
         private Vector2Int screenSize;
 
-        public CleanupHud(Transform parent, UnityAction<UpgradeKind> onBuy, UnityAction<CleanupWeapon> onWeapon)
+        public CleanupHud(Transform parent, UnityAction<UpgradeKind> onBuy, UnityAction<int, CleanupWeapon> onEquip,
+            UnityAction onDraw, UnityAction onToggleAuto)
         {
+            equip = onEquip;
             var canvasObject = new GameObject("Cleanup HUD", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             canvasObject.transform.SetParent(parent, false);
             canvasObject.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
@@ -122,7 +133,7 @@ namespace SpaceJunkCleaner
             };
 
             tabContents[(int)Tab.Upgrade] = BuildUpgradeTab(onBuy, out upgrades);
-            tabContents[(int)Tab.Weapon] = BuildWeaponTab(onWeapon, out weaponSummary, out weapons);
+            tabContents[(int)Tab.Weapon] = BuildWeaponTab(onDraw, onToggleAuto, out weaponHint, out drawButton, out autoButton);
             tabContents[(int)Tab.Research] = BuildResearchTab();
 
             // 오프라인 복귀 요약.
@@ -134,15 +145,19 @@ namespace SpaceJunkCleaner
             returnOverlay = overlay.gameObject;
 
             RectTransform summary = AddFrame("Offline summary", overlay);
-            StretchRow(summary, 0.5f, -130f, 130f, 32f);
+            StretchRow(summary, 0.5f, -168f, 168f, 32f);
             AddLabel(summary, "자리를 비운 동안", 23, Color.white, TextAlignmentOptions.Center, 1f, -56f, -15f, bold: true);
             returnStage = AddLabel(summary, "", 19, Color.white, TextAlignmentOptions.Center, 1f, -92f, -62f);
             returnDebris = AddLabel(summary, "", 19, Muted, TextAlignmentOptions.Center, 1f, -122f, -94f);
             returnScrap = AddLabel(summary, "", 24, Mint, TextAlignmentOptions.Center, 1f, -160f, -124f, bold: true);
+            returnWeapons = AddLabel(summary, "", 15, Lilac, TextAlignmentOptions.Center, 1f, -248f, -163f);
+            returnWeapons.textWrappingMode = TextWrappingModes.Normal;
             (Button continueButton, _) = AddButton(summary, "Continue", Mint, () =>
             {
                 awayDebris = 0;
                 awayScrap = 0d;
+                awayDrawScrap = 0d;
+                awayWeapons = 0;
                 awayFrom = null;
                 returnOverlay.SetActive(false);
             });
@@ -173,14 +188,27 @@ namespace SpaceJunkCleaner
         /// <summary>선택한 한 번에 구매할 레벨 수. 0이면 최대.</summary>
         public int BuyCount => BuyCounts[buyMode];
 
-        public void ShowReturnSummary(int debris, double earnedScrap, string fromStage, string toStage, bool capped)
+        public void ShowReturnSummary(int debris, double earnedScrap, double spentScrap, int acquiredWeapons,
+            string fromStage, string toStage, bool capped)
         {
             awayDebris += debris;
             awayScrap += earnedScrap;
+            awayDrawScrap += spentScrap;
+            awayWeapons |= acquiredWeapons;
             awayFrom ??= fromStage;
             returnStage.text = awayFrom == toStage ? $"스테이지 {toStage}" : $"스테이지 {awayFrom} → {toStage}";
             returnDebris.text = capped ? $"청소한 잔해 {awayDebris}   (최대 30분 정산)" : $"청소한 잔해 {awayDebris}";
             returnScrap.text = $"+{CleanupNumber.Format(awayScrap)} 고철";
+            string acquired = "";
+            for (int i = 1; i <= CleanupCombat.AuxiliaryCount; i++)
+            {
+                if ((awayWeapons & (1 << i)) == 0)
+                    continue;
+                if (acquired.Length > 0)
+                    acquired += " · ";
+                acquired += CleanupCombat.Name((CleanupWeapon)i);
+            }
+            returnWeapons.text = awayWeapons == 0 ? "" : $"뽑기에 쓴 고철 {CleanupNumber.Format(awayDrawScrap)}\n{acquired}";
             returnOverlay.SetActive(true);
         }
 
@@ -221,8 +249,6 @@ namespace SpaceJunkCleaner
             foreach (var row in upgrades)
                 RefreshUpgradeRow(run, row, stalled);
 
-            weaponSummary.text = $"{WeaponName(run.Weapon)}   피해 {CleanupNumber.Format(run.WeaponDamage)}   " +
-                $"간격 {run.ShotInterval(run.Weapon):0.00}초";
             RefreshWeaponSlots(run);
         }
 
@@ -253,11 +279,11 @@ namespace SpaceJunkCleaner
             return kind switch
             {
                 UpgradeKind.Attack =>
-                    $"피해 {CleanupNumber.Format(CleanupCombat.BaseDamage(run.Weapon) * (1 + level))} → " +
-                    $"{CleanupNumber.Format(CleanupCombat.BaseDamage(run.Weapon) * (1 + level + count))}",
+                    $"피해 {CleanupNumber.Format(CleanupCombat.BaseDamage(CleanupWeapon.Laser) * (1 + level))} → " +
+                    $"{CleanupNumber.Format(CleanupCombat.BaseDamage(CleanupWeapon.Laser) * (1 + level + count))}",
                 UpgradeKind.AttackSpeed =>
-                    $"발사 간격 {CleanupCombat.ShotInterval(run.Weapon) / (1d + 0.05d * level):0.00}초 → " +
-                    $"{CleanupCombat.ShotInterval(run.Weapon) / (1d + 0.05d * (level + count)):0.00}초",
+                    $"발사 간격 {CleanupCombat.ShotInterval(CleanupWeapon.Laser) / (1d + 0.05d * level):0.00}초 → " +
+                    $"{CleanupCombat.ShotInterval(CleanupWeapon.Laser) / (1d + 0.05d * (level + count)):0.00}초",
                 UpgradeKind.MoveSpeed =>
                     $"이동 속도 {CleanupBalance.FlightSpeed * (1d + 0.06d * level):0.0} → " +
                     $"{CleanupBalance.FlightSpeed * (1d + 0.06d * (level + count)):0.0}",
@@ -313,19 +339,26 @@ namespace SpaceJunkCleaner
             return content.gameObject;
         }
 
-        private GameObject BuildWeaponTab(UnityAction<CleanupWeapon> onWeapon, out TextMeshProUGUI summary,
-            out (CleanupWeapon, Button, TextMeshProUGUI)[] slots)
+        private GameObject BuildWeaponTab(UnityAction onDraw, UnityAction onToggle,
+            out TextMeshProUGUI hint, out (Button, TextMeshProUGUI) draw, out (Button, TextMeshProUGUI) toggle)
         {
-            // 무기 탭 내용은 F1(PC B)에서 3슬롯 장착 화면으로 채운다. 지금은 기존 한 자루 교체 칸을 옮겨 둔다.
             RectTransform content = TabContent("Weapon tab");
-            summary = AddLabel(content, "", 16, Color.white, TextAlignmentOptions.Left, 1f, -36f, -6f, bold: true);
-            AddLabel(content, "무기를 누르면 해금하거나 교체합니다.", 14, Muted, TextAlignmentOptions.Left, 1f, -62f, -38f);
-            slots = new[]
+            AddLabel(content, "장착 중", 17, Color.white, TextAlignmentOptions.Left, 1f, -27f, -2f, bold: true);
+            for (int i = 0; i < weaponSlots.Length; i++)
             {
-                AddWeaponSlot(content, CleanupWeapon.Laser, 0, onWeapon),
-                AddWeaponSlot(content, CleanupWeapon.Pulse, 1, onWeapon),
-                AddWeaponSlot(content, CleanupWeapon.Focused, 2, onWeapon)
-            };
+                int slot = i;
+                weaponSlots[i] = AddWeaponTile(content, $"Slot {i}", i, 3, -79f, -32f, () => TapSlot(slot));
+            }
+            AddLabel(content, "미장착 무기", 17, Color.white, TextAlignmentOptions.Left, 1f, -112f, -85f, bold: true);
+            for (int i = 0; i < inventory.Length; i++)
+            {
+                var weapon = (CleanupWeapon)(i + 1);
+                inventory[i] = AddWeaponTile(content, CleanupCombat.Name(weapon), i % 3, 3,
+                    -157f - i / 3 * 44f, -118f - i / 3 * 44f, () => TapInventory(weapon));
+            }
+            hint = AddLabel(content, "", 14, Muted, TextAlignmentOptions.Left, 1f, -234f, -205f);
+            draw = AddWeaponTile(content, "Draw weapon", 0, 2, -288f, -240f, onDraw);
+            toggle = AddWeaponTile(content, "Toggle automatic draws", 1, 2, -288f, -240f, onToggle);
             return content.gameObject;
         }
 
@@ -389,48 +422,104 @@ namespace SpaceJunkCleaner
             _ => "연구"
         };
 
-        private static (CleanupWeapon Weapon, Button Button, TextMeshProUGUI Label) AddWeaponSlot(
-            Transform parent, CleanupWeapon weapon, int column, UnityAction<CleanupWeapon> onWeapon)
+        private static (Button Button, TextMeshProUGUI Label) AddWeaponTile(
+            Transform parent, string name, int column, int columns, float bottom, float top, UnityAction onTap)
         {
-            (Button button, _) = AddButton(parent, WeaponName(weapon), Rail, () => onWeapon(weapon));
+            (Button button, _) = AddButton(parent, name, Rail, onTap);
             var rect = (RectTransform)button.transform;
-            rect.anchorMin = new Vector2(column / 3f, 1f);
-            rect.anchorMax = new Vector2((column + 1) / 3f, 1f);
-            rect.offsetMin = new Vector2(column == 0 ? 16f : 4f, -140f);
-            rect.offsetMax = new Vector2(column == 2 ? -16f : -4f, -72f);
-            TextMeshProUGUI label = AddLabel(rect, "", 15, Muted, TextAlignmentOptions.Center, 0.5f, -30f, 30f, bold: true);
-            label.textWrappingMode = TextWrappingModes.Normal;
-            return (weapon, button, label);
+            rect.anchorMin = new Vector2((float)column / columns, 1f);
+            rect.anchorMax = new Vector2((float)(column + 1) / columns, 1f);
+            rect.offsetMin = new Vector2(column == 0 ? 16f : 4f, bottom);
+            rect.offsetMax = new Vector2(column == columns - 1 ? -16f : -4f, top);
+            TextMeshProUGUI label = AddLabel(rect, "", 15, Muted, TextAlignmentOptions.Center, 0.5f,
+                -20f, 20f, bold: true);
+            label.rectTransform.offsetMin = new Vector2(4f, label.rectTransform.offsetMin.y);
+            label.rectTransform.offsetMax = new Vector2(-4f, label.rectTransform.offsetMax.y);
+            return (button, label);
+        }
+
+        private void TapSlot(int slot)
+        {
+            if (slot == 0)
+                return;
+            if (selectedWeapon != CleanupWeapon.Laser)
+            {
+                SwapWeapon(slot, selectedWeapon);
+                return;
+            }
+            selectedSlot = selectedSlot == slot ? 0 : slot;
+            RefreshWeaponSlots(lastRun);
+        }
+
+        private void TapInventory(CleanupWeapon weapon)
+        {
+            if (selectedSlot != 0)
+            {
+                SwapWeapon(selectedSlot, weapon);
+                return;
+            }
+            selectedWeapon = selectedWeapon == weapon ? CleanupWeapon.Laser : weapon;
+            RefreshWeaponSlots(lastRun);
+        }
+
+        private void SwapWeapon(int slot, CleanupWeapon weapon)
+        {
+            selectedSlot = 0;
+            selectedWeapon = CleanupWeapon.Laser;
+            equip(slot, weapon);
+            RefreshWeaponSlots(lastRun);
         }
 
         private void RefreshWeaponSlots(CleanupRun run)
         {
-            foreach (var slot in weapons)
+            for (int slot = 0; slot < weaponSlots.Length; slot++)
             {
-                bool equipped = run.Weapon == slot.Weapon;
-                bool available = run.CanSelectWeapon(slot.Weapon);
-                string status = equipped ? "장착 중" : run.IsUnlocked(slot.Weapon) ? "장착" :
-                    $"고철 {CleanupCombat.UnlockCost(slot.Weapon)}";
-                slot.Label.text = $"{WeaponName(slot.Weapon)}\n{status}";
-                slot.Button.interactable = available;
-                ((Image)slot.Button.targetGraphic).color = equipped ? WeaponColor(slot.Weapon) : Rail;
-                slot.Label.color = equipped ? Ink : available ? Color.white : Muted;
+                CleanupWeapon weapon = run.WeaponAt(slot);
+                string text = slot == 0 ? "기본 레이저\n고정" : weapon == CleanupWeapon.Laser
+                    ? $"보조 {slot}\n빈 슬롯" : CleanupCombat.Name(weapon);
+                var tile = weaponSlots[slot];
+                tile.Button.interactable = slot != 0;
+                PaintWeaponTile(tile, text, slot == 0 ? Lilac : slot == selectedSlot ? Mint : Rail);
             }
+
+            int slotIndex = 0;
+            for (int i = 0; i < inventory.Length; i++)
+            {
+                CleanupWeapon weapon = (CleanupWeapon)(i + 1);
+                var tile = inventory[i];
+                bool visible = run.IsUnlocked(weapon) && !run.IsEquipped(weapon);
+                tile.Button.gameObject.SetActive(visible);
+                if (!visible)
+                    continue;
+                var rect = (RectTransform)tile.Button.transform;
+                int column = slotIndex % 3;
+                int row = slotIndex / 3;
+                rect.anchorMin = new Vector2(column / 3f, 1f);
+                rect.anchorMax = new Vector2((column + 1) / 3f, 1f);
+                rect.offsetMin = new Vector2(column == 0 ? 16f : 4f, -157f - row * 44f);
+                rect.offsetMax = new Vector2(column == 2 ? -16f : -4f, -118f - row * 44f);
+                slotIndex++;
+                PaintWeaponTile(tile, CleanupCombat.Name(weapon), weapon == selectedWeapon ? Mint : Rail);
+            }
+
+            weaponHint.text = selectedSlot != 0 ? $"보조 {selectedSlot}에 넣을 무기를 골라주세요"
+                : selectedWeapon != CleanupWeapon.Laser ? "바꿀 보조 슬롯을 골라주세요"
+                : slotIndex == 0 ? "미장착 무기가 없습니다" : "슬롯과 무기를 차례로 누르면 교체됩니다";
+            drawButton.Button.interactable = run.CanDraw;
+            string drawText = run.DrawCost == 0 ? "모든 무기 해금 완료"
+                : $"무기 뽑기   {CleanupNumber.Format(run.DrawCost)} 고철";
+            PaintWeaponTile(drawButton, drawText, run.CanDraw ? Mint : Rail);
+            autoButton.Button.interactable = run.DrawCost > 0;
+            PaintWeaponTile(autoButton, $"자동 뽑기  {(run.AutoDraw && run.DrawCost > 0 ? "켜짐" : "꺼짐")}",
+                run.AutoDraw && run.DrawCost > 0 ? Lilac : Rail);
         }
 
-        private static string WeaponName(CleanupWeapon weapon) => weapon switch
+        private static void PaintWeaponTile((Button Button, TextMeshProUGUI Label) tile, string text, Color color)
         {
-            CleanupWeapon.Pulse => "펄스 발사기",
-            CleanupWeapon.Focused => "집중 레이저",
-            _ => "기본 레이저"
-        };
-
-        private static Color WeaponColor(CleanupWeapon weapon) => weapon switch
-        {
-            CleanupWeapon.Pulse => Lilac,
-            CleanupWeapon.Focused => Amber,
-            _ => Mint
-        };
+            ((Image)tile.Button.targetGraphic).color = color;
+            tile.Label.text = text;
+            tile.Label.color = color == Rail ? Color.white : Ink;
+        }
 
         public void UpdateSafeArea()
         {

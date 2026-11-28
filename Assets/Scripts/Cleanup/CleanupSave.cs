@@ -15,6 +15,10 @@ namespace SpaceJunkCleaner
         public CleanupWeapon weapon;
         public bool pulseUnlocked;
         public bool focusedUnlocked;
+        public int ownedWeapons;
+        public CleanupWeapon[] auxiliary;
+        public bool autoDraw;
+        public int drawSeed;
         // 형식 4. 스테이지 진행과 상한 없는 업그레이드, 큰 수 고철.
         public int stage;
         public double scrapValue;
@@ -27,13 +31,13 @@ namespace SpaceJunkCleaner
 
     internal sealed class CleanupSave
     {
-        public const int Version = 4;
+        public const int Version = 5;
         private readonly string path;
         private bool loadedBackup;
 
         public CleanupSave(string directory) => path = Path.Combine(directory, "cleanup-progress.json");
 
-        /// <summary>저장을 읽어 형식 4로 맞춘다. 본 파일이 없거나 깨졌으면 백업을 읽는다.</summary>
+        /// <summary>저장을 읽어 형식 5로 맞춘다. 본 파일이 없거나 깨졌으면 백업을 읽는다.</summary>
         public CleanupSaveData Load()
         {
             CleanupSaveData data = Read(path);
@@ -53,9 +57,10 @@ namespace SpaceJunkCleaner
                 savedAtUtcMs = savedAt,
                 cell = cell,
                 removed = removed.ToArray(),
-                weapon = run.Weapon,
-                pulseUnlocked = run.PulseUnlocked,
-                focusedUnlocked = run.FocusedUnlocked,
+                ownedWeapons = run.OwnedWeapons,
+                auxiliary = new[] { run.WeaponAt(1), run.WeaponAt(2) },
+                autoDraw = run.AutoDraw,
+                drawSeed = run.DrawSeed,
                 stage = run.Stage,
                 scrapValue = run.Scrap,
                 upgrades = run.Upgrades.Levels
@@ -108,20 +113,29 @@ namespace SpaceJunkCleaner
         /// </summary>
         private static void Migrate(CleanupSaveData data)
         {
-            if (data.version == 1)
+            if (data.version < 4)
             {
-                data.weapon = CleanupWeapon.Laser;
-                data.pulseUnlocked = false;
-            }
-            if (data.version < 3)
-                data.focusedUnlocked = false;
+                if (data.version == 1)
+                {
+                    data.weapon = CleanupWeapon.Laser;
+                    data.pulseUnlocked = false;
+                }
+                if (data.version < 3)
+                    data.focusedUnlocked = false;
 
-            data.stage = 1;
-            data.scrapValue = Math.Max(0, data.scrap);
-            data.upgrades = new int[CleanupUpgrades.Count];
-            data.upgrades[(int)UpgradeKind.Attack] = Mathf.Clamp(data.laserLevel - 1, 0, 3);
-            data.removed = Array.Empty<Vector2Int>();
-            data.cell = new StageInfo(1).StartCell;
+                data.stage = 1;
+                data.scrapValue = Math.Max(0, data.scrap);
+                data.upgrades = new int[CleanupUpgrades.Count];
+                data.upgrades[(int)UpgradeKind.Attack] = Mathf.Clamp(data.laserLevel - 1, 0, 3);
+                data.removed = Array.Empty<Vector2Int>();
+                data.cell = new StageInfo(1).StartCell;
+            }
+
+            data.ownedWeapons = (data.pulseUnlocked ? 1 << (int)CleanupWeapon.Pulse : 0) |
+                (data.focusedUnlocked ? 1 << (int)CleanupWeapon.Focused : 0);
+            data.auxiliary = new[] { data.weapon, CleanupWeapon.Laser };
+            data.autoDraw = true;
+            data.drawSeed = new System.Random().Next(1, int.MaxValue);
             data.version = Version;
         }
 
@@ -134,15 +148,15 @@ namespace SpaceJunkCleaner
                 if (level < 0)
                     return false;
 
-            bool weaponValid = data.weapon switch
-            {
-                CleanupWeapon.Laser => true,
-                CleanupWeapon.Pulse => data.pulseUnlocked,
-                CleanupWeapon.Focused => data.focusedUnlocked,
-                _ => false
-            };
-            if (!weaponValid)
+            if ((data.ownedWeapons & ~CleanupCombat.AllAuxiliary) != 0 || data.drawSeed <= 0 ||
+                data.auxiliary == null || data.auxiliary.Length != CleanupCombat.SlotCount - 1)
                 return false;
+            if (data.auxiliary[0] != CleanupWeapon.Laser && data.auxiliary[0] == data.auxiliary[1])
+                return false;
+            foreach (CleanupWeapon weapon in data.auxiliary)
+                if (weapon < CleanupWeapon.Laser || (int)weapon > CleanupCombat.AuxiliaryCount ||
+                    (weapon != CleanupWeapon.Laser && (data.ownedWeapons & (1 << (int)weapon)) == 0))
+                    return false;
 
             // 저장한 스테이지 배치를 다시 만들어 제거 좌표와 로봇 칸이 맞는지 확인한다.
             CleanupGrid grid = CleanupStage.Build(data.stage);

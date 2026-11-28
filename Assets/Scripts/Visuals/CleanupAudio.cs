@@ -20,35 +20,37 @@ namespace SpaceJunkCleaner
     internal sealed class CleanupAudio : MonoBehaviour
     {
         private const int Voices = 12;
-        private const float MusicVolume = 0.32f;
+        private const float MusicVolume = 0.5f;
         private const string SfxKey = "audio_sfx_on";
         private const string MusicKey = "audio_bgm_on";
 
         // 소리별 파일 이름, 음량, 다시 낼 수 있는 최소 간격(초), 음높이 흔들림.
+        // 음량 기준(11-29 조정). 배경음악(0.5) 실효 크기 약 0.10에 맞춰, 자주 겹치는 전투 소리는 그 절반 아래,
+        // 업그레이드·보스·성장 같은 사건 소리는 배경음악과 비슷하게 둔다.
         private static readonly Dictionary<Sfx, (string File, float Volume, float Gap, float Jitter)> Table = new()
         {
-            [Sfx.Laser] = ("sfx_laser", 0.32f, 0.07f, 0.06f),
-            [Sfx.Focused] = ("sfx_focused", 0.45f, 0.08f, 0.04f),
-            [Sfx.Pulse] = ("sfx_pulse", 0.5f, 0.08f, 0.05f),
-            [Sfx.Chain] = ("sfx_chain", 0.5f, 0.08f, 0.08f),
-            [Sfx.Twin] = ("sfx_twin", 0.35f, 0.08f, 0.05f),
-            [Sfx.Cutter] = ("sfx_cutter", 0.5f, 0.1f, 0.06f),
-            [Sfx.BreakLight] = ("sfx_break_light", 0.45f, 0.05f, 0.1f),
-            [Sfx.BreakMetal] = ("sfx_break_metal", 0.45f, 0.05f, 0.08f),
-            [Sfx.BreakHeavy] = ("sfx_break_heavy", 0.55f, 0.06f, 0.06f),
-            [Sfx.Scrap] = ("sfx_scrap", 0.22f, 0.06f, 0.04f),
-            [Sfx.Upgrade] = ("sfx_upgrade", 0.6f, 0.05f, 0f),
-            [Sfx.StageClear] = ("sfx_stage_clear", 0.6f, 0.3f, 0f),
-            [Sfx.Click] = ("sfx_click", 0.5f, 0.03f, 0f),
-            [Sfx.BossAlarm] = ("sfx_boss_alarm", 0.5f, 1f, 0f),
-            [Sfx.BossWarning] = ("sfx_boss_warning", 0.45f, 0.3f, 0f),
-            [Sfx.Fragment] = ("sfx_fragment", 0.5f, 0.05f, 0.08f),
-            [Sfx.BossKill] = ("sfx_boss_kill", 0.8f, 1f, 0f),
-            [Sfx.BossFail] = ("sfx_boss_fail", 0.65f, 1f, 0f),
-            [Sfx.Warp] = ("sfx_warp", 0.7f, 1f, 0f),
-            [Sfx.ChipGain] = ("sfx_chip_gain", 0.6f, 0.5f, 0f),
-            [Sfx.NewWeapon] = ("sfx_new_weapon", 0.7f, 0.3f, 0f),
-            [Sfx.Merge] = ("sfx_merge", 0.6f, 0.2f, 0f),
+            [Sfx.Laser] = ("sfx_laser", 0.13f, 0.07f, 0.06f),
+            [Sfx.Focused] = ("sfx_focused", 0.18f, 0.08f, 0.04f),
+            [Sfx.Pulse] = ("sfx_pulse", 0.2f, 0.08f, 0.05f),
+            [Sfx.Chain] = ("sfx_chain", 0.2f, 0.08f, 0.08f),
+            [Sfx.Twin] = ("sfx_twin", 0.14f, 0.08f, 0.05f),
+            [Sfx.Cutter] = ("sfx_cutter", 0.2f, 0.1f, 0.06f),
+            [Sfx.BreakLight] = ("sfx_break_light", 0.18f, 0.05f, 0.1f),
+            [Sfx.BreakMetal] = ("sfx_break_metal", 0.18f, 0.05f, 0.08f),
+            [Sfx.BreakHeavy] = ("sfx_break_heavy", 0.22f, 0.06f, 0.06f),
+            [Sfx.Scrap] = ("sfx_scrap", 0.09f, 0.06f, 0.04f),
+            [Sfx.Upgrade] = ("sfx_upgrade", 0.36f, 0.05f, 0f),
+            [Sfx.StageClear] = ("sfx_stage_clear", 0.36f, 0.3f, 0f),
+            [Sfx.Click] = ("sfx_click", 0.3f, 0.03f, 0f),
+            [Sfx.BossAlarm] = ("sfx_boss_alarm", 0.3f, 1f, 0f),
+            [Sfx.BossWarning] = ("sfx_boss_warning", 0.27f, 0.3f, 0f),
+            [Sfx.Fragment] = ("sfx_fragment", 0.2f, 0.05f, 0.08f),
+            [Sfx.BossKill] = ("sfx_boss_kill", 0.48f, 1f, 0f),
+            [Sfx.BossFail] = ("sfx_boss_fail", 0.39f, 1f, 0f),
+            [Sfx.Warp] = ("sfx_warp", 0.42f, 1f, 0f),
+            [Sfx.ChipGain] = ("sfx_chip_gain", 0.36f, 0.5f, 0f),
+            [Sfx.NewWeapon] = ("sfx_new_weapon", 0.42f, 0.3f, 0f),
+            [Sfx.Merge] = ("sfx_merge", 0.36f, 0.2f, 0f),
         };
 
         private readonly Dictionary<Sfx, AudioClip> clips = new();

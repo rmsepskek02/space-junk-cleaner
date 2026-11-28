@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320">
+  <!-- Heavy 잔해 02: 노즐 3개짜리 추진기 묶음. 캔버스 1.25칸, 피벗 중앙, 외곽 약 290px -->
+  <defs><clipPath id="b"><polygon points="60,22 260,22 302,80 300,240 250,300 70,300 18,246 18,82"/></clipPath></defs>
+  <polygon points="60,34 260,34 302,92 300,252 250,312 70,312 18,258 18,94" fill="#2a160c"/>
+  <g clip-path="url(#b)">
+    <rect width="320" height="320" fill="#d77a37"/>
+    <polygon points="0,0 220,0 120,170 0,190" fill="#f0a158"/>
+    <polygon points="160,170 320,130 320,320 150,320" fill="#a6532a"/>
+    <!-- 경고 줄무늬 모서리 -->
+    <g transform="rotate(45 40 40)">
+      <rect x="-40" y="22" width="160" height="36" fill="#f2c14e"/>
+      <g fill="#1d1a17"><rect x="-30" y="22" width="18" height="36"/><rect x="6" y="22" width="18" height="36"/><rect x="42" y="22" width="18" height="36"/><rect x="78" y="22" width="18" height="36"/></g>
+    </g>
+    <!-- 연결 배관 -->
+    <path d="M110 120 L160 205 L210 120 Z" fill="none" stroke="#1d1410" stroke-width="18" stroke-linejoin="round"/>
+    <path d="M110 120 L160 205 L210 120 Z" fill="none" stroke="#8c99a8" stroke-width="8" stroke-linejoin="round"/>
+  </g>
+  <!-- 노즐 3개 -->
+  <g>
+    <circle cx="110" cy="118" r="50" fill="#151b23"/><circle cx="110" cy="118" r="43" fill="#3d4858"/>
+    <circle cx="110" cy="118" r="27" fill="#1b222c"/><circle cx="110" cy="118" r="15" fill="#0e1218" stroke="#ff8a3c" stroke-width="3" stroke-opacity="0.55"/>
+    <path d="M78 96 A43 43 0 0 1 128 80" stroke="#a7b4c4" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <circle cx="212" cy="118" r="50" fill="#151b23"/><circle cx="212" cy="118" r="43" fill="#3d4858"/>
+    <circle cx="212" cy="118" r="27" fill="#1b222c"/><circle cx="212" cy="118" r="15" fill="#0e1218" stroke="#ff8a3c" stroke-width="3" stroke-opacity="0.55"/>
+    <path d="M180 96 A43 43 0 0 1 230 80" stroke="#a7b4c4" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <circle cx="161" cy="210" r="50" fill="#151b23"/><circle cx="161" cy="210" r="43" fill="#3d4858"/>
+    <circle cx="161" cy="210" r="27" fill="#1b222c"/><circle cx="161" cy="210" r="15" fill="#0e1218" stroke="#ff8a3c" stroke-width="3" stroke-opacity="0.55"/>
+    <path d="M129 188 A43 43 0 0 1 179 172" stroke="#a7b4c4" stroke-width="5" fill="none" stroke-linecap="round"/>
+  </g>
+  <polygon points="60,22 260,22 302,80 300,240 250,300 70,300 18,246 18,82" fill="none" stroke="#111a24" stroke-width="10" stroke-linejoin="round"/>
+  <path d="M28 84 L64 30 L230 28" stroke="#ffe0bd" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+</svg>

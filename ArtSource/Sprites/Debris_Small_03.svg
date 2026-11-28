@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- 작은 잔해 03: 찌그러진 소형 연료 캐니스터. 1칸 = 256px, 피벗 중앙, 외곽 약 0.68칸 -->
+  <defs><clipPath id="can"><rect x="44" y="82" width="168" height="84" rx="34"/></clipPath></defs>
+  <g transform="rotate(-32 128 128)">
+    <rect x="44" y="90" width="168" height="84" rx="34" fill="#18222e"/>
+    <g clip-path="url(#can)">
+    <rect x="44" y="82" width="168" height="84" rx="34" fill="#d3dee7"/>
+    <rect x="44" y="82" width="168" height="30" rx="15" fill="#eef4f8"/>
+    <rect x="44" y="136" width="168" height="30" rx="15" fill="#a9bccb"/>
+    <!-- 파란 띠 -->
+    <rect x="92" y="82" width="16" height="84" fill="#2a4a73"/>
+    <rect x="148" y="82" width="16" height="84" fill="#2a4a73"/>
+    <!-- 끝 마개 -->
+    <rect x="44" y="82" width="34" height="84" rx="17" fill="#8fa3b3"/>
+    <circle cx="60" cy="124" r="9" fill="#2b3a48"/>
+    <!-- 찌그러진 자국 -->
+    <ellipse cx="184" cy="132" rx="16" ry="20" fill="#9aaebe"/>
+    <!-- 경고 라벨 -->
+    <rect x="116" y="112" width="24" height="16" rx="2" fill="#e08a3c"/>
+    </g>
+    <rect x="44" y="82" width="168" height="84" rx="34" fill="none" stroke="#111a24" stroke-width="7"/>
+    <path d="M76 90 L190 90" stroke="#ffffff" stroke-width="5" stroke-linecap="round" opacity="0.85"/>
+  </g>
+</svg>

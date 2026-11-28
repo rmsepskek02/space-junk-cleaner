@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320">
+  <!-- Heavy 잔해 03: 경고 표시가 있는 화물 컨테이너. 캔버스 1.25칸, 피벗 중앙, 외곽 약 290px -->
+  <defs><clipPath id="c"><rect x="16" y="44" width="288" height="232" rx="14"/></clipPath></defs>
+  <rect x="16" y="56" width="288" height="232" rx="14" fill="#2a160c"/>
+  <g clip-path="url(#c)">
+    <rect width="320" height="320" fill="#d77a37"/>
+    <rect x="0" y="44" width="320" height="70" fill="#f0a158"/>
+    <rect x="0" y="210" width="320" height="70" fill="#a6532a"/>
+    <!-- 골판 리브 -->
+    <g fill="#b8612f" opacity="0.9">
+      <rect x="64" y="44" width="10" height="232"/><rect x="100" y="44" width="10" height="232"/>
+      <rect x="210" y="44" width="10" height="232"/><rect x="246" y="44" width="10" height="232"/>
+    </g>
+    <!-- 문 쪽 끝 -->
+    <rect x="270" y="44" width="40" height="232" fill="#8f4724"/>
+    <g fill="#2b2420"><rect x="282" y="90" width="12" height="40" rx="3"/><rect x="282" y="190" width="12" height="40" rx="3"/></g>
+    <!-- 찌그러진 자국 -->
+    <ellipse cx="96" cy="230" rx="34" ry="18" fill="#93492a" transform="rotate(-12 96 230)"/>
+  </g>
+  <!-- 경고 삼각형 -->
+  <polygon points="160,94 212,186 108,186" fill="#f2c14e" stroke="#1d1a17" stroke-width="8" stroke-linejoin="round"/>
+  <rect x="154" y="122" width="12" height="38" rx="5" fill="#1d1a17"/>
+  <circle cx="160" cy="172" r="7" fill="#1d1a17"/>
+  <!-- 모서리 고정쇠 -->
+  <g fill="#3b4350" stroke="#111a24" stroke-width="5">
+    <rect x="12" y="40" width="40" height="34" rx="5"/><rect x="268" y="40" width="40" height="34" rx="5"/>
+    <rect x="12" y="246" width="40" height="34" rx="5"/><rect x="268" y="246" width="40" height="34" rx="5"/>
+  </g>
+  <rect x="16" y="44" width="288" height="232" rx="14" fill="none" stroke="#111a24" stroke-width="10"/>
+  <path d="M60 58 L258 58" stroke="#ffe0bd" stroke-width="6" stroke-linecap="round" opacity="0.85"/>
+</svg>

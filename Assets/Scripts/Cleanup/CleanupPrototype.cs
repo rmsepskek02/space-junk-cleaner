@@ -342,7 +342,7 @@ namespace SpaceJunkCleaner
                     CleanupBalance.DebrisKind.Metal => (0.72f, new Color(0.42f, 0.49f, 0.66f), new Color(0.68f, 0.76f, 0.9f)),
                     _ => (0.91f, new Color(0.84f, 0.49f, 0.25f), new Color(1f, 0.71f, 0.38f))
                 };
-                Sprite art = CleanupArt.Debris(entry.Value.Kind);
+                Sprite art = CleanupArt.Debris(entry.Value.Kind, entry.Key);
                 SpriteRenderer view = art
                     ? CreateSprite("Debris", art, ToWorld(entry.Key), Vector2.one * DebrisArtScale, Color.white, 2)
                     : CreateSprite("Debris", debrisSprite, ToWorld(entry.Key), Vector2.one * size, shell, 2);

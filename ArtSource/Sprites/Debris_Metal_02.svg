@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- Metal 잔해 02: 잘려 나간 연료 탱크 조각. 1칸 = 256px, 피벗 중앙, 외곽 약 0.9칸 -->
+  <defs><clipPath id="t"><rect x="18" y="50" width="214" height="152" rx="34"/></clipPath></defs>
+  <rect x="18" y="60" width="214" height="152" rx="34" fill="#141b29"/>
+  <g clip-path="url(#t)">
+    <rect width="256" height="256" fill="#6a7cab"/>
+    <rect x="0" y="50" width="256" height="44" fill="#97a8d1"/>
+    <rect x="0" y="74" width="256" height="10" fill="#b8c6e6" opacity="0.8"/>
+    <rect x="0" y="156" width="256" height="50" fill="#4b5785"/>
+    <!-- 둘레 띠 -->
+    <g fill="#3d4870"><rect x="62" y="40" width="16" height="180"/><rect x="128" y="40" width="16" height="180"/></g>
+    <g fill="#d6e0f4"><circle cx="70" cy="70" r="5"/><circle cx="70" cy="126" r="5"/><circle cx="70" cy="182" r="5"/>
+      <circle cx="136" cy="70" r="5"/><circle cx="136" cy="126" r="5"/><circle cx="136" cy="182" r="5"/></g>
+  </g>
+  <!-- 잘린 단면(탱크 안쪽) -->
+  <ellipse cx="206" cy="126" rx="30" ry="78" fill="#232c45" stroke="#111a24" stroke-width="7"/>
+  <ellipse cx="210" cy="126" rx="18" ry="60" fill="#151b2b"/>
+  <path d="M190 62 L198 84 L184 104 L196 126 L182 150 L194 172 L186 192" stroke="#8a9ac2" stroke-width="5" fill="none" stroke-linejoin="round"/>
+  <rect x="18" y="50" width="214" height="152" rx="34" fill="none" stroke="#111a24" stroke-width="8"/>
+  <path d="M40 66 L176 60" stroke="#e1e9fa" stroke-width="5" stroke-linecap="round" opacity="0.85"/>
+</svg>

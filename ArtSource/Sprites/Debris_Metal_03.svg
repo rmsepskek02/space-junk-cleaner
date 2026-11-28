@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- Metal 잔해 03: X자 보강 트러스 프레임(한쪽 부러짐). 1칸 = 256px, 피벗 중앙, 외곽 약 0.9칸 -->
+  <g stroke-linecap="round" fill="none">
+    <!-- 그림자 -->
+    <g stroke="#141b29" stroke-width="34" transform="translate(0 8)">
+      <path d="M40 40 L40 216 L216 216 L216 120"/><path d="M40 40 L150 40"/><path d="M40 216 L216 40"/><path d="M40 40 L128 128"/>
+    </g>
+    <!-- 외곽선 -->
+    <g stroke="#111a24" stroke-width="34">
+      <path d="M40 40 L40 216 L216 216 L216 120"/><path d="M40 40 L150 40"/><path d="M40 216 L216 40"/><path d="M40 40 L128 128"/>
+    </g>
+    <!-- 대각 보강재 -->
+    <g stroke="#4b5785" stroke-width="20"><path d="M40 216 L216 40"/><path d="M40 40 L128 128"/></g>
+    <!-- 테두리 빔 -->
+    <g stroke="#6a7cab" stroke-width="24"><path d="M40 40 L40 216 L216 216 L216 120"/><path d="M40 40 L150 40"/></g>
+    <g stroke="#a3b3da" stroke-width="7" opacity="0.85"><path d="M34 46 L34 210"/><path d="M46 34 L146 34"/></g>
+    <g stroke="#3d4870" stroke-width="6"><path d="M48 222 L210 222"/><path d="M222 126 L222 210"/></g>
+  </g>
+  <!-- 부러진 끝 -->
+  <polygon points="150,28 164,34 154,42 166,52 150,52" fill="#1d2438" stroke="#111a24" stroke-width="5" stroke-linejoin="round"/>
+  <polygon points="206,120 214,108 220,118 230,110 228,124" fill="#1d2438" stroke="#111a24" stroke-width="5" stroke-linejoin="round"/>
+  <!-- 이음판 -->
+  <g fill="#8a9ac2" stroke="#111a24" stroke-width="5">
+    <rect x="22" y="22" width="36" height="36" rx="6"/><rect x="22" y="198" width="36" height="36" rx="6"/>
+    <rect x="198" y="198" width="36" height="36" rx="6"/><rect x="110" y="110" width="36" height="36" rx="6" transform="rotate(45 128 128)"/>
+  </g>
+  <g fill="#d6e0f4"><circle cx="40" cy="40" r="5"/><circle cx="40" cy="216" r="5"/><circle cx="216" cy="216" r="5"/><circle cx="128" cy="128" r="5"/></g>
+</svg>

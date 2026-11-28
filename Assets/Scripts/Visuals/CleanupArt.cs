@@ -9,9 +9,10 @@ namespace SpaceJunkCleaner
     [CreateAssetMenu(menuName = "Space Junk Cleaner/Cleanup Art", fileName = "CleanupArt")]
     internal sealed class CleanupArt : ScriptableObject
     {
-        [SerializeField] private Sprite debrisLight;
-        [SerializeField] private Sprite debrisMetal;
-        [SerializeField] private Sprite debrisHeavy;
+        // 종류별 변형 그림. 잔해 좌표로 하나를 고르므로 같은 자리에는 항상 같은 그림이 나온다.
+        [SerializeField] private Sprite[] debrisLight;
+        [SerializeField] private Sprite[] debrisMetal;
+        [SerializeField] private Sprite[] debrisHeavy;
         [SerializeField] private Sprite robotBody;
         [SerializeField] private Sprite robotThruster;
         [SerializeField] private Sprite fxShard;
@@ -46,16 +47,20 @@ namespace SpaceJunkCleaner
             }
         }
 
-        public static Sprite Debris(CleanupBalance.DebrisKind kind)
+        public static Sprite Debris(CleanupBalance.DebrisKind kind, Vector2Int cell)
         {
             if (!Instance)
                 return null;
-            return kind switch
+            Sprite[] variants = kind switch
             {
-                CleanupBalance.DebrisKind.Light => instance.debrisLight,
-                CleanupBalance.DebrisKind.Metal => instance.debrisMetal,
-                _ => instance.debrisHeavy
+                CleanupBalance.DebrisKind.Light => Instance.debrisLight,
+                CleanupBalance.DebrisKind.Metal => Instance.debrisMetal,
+                _ => Instance.debrisHeavy
             };
+            if (variants == null || variants.Length == 0)
+                return null;
+            int hash = (cell.x * 73856093) ^ (cell.y * 19349663);
+            return variants[(hash & int.MaxValue) % variants.Length];
         }
     }
 }

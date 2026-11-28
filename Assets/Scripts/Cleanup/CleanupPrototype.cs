@@ -1,25 +1,22 @@
+using System;
 using System.Collections.Generic;
-using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using UnityEngine.UI;
 
 namespace SpaceJunkCleaner
 {
     internal sealed class CleanupPrototype : MonoBehaviour
     {
-        private const int Width = 15;
-        private const int Height = 27;
-        private const float FlightSpeed = 5f;
-        private const float ShotInterval = 0.66f;
+        private const int Width = CleanupBalance.Width;
+        private const int Height = CleanupBalance.Height;
         private const float BeamDuration = 0.12f;
 
         private readonly CleanupGrid grid = new(Width, Height);
+        private readonly List<Vector2Int> removed = new();
         private readonly Queue<Vector2Int> path = new();
         private readonly Dictionary<Vector2Int, SpriteRenderer> debrisViews = new();
         private readonly Color mint = new(0.43f, 1f, 0.85f);
-        private readonly Color muted = new(0.64f, 0.77f, 0.88f);
-        private Vector2Int cell = new(7, 2);
+        private Vector2Int cell = CleanupBalance.StartCell;
         private Vector2Int target;
         private Vector2Int waypoint;
         private Transform robot;
@@ -29,14 +26,11 @@ namespace SpaceJunkCleaner
         private Sprite pixel;
         private Sprite debrisSprite;
         private Sprite hullSprite;
-        private TextMeshProUGUI scrapLabel;
-        private TextMeshProUGUI progressLabel;
-        private TextMeshProUGUI stateLabel;
-        private RectTransform hud;
-        private Rect safeArea;
-        private Vector2Int screenSize;
-        private int scrap;
-        private int initialDebris;
+        private CleanupRun run;
+        private CleanupHud hud;
+        private CleanupSave save;
+        private long? pausedAt;
+        private Color undamagedColor;
         private float timer;
         private float beamTime;
         private Phase phase;
@@ -77,10 +71,29 @@ namespace SpaceJunkCleaner
             });
 
             CreateStars();
-            CreateDebris();
+            CleanupBalance.Populate(grid);
+            save = new CleanupSave(Application.persistentDataPath);
+            CleanupSaveData restored = save.Load(grid);
+            run = new CleanupRun(grid.Remaining, restored?.removed.Length ?? 0,
+                restored?.scrap ?? 0, restored?.laserLevel ?? 1);
+            if (restored != null)
+            {
+                cell = restored.cell;
+                removed.AddRange(restored.removed);
+                foreach (Vector2Int cleared in removed)
+                    grid.RemoveRestoredDebris(cleared);
+            }
+
+            hud = new CleanupHud(transform, UpgradeLaser);
+            if (restored != null)
+                ApplyOffline(restored.savedAtUtcMs, UtcNow());
+            else
+                SaveProgress(UtcNow());
+
+            CreateDebrisViews();
             CreateRobot();
-            CreateHud();
-            RefreshHud("탐색 중");
+            phase = run.IsComplete ? Phase.Complete : Phase.Seeking;
+            hud.Refresh(run);
             FollowRobot();
         }
 
@@ -90,13 +103,17 @@ namespace SpaceJunkCleaner
             if (beam.enabled && (beamTime -= delta) <= 0f)
                 beam.enabled = false;
 
+            hud.UpdateSafeArea();
+            if (pausedAt.HasValue || hud.IsReturnSummaryOpen)
+                return;
+
             switch (phase)
             {
                 case Phase.Seeking:
                     FindNextTarget();
                     break;
                 case Phase.Flying:
-                    Fly(FlightSpeed * delta);
+                    Fly(CleanupBalance.FlightSpeed * delta);
                     break;
                 case Phase.Cleaning:
                     if ((timer -= delta) <= 0f)
@@ -108,17 +125,73 @@ namespace SpaceJunkCleaner
                     break;
             }
 
-            UpdateHudSafeArea();
         }
 
         private void LateUpdate() => FollowRobot();
+
+        private void OnApplicationPause(bool paused)
+        {
+            if (run == null)
+                return;
+
+            if (paused)
+            {
+                if (pausedAt.HasValue)
+                    return;
+
+                pausedAt = UtcNow();
+                if (phase == Phase.Cleaning)
+                {
+                    grid.ResetDamage(target);
+                    debrisViews[target].color = undamagedColor;
+                }
+                SaveProgress(pausedAt.Value);
+                return;
+            }
+
+            if (pausedAt is not long since)
+                return;
+
+            pausedAt = null;
+            int previouslyRemoved = removed.Count;
+            ApplyOffline(since, UtcNow());
+            for (int i = previouslyRemoved; i < removed.Count; i++)
+                RemoveDebrisView(removed[i]);
+
+            robot.position = ToWorld(cell);
+            beam.enabled = false;
+            engine.color = mint;
+            phase = run.IsComplete ? Phase.Complete : Phase.Seeking;
+            hud.Refresh(run);
+            FollowRobot();
+        }
+
+        private void OnApplicationQuit()
+        {
+            if (run != null && !pausedAt.HasValue)
+                SaveProgress(UtcNow());
+        }
+
+        private void ApplyOffline(long since, long now)
+        {
+            int oldCount = run.ClearedDebris;
+            int oldScrap = run.Scrap;
+            if (now > since)
+                CleanupOffline.Advance(grid, run, removed, ref cell, (now - since) / 1000d);
+
+            SaveProgress(now);
+            if (run.ClearedDebris > oldCount)
+                hud.ShowReturnSummary(run.ClearedDebris - oldCount, run.Scrap - oldScrap, run.IsComplete);
+        }
+
+        private void SaveProgress(long now) => save.Write(run, removed, cell, now);
+        private static long UtcNow() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 
         private void FindNextTarget()
         {
             if (grid.Remaining == 0)
             {
                 phase = Phase.Complete;
-                RefreshHud("구역 청소 완료");
                 return;
             }
 
@@ -126,7 +199,7 @@ namespace SpaceJunkCleaner
             {
                 phase = Phase.Stalled;
                 Debug.LogError("Cleanup Prototype has debris with no reachable attack position.");
-                RefreshHud("경로 없음");
+                hud.Refresh(run, stalled: true);
                 return;
             }
 
@@ -139,7 +212,6 @@ namespace SpaceJunkCleaner
             waypoint = path.Dequeue();
             phase = Phase.Flying;
             engine.color = mint;
-            RefreshHud("이동 중");
         }
 
         private void Fly(float distance)
@@ -173,8 +245,8 @@ namespace SpaceJunkCleaner
             Face(ToWorld(target) - robot.position);
             engine.color = new Color(0.19f, 0.42f, 0.51f);
             phase = Phase.Cleaning;
-            timer = 0.28f;
-            RefreshHud("청소 중");
+            undamagedColor = debrisViews[target].color;
+            timer = CleanupBalance.AimTime;
         }
 
         private void Fire()
@@ -188,19 +260,35 @@ namespace SpaceJunkCleaner
             beamTime = BeamDuration;
             beam.enabled = true;
 
-            if (!grid.TryHit(target, out int reward))
+            if (!grid.TryHit(target, run.LaserDamage, out int reward))
             {
                 debrisViews[target].color = Color.Lerp(debrisViews[target].color, Color.white, 0.28f);
-                timer = ShotInterval;
+                timer = CleanupBalance.ShotInterval;
                 return;
             }
 
-            Destroy(debrisViews[target].gameObject);
-            debrisViews.Remove(target);
-            scrap += reward;
+            RemoveDebrisView(target);
+            removed.Add(target);
+            run.CreditCleanup(reward);
             phase = Phase.Departing;
-            timer = 0.2f;
-            RefreshHud($"+{reward} 고철");
+            timer = CleanupBalance.DepartureTime;
+            SaveProgress(UtcNow());
+            hud.Refresh(run);
+        }
+
+        private void RemoveDebrisView(Vector2Int coordinate)
+        {
+            Destroy(debrisViews[coordinate].gameObject);
+            debrisViews.Remove(coordinate);
+        }
+
+        private void UpgradeLaser()
+        {
+            if (phase != Phase.Stalled && run.TryUpgradeLaser())
+            {
+                SaveProgress(UtcNow());
+                hud.Refresh(run);
+            }
         }
 
         private void Face(Vector3 direction)
@@ -225,31 +313,24 @@ namespace SpaceJunkCleaner
 
         private static Vector3 ToWorld(Vector2Int coordinate) => new(coordinate.x, coordinate.y, 0f);
 
-        private void CreateDebris()
+        private void CreateDebrisViews()
         {
-            AddCluster(7, 4, new Vector2Int[] { new(-1, 0), new(0, 0), new(1, 1), new(-1, 2) });
-            AddCluster(4, 12, new Vector2Int[] { new(-1, 0), new(0, 0), new(1, 1), new(0, 2), new(2, 2) });
-            AddCluster(10, 21, new Vector2Int[] { new(0, 0), new(1, 0), new(-1, 1), new(0, 2), new(2, 2) });
-            initialDebris = grid.Remaining;
-
             foreach (var entry in grid.DebrisCells)
             {
-                bool large = entry.Value.Large;
+                (float size, Color shell, Color plateColor) = entry.Value.Kind switch
+                {
+                    CleanupBalance.DebrisKind.Light => (0.54f, new Color(0.44f, 0.62f, 0.71f), new Color(0.76f, 0.84f, 0.87f)),
+                    CleanupBalance.DebrisKind.Metal => (0.72f, new Color(0.42f, 0.49f, 0.66f), new Color(0.68f, 0.76f, 0.9f)),
+                    _ => (0.91f, new Color(0.84f, 0.49f, 0.25f), new Color(1f, 0.71f, 0.38f))
+                };
                 SpriteRenderer view = CreateSprite("Debris", debrisSprite, ToWorld(entry.Key),
-                    Vector2.one * (large ? 0.91f : 0.68f),
-                    large ? new Color(0.84f, 0.49f, 0.25f) : new Color(0.45f, 0.57f, 0.67f), 2);
+                    Vector2.one * size, shell, 2);
                 view.transform.Rotate(0f, 0f, (entry.Key.x * 43 + entry.Key.y * 19) % 360);
                 SpriteRenderer plate = CreateSprite("Debris plate", pixel, Vector3.zero, new Vector2(0.38f, 0.13f),
-                    large ? new Color(1f, 0.71f, 0.38f) : new Color(0.76f, 0.84f, 0.87f), 3);
+                    plateColor, 3);
                 plate.transform.SetParent(view.transform, false);
                 debrisViews.Add(entry.Key, view);
             }
-        }
-
-        private void AddCluster(int x, int y, Vector2Int[] offsets)
-        {
-            for (int i = 0; i < offsets.Length; i++)
-                grid.Add(new Vector2Int(x, y) + offsets[i], i == 1);
         }
 
         private void CreateRobot()
@@ -276,7 +357,7 @@ namespace SpaceJunkCleaner
         private void CreateStars()
         {
             var random = new System.Random(31);
-            for (int i = 0; i < 87; i++)
+            for (int i = 0; i < 280; i++)
             {
                 float size = i % 8 == 0 ? 0.055f : 0.026f;
                 var position = new Vector3((float)random.NextDouble() * Width - 0.5f,
@@ -296,68 +377,6 @@ namespace SpaceJunkCleaner
             view.color = color;
             view.sortingOrder = order;
             return view;
-        }
-
-        private void CreateHud()
-        {
-            var canvas = new GameObject("Cleanup HUD", typeof(Canvas), typeof(CanvasScaler));
-            canvas.transform.SetParent(transform, false);
-            canvas.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
-            CanvasScaler scaler = canvas.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(540, 960);
-            scaler.matchWidthOrHeight = 0.3f;
-
-            hud = new GameObject("Safe area", typeof(RectTransform)).GetComponent<RectTransform>();
-            hud.SetParent(canvas.transform, false);
-            AddLabel("섹터 01", UiFonts.Bold, new Vector2(0,1), new Vector2(20,-18), new Vector2(210,28), 17, muted);
-            scrapLabel = AddLabel("", UiFonts.BoldOutline, new Vector2(1,1), new Vector2(-20,-17), new Vector2(230,42), 25, mint);
-            scrapLabel.alignment = TextAlignmentOptions.Right;
-            progressLabel = AddLabel("", UiFonts.Bold, new Vector2(0,1), new Vector2(20,-48), new Vector2(250,28), 17, Color.white);
-            stateLabel = AddLabel("", UiFonts.Bold, new Vector2(.5f,0), new Vector2(0,20), new Vector2(340,30), 17, mint);
-            stateLabel.alignment = TextAlignmentOptions.Center;
-            UpdateHudSafeArea();
-        }
-
-        private TextMeshProUGUI AddLabel(string value, TMP_FontAsset font, Vector2 anchor, Vector2 position, Vector2 size, int fontSize, Color color)
-        {
-            var label = new GameObject("HUD label", typeof(RectTransform), typeof(TextMeshProUGUI)).GetComponent<TextMeshProUGUI>();
-            RectTransform rect = label.rectTransform;
-            rect.SetParent(hud, false);
-            rect.anchorMin = rect.anchorMax = rect.pivot = anchor;
-            rect.anchoredPosition = position;
-            rect.sizeDelta = size;
-            label.font = font;
-            label.fontSize = fontSize;
-            label.color = color;
-            label.text = value;
-            label.raycastTarget = false;
-            label.alignment = TextAlignmentOptions.Left;
-            label.textWrappingMode = TextWrappingModes.NoWrap;
-            label.overflowMode = TextOverflowModes.Overflow;
-            return label;
-        }
-
-        private void RefreshHud(string status)
-        {
-            scrapLabel.text = $"고철 {scrap}";
-            progressLabel.text = $"청소 {initialDebris - grid.Remaining} / {initialDebris}";
-            stateLabel.text = status;
-        }
-
-        private void UpdateHudSafeArea()
-        {
-            Vector2Int size = new(Screen.width, Screen.height);
-            Rect area = Screen.safeArea;
-            if (size == screenSize && area == safeArea)
-                return;
-
-            screenSize = size;
-            safeArea = area;
-            var dimensions = new Vector2(size.x, size.y);
-            hud.anchorMin = Vector2.Scale(area.min, new Vector2(1f / dimensions.x, 1f / dimensions.y));
-            hud.anchorMax = Vector2.Scale(area.max, new Vector2(1f / dimensions.x, 1f / dimensions.y));
-            hud.offsetMin = hud.offsetMax = Vector2.zero;
         }
 
         private static Sprite MakeSprite(string label, Vector2[] polygon, int size = 48)

@@ -24,13 +24,22 @@ namespace SpaceJunkCleaner
         public int Remaining => debris.Count;
         public IEnumerable<KeyValuePair<Vector2Int, Debris>> DebrisCells => debris;
 
-        public void Add(Vector2Int cell, bool large) => debris.Add(cell, new Debris(large));
+        public void Add(Vector2Int cell, CleanupBalance.DebrisKind kind) => debris.Add(cell, new Debris(kind));
         public void Block(Vector2Int cell) => walls.Add(cell);
+        public bool ContainsDebris(Vector2Int cell) => debris.ContainsKey(cell);
+        public int HealthAt(Vector2Int cell) => debris[cell].Health;
+        public void RemoveRestoredDebris(Vector2Int cell) => debris.Remove(cell);
 
-        public bool TryHit(Vector2Int cell, out int reward)
+        public void ResetDamage(Vector2Int cell)
+        {
+            if (debris.TryGetValue(cell, out Debris target))
+                target.ResetHealth();
+        }
+
+        public bool TryHit(Vector2Int cell, int damage, out int reward)
         {
             reward = 0;
-            if (!debris.TryGetValue(cell, out Debris target) || --target.Health > 0)
+            if (damage <= 0 || !debris.TryGetValue(cell, out Debris target) || !target.TakeDamage(damage))
                 return false;
 
             debris.Remove(cell);
@@ -93,16 +102,22 @@ namespace SpaceJunkCleaner
 
         internal sealed class Debris
         {
-            public Debris(bool large)
+            public Debris(CleanupBalance.DebrisKind kind)
             {
-                Large = large;
-                Health = large ? 3 : 1;
-                Reward = large ? 8 : 3;
+                Kind = kind;
+                (Health, Reward) = CleanupBalance.Stats(kind);
             }
 
-            public bool Large { get; }
-            public int Health { get; set; }
+            public CleanupBalance.DebrisKind Kind { get; }
+            public int Health { get; private set; }
             public int Reward { get; }
+            public void ResetHealth() => Health = CleanupBalance.Stats(Kind).Health;
+
+            public bool TakeDamage(int damage)
+            {
+                Health -= damage;
+                return Health <= 0;
+            }
         }
     }
 }

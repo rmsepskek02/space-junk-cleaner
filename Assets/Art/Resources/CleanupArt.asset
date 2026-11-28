@@ -19,3 +19,7 @@ MonoBehaviour:
   robotThruster: {fileID: 21300000, guid: f1eff10a98c6a69e88ec691572bfdf92, type: 3}
   fxShard: {fileID: 21300000, guid: 0367dd4088ead0552ac41ad2b354d63d, type: 3}
   fxBurst: {fileID: 21300000, guid: e1d2c7e2a798ac507b485f4d396a60bc, type: 3}
+  fxBeam: {fileID: 21300000, guid: f9d8cda31e18581dea63a0bc16ad4918, type: 3}
+  fxMuzzle: {fileID: 21300000, guid: 6f932c097b8ecba57af5f353342ba697, type: 3}
+  fxImpact: {fileID: 21300000, guid: 9bf0aff5e270d82a798eaa8317a7acf1, type: 3}
+  fxSpark: {fileID: 21300000, guid: 11936e8faef82a54e9429aa82e76d76a, type: 3}

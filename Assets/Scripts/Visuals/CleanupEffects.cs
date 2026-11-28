@@ -5,39 +5,46 @@ using UnityEngine;
 namespace SpaceJunkCleaner
 {
     /// <summary>
-    /// 잔해 파괴 섬광·파편과 고철 숫자 연출. 객체를 미리 만들어 재사용하며 게임 규칙에는 관여하지 않는다.
+    /// 레이저 빔·발사구 섬광·명중 불꽃, 잔해 파괴 섬광·파편과 고철 숫자 연출.
+    /// 객체를 미리 만들어 재사용하며 게임 규칙에는 관여하지 않는다.
     /// </summary>
     internal sealed class CleanupEffects : MonoBehaviour
     {
         private const int ShardsPerBreak = 7;
+        private const int SparksPerHit = 4;
         private const float ShardLife = 0.5f;
         private const float BurstLife = 0.18f;
+        private const float MuzzleLife = 0.1f;
+        private const float ImpactLife = 0.15f;
+        private const float SparkLife = 0.25f;
         private const float PopupLife = 0.8f;
         private const float PopupRise = 0.7f;
-        private const int ShardOrder = 4;
-        private const int BurstOrder = 5;
-        private const int PopupOrder = 9;
-        private static readonly Color PopupColor = new(0.43f, 1f, 0.85f);
+        // 레이저는 잔해 중심이 아니라 로봇 쪽 표면에서 멈춘다.
+        private const float ImpactInset = 0.2f;
+        private const int PopupOrder = 10;
+        private static readonly Color Mint = new(0.43f, 1f, 0.85f);
 
         private readonly List<Particle> active = new();
-        private readonly Stack<SpriteRenderer> freeShards = new();
-        private readonly Stack<SpriteRenderer> freeBursts = new();
+        private readonly Dictionary<Kind, Stack<SpriteRenderer>> pools = new();
         private readonly List<Popup> popups = new();
         private readonly Stack<TextMeshPro> freePopups = new();
-        private Sprite shardSprite;
-        private Sprite burstSprite;
 
-        public int ActiveCount => active.Count + popups.Count;
+        private enum Kind { Shard, Burst, Beam, Muzzle, Impact, Spark }
+
+        /// <summary>레이저 그림이 있으면 true. 없으면 호출자가 기존 막대 빔을 그린다.</summary>
+        public bool HasLaserArt => CleanupArt.FxBeam;
 
         private struct Particle
         {
+            public Kind Kind;
             public SpriteRenderer View;
-            public bool Burst;
             public Vector3 Velocity;
             public float Spin;
             public float Age;
             public float Life;
-            public float Scale;
+            public float ScaleFrom;
+            public float ScaleTo;
+            public float Length;
             public Color Color;
         }
 
@@ -48,10 +55,38 @@ namespace SpaceJunkCleaner
             public float Age;
         }
 
-        private void Awake()
+        public void PlayLaser(Vector3 start, Vector3 target, float duration)
         {
-            shardSprite = CleanupArt.FxShard;
-            burstSprite = CleanupArt.FxBurst;
+            Vector3 offset = target - start;
+            float distance = offset.magnitude;
+            if (distance < 0.0001f)
+                return;
+            Vector3 direction = offset / distance;
+            Vector3 hit = target - direction * Mathf.Min(ImpactInset, distance * 0.5f);
+            float length = (hit - start).magnitude;
+            float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
+
+            Spawn(Kind.Beam, CleanupArt.FxBeam, 8, (start + hit) * 0.5f, angle,
+                new Particle { Life = duration, ScaleFrom = 1f, ScaleTo = 0.25f, Length = length, Color = Mint });
+            Spawn(Kind.Muzzle, CleanupArt.FxMuzzle, 9, start, Random.value * 90f,
+                new Particle { Life = MuzzleLife, ScaleFrom = 0.7f, ScaleTo = 1.4f, Color = Color.Lerp(Mint, Color.white, 0.4f) });
+            Spawn(Kind.Impact, CleanupArt.FxImpact, 9, hit, Random.value * 90f,
+                new Particle { Life = ImpactLife, ScaleFrom = 0.5f, ScaleTo = 1.1f, Color = Color.white });
+
+            for (int i = 0; i < SparksPerHit; i++)
+            {
+                float spread = Random.Range(-70f, 70f) + 180f;
+                Vector3 sparkDirection = Quaternion.Euler(0f, 0f, spread) * direction;
+                Spawn(Kind.Spark, CleanupArt.FxSpark, 9, hit,
+                    Mathf.Atan2(sparkDirection.y, sparkDirection.x) * Mathf.Rad2Deg,
+                    new Particle
+                    {
+                        Velocity = sparkDirection * Random.Range(2f, 3.5f),
+                        Life = SparkLife * Random.Range(0.7f, 1.1f),
+                        ScaleFrom = Random.Range(1.1f, 1.6f),
+                        Color = Color.white
+                    });
+            }
         }
 
         public void PlayBreak(Vector3 position, CleanupBalance.DebrisKind kind)
@@ -63,34 +98,23 @@ namespace SpaceJunkCleaner
                 _ => (new Color(1f, 0.6f, 0.3f), new Color(0.98f, 0.8f, 0.32f))
             };
 
-            if (burstSprite)
-            {
-                SpriteRenderer burst = Take(freeBursts, "Break burst", burstSprite, BurstOrder);
-                Color glow = Color.Lerp(main, Color.white, 0.5f);
-                active.Add(new Particle { View = burst, Burst = true, Life = BurstLife, Scale = 1.6f, Color = glow });
-                Place(burst, position, 0f, 0f, glow);
-            }
+            Spawn(Kind.Burst, CleanupArt.FxBurst, 5, position, 0f,
+                new Particle { Life = BurstLife, ScaleFrom = 0.5f, ScaleTo = 1.6f, Color = Color.Lerp(main, Color.white, 0.5f) });
 
-            if (!shardSprite)
-                return;
             float offset = Random.value * 360f;
             for (int i = 0; i < ShardsPerBreak; i++)
             {
                 float angle = (offset + i * 360f / ShardsPerBreak + Random.Range(-18f, 18f)) * Mathf.Deg2Rad;
                 var direction = new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0f);
-                Color color = i % 3 == 0 ? accent : main;
-                float scale = Random.Range(0.55f, 1f);
-                SpriteRenderer shard = Take(freeShards, "Break shard", shardSprite, ShardOrder);
-                active.Add(new Particle
-                {
-                    View = shard,
-                    Velocity = direction * Random.Range(1.6f, 2.8f),
-                    Spin = Random.Range(-540f, 540f),
-                    Life = ShardLife * Random.Range(0.8f, 1.1f),
-                    Scale = scale,
-                    Color = color
-                });
-                Place(shard, position + direction * 0.12f, Random.value * 360f, scale, color);
+                Spawn(Kind.Shard, CleanupArt.FxShard, 4, position + direction * 0.12f, Random.value * 360f,
+                    new Particle
+                    {
+                        Velocity = direction * Random.Range(1.6f, 2.8f),
+                        Spin = Random.Range(-540f, 540f),
+                        Life = ShardLife * Random.Range(0.8f, 1.1f),
+                        ScaleFrom = Random.Range(0.55f, 1f),
+                        Color = i % 3 == 0 ? accent : main
+                    });
             }
         }
 
@@ -98,11 +122,39 @@ namespace SpaceJunkCleaner
         {
             TextMeshPro label = freePopups.Count > 0 ? freePopups.Pop() : CreatePopup();
             label.text = $"+{amount}";
-            label.color = PopupColor;
+            label.color = Mint;
             label.transform.position = position;
             label.transform.localScale = Vector3.one;
             label.gameObject.SetActive(true);
             popups.Add(new Popup { Label = label, Origin = position });
+        }
+
+        private void Spawn(Kind kind, Sprite sprite, int order, Vector3 position, float rotation, Particle particle)
+        {
+            if (!sprite)
+                return;
+            if (!pools.TryGetValue(kind, out Stack<SpriteRenderer> pool))
+                pools[kind] = pool = new Stack<SpriteRenderer>();
+
+            SpriteRenderer view;
+            if (pool.Count > 0)
+            {
+                view = pool.Pop();
+            }
+            else
+            {
+                view = new GameObject($"Fx {kind}").AddComponent<SpriteRenderer>();
+                view.transform.SetParent(transform, false);
+                view.sprite = sprite;
+                view.sortingOrder = order;
+            }
+
+            particle.Kind = kind;
+            particle.View = view;
+            view.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, 0f, rotation));
+            Apply(particle, 0f);
+            view.gameObject.SetActive(true);
+            active.Add(particle);
         }
 
         private void Update()
@@ -116,27 +168,21 @@ namespace SpaceJunkCleaner
                 if (t >= 1f)
                 {
                     p.View.gameObject.SetActive(false);
-                    (p.Burst ? freeBursts : freeShards).Push(p.View);
+                    pools[p.Kind].Push(p.View);
                     active.RemoveAt(i);
                     continue;
                 }
 
                 Transform view = p.View.transform;
-                if (p.Burst)
-                {
-                    view.localScale = Vector3.one * Mathf.Lerp(0.5f, p.Scale, 1f - (1f - t) * (1f - t));
-                }
-                else
+                if (p.Kind is Kind.Shard or Kind.Spark)
                 {
                     p.Velocity *= 1f - 3.5f * delta;
                     view.position += p.Velocity * delta;
-                    view.Rotate(0f, 0f, p.Spin * delta);
-                    view.localScale = Vector3.one * (p.Scale * (1f - 0.4f * t));
                 }
+                if (p.Kind == Kind.Shard)
+                    view.Rotate(0f, 0f, p.Spin * delta);
 
-                Color color = p.Color;
-                color.a = 1f - t * t;
-                p.View.color = color;
+                Apply(p, t);
                 active[i] = p;
             }
 
@@ -157,30 +203,38 @@ namespace SpaceJunkCleaner
                 popup.Label.transform.position = popup.Origin + new Vector3(0f, 0.25f + PopupRise * rise, 0f);
                 float pop = t < 0.15f ? Mathf.Lerp(0.6f, 1.15f, t / 0.15f) : Mathf.Lerp(1.15f, 1f, Mathf.Min(1f, (t - 0.15f) / 0.15f));
                 popup.Label.transform.localScale = Vector3.one * pop;
-                Color color = PopupColor;
+                Color color = Mint;
                 color.a = t < 0.6f ? 1f : 1f - (t - 0.6f) / 0.4f;
                 popup.Label.color = color;
                 popups[i] = popup;
             }
         }
 
-        private SpriteRenderer Take(Stack<SpriteRenderer> pool, string label, Sprite sprite, int order)
+        private static void Apply(Particle p, float t)
         {
-            if (pool.Count > 0)
-                return pool.Pop();
-            var view = new GameObject(label).AddComponent<SpriteRenderer>();
-            view.transform.SetParent(transform, false);
-            view.sprite = sprite;
-            view.sortingOrder = order;
-            return view;
-        }
-
-        private static void Place(SpriteRenderer view, Vector3 position, float rotation, float scale, Color color)
-        {
-            view.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, 0f, rotation));
-            view.transform.localScale = Vector3.one * scale;
-            view.color = color;
-            view.gameObject.SetActive(true);
+            Transform view = p.View.transform;
+            float easeOut = 1f - (1f - t) * (1f - t);
+            Color color = p.Color;
+            switch (p.Kind)
+            {
+                case Kind.Beam:
+                    view.localScale = new Vector3(p.Length, Mathf.Lerp(p.ScaleFrom, p.ScaleTo, t), 1f);
+                    color.a = 1f - t;
+                    break;
+                case Kind.Shard:
+                    view.localScale = Vector3.one * (p.ScaleFrom * (1f - 0.4f * t));
+                    color.a = 1f - t * t;
+                    break;
+                case Kind.Spark:
+                    view.localScale = new Vector3(p.ScaleFrom * (1f - 0.6f * t), p.ScaleFrom * 0.8f, 1f);
+                    color.a = 1f - t * t;
+                    break;
+                default:
+                    view.localScale = Vector3.one * Mathf.Lerp(p.ScaleFrom, p.ScaleTo, easeOut);
+                    color.a = 1f - t * t;
+                    break;
+            }
+            p.View.color = color;
         }
 
         private TextMeshPro CreatePopup()

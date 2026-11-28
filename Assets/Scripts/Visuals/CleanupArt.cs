@@ -16,6 +16,10 @@ namespace SpaceJunkCleaner
         [SerializeField] private Sprite robotThruster;
         [SerializeField] private Sprite fxShard;
         [SerializeField] private Sprite fxBurst;
+        [SerializeField] private Sprite fxBeam;
+        [SerializeField] private Sprite fxMuzzle;
+        [SerializeField] private Sprite fxImpact;
+        [SerializeField] private Sprite fxSpark;
 
         private static CleanupArt instance;
         private static bool loaded;
@@ -24,6 +28,10 @@ namespace SpaceJunkCleaner
         public static Sprite RobotThruster => Instance ? Instance.robotThruster : null;
         public static Sprite FxShard => Instance ? Instance.fxShard : null;
         public static Sprite FxBurst => Instance ? Instance.fxBurst : null;
+        public static Sprite FxBeam => Instance ? Instance.fxBeam : null;
+        public static Sprite FxMuzzle => Instance ? Instance.fxMuzzle : null;
+        public static Sprite FxImpact => Instance ? Instance.fxImpact : null;
+        public static Sprite FxSpark => Instance ? Instance.fxSpark : null;
 
         private static CleanupArt Instance
         {

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="64" viewBox="0 0 256 64">
+  <!-- 레이저 빔 01: 흰색으로 그리고 코드에서 민트색을 입힌다. 가로로 늘려 쓴다. 256×64px = 1×0.25칸 -->
+  <defs>
+    <linearGradient id="glow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+      <stop offset="0.3" stop-color="#fff" stop-opacity="0.25"/>
+      <stop offset="0.5" stop-color="#fff" stop-opacity="0.6"/>
+      <stop offset="0.7" stop-color="#fff" stop-opacity="0.25"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="64" fill="url(#glow)"/>
+  <rect y="25" width="256" height="14" fill="#fff" opacity="0.85"/>
+  <rect y="29" width="256" height="6" fill="#fff"/>
+</svg>

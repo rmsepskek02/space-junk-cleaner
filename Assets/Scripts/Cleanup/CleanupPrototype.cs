@@ -260,12 +260,19 @@ namespace SpaceJunkCleaner
         {
             Vector3 start = robot.position + robot.up * 0.36f;
             Vector3 end = ToWorld(target);
-            Vector3 offset = end - start;
-            beam.transform.position = (start + end) * 0.5f;
-            beam.transform.rotation = Quaternion.Euler(0, 0, Mathf.Atan2(offset.y, offset.x) * Mathf.Rad2Deg);
-            beam.transform.localScale = new Vector3(offset.magnitude, 0.075f, 1f);
-            beamTime = BeamDuration;
-            beam.enabled = true;
+            if (effects.HasLaserArt)
+            {
+                effects.PlayLaser(start, end, BeamDuration);
+            }
+            else
+            {
+                Vector3 offset = end - start;
+                beam.transform.position = (start + end) * 0.5f;
+                beam.transform.rotation = Quaternion.Euler(0, 0, Mathf.Atan2(offset.y, offset.x) * Mathf.Rad2Deg);
+                beam.transform.localScale = new Vector3(offset.magnitude, 0.075f, 1f);
+                beamTime = BeamDuration;
+                beam.enabled = true;
+            }
 
             CleanupBalance.DebrisKind kind = grid.KindAt(target);
             if (!grid.TryHit(target, run.LaserDamage, out int reward))

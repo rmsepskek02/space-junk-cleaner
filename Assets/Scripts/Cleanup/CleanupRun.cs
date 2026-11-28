@@ -153,7 +153,7 @@ namespace SpaceJunkCleaner
         public int BestStage { get; private set; }
         public int Returns { get; private set; }
         public bool CanReturn => RunChips >= CleanupResearch.ReturnThreshold;
-        /// <summary>보스에 실패해 직전 스테이지를 반복 청소하는 중.</summary>
+        /// <summary>보스에 실패해 그 챕터의 N-1~N-4를 반복 청소하는 중.</summary>
         public bool Farming { get; private set; }
         /// <summary>마지막 보스 실패 뒤 업그레이드를 하나라도 샀으면 true. 반복 스테이지를 깨면 재도전한다.</summary>
         public bool UpgradedSinceFail { get; private set; }
@@ -161,6 +161,10 @@ namespace SpaceJunkCleaner
         public int RunCleared { get; private set; }
         /// <summary>보스와 싸우는 중(보스 스테이지이고 반복 청소가 아님).</summary>
         public bool InBossFight => Info.IsBossStage && !Farming;
+        /// <summary>현재 챕터의 첫 스테이지 번호(N-1). 보스 실패 뒤 반복 청소를 여기서 시작한다.</summary>
+        public int ChapterStart => (Info.Chapter - 1) * CleanupStage.StagesPerChapter + 1;
+        /// <summary>반복 청소 중 보스 바로 앞 스테이지(N-4)에 있다. 여기를 깨면 재도전하거나 N-1로 돌아간다.</summary>
+        public bool AtBossGate => Farming && Info.Sub == CleanupStage.StagesPerChapter - 1;
         public bool AutoUpgrades => AutoUpgradeOn && Research.HasAutoUpgrade;
 
         /// <summary>최종 피해 = 기본 피해 × 2^등급 × (1 + 공격력 레벨) × 영구 공격력.</summary>
@@ -327,19 +331,28 @@ namespace SpaceJunkCleaner
         /// <summary>보스 파편이 떨어져 이 스테이지에서 치울 잔해가 늘었다.</summary>
         public void AddDebris(int count) => TotalDebris += count;
 
-        /// <summary>보스 도전 실패. 직전 스테이지(farmDebris개)를 반복 청소한다.</summary>
+        /// <summary>보스 도전 실패. 챕터 첫 스테이지(farmDebris개)부터 보스 앞까지 반복 청소한다.</summary>
         public void FailBoss(int farmDebris)
         {
-            Stage = Math.Max(1, Stage - 1);
+            Stage = ChapterStart;
             Farming = true;
             UpgradedSinceFail = false;
             TotalDebris = farmDebris;
             ClearedDebris = 0;
         }
 
-        /// <summary>반복 스테이지를 깼지만 실패 뒤 업그레이드가 없어 같은 스테이지를 다시 청소한다.</summary>
+        /// <summary>반복 청소 중 보스 앞이 아닌 스테이지를 깼다. 다음 스테이지로 가되 반복 청소는 이어진다(칩·부품 없음).</summary>
+        public void ContinueFarm(int nextDebris)
+        {
+            Stage++;
+            TotalDebris = nextDebris;
+            ClearedDebris = 0;
+        }
+
+        /// <summary>보스 앞 스테이지를 깼지만 실패 뒤 업그레이드가 없어 챕터 첫 스테이지부터 다시 청소한다.</summary>
         public void RepeatFarm(int farmDebris)
         {
+            Stage = ChapterStart;
             TotalDebris = farmDebris;
             ClearedDebris = 0;
         }

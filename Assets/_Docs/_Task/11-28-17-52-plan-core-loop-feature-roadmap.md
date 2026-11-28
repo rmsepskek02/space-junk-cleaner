@@ -52,7 +52,7 @@
 | F6 | 스테이지 구조(챕터-스테이지, 자동 전환, 난이도 상승, 보스) | P0 | 합의 | PC A | CleanupBalance, CleanupGrid, CleanupPrototype, CleanupSave, CleanupOffline |
 | F5 | 회차 업그레이드 확장(상한 없음, 공격력·공격 속도·이동 속도·고철 획득량) | P0 | 합의 | PC A | CleanupBalance, CleanupRun, CleanupHud, CleanupSave |
 | F9 | UI 개편(스테이지 표시, 업그레이드 목록, 귀환·연구 화면) | P0 | 합의 | PC A | CleanupHud, 새 화면 |
-| F1 | 3슬롯 무기 장착과 병렬 사격, 별도 장착 화면 | P1 | [합의 사항 및 열린 결정](../FeatureDesign.md) | PC B | CleanupWeapon, CleanupRun, CleanupPrototype, CleanupHud, CleanupSave, CleanupOffline |
+| F1 | 3슬롯 무기 장착과 병렬 사격, 별도 장착 화면 | P1 | [구현 완료 · Editor 및 Android 검증](11-28-14-45-design-multi-weapon-loadout.md) | PC B | CleanupWeapon, CleanupRun, CleanupPrototype, CleanupHud, CleanupSave, CleanupOffline |
 | F2 | 기지 귀환(환생). 초기화·유지·지급과 확인 창 | P0 | 합의 | PC A | CleanupRun, CleanupSave, CleanupPrototype, 새 귀환 UI |
 | F3 | 영구 연구. 연구 칩으로 기본 레이저에 새 특성(예: 관통) 추가 | P0 | 합의 | PC A | CleanupWeapon(타격), CleanupGrid, CleanupSave, 새 연구 UI |
 | F4 | 오프라인 정산에 장착·연구 효과, 스테이지·보스 진행, 보스 실패 시 자동 업그레이드 반영, 중복 지급 방지 | P0 | 합의 | PC A | CleanupOffline, CleanupSave |

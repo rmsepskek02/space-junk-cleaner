@@ -5,6 +5,7 @@ namespace SpaceJunkCleaner
     /// </summary>
     internal static class CleanupBalance
     {
+        public const float StageClearPause = 1.3f;
         public const float FlightSpeed = 5f;
         public const float AimTime = 0.28f;
         public const float ShotInterval = 0.66f;

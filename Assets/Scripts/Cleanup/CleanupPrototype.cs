@@ -9,9 +9,7 @@ namespace SpaceJunkCleaner
     {
         private const float BeamDuration = 0.12f;
         private const float PulseDuration = 0.2f;
-        // 스테이지 완료 띠를 보여 주는 동안 기다렸다가 다음 스테이지로 넘어간다.
-        private const float StageClearPause = 1.3f;
-        // 귀환 워프. 로봇이 빛기둥과 함께 위로 솟구쳐 사라진다.
+        private readonly CleanupShots shots = new();
         private const float WarpDuration = 1f;
         private const float WarpRise = 3.5f;
         private static readonly Color Violet = new(0.66f, 0.55f, 1f);
@@ -25,8 +23,9 @@ namespace SpaceJunkCleaner
         private CleanupGrid grid;
         private readonly List<Vector2Int> removed = new();
         private readonly Queue<Vector2Int> path = new();
-        private readonly List<Vector2Int> pierced = new();
+        private Vector2Int pierceEnd;
         private readonly Dictionary<Vector2Int, SpriteRenderer> debrisViews = new();
+        private readonly Dictionary<Vector2Int, Color> hitViewColors = new();
         private readonly Color mint = new(0.43f, 1f, 0.85f);
         private const float DebrisArtScale = 0.8f;
         private static readonly Color LaserHeat = new(1f, 0.45f, 0.32f);
@@ -42,6 +41,9 @@ namespace SpaceJunkCleaner
         private SpriteRenderer lens;
         private SpriteRenderer beam;
         private SpriteRenderer pulseFlash;
+        private SpriteRenderer cutterFlash;
+        private Sprite cutterSprite;
+        private float cutterTime;
         private Camera worldCamera;
         private Sprite pixel;
         private Sprite debrisSprite;
@@ -51,7 +53,7 @@ namespace SpaceJunkCleaner
         private CleanupHud hud;
         private CleanupSave save;
         private long? pausedAt;
-        private Color undamagedColor;
+        private double combatTime;
         private float timer;
         private float beamTime;
         private float pulseTime;
@@ -118,6 +120,16 @@ namespace SpaceJunkCleaner
                 new(.5f, 1f), new(.15f, .85f), new(0f, .5f), new(.15f, .15f)
             });
 
+            var arc = new Vector2[26];
+            for (int i = 0; i <= 12; i++)
+            {
+                float angle = (i * 10f - 60f) * Mathf.Deg2Rad;
+                var direction = new Vector2(Mathf.Sin(angle), Mathf.Cos(angle));
+                arc[i] = Vector2.one * 0.5f + direction * 0.48f;
+                arc[arc.Length - 1 - i] = Vector2.one * 0.5f + direction * 0.35f;
+            }
+            cutterSprite = MakeSprite("Cutter arc", arc, 96);
+
             if (CleanupArt.HasBackdrop)
             {
                 var backdrop = new GameObject("Cleanup backdrop").AddComponent<CleanupBackdrop>();
@@ -141,7 +153,8 @@ namespace SpaceJunkCleaner
                     grid.RemoveRestoredDebris(cleared);
             }
 
-            hud = new CleanupHud(transform, BuyUpgrade, SelectWeapon, BuyResearch, RequestReturn, ConfirmReturn);
+            hud = new CleanupHud(transform, BuyUpgrade, EquipWeapon, DrawWeapon, ToggleAutoDraw,
+                BuyResearch, RequestReturn, ConfirmReturn);
             if (restored != null)
                 ApplyOffline(restored.savedAtUtcMs, UtcNow());
             else
@@ -178,6 +191,9 @@ namespace SpaceJunkCleaner
                 pulseFlash.transform.localScale = Vector3.one * Mathf.Lerp(3f, 0.8f, pulseTime / PulseDuration);
             }
 
+            if (cutterFlash.enabled && (cutterTime -= delta) <= 0f)
+                cutterFlash.enabled = false;
+
             hud.UpdateSafeArea();
             hud.Tick(delta);
             if (phase == Phase.Warping)
@@ -187,6 +203,14 @@ namespace SpaceJunkCleaner
             }
             if (pausedAt.HasValue || hud.IsReturnSummaryOpen || hud.IsReturnConfirmOpen || hud.IsChipGainShowing)
                 return;
+
+            combatTime += delta;
+            if (run.AutoDraw && run.CanDraw)
+            {
+                run.SpendAutomatically();
+                RefreshWeaponProgress();
+                UpdateLens();
+            }
 
             if (phase is Phase.Seeking or Phase.Flying or Phase.Cleaning or Phase.Departing)
             {
@@ -209,7 +233,7 @@ namespace SpaceJunkCleaner
                     Fly(run.FlightSpeed * delta);
                     break;
                 case Phase.Cleaning:
-                    if ((timer -= delta) <= 0f)
+                    if (shots.Next(run) <= combatTime)
                         Fire();
                     break;
                 case Phase.Departing:
@@ -256,13 +280,16 @@ namespace SpaceJunkCleaner
                 if (run.InBossFight)
                 {
                     // 보스전은 저장하지 않으므로 처음부터 다시 시작하는 상태로 되돌린 뒤 오프라인 정산한다.
+                    // 잔해 화면은 복귀할 때 새 격자로 다시 만든다.
                     RestartStage();
+                    hitViewColors.Clear();
                 }
                 else
                 {
                     grid.ResetDamage();
-                    if (phase == Phase.Cleaning && debrisViews.TryGetValue(target, out SpriteRenderer aimed))
-                        aimed.color = undamagedColor;
+                    foreach (var hit in hitViewColors)
+                        debrisViews[hit.Key].color = hit.Value;
+                    hitViewColors.Clear();
                 }
                 SaveProgress(pausedAt.Value);
                 return;
@@ -279,6 +306,8 @@ namespace SpaceJunkCleaner
             robot.position = ToWorld(cell);
             beam.enabled = false;
             pulseFlash.enabled = false;
+            cutterFlash.enabled = false;
+            shots.Reset();
             engine.color = mint;
             phase = Phase.Seeking;
             BeginStage();
@@ -309,8 +338,10 @@ namespace SpaceJunkCleaner
                 RestartStage();
 
             SaveProgress(now);
-            if (result.Debris > 0 || result.StagesCleared > 0 || result.BossFails > 0)
-                hud.ShowReturnSummary(result, run.Scrap - oldScrap, run.Upgrades.Levels, fromStage, run.Info.Name, capped);
+            bool spent = result.AcquiredWeapons != 0 || result.UpgradeScrap > 0d || result.DrawScrap > 0d;
+            if (result.Debris > 0 || result.StagesCleared > 0 || result.BossFails > 0 || spent)
+                hud.ShowReturnSummary(result, run.Scrap - oldScrap + result.DrawScrap + result.UpgradeScrap,
+                    run.Upgrades.Levels, fromStage, run.Info.Name, capped);
             if (result.BossFails > 0)
                 stalledGlow = true;
         }
@@ -344,7 +375,7 @@ namespace SpaceJunkCleaner
                 // 스테이지 완료. 띠를 잠깐 보여 준 뒤 다음으로 넘어간다.
                 // 반복 청소 중이면 실패 뒤 업그레이드를 샀을 때만 보스에 재도전하고, 아니면 같은 스테이지를 다시 청소한다.
                 phase = Phase.StageClear;
-                timer = StageClearPause;
+                timer = CleanupBalance.StageClearPause;
                 engine.color = mint;
                 if (run.Farming)
                 {
@@ -419,32 +450,85 @@ namespace SpaceJunkCleaner
             Face(ToWorld(target) - robot.position);
             engine.color = new Color(0.19f, 0.42f, 0.51f);
             phase = Phase.Cleaning;
-            // 보스는 잔해 화면이 없고 CleanupBossView가 맞은 표시를 한다.
-            if (debrisViews.TryGetValue(target, out SpriteRenderer aimed))
-                undamagedColor = aimed.color;
-            timer = run.AimTime;
+            shots.Begin(combatTime, run.AimTime);
         }
 
         private void Fire()
         {
-            Vector3 start = robot.position + robot.up * 0.36f;
-            Vector3 end = ToWorld(target);
-            CleanupWeapon weapon = run.Weapon;
-            Color shotColor = ShotColor();
             int clearedBefore = removed.Count;
-            pierced.Clear();
-            bool cleared = CleanupCombat.Strike(grid, run, removed, cell, target, run.WeaponDamage, OnDebrisCleared, pierced.Add);
+            shots.FireDue(combatTime, grid, run, removed, cell, target, ShowHit, OnDebrisCleared, ShowPulse);
+            if (removed.Count != clearedBefore)
+            {
+                run.SpendAutomatically();
+                RefreshWeaponProgress();
+                UpdateLens();
+            }
+            if (bossView)
+            {
+                if (grid.HasBoss)
+                    bossView.SetHealth(grid.BossHealth / grid.BossMaxHealth);
+                else
+                    BossDefeated();
+            }
+            if (!grid.ContainsDebris(target))
+            {
+                phase = Phase.Departing;
+                timer = CleanupBalance.DepartureTime;
+            }
+            else if (fragmentsLanded && grid.IsBoss(target))
+            {
+                // 보스를 쏘는 동안 파편이 떨어지면 주변 잔해부터 치우도록 다시 조준한다.
+                phase = Phase.Departing;
+                timer = CleanupBalance.DepartureTime;
+            }
+        }
 
-            // 관통하면 빔을 마지막으로 뚫은 잔해까지 늘이고, 앞 잔해와 중간 잔해에도 명중 불꽃을 낸다.
-            Vector3 beamEnd = pierced.Count > 0 ? ToWorld(pierced[^1]) : end;
+        private void ShowHit(CleanupWeapon weapon, Vector2Int from, Vector2Int coordinate)
+        {
+            Vector3 end = ToWorld(coordinate);
+            // 보스는 잔해 화면이 없고 CleanupBossView가 맞은 표시를 한다.
+            if (debrisViews.TryGetValue(coordinate, out SpriteRenderer view))
+            {
+                hitViewColors.TryAdd(coordinate, view.color);
+                Color hitColor = view.sprite == debrisSprite ? Color.white : LaserHeat;
+                view.color = Color.Lerp(view.color, hitColor, 0.28f);
+            }
+            else if (bossView && grid.IsBoss(coordinate))
+            {
+                bossView.Hit();
+            }
+            if (weapon == CleanupWeapon.Cutter)
+            {
+                cutterFlash.transform.position = robot.position;
+                cutterFlash.transform.rotation = robot.rotation;
+                cutterTime = PulseDuration;
+                cutterFlash.enabled = true;
+                return;
+            }
+
+            if (weapon == CleanupWeapon.Laser && from != cell)
+            {
+                if (coordinate != pierceEnd)
+                {
+                    Vector3 direction = (end - robot.position).normalized;
+                    effects.PlayImpact(end - direction * 0.2f, direction);
+                }
+                return;
+            }
+
+            Vector3 start = from == cell ? robot.position + robot.up * 0.36f : ToWorld(from);
+            if (weapon == CleanupWeapon.Laser)
+                pierceEnd = CleanupCombat.PierceEnd(grid, cell, coordinate, run.Research.PierceCells);
+            Vector3 beamEnd = weapon == CleanupWeapon.Laser ? ToWorld(pierceEnd) : end;
+            Color shotColor = ShotColor(weapon);
             if (effects.HasLaserArt)
             {
-                effects.PlayLaser(start, beamEnd, BeamDuration, run.LaserTier, shotColor);
-                Vector3 direction = (beamEnd - start).normalized;
-                if (pierced.Count > 0)
+                effects.PlayLaser(start, beamEnd, BeamDuration, weapon == CleanupWeapon.Focused ? 4 : run.LaserTier, shotColor);
+                if (weapon == CleanupWeapon.Laser && pierceEnd != coordinate)
+                {
+                    Vector3 direction = (beamEnd - start).normalized;
                     effects.PlayImpact(end - direction * 0.2f, direction);
-                for (int i = 0; i < pierced.Count - 1; i++)
-                    effects.PlayImpact(ToWorld(pierced[i]) - direction * 0.2f, direction);
+                }
             }
             else
             {
@@ -456,63 +540,14 @@ namespace SpaceJunkCleaner
                 beamTime = BeamDuration;
                 beam.enabled = true;
             }
-            foreach (Vector2Int hit in pierced)
-                if (debrisViews.TryGetValue(hit, out SpriteRenderer behind))
-                    TintHit(behind);
-
-            if (removed.Count != clearedBefore)
-            {
-                // 관통으로 뒤 잔해만 치운 경우에도 보상을 저장하고, 자동 강화 장치가 켜져 있으면 바로 산다.
-                if (run.AutoUpgrades && run.AutoBuyUpgrades())
-                    UpdateLens();
-                SaveProgress(UtcNow());
-                hud.Refresh(run);
-            }
-
-            if (bossView)
-            {
-                if (grid.HasBoss)
-                {
-                    bossView.SetHealth(grid.BossHealth / grid.BossMaxHealth);
-                    if (grid.IsBoss(target) || pierced.Exists(grid.IsBoss))
-                        bossView.Hit();
-                }
-                else
-                {
-                    BossDefeated();
-                }
-            }
-
-            if (!cleared)
-            {
-                if (debrisViews.TryGetValue(target, out SpriteRenderer aimed))
-                    TintHit(aimed);
-                // 보스를 쏘는 동안 파편이 떨어지면 주변 잔해부터 치우도록 다시 조준한다.
-                if (fragmentsLanded && grid.IsBoss(target))
-                {
-                    phase = Phase.Departing;
-                    timer = CleanupBalance.DepartureTime;
-                    return;
-                }
-                timer = run.ShotInterval(weapon);
-                return;
-            }
-
-            if (weapon == CleanupWeapon.Pulse)
-            {
-                pulseFlash.transform.position = end;
-                pulseFlash.transform.localScale = Vector3.one * 0.8f;
-                pulseTime = PulseDuration;
-                pulseFlash.enabled = true;
-            }
-            phase = Phase.Departing;
-            timer = CleanupBalance.DepartureTime;
         }
 
-        private void TintHit(SpriteRenderer view)
+        private void ShowPulse(Vector2Int coordinate)
         {
-            Color hitColor = view.sprite == debrisSprite ? Color.white : LaserHeat;
-            view.color = Color.Lerp(view.color, hitColor, 0.28f);
+            pulseFlash.transform.position = ToWorld(coordinate);
+            pulseFlash.transform.localScale = Vector3.one * 0.8f;
+            pulseTime = PulseDuration;
+            pulseFlash.enabled = true;
         }
 
         private void OnDebrisCleared(Vector2Int coordinate, CleanupBalance.DebrisKind kind, double reward)
@@ -529,6 +564,7 @@ namespace SpaceJunkCleaner
                 return;
             Destroy(view.gameObject);
             debrisViews.Remove(coordinate);
+            hitViewColors.Remove(coordinate);
         }
 
         /// <summary>새 스테이지를 시작할 때 부른다. 보스전이면 보스 화면과 시간을 준비하고 시작 띠를 보여 준다.</summary>
@@ -628,7 +664,7 @@ namespace SpaceJunkCleaner
         private void FailBossFight()
         {
             phase = Phase.StageClear;
-            timer = StageClearPause;
+            timer = CleanupBalance.StageClearPause;
             transition = Transition.Fail;
             engine.color = mint;
             hud.ShowStrip("보스 도전 실패", Danger);
@@ -689,8 +725,7 @@ namespace SpaceJunkCleaner
                 effects.PlayUpgrade(robot, run.LaserTier, $"{CleanupResearch.Name(kind)}{level}");
             }
 
-            if (run.AutoUpgrades)
-                run.AutoBuyUpgrades();
+            run.SpendAutomatically();
             SaveProgress(UtcNow());
             hud.Refresh(run, stalled: phase == Phase.Stalled);
             UpdateLens();
@@ -724,6 +759,8 @@ namespace SpaceJunkCleaner
             beam.enabled = false;
             pulseFlash.enabled = false;
             engine.color = Violet;
+            cutterFlash.enabled = false;
+            shots.Reset();
             warpOrigin = robot.position;
             Face(Vector3.up);
             effects.PlayWarp(warpOrigin, Violet, 6f, WarpDuration + 0.3f);
@@ -796,32 +833,51 @@ namespace SpaceJunkCleaner
             foreach (SpriteRenderer view in debrisViews.Values)
                 Destroy(view.gameObject);
             debrisViews.Clear();
+            hitViewColors.Clear();
             CreateDebrisViews();
             robot.position = ToWorld(cell);
             FollowRobot();
         }
 
-        private void SelectWeapon(CleanupWeapon weapon)
+        private void EquipWeapon(int slot, CleanupWeapon weapon)
         {
-            if (!run.TrySelectWeapon(weapon))
-                return;
+            if (run.TryEquip(slot, weapon))
+                RefreshWeaponProgress();
+        }
 
-            SaveProgress(UtcNow());
-            hud.Refresh(run, stalled: phase == Phase.Stalled);
+        private void DrawWeapon()
+        {
+            if (run.TryDraw() != CleanupWeapon.Laser)
+                RefreshWeaponProgress();
+        }
+
+        private void ToggleAutoDraw()
+        {
+            run.ToggleAutoDraw();
+            run.SpendAutomatically();
+            RefreshWeaponProgress();
             UpdateLens();
         }
 
-        private Color ShotColor() => run.Weapon switch
+        private void RefreshWeaponProgress()
+        {
+            SaveProgress(UtcNow());
+            hud.Refresh(run, stalled: phase == Phase.Stalled);
+        }
+
+        private Color ShotColor(CleanupWeapon weapon) => weapon switch
         {
             CleanupWeapon.Pulse => Lilac,
             CleanupWeapon.Focused => Amber,
+            CleanupWeapon.Chain => new Color(0.43f, 0.72f, 1f),
+            CleanupWeapon.Twin => new Color(1f, 0.6f, 0.84f),
             _ => CleanupEffects.LaserColor(run.LaserTier)
         };
 
         private void UpdateLens()
         {
             if (lens)
-                lens.color = ShotColor();
+                lens.color = ShotColor(CleanupWeapon.Laser);
         }
 
         private void Face(Vector3 direction)
@@ -917,6 +973,9 @@ namespace SpaceJunkCleaner
             pulseFlash = CreateSprite("Pulse flash", pulseSprite, Vector3.zero, Vector2.one,
                 new Color(Lilac.r, Lilac.g, Lilac.b, 0.42f), 4);
             pulseFlash.enabled = false;
+            cutterFlash = CreateSprite("Cutter arc", cutterSprite, Vector3.zero, Vector2.one * 4.2f,
+                new Color(0.6f, 1f, 0.72f, 0.78f), 7);
+            cutterFlash.enabled = false;
         }
 
         private SpriteRenderer AddRobotPart(string label, Sprite sprite, Vector2 position, Vector2 scale, Color color, int order)
@@ -986,6 +1045,7 @@ namespace SpaceJunkCleaner
             ReleaseSprite(debrisSprite);
             ReleaseSprite(hullSprite);
             ReleaseSprite(pulseSprite);
+            ReleaseSprite(cutterSprite);
         }
 
         private static void ReleaseSprite(Sprite sprite)

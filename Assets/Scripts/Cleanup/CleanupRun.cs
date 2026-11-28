@@ -17,9 +17,11 @@ namespace SpaceJunkCleaner
             ClearedDebris = saved?.removed?.Length ?? 0;
             Scrap = Math.Max(0d, saved?.scrapValue ?? 0d);
             Upgrades.Restore(saved?.upgrades);
-            PulseUnlocked = saved?.pulseUnlocked ?? false;
-            FocusedUnlocked = saved?.focusedUnlocked ?? false;
-            Weapon = saved?.weapon ?? CleanupWeapon.Laser;
+            OwnedWeapons = saved?.ownedWeapons ?? 0;
+            if (saved?.auxiliary != null)
+                Array.Copy(saved.auxiliary, auxiliary, auxiliary.Length);
+            AutoDraw = saved?.autoDraw ?? true;
+            DrawSeed = saved?.drawSeed ?? new Random().Next(1, int.MaxValue);
             Research.Restore(saved?.research);
             Chips = Math.Max(0, saved?.chips ?? 0);
             RunChips = Math.Max(0, saved?.runChips ?? 0);
@@ -38,9 +40,24 @@ namespace SpaceJunkCleaner
         public int ClearedDebris { get; private set; }
         public double Scrap { get; private set; }
         public CleanupUpgrades Upgrades { get; } = new();
-        public bool PulseUnlocked { get; private set; }
-        public bool FocusedUnlocked { get; private set; }
-        public CleanupWeapon Weapon { get; private set; }
+        private readonly CleanupWeapon[] auxiliary = new CleanupWeapon[CleanupCombat.SlotCount - 1];
+        public int OwnedWeapons { get; private set; }
+        public bool AutoDraw { get; private set; }
+        public int DrawSeed { get; }
+        public int DrawCost => CleanupCombat.DrawCost(UnlockedCount);
+        public bool CanDraw => DrawCost > 0 && Scrap >= DrawCost;
+        public CleanupWeapon WeaponAt(int slot) => slot == 0 ? CleanupWeapon.Laser : auxiliary[slot - 1];
+        public int UnlockedCount
+        {
+            get
+            {
+                int count = 0;
+                for (int weapon = 1; weapon <= CleanupCombat.AuxiliaryCount; weapon++)
+                    if (IsUnlocked((CleanupWeapon)weapon))
+                        count++;
+                return count;
+            }
+        }
         public bool IsStageComplete => ClearedDebris >= TotalDebris;
 
         public CleanupResearch Research { get; } = new();
@@ -62,7 +79,7 @@ namespace SpaceJunkCleaner
         public bool InBossFight => Info.IsBossStage && !Farming;
         public bool AutoUpgrades => AutoUpgradeOn && Research.HasAutoUpgrade;
 
-        public double WeaponDamage => CleanupCombat.BaseDamage(Weapon) * Upgrades.DamageMultiplier * Research.DamageMultiplier;
+        public double DamageFor(CleanupWeapon weapon) => CleanupCombat.BaseDamage(weapon) * Upgrades.DamageMultiplier * Research.DamageMultiplier;
         public float ShotInterval(CleanupWeapon weapon) => (float)(CleanupCombat.ShotInterval(weapon) / Upgrades.SpeedDivisor);
         public float AimTime => (float)(CleanupBalance.AimTime / Upgrades.SpeedDivisor);
         public float FlightSpeed => (float)(CleanupBalance.FlightSpeed * Upgrades.MoveMultiplier);
@@ -77,18 +94,68 @@ namespace SpaceJunkCleaner
             }
         }
 
-        public bool IsUnlocked(CleanupWeapon weapon) => weapon switch
-        {
-            CleanupWeapon.Laser => true,
-            CleanupWeapon.Pulse => PulseUnlocked,
-            CleanupWeapon.Focused => FocusedUnlocked,
-            _ => false
-        };
+        public bool IsUnlocked(CleanupWeapon weapon) =>
+            weapon == CleanupWeapon.Laser || (OwnedWeapons & (1 << (int)weapon)) != 0;
 
-        public bool CanSelectWeapon(CleanupWeapon weapon)
+        public bool IsEquipped(CleanupWeapon weapon) => weapon == CleanupWeapon.Laser ||
+            auxiliary[0] == weapon || auxiliary[1] == weapon;
+
+        public bool TryEquip(int slot, CleanupWeapon weapon)
         {
-            int cost = CleanupCombat.UnlockCost(weapon);
-            return weapon != Weapon && (IsUnlocked(weapon) || (cost > 0 && Scrap >= cost));
+            if (slot < 1 || slot >= CleanupCombat.SlotCount || !IsUnlocked(weapon) || IsEquipped(weapon))
+                return false;
+            auxiliary[slot - 1] = weapon;
+            return true;
+        }
+
+        public void ToggleAutoDraw() => AutoDraw = !AutoDraw;
+
+        public CleanupWeapon TryDraw()
+        {
+            int cost = DrawCost;
+            if (cost == 0 || Scrap < cost)
+                return CleanupWeapon.Laser;
+
+            int count = UnlockedCount;
+            int pick = new Random(DrawSeed ^ (count * 7919)).Next(CleanupCombat.AuxiliaryCount - count);
+            for (int value = 1; value <= CleanupCombat.AuxiliaryCount; value++)
+            {
+                var weapon = (CleanupWeapon)value;
+                if (IsUnlocked(weapon) || pick-- != 0)
+                    continue;
+                Scrap -= cost;
+                OwnedWeapons |= 1 << value;
+                for (int slot = 0; slot < auxiliary.Length; slot++)
+                {
+                    if (auxiliary[slot] != CleanupWeapon.Laser)
+                        continue;
+                    auxiliary[slot] = weapon;
+                    break;
+                }
+                return weapon;
+            }
+            return CleanupWeapon.Laser;
+        }
+
+        public (double DrawScrap, double UpgradeScrap) SpendAutomatically(bool preparingBossRetry = false)
+        {
+            double startScrap = Scrap;
+            if (preparingBossRetry)
+                AutoBuyUpgrades();
+            double drawScrap = AutoDrawAvailable();
+            if (!preparingBossRetry && AutoUpgrades)
+                AutoBuyUpgrades();
+            return (drawScrap, startScrap - Scrap - drawScrap);
+        }
+
+        private double AutoDrawAvailable()
+        {
+            if (!AutoDraw)
+                return 0d;
+            double oldScrap = Scrap;
+            while (CanDraw)
+                TryDraw();
+            return oldScrap - Scrap;
         }
 
         /// <summary>잔해 하나의 보상을 고철 획득 배율과 함께 지급하고, 실제로 받은 고철을 돌려준다.</summary>
@@ -204,7 +271,7 @@ namespace SpaceJunkCleaner
             return count;
         }
 
-        /// <summary>자동 구매. 가장 싼 업그레이드부터 고철이 떨어질 때까지 산다. 하나라도 샀으면 true.</summary>
+        /// <summary>자동 구매. 가장 싼 업그레이드부터 보유 고철로 산다.</summary>
         public bool AutoBuyUpgrades()
         {
             double before = Scrap;
@@ -213,24 +280,6 @@ namespace SpaceJunkCleaner
             if (bought && Farming)
                 UpgradedSinceFail = true;
             return bought;
-        }
-
-        public bool TrySelectWeapon(CleanupWeapon weapon)
-        {
-            if (!CanSelectWeapon(weapon))
-                return false;
-
-            if (!IsUnlocked(weapon))
-            {
-                Scrap -= CleanupCombat.UnlockCost(weapon);
-                if (weapon == CleanupWeapon.Pulse)
-                    PulseUnlocked = true;
-                else
-                    FocusedUnlocked = true;
-            }
-
-            Weapon = weapon;
-            return true;
         }
     }
 }

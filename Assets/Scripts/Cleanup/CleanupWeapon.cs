@@ -4,77 +4,195 @@ using UnityEngine;
 
 namespace SpaceJunkCleaner
 {
-    internal enum CleanupWeapon { Laser = 0, Pulse = 1, Focused = 2 }
+    internal enum CleanupWeapon { Laser = 0, Pulse = 1, Focused = 2, Chain = 3, Twin = 4, Cutter = 5 }
 
     internal static class CleanupCombat
     {
-        public const int PulseUnlockCost = 40;
-        public const int FocusedUnlockCost = 80;
+        public const int AuxiliaryCount = 5;
+        public const int SlotCount = 3;
+        public const int AllAuxiliary = (1 << (AuxiliaryCount + 1)) - 2;
+        private static readonly int[] DrawCosts = { 100, 400, 1500, 4000, 10000 };
 
-        public static int UnlockCost(CleanupWeapon weapon) => weapon switch
+        public static int DrawCost(int unlockedCount) =>
+            unlockedCount < DrawCosts.Length ? DrawCosts[unlockedCount] : 0;
+
+        public static string Name(CleanupWeapon weapon) => weapon switch
         {
-            CleanupWeapon.Pulse => PulseUnlockCost,
-            CleanupWeapon.Focused => FocusedUnlockCost,
-            _ => 0
+            CleanupWeapon.Pulse => "펄스 발사기",
+            CleanupWeapon.Focused => "집중 레이저",
+            CleanupWeapon.Chain => "연쇄 방전기",
+            CleanupWeapon.Twin => "쌍발 레이저",
+            CleanupWeapon.Cutter => "회전 커터",
+            _ => "기본 레이저"
         };
 
-        /// <summary>무기 기본 피해. 최종 피해 = 기본 피해 × 공격력 업그레이드 × 영구 공격력 연구(CleanupRun.WeaponDamage).</summary>
-        public static double BaseDamage(CleanupWeapon weapon) => weapon == CleanupWeapon.Focused ? 3d : 1d;
+        public static double BaseDamage(CleanupWeapon weapon) => weapon switch
+        {
+            CleanupWeapon.Focused => 3d,
+            CleanupWeapon.Twin => 0.75d,
+            CleanupWeapon.Cutter => 1.25d,
+            _ => 1d
+        };
 
-        /// <summary>무기 기본 발사 간격. 공격 속도 업그레이드는 CleanupRun.ShotInterval에서 나눈다.</summary>
         public static float ShotInterval(CleanupWeapon weapon) => weapon switch
         {
             CleanupWeapon.Pulse => 0.86f,
             CleanupWeapon.Focused => 1.1f,
+            CleanupWeapon.Chain => 1.2f,
+            CleanupWeapon.Twin => 0.9f,
+            CleanupWeapon.Cutter => 1.05f,
             _ => CleanupBalance.ShotInterval
         };
 
-        public static double SplashDamage(double damage) => damage > 1d ? damage - 1d : 1d;
-
-        /// <summary>
-        /// from 칸에서 target을 한 번 쏜다. target을 치웠으면 true.
-        /// 관통 레이저 연구가 있으면 기본 레이저는 target 뒤 일직선 칸의 잔해에도 피해 × 50%를 준다(F3).
-        /// 뒤 잔해를 맞힐 때마다 onPierced에 그 칸을 알린다. 보상은 잔해를 치운 순간 한 번만 확정한다.
-        /// </summary>
-        public static bool Strike(CleanupGrid grid, CleanupRun run, List<Vector2Int> removed, Vector2Int from, Vector2Int target,
-            double damage, Action<Vector2Int, CleanupBalance.DebrisKind, double> onCleared = null, Action<Vector2Int> onPierced = null)
+        public static void Fire(CleanupGrid grid, CleanupRun run, List<Vector2Int> removed, CleanupWeapon weapon,
+            Vector2Int origin, Vector2Int primary, Action<CleanupWeapon, Vector2Int, Vector2Int> onHit,
+            Action<Vector2Int, CleanupBalance.DebrisKind, double> onCleared, Action<Vector2Int> onPulse)
         {
-            Vector2Int targetOrigin = grid.ContainsDebris(target) ? grid.OriginAt(target) : target;
-            bool cleared = TryClear(grid, run, removed, target, damage, onCleared);
-            if (run.Weapon == CleanupWeapon.Laser && run.Research.PierceCells > 0)
+            double damage = run.DamageFor(weapon);
+            struck.Clear();
+            if (weapon == CleanupWeapon.Laser)
             {
-                var direction = new Vector2Int(Math.Sign(target.x - from.x), Math.Sign(target.y - from.y));
-                var hit = new HashSet<Vector2Int> { targetOrigin };
-                Vector2Int behind = target;
-                for (int i = 0; i < run.Research.PierceCells && direction != Vector2Int.zero; i++)
+                bool hasPrimary = grid.ContainsDebris(primary);
+                Hit(grid, run, removed, weapon, origin, primary, damage, onHit, onCleared);
+                if (hasPrimary)
                 {
-                    behind += direction;
-                    if (!grid.IsOpen(behind))
-                        break;
-                    // 이번 사격에서 이미 맞힌 대상(보스의 다른 칸)은 두 번 맞히지 않는다.
-                    if (!grid.ContainsDebris(behind) || !hit.Add(grid.OriginAt(behind)))
-                        continue;
-                    onPierced?.Invoke(behind);
-                    TryClear(grid, run, removed, behind, damage * CleanupResearch.PierceRatio, onCleared);
+                    Vector2Int direction = PierceDirection(origin, primary);
+                    if (direction == Vector2Int.zero)
+                        return;
+                    for (int step = 1; step <= run.Research.PierceCells; step++)
+                    {
+                        Vector2Int behind = primary + direction * step;
+                        if (!grid.IsOpen(behind))
+                            break;
+                        Hit(grid, run, removed, weapon, primary, behind, damage * CleanupResearch.PierceRatio,
+                            onHit, onCleared);
+                    }
                 }
+                return;
             }
 
-            if (!cleared)
-                return false;
-
-            if (run.Weapon == CleanupWeapon.Pulse)
+            if (weapon == CleanupWeapon.Cutter)
             {
-                double splash = SplashDamage(run.WeaponDamage);
-                foreach (Vector2Int offset in CleanupGrid.NeighborOffsets)
-                    TryClear(grid, run, removed, target + offset, splash, onCleared);
+                Vector2 forward = ((Vector2)(primary - origin)).normalized;
+                for (int y = -2; y <= 2; y++)
+                for (int x = -2; x <= 2; x++)
+                {
+                    var offset = new Vector2Int(x, y);
+                    if (offset.sqrMagnitude > 4 || Vector2.Dot(forward, ((Vector2)offset).normalized) < 0.5f)
+                        continue;
+                    Hit(grid, run, removed, weapon, origin, origin + offset, damage, onHit, onCleared);
+                }
+                return;
             }
 
-            return true;
+            if (!FindAuxiliaryTarget(grid, weapon, origin, primary, out Vector2Int first))
+                return;
+
+            switch (weapon)
+            {
+                case CleanupWeapon.Pulse:
+                    if (Hit(grid, run, removed, weapon, origin, first, damage, onHit, onCleared))
+                    {
+                        onPulse?.Invoke(first);
+                        foreach (Vector2Int offset in CleanupGrid.NeighborOffsets)
+                            Hit(grid, run, removed, weapon, first, first + offset, Math.Max(1d, damage - 1d), null, onCleared);
+                    }
+                    break;
+                case CleanupWeapon.Twin:
+                    bool hasSecond = FindAuxiliaryTarget(grid, weapon, origin, primary, out Vector2Int second, first);
+                    Hit(grid, run, removed, weapon, origin, first, damage, onHit, onCleared);
+                    if (hasSecond)
+                        Hit(grid, run, removed, weapon, origin, second, damage, onHit, onCleared);
+                    break;
+                case CleanupWeapon.Chain:
+                    Hit(grid, run, removed, weapon, origin, first, damage, onHit, onCleared);
+                    if (FindAuxiliaryTarget(grid, weapon, first, first, out Vector2Int hop, first, range: 2))
+                    {
+                        Hit(grid, run, removed, weapon, first, hop, damage, onHit, onCleared);
+                        if (FindAuxiliaryTarget(grid, weapon, hop, hop, out Vector2Int last, hop, first, range: 2))
+                            Hit(grid, run, removed, weapon, hop, last, damage, onHit, onCleared);
+                    }
+                    break;
+                default:
+                    Hit(grid, run, removed, weapon, origin, first, damage, onHit, onCleared);
+                    break;
+            }
         }
 
-        private static bool TryClear(CleanupGrid grid, CleanupRun run, List<Vector2Int> removed, Vector2Int target, double damage,
+        public static Vector2Int PierceEnd(CleanupGrid grid, Vector2Int origin, Vector2Int primary, int maxCells)
+        {
+            Vector2Int direction = PierceDirection(origin, primary);
+            Vector2Int end = primary;
+            if (direction == Vector2Int.zero)
+                return end;
+            for (int step = 1; step <= maxCells; step++)
+            {
+                Vector2Int behind = primary + direction * step;
+                if (!grid.IsOpen(behind))
+                    break;
+                if (grid.ContainsDebris(behind))
+                    end = behind;
+            }
+            return end;
+        }
+
+        private static Vector2Int PierceDirection(Vector2Int origin, Vector2Int primary) =>
+            new(Math.Sign(primary.x - origin.x), Math.Sign(primary.y - origin.y));
+
+        private static bool FindAuxiliaryTarget(CleanupGrid grid, CleanupWeapon weapon, Vector2Int origin,
+            Vector2Int primary, out Vector2Int target, Vector2Int? exclude = null, Vector2Int? otherExclude = null, int range = 3)
+        {
+            target = default;
+            double best = double.NegativeInfinity;
+            for (int y = -range; y <= range; y++)
+            for (int x = -range; x <= range; x++)
+            {
+                int distance = x * x + y * y;
+                if (distance > range * range)
+                    continue;
+                Vector2Int candidate = origin + new Vector2Int(x, y);
+                if (candidate == exclude || candidate == otherExclude || !grid.ContainsDebris(candidate))
+                    continue;
+
+                double priority = weapon switch
+                {
+                    CleanupWeapon.Focused => grid.HealthAt(candidate),
+                    CleanupWeapon.Pulse => NeighborCount(grid, candidate),
+                    _ => 0d
+                };
+                // 보조 무기도 사거리 안의 주변 잔해를 보스보다 먼저 노린다(F1·F6 합의). 잔해가 없을 때만 보스를 친다.
+                if (grid.IsBoss(candidate))
+                    priority -= 1e15;
+                int bestDistance = (target - origin).sqrMagnitude;
+                if (priority < best || (priority == best && candidate != primary &&
+                    (target == primary || distance >= bestDistance)))
+                    continue;
+                best = priority;
+                target = candidate;
+            }
+            return best != double.NegativeInfinity;
+        }
+
+        private static int NeighborCount(CleanupGrid grid, Vector2Int cell)
+        {
+            int count = 0;
+            foreach (Vector2Int offset in CleanupGrid.NeighborOffsets)
+                if (grid.ContainsDebris(cell + offset))
+                    count++;
+            return count;
+        }
+
+        // 지금 처리 중인 사격에서 맞힌 대상의 기준 칸. Fire를 시작할 때 비운다.
+        private static readonly HashSet<Vector2Int> struck = new();
+
+        private static bool Hit(CleanupGrid grid, CleanupRun run, List<Vector2Int> removed, CleanupWeapon weapon,
+            Vector2Int from, Vector2Int target, double damage, Action<CleanupWeapon, Vector2Int, Vector2Int> onHit,
             Action<Vector2Int, CleanupBalance.DebrisKind, double> onCleared)
         {
+            // 한 번의 사격에서 같은 대상(보스의 9칸)은 한 번만 맞힌다.
+            if (!grid.ContainsDebris(target) || !struck.Add(grid.OriginAt(target)))
+                return false;
+            onHit?.Invoke(weapon, from, target);
             if (!grid.TryHit(target, damage, out double reward, out CleanupBalance.DebrisKind kind, out Vector2Int origin))
                 return false;
 
@@ -83,5 +201,52 @@ namespace SpaceJunkCleaner
             onCleared?.Invoke(origin, kind, credited);
             return true;
         }
+    }
+
+    internal sealed class CleanupShots
+    {
+        private readonly double[] availableAt = new double[CleanupCombat.SlotCount];
+        private readonly CleanupWeapon[] scheduled = new CleanupWeapon[CleanupCombat.SlotCount];
+        private double aimedAt;
+
+        public void Begin(double now, double aimTime) => aimedAt = now + aimTime;
+
+        public void Reset()
+        {
+            Array.Clear(availableAt, 0, availableAt.Length);
+            Array.Clear(scheduled, 0, scheduled.Length);
+        }
+
+        public double Next(CleanupRun run)
+        {
+            double next = double.PositiveInfinity;
+            for (int slot = 0; slot < CleanupCombat.SlotCount; slot++)
+            {
+                CleanupWeapon weapon = run.WeaponAt(slot);
+                if (slot != 0 && weapon == CleanupWeapon.Laser)
+                    continue;
+                next = Math.Min(next, Math.Max(aimedAt, ReadyAt(slot, weapon)));
+            }
+            return next;
+        }
+
+        public void FireDue(double now, CleanupGrid grid, CleanupRun run, List<Vector2Int> removed,
+            Vector2Int origin, Vector2Int primary, Action<CleanupWeapon, Vector2Int, Vector2Int> onHit = null,
+            Action<Vector2Int, CleanupBalance.DebrisKind, double> onCleared = null, Action<Vector2Int> onPulse = null)
+        {
+            if (now < aimedAt)
+                return;
+            for (int slot = 0; slot < CleanupCombat.SlotCount; slot++)
+            {
+                CleanupWeapon weapon = run.WeaponAt(slot);
+                if ((slot != 0 && weapon == CleanupWeapon.Laser) || now < ReadyAt(slot, weapon))
+                    continue;
+                scheduled[slot] = weapon;
+                availableAt[slot] = now + run.ShotInterval(weapon);
+                CleanupCombat.Fire(grid, run, removed, weapon, origin, primary, onHit, onCleared, onPulse);
+            }
+        }
+
+        private double ReadyAt(int slot, CleanupWeapon weapon) => scheduled[slot] == weapon ? availableAt[slot] : 0d;
     }
 }

@@ -68,6 +68,10 @@ namespace SpaceJunkCleaner
         private int awayFails;
         private string awayLastBoss;
         private bool returnGlow;
+        // 첫 회차 강화 안내(F2). 강조할 업그레이드 줄 번호, 없으면 -1.
+        private int guideRow = -1;
+        private float guideAge;
+        private bool guideShown;
         private float glowAge;
         private readonly TextMeshProUGUI returnWeapons;
         private double awayDrawScrap;
@@ -414,10 +418,78 @@ namespace SpaceJunkCleaner
                 UpdateChipGain();
             }
             AnimateReturnGlow(delta);
+            AnimateGuide(delta);
             if (stripTime <= 0f)
                 return;
             stripTime -= delta;
             strip.alpha = Mathf.Clamp01(stripTime / 0.35f);
+        }
+
+        /// <summary>
+        /// 강조할 업그레이드. 첫 회차(귀환 0회)이거나 보스 실패 뒤 반복 청소 중이고, 자동 강화 장치가 꺼져 있을 때
+        /// ×1로 살 수 있는 업그레이드 가운데 가장 싼 것. 없으면 -1.
+        /// </summary>
+        private int GuideRow(CleanupRun run, bool stalled)
+        {
+            if (stalled || run.AutoUpgrades || (run.Returns > 0 && !run.Farming))
+                return -1;
+            int best = -1;
+            double bestCost = double.MaxValue;
+            for (int i = 0; i < upgrades.Length; i++)
+            {
+                UpgradeKind kind = upgrades[i].Kind;
+                double cost = CleanupUpgrades.LevelCost(kind, run.Upgrades.Level(kind));
+                if (cost <= run.Scrap && cost < bestCost)
+                {
+                    best = i;
+                    bestCost = cost;
+                }
+            }
+            return best;
+        }
+
+        /// <summary>강화 탭이 보이면 가장 싼 구매 버튼이, 안 보이면 강화 탭 버튼이 빛나며 맥동한다.</summary>
+        private void AnimateGuide(float delta)
+        {
+            var tab = tabs[(int)Tab.Upgrade];
+            bool tabVisible = activeTab == Tab.Upgrade && !collapsed;
+            for (int i = 0; i < upgrades.Length; i++)
+                upgrades[i].Button.transform.localScale = Vector3.one;
+            tab.Button.transform.localScale = Vector3.one;
+            if (guideRow < 0)
+            {
+                if (guideShown)
+                {
+                    // 강조를 끝내며 원래 색으로 돌린다.
+                    guideShown = false;
+                    ShowTab(activeTab);
+                    if (lastRun != null)
+                        foreach (var row in upgrades)
+                            RefreshUpgradeRow(lastRun, row, lastStalled);
+                }
+                return;
+            }
+
+            if (!guideShown)
+                guideAge = 0f;
+            guideShown = true;
+            guideAge += delta;
+            float pulse = 0.5f + 0.5f * Mathf.Sin(guideAge * 6f);
+            // 선택한 탭(민트)과 헷갈리지 않게 추천은 금색으로 빛낸다.
+            Color glow = Color.Lerp(Gold, Color.white, 0.4f * pulse);
+            if (tabVisible)
+            {
+                Button button = upgrades[guideRow].Button;
+                button.transform.localScale = Vector3.one * (1f + 0.06f * pulse);
+                ((Image)button.targetGraphic).color = glow;
+                ((Image)tab.Button.targetGraphic).color = Mint;
+            }
+            else
+            {
+                tab.Button.transform.localScale = Vector3.one * (1f + 0.08f * pulse);
+                ((Image)tab.Button.targetGraphic).color = glow;
+                tab.Label.color = Ink;
+            }
         }
 
         private void AnimateReturnGlow(float delta)
@@ -475,6 +547,7 @@ namespace SpaceJunkCleaner
             }
             foreach (var row in upgrades)
                 RefreshUpgradeRow(run, row, stalled);
+            guideRow = GuideRow(run, stalled);
 
             RefreshWeaponSlots(run);
 

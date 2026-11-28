@@ -461,3 +461,18 @@ Unity 6000.3.10f1의 Universal 2D 프로젝트에서 기존 `Main` 씬을 사용
 - 훼손 확인. `main` 대비 삭제된 파일은 없다. 기존 파일 7개가 수정됐고, 빠진 줄은 기존 도형 레이저·로봇·잔해 코드를 그림이 없을 때의 대체 경로로 옮긴 부분, `CleanupHud`의 TextMeshPro 전환, 기술서 실행 환경 문장 확장뿐이다. `AGENTS.md`, 작업 이력, Plan 문서는 내용 추가만 있다.
 - 병합 직전 최종 코드(`a4d6685`)로 Editor Play 모드에서 잔해 변형 분포, 자동 청소 9/480·고철 37을 확인했다.
 - 남은 항목. 실기기 Build and Run으로 이번 아트·연출 전체(한글 HUD, 잔해 9종, 로봇, 레이저, 파괴 연출) 확인.
+
+## 11-28 13:49 저장 초기화 메뉴 Plan
+
+- 목표. 테스트할 때 저장 파일을 찾아 지우지 않고 메뉴 한 번으로 처음부터 시작한다.
+- 범위. Editor 전용 스크립트 `Assets/Editor/SaveResetMenu.cs`. 게임 빌드에는 포함되지 않는다.
+  - `Space Junk Cleaner > 저장 초기화 (Editor)`. `Application.persistentDataPath`의 `cleanup-progress.json`, `.bak`, `.tmp`를 모두 지운다. 본 파일만 지우면 백업에서 복원되므로 세 파일을 함께 지운다. Play 모드 중에는 종료 시 다시 저장되므로 실행하지 않고 안내한다. 확인 창을 띄운 뒤 지운다.
+  - `Space Junk Cleaner > 저장 초기화 (연결된 Android 기기)`. Unity에 설정된 Android SDK의 adb로 `pm clear <패키지 이름>`을 실행해 앱 데이터를 지운다. 기기가 없거나 실패하면 adb 출력을 보여 준다.
+  - `Space Junk Cleaner > 저장 폴더 열기`. 저장 위치를 탐색기로 연다.
+- 완료 기준. 컴파일 오류가 없고, Editor 메뉴 실행 후 세 파일이 지워져 Play 모드가 고철 0, 청소 0 / 480으로 시작한다.
+
+### 저장 초기화 메뉴 결과 (11-28 16:20)
+
+- `Assets/Editor/SaveResetMenu.cs`에 `Space Junk Cleaner` 메뉴를 추가했다. 저장 초기화 (Editor), 저장 초기화 (연결된 Android 기기), 저장 폴더 열기.
+- Editor 검증. 저장 파일 없이 6초 플레이해 `cleanup-progress.json`과 `.bak`이 생긴 것(고철 18, 청소 5/480)을 확인했다. 초기화 함수가 두 파일을 지운 뒤(지운 개수 2, `prefs`는 유지) 다시 Play하자 고철 0, 청소 0 / 480, 레이저 Lv. 1로 시작했다.
+- Android 대상으로 컴파일해 오류가 없고 Unity 설정의 SDK 경로를 읽는 것을 확인했다. 그 경로의 adb로 기기 없이 `pm clear`를 실행하면 `no devices/emulators found`, 종료 코드 1이 나오며 메뉴는 이 출력을 안내와 함께 보여 준다. 실제 기기 초기화는 사용자 PC에서 확인한다.

@@ -7,8 +7,14 @@ using UnityEngine.UI;
 
 namespace SpaceJunkCleaner
 {
+    /// <summary>
+    /// 청소 화면 HUD(F9). 상단에 챕터·스테이지, 고철, 청소 진행, 하단에 강화·무기·연구 탭 패널을 둔다.
+    /// 같은 탭을 다시 누르면 패널이 접힌다. 화면에 보이는 글자는 메이플스토리 TextMeshPro 폰트를 쓴다(AGENTS.md 5번).
+    /// </summary>
     internal sealed class CleanupHud
     {
+        private enum Tab { Upgrade, Weapon, Research }
+
         private static readonly Color Panel = new(0.058f, 0.103f, 0.16f, 0.96f);
         private static readonly Color Rail = new(0.14f, 0.23f, 0.31f);
         private static readonly Color Mint = new(0.43f, 1f, 0.85f);
@@ -16,27 +22,48 @@ namespace SpaceJunkCleaner
         private static readonly Color Amber = new(1f, 0.74f, 0.38f);
         private static readonly Color Muted = new(0.66f, 0.78f, 0.87f);
         private static readonly Color Ink = new(0.035f, 0.12f, 0.14f);
+        private static readonly Color Gold = new(1f, 0.84f, 0.42f);
+        private static readonly Color Short = new(1f, 0.55f, 0.6f);
         private const float IconSize = 34f;
+        private const float ExpandedHeight = 372f;
+        private const float CollapsedHeight = 68f;
+        private const float StripDuration = 1.3f;
+        private static readonly int[] BuyCounts = { 1, 10, 0 };
+        private static readonly string[] BuyLabels = { "×1", "×10", "최대" };
+
         private readonly RectTransform safeAreaRoot;
+        private readonly TextMeshProUGUI stage;
         private readonly TextMeshProUGUI scrap;
         private readonly TextMeshProUGUI progress;
         private readonly RectTransform progressFill;
         private readonly RectTransform scrapIcon;
-        private readonly TextMeshProUGUI level;
-        private readonly TextMeshProUGUI damage;
-        private readonly Button upgrade;
-        private readonly TextMeshProUGUI action;
+        private readonly RectTransform panel;
+        private readonly RectTransform topFrame;
+        private readonly (Tab Tab, Button Button, TextMeshProUGUI Label)[] tabs;
+        private readonly GameObject[] tabContents = new GameObject[3];
+        private readonly (Button Button, TextMeshProUGUI Label)[] buyModes = new (Button, TextMeshProUGUI)[3];
+        private readonly (UpgradeKind Kind, TextMeshProUGUI Title, TextMeshProUGUI Effect, Button Button, TextMeshProUGUI Price)[] upgrades;
+        private readonly TextMeshProUGUI weaponSummary;
         private readonly (CleanupWeapon Weapon, Button Button, TextMeshProUGUI Label)[] weapons;
+        private readonly CanvasGroup strip;
+        private readonly TextMeshProUGUI stripLabel;
         private readonly GameObject returnOverlay;
+        private readonly TextMeshProUGUI returnStage;
         private readonly TextMeshProUGUI returnDebris;
         private readonly TextMeshProUGUI returnScrap;
-        private readonly TextMeshProUGUI returnAction;
         private int awayDebris;
-        private int awayScrap;
+        private double awayScrap;
+        private string awayFrom;
+        private Tab activeTab = Tab.Upgrade;
+        private bool collapsed;
+        private int buyMode;
+        private float stripTime;
+        private CleanupRun lastRun;
+        private bool lastStalled;
         private Rect safeArea;
         private Vector2Int screenSize;
 
-        public CleanupHud(Transform parent, UnityAction onUpgrade, UnityAction<CleanupWeapon> onWeapon)
+        public CleanupHud(Transform parent, UnityAction<UpgradeKind> onBuy, UnityAction<CleanupWeapon> onWeapon)
         {
             var canvasObject = new GameObject("Cleanup HUD", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             canvasObject.transform.SetParent(parent, false);
@@ -54,53 +81,51 @@ namespace SpaceJunkCleaner
 
             safeAreaRoot = MakeRect("Safe area", canvasObject.transform);
 
-            RectTransform top = AddFrame("Sector HUD", safeAreaRoot);
-            StretchRow(top, 1f, -120f, -12f, 14f);
-            AddLabel(top, "섹터 01", 19, Muted, TextAlignmentOptions.Left, 1f, -43f, -13f);
-            scrap = AddLabel(top, "", 25, Mint, TextAlignmentOptions.Right, 1f, -43f, -13f, bold: true);
-            progress = AddLabel(top, "", 18, Color.white, TextAlignmentOptions.Left, 1f, -77f, -47f);
+            // 상단 HUD. 챕터·스테이지, 고철, 청소 진행 문구와 진행 바.
+            RectTransform top = AddFrame("Stage HUD", safeAreaRoot);
+            topFrame = top;
+            StretchRow(top, 1f, -112f, -12f, 14f);
+            stage = AddLabel(top, "", 26, Color.white, TextAlignmentOptions.Left, 1f, -44f, -12f, bold: true);
+            scrap = AddLabel(top, "", 25, Mint, TextAlignmentOptions.Right, 1f, -44f, -12f, bold: true);
             scrapIcon = AddIcon(top, UiArt.IconScrap, new Vector2(1f, 1f), new Vector2(-16f, -28f));
+            progress = AddLabel(top, "", 17, Color.white, TextAlignmentOptions.Left, 1f, -72f, -48f);
             RectTransform progressRail = AddPanel("Progress rail", top, UiArt.BarRail ? Color.white : Rail, UiArt.BarRail);
-            if (UiArt.BarRail)
-                StretchRow(progressRail, 1f, -99f, -87f, 16f);
-            else
-                StretchRow(progressRail, 1f, -96f, -88f, 16f);
+            StretchRow(progressRail, 1f, -93f, -81f, 16f);
             progressFill = AddPanel("Progress fill", progressRail, Mint, UiArt.BarFill);
             progressFill.anchorMin = Vector2.zero;
             progressFill.offsetMin = progressFill.offsetMax = Vector2.zero;
 
-            RectTransform card = AddFrame("Weapon card", safeAreaRoot);
-            StretchRow(card, 0f, 12f, 228f, 14f);
-            level = AddLabel(card, "", 23, Color.white, TextAlignmentOptions.Left, 1f, -41f, -13f, bold: true);
-            damage = AddLabel(card, "", 19, Muted, TextAlignmentOptions.Left, 1f, -72f, -45f);
-            if (AddIcon(card, UiArt.IconLaser, new Vector2(0f, 1f), new Vector2(16f, -27f)))
-            {
-                // 아이콘 오른쪽으로 제목과 피해량을 맞춘다.
-                level.rectTransform.offsetMin += new Vector2(IconSize + 8f, 0f);
-                damage.rectTransform.offsetMin += new Vector2(IconSize + 8f, 0f);
-            }
+            // 스테이지 완료 띠. 잠깐 떴다 사라진다.
+            RectTransform stripRect = AddFrame("Stage clear strip", safeAreaRoot);
+            stripRect.anchorMin = stripRect.anchorMax = new Vector2(0.5f, 0.7f);
+            stripRect.sizeDelta = new Vector2(300f, 58f);
+            strip = stripRect.gameObject.AddComponent<CanvasGroup>();
+            strip.blocksRaycasts = false;
+            stripLabel = AddLabel(stripRect, "", 26, Gold, TextAlignmentOptions.Center, 0.5f, -26f, 26f, bold: true);
+            stripLabel.font = UiFonts.BoldOutline;
+            strip.alpha = 0f;
 
-            RectTransform buttonRect = AddPanel("Upgrade laser", card, Mint, UiArt.Button);
-            StretchRow(buttonRect, 0f, 12f, 67f, 16f);
-            Image buttonImage = buttonRect.GetComponent<Image>();
-            buttonImage.raycastTarget = true;
-            upgrade = buttonRect.gameObject.AddComponent<Button>();
-            upgrade.targetGraphic = buttonImage;
-            upgrade.navigation = new Navigation { mode = Navigation.Mode.None };
-            var colors = ColorBlock.defaultColorBlock;
-            colors.highlightedColor = new Color(0.87f, 1f, 0.97f);
-            colors.pressedColor = new Color(0.72f, 0.91f, 0.87f);
-            colors.disabledColor = Color.white;
-            upgrade.colors = colors;
-            upgrade.onClick.AddListener(onUpgrade);
-            action = AddLabel(buttonRect, "", 22, Ink, TextAlignmentOptions.Center, 0.5f, -24f, 24f, bold: true);
-            weapons = new[]
+            // 하단 탭 패널.
+            panel = AddFrame("Tab panel", safeAreaRoot);
+            panel.anchorMin = new Vector2(0f, 0f);
+            panel.anchorMax = new Vector2(1f, 0f);
+            panel.offsetMin = new Vector2(14f, 12f);
+            panel.offsetMax = new Vector2(-14f, 12f + ExpandedHeight);
+            Image panelImage = panel.GetComponent<Image>();
+            panelImage.raycastTarget = true;
+
+            tabs = new[]
             {
-                AddWeaponSlot(card, CleanupWeapon.Laser, 0, onWeapon),
-                AddWeaponSlot(card, CleanupWeapon.Pulse, 1, onWeapon),
-                AddWeaponSlot(card, CleanupWeapon.Focused, 2, onWeapon)
+                AddTab(panel, Tab.Upgrade, "강화", 0),
+                AddTab(panel, Tab.Weapon, "무기", 1),
+                AddTab(panel, Tab.Research, "연구", 2)
             };
 
+            tabContents[(int)Tab.Upgrade] = BuildUpgradeTab(onBuy, out upgrades);
+            tabContents[(int)Tab.Weapon] = BuildWeaponTab(onWeapon, out weaponSummary, out weapons);
+            tabContents[(int)Tab.Research] = BuildResearchTab();
+
+            // 오프라인 복귀 요약.
             RectTransform overlay = AddPanel("Offline summary overlay", safeAreaRoot, new Color(0.02f, 0.04f, 0.07f, 0.78f));
             overlay.anchorMin = Vector2.zero;
             overlay.anchorMax = Vector2.one;
@@ -109,83 +134,272 @@ namespace SpaceJunkCleaner
             returnOverlay = overlay.gameObject;
 
             RectTransform summary = AddFrame("Offline summary", overlay);
-            StretchRow(summary, 0.5f, -114f, 114f, 32f);
+            StretchRow(summary, 0.5f, -130f, 130f, 32f);
             AddLabel(summary, "자리를 비운 동안", 23, Color.white, TextAlignmentOptions.Center, 1f, -56f, -15f, bold: true);
-            returnDebris = AddLabel(summary, "", 21, Muted, TextAlignmentOptions.Center, 1f, -94f, -60f);
-            returnScrap = AddLabel(summary, "", 24, Mint, TextAlignmentOptions.Center, 1f, -135f, -96f, bold: true);
-            RectTransform continueRect = AddPanel("Continue", summary, Mint, UiArt.Button);
-            StretchRow(continueRect, 0f, 15f, 71f, 20f);
-            Image continueImage = continueRect.GetComponent<Image>();
-            continueImage.raycastTarget = true;
-            Button continueButton = continueRect.gameObject.AddComponent<Button>();
-            continueButton.targetGraphic = continueImage;
-            continueButton.navigation = new Navigation { mode = Navigation.Mode.None };
-            continueButton.onClick.AddListener(() =>
+            returnStage = AddLabel(summary, "", 19, Color.white, TextAlignmentOptions.Center, 1f, -92f, -62f);
+            returnDebris = AddLabel(summary, "", 19, Muted, TextAlignmentOptions.Center, 1f, -122f, -94f);
+            returnScrap = AddLabel(summary, "", 24, Mint, TextAlignmentOptions.Center, 1f, -160f, -124f, bold: true);
+            (Button continueButton, _) = AddButton(summary, "Continue", Mint, () =>
             {
                 awayDebris = 0;
-                awayScrap = 0;
+                awayScrap = 0d;
+                awayFrom = null;
                 returnOverlay.SetActive(false);
             });
-            returnAction = AddLabel(continueRect, "", 22, Ink, TextAlignmentOptions.Center, 0.5f, -24f, 24f, bold: true);
+            StretchRow((RectTransform)continueButton.transform, 0f, 15f, 71f, 20f);
+            AddLabel(continueButton.transform, "계속하기", 22, Ink, TextAlignmentOptions.Center, 0.5f, -24f, 24f, bold: true);
             returnOverlay.SetActive(false);
+
+            ShowTab(Tab.Upgrade);
             UpdateSafeArea();
         }
 
         public bool IsReturnSummaryOpen => returnOverlay.activeSelf;
 
-        public void ShowReturnSummary(int debris, int earnedScrap, bool sectorCleared)
+        /// <summary>상단 HUD와 하단 패널이 가리는 화면 비율(아래, 위). 카메라가 보이는 영역 가운데에 로봇을 둘 때 쓴다.</summary>
+        public (float Bottom, float Top) ObscuredFractions()
+        {
+            float height = Screen.height;
+            if (height <= 0f)
+                return (0f, 0f);
+            var corners = new Vector3[4];
+            panel.GetWorldCorners(corners);
+            float bottom = Mathf.Clamp01(corners[1].y / height);
+            topFrame.GetWorldCorners(corners);
+            float top = Mathf.Clamp01((height - corners[0].y) / height);
+            return (bottom, top);
+        }
+
+        /// <summary>선택한 한 번에 구매할 레벨 수. 0이면 최대.</summary>
+        public int BuyCount => BuyCounts[buyMode];
+
+        public void ShowReturnSummary(int debris, double earnedScrap, string fromStage, string toStage, bool capped)
         {
             awayDebris += debris;
             awayScrap += earnedScrap;
-            returnDebris.text = $"청소한 잔해  {awayDebris}";
-            returnScrap.text = $"+{awayScrap} 고철";
-            returnAction.text = sectorCleared ? "구역 청소 완료 보기" : "계속하기";
+            awayFrom ??= fromStage;
+            returnStage.text = awayFrom == toStage ? $"스테이지 {toStage}" : $"스테이지 {awayFrom} → {toStage}";
+            returnDebris.text = capped ? $"청소한 잔해 {awayDebris}   (최대 30분 정산)" : $"청소한 잔해 {awayDebris}";
+            returnScrap.text = $"+{CleanupNumber.Format(awayScrap)} 고철";
             returnOverlay.SetActive(true);
+        }
+
+        public void ShowStageClear(string stageName)
+        {
+            stripLabel.text = $"{stageName} 완료!";
+            stripTime = StripDuration;
+            strip.alpha = 1f;
+        }
+
+        /// <summary>매 프레임 호출. 스테이지 완료 띠를 사라지게 한다.</summary>
+        public void Tick(float delta)
+        {
+            if (stripTime <= 0f)
+                return;
+            stripTime -= delta;
+            strip.alpha = Mathf.Clamp01(stripTime / 0.35f);
         }
 
         public void Refresh(CleanupRun run, bool stalled = false)
         {
-            scrap.text = $"고철 {run.Scrap}";
+            lastRun = run;
+            lastStalled = stalled;
+            StageInfo info = run.Info;
+            stage.text = $"<size=16><color=#A8C7DE>챕터 {info.Chapter}</color></size>  {info.Name}";
+            scrap.text = CleanupNumber.Format(run.Scrap);
             if (scrapIcon)
                 scrapIcon.anchoredPosition = new Vector2(-16f - scrap.preferredWidth - 6f, scrapIcon.anchoredPosition.y);
-            string progressText = $"{run.ClearedDebris} / {run.TotalDebris}";
-            progress.text = run.IsComplete ? $"구역 청소 완료  {progressText}" :
-                stalled ? $"경로 없음  {progressText}" : $"청소  {progressText}";
+            string count = $"{run.ClearedDebris} / {run.TotalDebris}";
+            progress.text = stalled ? $"경로 없음  {count}" : $"청소  {count}";
             progressFill.anchorMax = new Vector2(run.TotalDebris > 0 ? (float)run.ClearedDebris / run.TotalDebris : 0f, 1f);
-            level.text = $"{WeaponName(run.Weapon)}   레벨 {run.LaserLevel}";
-            int? cost = run.NextUpgradeCost;
-            string direct = cost.HasValue && !run.IsComplete
-                ? $"피해량 {run.WeaponDamage} > {run.WeaponDamage + 1}"
-                : $"피해량 {run.WeaponDamage}";
-            damage.text = run.Weapon == CleanupWeapon.Pulse
-                ? $"{direct}   /   범위 피해 {CleanupCombat.SplashDamage(run.LaserDamage)}"
-                : direct;
+
+            for (int i = 0; i < buyModes.Length; i++)
+            {
+                ((Image)buyModes[i].Button.targetGraphic).color = i == buyMode ? Mint : Rail;
+                buyModes[i].Label.color = i == buyMode ? Ink : Muted;
+            }
+            foreach (var row in upgrades)
+                RefreshUpgradeRow(run, row, stalled);
+
+            weaponSummary.text = $"{WeaponName(run.Weapon)}   피해 {CleanupNumber.Format(run.WeaponDamage)}   " +
+                $"간격 {run.ShotInterval(run.Weapon):0.00}초";
             RefreshWeaponSlots(run);
-            action.text = run.IsComplete ? "구역 청소 완료" : stalled ? "강화 불가" :
-                cost.HasValue ? $"강화   /   {cost.Value} 고철" : "최대 레벨";
-            upgrade.interactable = !stalled && run.CanUpgrade;
-            ((Image)upgrade.targetGraphic).color = upgrade.interactable ? Mint : Rail;
-            action.color = upgrade.interactable ? Ink : Muted;
         }
+
+        private void RefreshUpgradeRow(CleanupRun run,
+            (UpgradeKind Kind, TextMeshProUGUI Title, TextMeshProUGUI Effect, Button Button, TextMeshProUGUI Price) row, bool stalled)
+        {
+            CleanupUpgrades upgradesState = run.Upgrades;
+            int level = upgradesState.Level(row.Kind);
+            int affordable = upgradesState.Affordable(row.Kind, run.Scrap);
+            int count = BuyCount > 0 ? BuyCount : Mathf.Max(1, affordable);
+            double cost = upgradesState.Cost(row.Kind, count);
+            bool canBuy = !stalled && (BuyCount > 0 ? cost <= run.Scrap : affordable > 0);
+
+            row.Title.text = $"{UpgradeName(row.Kind)}  <size=14><color=#A8C7DE>Lv {level}</color></size>";
+            row.Effect.text = EffectText(run, row.Kind, count);
+            row.Price.text = canBuy
+                ? $"+{count} 레벨\n고철 {CleanupNumber.Format(cost)}"
+                : $"+{count} 레벨\n<color=#FF8C99>부족 {CleanupNumber.Format(cost - run.Scrap)}</color>";
+            row.Button.interactable = canBuy;
+            ((Image)row.Button.targetGraphic).color = canBuy ? Mint : Rail;
+            row.Price.color = canBuy ? Ink : Muted;
+        }
+
+        private static string EffectText(CleanupRun run, UpgradeKind kind, int count)
+        {
+            CleanupUpgrades u = run.Upgrades;
+            int level = u.Level(kind);
+            return kind switch
+            {
+                UpgradeKind.Attack =>
+                    $"피해 {CleanupNumber.Format(CleanupCombat.BaseDamage(run.Weapon) * (1 + level))} → " +
+                    $"{CleanupNumber.Format(CleanupCombat.BaseDamage(run.Weapon) * (1 + level + count))}",
+                UpgradeKind.AttackSpeed =>
+                    $"발사 간격 {CleanupCombat.ShotInterval(run.Weapon) / (1d + 0.05d * level):0.00}초 → " +
+                    $"{CleanupCombat.ShotInterval(run.Weapon) / (1d + 0.05d * (level + count)):0.00}초",
+                UpgradeKind.MoveSpeed =>
+                    $"이동 속도 {CleanupBalance.FlightSpeed * (1d + 0.06d * level):0.0} → " +
+                    $"{CleanupBalance.FlightSpeed * (1d + 0.06d * (level + count)):0.0}",
+                _ => $"고철 +{level * 10}% → +{(level + count) * 10}%"
+            };
+        }
+
+        private static string UpgradeName(UpgradeKind kind) => CleanupUpgrades.Name(kind);
+
+        private GameObject BuildUpgradeTab(UnityAction<UpgradeKind> onBuy,
+            out (UpgradeKind, TextMeshProUGUI, TextMeshProUGUI, Button, TextMeshProUGUI)[] rows)
+        {
+            RectTransform content = TabContent("Upgrade tab");
+            AddLabel(content, "한 번에 구매", 14, Muted, TextAlignmentOptions.Right, 1f, -34f, -4f).rectTransform.offsetMax =
+                new Vector2(-16f - 3 * 64f, -4f);
+            for (int i = 0; i < BuyCounts.Length; i++)
+            {
+                int mode = i;
+                (Button button, _) = AddButton(content, BuyLabels[i], Rail, () =>
+                {
+                    buyMode = mode;
+                    if (lastRun != null)
+                        Refresh(lastRun, lastStalled);
+                });
+                var rect = (RectTransform)button.transform;
+                rect.anchorMin = rect.anchorMax = new Vector2(1f, 1f);
+                rect.pivot = new Vector2(1f, 1f);
+                rect.sizeDelta = new Vector2(60f, 30f);
+                rect.anchoredPosition = new Vector2(-16f - (BuyCounts.Length - 1 - i) * 64f, -4f);
+                buyModes[i] = (button, AddLabel(rect, BuyLabels[i], 15, Muted, TextAlignmentOptions.Center, 0.5f, -15f, 15f, bold: true));
+            }
+
+            rows = new (UpgradeKind, TextMeshProUGUI, TextMeshProUGUI, Button, TextMeshProUGUI)[CleanupUpgrades.Count];
+            for (int i = 0; i < CleanupUpgrades.Count; i++)
+            {
+                UpgradeKind kind = CleanupUpgrades.All[i];
+                float top = -42f - i * 64f;
+                TextMeshProUGUI title = AddLabel(content, "", 18, Color.white, TextAlignmentOptions.Left, 1f, top - 30f, top, bold: true);
+                TextMeshProUGUI effect = AddLabel(content, "", 14, Muted, TextAlignmentOptions.Left, 1f, top - 56f, top - 30f);
+                title.rectTransform.offsetMax -= new Vector2(150f, 0f);
+                effect.rectTransform.offsetMax -= new Vector2(150f, 0f);
+                (Button button, _) = AddButton(content, UpgradeName(kind), Mint, () => onBuy(kind));
+                var rect = (RectTransform)button.transform;
+                rect.anchorMin = rect.anchorMax = new Vector2(1f, 1f);
+                rect.pivot = new Vector2(1f, 1f);
+                rect.sizeDelta = new Vector2(138f, 54f);
+                rect.anchoredPosition = new Vector2(-16f, top - 2f);
+                TextMeshProUGUI price = AddLabel(rect, "", 15, Ink, TextAlignmentOptions.Center, 0.5f, -26f, 26f, bold: true);
+                price.textWrappingMode = TextWrappingModes.Normal;
+                price.lineSpacing = -12f;
+                rows[i] = (kind, title, effect, button, price);
+            }
+            return content.gameObject;
+        }
+
+        private GameObject BuildWeaponTab(UnityAction<CleanupWeapon> onWeapon, out TextMeshProUGUI summary,
+            out (CleanupWeapon, Button, TextMeshProUGUI)[] slots)
+        {
+            // 무기 탭 내용은 F1(PC B)에서 3슬롯 장착 화면으로 채운다. 지금은 기존 한 자루 교체 칸을 옮겨 둔다.
+            RectTransform content = TabContent("Weapon tab");
+            summary = AddLabel(content, "", 16, Color.white, TextAlignmentOptions.Left, 1f, -36f, -6f, bold: true);
+            AddLabel(content, "무기를 누르면 해금하거나 교체합니다.", 14, Muted, TextAlignmentOptions.Left, 1f, -62f, -38f);
+            slots = new[]
+            {
+                AddWeaponSlot(content, CleanupWeapon.Laser, 0, onWeapon),
+                AddWeaponSlot(content, CleanupWeapon.Pulse, 1, onWeapon),
+                AddWeaponSlot(content, CleanupWeapon.Focused, 2, onWeapon)
+            };
+            return content.gameObject;
+        }
+
+        private GameObject BuildResearchTab()
+        {
+            RectTransform content = TabContent("Research tab");
+            AddLabel(content, "연구는 기지 귀환과 함께 열립니다", 18, Muted, TextAlignmentOptions.Center, 0.5f, -20f, 20f, bold: true);
+            return content.gameObject;
+        }
+
+        private RectTransform TabContent(string name)
+        {
+            RectTransform content = MakeRect(name, panel);
+            content.anchorMin = Vector2.zero;
+            content.anchorMax = Vector2.one;
+            content.offsetMin = new Vector2(0f, 8f);
+            content.offsetMax = new Vector2(0f, -60f);
+            return content;
+        }
+
+        private (Tab, Button, TextMeshProUGUI) AddTab(RectTransform parent, Tab tab, string text, int column)
+        {
+            (Button button, _) = AddButton(parent, text, Rail, () => OnTab(tab));
+            var rect = (RectTransform)button.transform;
+            rect.anchorMin = new Vector2(column / 3f, 1f);
+            rect.anchorMax = new Vector2((column + 1) / 3f, 1f);
+            rect.offsetMin = new Vector2(column == 0 ? 12f : 4f, -54f);
+            rect.offsetMax = new Vector2(column == 2 ? -12f : -4f, -10f);
+            TextMeshProUGUI label = AddLabel(rect, text, 18, Muted, TextAlignmentOptions.Center, 0.5f, -20f, 20f, bold: true);
+            return (tab, button, label);
+        }
+
+        private void OnTab(Tab tab)
+        {
+            if (tab == activeTab)
+                collapsed = !collapsed;
+            else
+                collapsed = false;
+            ShowTab(tab);
+        }
+
+        private void ShowTab(Tab tab)
+        {
+            activeTab = tab;
+            panel.offsetMax = new Vector2(-14f, 12f + (collapsed ? CollapsedHeight : ExpandedHeight));
+            for (int i = 0; i < tabContents.Length; i++)
+                tabContents[i].SetActive(!collapsed && i == (int)tab);
+            foreach (var entry in tabs)
+            {
+                bool selected = entry.Tab == tab && !collapsed;
+                ((Image)entry.Button.targetGraphic).color = selected ? Mint : Rail;
+                entry.Label.color = selected ? Ink : Muted;
+                entry.Label.text = TabText(entry.Tab);
+            }
+        }
+
+        private static string TabText(Tab tab) => tab switch
+        {
+            Tab.Upgrade => "강화",
+            Tab.Weapon => "무기",
+            _ => "연구"
+        };
 
         private static (CleanupWeapon Weapon, Button Button, TextMeshProUGUI Label) AddWeaponSlot(
             Transform parent, CleanupWeapon weapon, int column, UnityAction<CleanupWeapon> onWeapon)
         {
-            RectTransform rect = AddPanel(WeaponName(weapon), parent, Rail, UiArt.Button);
-            rect.anchorMin = new Vector2(column / 3f, 0f);
-            rect.anchorMax = new Vector2((column + 1) / 3f, 0f);
-            rect.offsetMin = new Vector2(column == 0 ? 16f : 4f, 75f);
-            rect.offsetMax = new Vector2(column == 2 ? -16f : -4f, 133f);
-            Image background = rect.GetComponent<Image>();
-            background.raycastTarget = true;
-            Button button = rect.gameObject.AddComponent<Button>();
-            button.targetGraphic = background;
-            button.navigation = new Navigation { mode = Navigation.Mode.None };
-            ColorBlock colors = button.colors;
-            colors.disabledColor = Color.white;
-            button.colors = colors;
-            button.onClick.AddListener(() => onWeapon(weapon));
-            TextMeshProUGUI label = AddLabel(rect, "", 15, Muted, TextAlignmentOptions.Center, 0.5f, -27f, 27f, bold: true);
+            (Button button, _) = AddButton(parent, WeaponName(weapon), Rail, () => onWeapon(weapon));
+            var rect = (RectTransform)button.transform;
+            rect.anchorMin = new Vector2(column / 3f, 1f);
+            rect.anchorMax = new Vector2((column + 1) / 3f, 1f);
+            rect.offsetMin = new Vector2(column == 0 ? 16f : 4f, -140f);
+            rect.offsetMax = new Vector2(column == 2 ? -16f : -4f, -72f);
+            TextMeshProUGUI label = AddLabel(rect, "", 15, Muted, TextAlignmentOptions.Center, 0.5f, -30f, 30f, bold: true);
+            label.textWrappingMode = TextWrappingModes.Normal;
             return (weapon, button, label);
         }
 
@@ -258,6 +472,23 @@ namespace SpaceJunkCleaner
 
         private static RectTransform AddFrame(string name, Transform parent) =>
             AddPanel(name, parent, UiArt.Panel ? Color.white : Panel, UiArt.Panel);
+
+        private static (Button, Image) AddButton(Transform parent, string name, Color color, UnityAction onClick)
+        {
+            RectTransform rect = AddPanel(name, parent, color, UiArt.Button);
+            Image image = rect.GetComponent<Image>();
+            image.raycastTarget = true;
+            Button button = rect.gameObject.AddComponent<Button>();
+            button.targetGraphic = image;
+            button.navigation = new Navigation { mode = Navigation.Mode.None };
+            ColorBlock colors = ColorBlock.defaultColorBlock;
+            colors.highlightedColor = new Color(0.92f, 1f, 0.98f);
+            colors.pressedColor = new Color(0.75f, 0.9f, 0.86f);
+            colors.disabledColor = Color.white;
+            button.colors = colors;
+            button.onClick.AddListener(onClick);
+            return (button, image);
+        }
 
         private static RectTransform AddIcon(Transform parent, Sprite sprite, Vector2 anchor, Vector2 position)
         {

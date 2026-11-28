@@ -200,12 +200,12 @@ namespace SpaceJunkCleaner
             }
         }
 
-        public void PlayScrap(Vector3 position, int amount) => PlayText(position, $"+{amount}", Mint);
+        public void PlayScrap(Vector3 position, double amount) => PlayText(position, $"+{CleanupNumber.Format(amount)}", Mint);
 
-        /// <summary>강화 순간. 새 레벨 색의 고리와 섬광, 위로 떠오르는 반짝이, 로봇 크기 맥동, "레이저 Lv. N" 글자.</summary>
-        public void PlayUpgrade(Transform robot, int level)
+        /// <summary>강화 순간. 레이저 색 단계(tier)의 고리와 섬광, 위로 떠오르는 반짝이, 로봇 크기 맥동, 강화 글자(label).</summary>
+        public void PlayUpgrade(Transform robot, int tier, string label)
         {
-            Color color = LaserColor(level);
+            Color color = LaserColor(tier);
             Vector3 center = robot.position;
             Spawn(Kind.Ring, CleanupArt.FxRing, 9, center, 0f,
                 new Particle { Life = 0.55f, ScaleFrom = 0.4f, ScaleTo = 2.2f, Color = color });
@@ -224,7 +224,7 @@ namespace SpaceJunkCleaner
                     });
             }
             pulses.Add(new Pulse { Target = robot });
-            PlayText(center + new Vector3(0f, 0.6f, 0f), $"레이저 Lv. {level}", color);
+            PlayText(center + new Vector3(0f, 0.6f, 0f), label, color);
         }
 
         private void PlayText(Vector3 position, string text, Color color)

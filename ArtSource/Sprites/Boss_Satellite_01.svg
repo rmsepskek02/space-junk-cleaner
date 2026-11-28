@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="768" height="768" viewBox="0 0 768 768">
+  <!-- 보스 01: 폭주 중인 폐위성. 1칸 = 256px, 캔버스 3칸(3×3칸 보스), 피벗 중앙.
+       태양전지판 날개, 접시 안테나, 가운데 동력 코어 소켓. 코어 빛은 코드에서 섬광 그림을 겹쳐 맥동시킨다. -->
+  <defs>
+    <pattern id="cells" width="40" height="40" patternUnits="userSpaceOnUse">
+      <rect width="40" height="40" fill="#2f5fa8"/>
+      <rect x="3" y="3" width="34" height="34" fill="#3f7fd0"/>
+      <polygon points="3,3 37,3 3,30" fill="#5c9ae6"/>
+    </pattern>
+  </defs>
+  <!-- 날개 지지대 -->
+  <rect x="150" y="364" width="468" height="40" fill="#8c9aa8" stroke="#111a24" stroke-width="10"/>
+  <!-- 왼쪽 날개(살짝 부서짐) -->
+  <g transform="rotate(-6 150 384)">
+    <polygon points="22,262 172,262 172,506 22,506" fill="#14243d"/>
+    <polygon points="30,270 164,270 164,498 30,498" fill="url(#cells)"/>
+    <polygon points="22,262 172,262 172,506 96,506 60,452 22,470" fill="none" stroke="#111a24" stroke-width="12" stroke-linejoin="round"/>
+    <polygon points="22,470 60,452 96,506 22,506" fill="#0b1422" opacity="0.85"/>
+  </g>
+  <!-- 오른쪽 날개 -->
+  <g transform="rotate(4 618 384)">
+    <polygon points="596,262 746,262 746,506 596,506" fill="#14243d"/>
+    <polygon points="604,270 738,270 738,498 604,498" fill="url(#cells)"/>
+    <polygon points="596,262 746,262 746,506 596,506" fill="none" stroke="#111a24" stroke-width="12" stroke-linejoin="round"/>
+  </g>
+  <!-- 본체 두께 -->
+  <polygon points="236,186 532,186 588,244 588,560 532,616 236,616 180,560 180,244" fill="#2a3340"/>
+  <!-- 본체 -->
+  <polygon points="236,170 532,170 588,228 588,544 532,600 236,600 180,544 180,228" fill="#c9d4de"/>
+  <polygon points="236,170 532,170 588,228 384,300 180,228" fill="#e8eff5"/>
+  <polygon points="384,470 588,400 588,544 532,600 236,600" fill="#9eacba"/>
+  <!-- 금박 단열판 -->
+  <polygon points="200,250 300,232 312,330 206,348" fill="#e3b34a"/>
+  <polygon points="200,250 300,232 270,280 204,300" fill="#f5d27a"/>
+  <polygon points="470,470 566,450 572,532 478,548" fill="#d29a35"/>
+  <!-- 패널 줄 -->
+  <g stroke="#7d8b99" stroke-width="6" stroke-linecap="round">
+    <path d="M214 400 H276 M214 432 H262 M214 464 H280"/>
+    <path d="M492 268 H556 M500 300 H556 M486 332 H556"/>
+  </g>
+  <polygon points="236,170 532,170 588,228 588,544 532,600 236,600 180,544 180,228" fill="none" stroke="#111a24" stroke-width="14" stroke-linejoin="round"/>
+  <!-- 접시 안테나 -->
+  <rect x="372" y="92" width="24" height="86" fill="#8c9aa8" stroke="#111a24" stroke-width="8"/>
+  <path d="M276 104 Q384 186 492 104 Q384 132 276 104 Z" fill="#e8eff5" stroke="#111a24" stroke-width="12" stroke-linejoin="round"/>
+  <path d="M300 112 Q384 156 468 112" fill="none" stroke="#b9c6d2" stroke-width="8"/>
+  <circle cx="384" cy="64" r="16" fill="#ff6a4d" stroke="#111a24" stroke-width="8"/>
+  <path d="M384 80 V118" stroke="#111a24" stroke-width="8"/>
+  <!-- 동력 코어 소켓 -->
+  <circle cx="384" cy="392" r="112" fill="#1b2230" stroke="#111a24" stroke-width="14"/>
+  <circle cx="384" cy="392" r="86" fill="#3a1f2a"/>
+  <circle cx="384" cy="392" r="62" fill="#ff5a3c"/>
+  <circle cx="384" cy="392" r="40" fill="#ffb067"/>
+  <circle cx="370" cy="378" r="14" fill="#fff1d6"/>
+  <!-- 소켓 볼트 -->
+  <g fill="#8c9aa8" stroke="#111a24" stroke-width="5">
+    <circle cx="384" cy="292" r="12"/><circle cx="384" cy="492" r="12"/>
+    <circle cx="284" cy="392" r="12"/><circle cx="484" cy="392" r="12"/>
+  </g>
+  <!-- 경고등 -->
+  <rect x="198" y="520" width="44" height="26" rx="6" fill="#ff6a4d" stroke="#111a24" stroke-width="6"/>
+  <rect x="526" y="214" width="40" height="24" rx="6" fill="#ffd166" stroke="#111a24" stroke-width="6"/>
+</svg>

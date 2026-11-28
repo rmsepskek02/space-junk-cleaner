@@ -26,6 +26,10 @@ namespace SpaceJunkCleaner
         public bool autoUpgradeOn;
         public int bestStage;
         public int returns;
+        // 형식 5 덧붙임(3단계). 빠지면 0·false라 이전 형식 5 저장도 그대로 읽는다.
+        public bool farming;
+        public bool upgradedSinceFail;
+        public int runCleared;
         // 형식 1~3. 단일 480개 구역 시절 값이며 이행할 때만 읽는다.
         public int sector;
         public int scrap;
@@ -71,7 +75,10 @@ namespace SpaceJunkCleaner
                 research = run.Research.Levels,
                 autoUpgradeOn = run.AutoUpgradeOn,
                 bestStage = run.BestStage,
-                returns = run.Returns
+                returns = run.Returns,
+                farming = run.Farming,
+                upgradedSinceFail = run.UpgradedSinceFail,
+                runCleared = run.RunCleared
             };
 
             string pending = path + ".tmp";
@@ -155,7 +162,8 @@ namespace SpaceJunkCleaner
             if (data.stage < 1 || data.scrapValue < 0d || double.IsNaN(data.scrapValue) || double.IsInfinity(data.scrapValue) ||
                 data.removed == null || data.upgrades == null || data.upgrades.Length != CleanupUpgrades.Count ||
                 data.research == null || data.research.Length != CleanupResearch.Count ||
-                data.chips < 0 || data.runChips < 0 || data.returns < 0 || data.bestStage < 1)
+                data.chips < 0 || data.runChips < 0 || data.returns < 0 || data.bestStage < 1 || data.runCleared < 0 ||
+                (data.farming && new StageInfo(data.stage + 1).IsBossStage == false))
                 return false;
             foreach (int level in data.upgrades)
                 if (level < 0)

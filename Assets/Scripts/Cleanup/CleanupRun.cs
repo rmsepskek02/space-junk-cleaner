@@ -26,6 +26,10 @@ namespace SpaceJunkCleaner
             AutoUpgradeOn = saved?.autoUpgradeOn ?? false;
             BestStage = Math.Max(Stage, saved?.bestStage ?? 1);
             Returns = Math.Max(0, saved?.returns ?? 0);
+            Farming = saved?.farming ?? false;
+            UpgradedSinceFail = saved?.upgradedSinceFail ?? false;
+            // 형식 5 초기 저장에는 칸이 없다. 지금 스테이지 앞까지는 이미 깬 것으로 본다.
+            RunCleared = Math.Max(saved?.runCleared ?? 0, Farming ? Stage : Stage - 1);
         }
 
         public int Stage { get; private set; }
@@ -48,6 +52,14 @@ namespace SpaceJunkCleaner
         public int BestStage { get; private set; }
         public int Returns { get; private set; }
         public bool CanReturn => RunChips >= CleanupResearch.ReturnThreshold;
+        /// <summary>보스에 실패해 직전 스테이지를 반복 청소하는 중.</summary>
+        public bool Farming { get; private set; }
+        /// <summary>마지막 보스 실패 뒤 업그레이드를 하나라도 샀으면 true. 반복 스테이지를 깨면 재도전한다.</summary>
+        public bool UpgradedSinceFail { get; private set; }
+        /// <summary>이번 회차에 처음 깬 가장 높은 스테이지. 이 번호 이하를 다시 깨도 칩을 주지 않는다.</summary>
+        public int RunCleared { get; private set; }
+        /// <summary>보스와 싸우는 중(보스 스테이지이고 반복 청소가 아님).</summary>
+        public bool InBossFight => Info.IsBossStage && !Farming;
         public bool AutoUpgrades => AutoUpgradeOn && Research.HasAutoUpgrade;
 
         public double WeaponDamage => CleanupCombat.BaseDamage(Weapon) * Upgrades.DamageMultiplier * Research.DamageMultiplier;
@@ -88,13 +100,17 @@ namespace SpaceJunkCleaner
             return gained;
         }
 
-        /// <summary>현재 스테이지를 깼다. 칩을 적립하고 다음 스테이지로 넘어간다. 적립한 칩 수를 돌려준다.</summary>
+        /// <summary>현재 스테이지를 깼다. 처음 깬 스테이지면 칩을 적립하고 다음 스테이지로 넘어간다. 적립한 칩 수를 돌려준다.</summary>
         public int AdvanceStage(int stageDebris)
         {
-            // 한 회차 안에서 스테이지는 앞으로만 나아가므로 넘어갈 때마다 처음 깬 스테이지다.
-            // 보스 실패 뒤 반복 청소(3단계)는 이 함수를 거치지 않게 해서 다시 적립하지 않는다.
-            int chips = CleanupResearch.ChipsFor(Info);
-            RunChips += chips;
+            int chips = 0;
+            if (Stage > RunCleared)
+            {
+                chips = CleanupResearch.ChipsFor(Info);
+                RunChips += chips;
+                RunCleared = Stage;
+            }
+            Farming = false;
             Stage++;
             BestStage = Math.Max(BestStage, Stage);
             TotalDebris = stageDebris;
@@ -119,7 +135,37 @@ namespace SpaceJunkCleaner
             ClearedDebris = 0;
             Scrap = Research.StartScrap;
             Upgrades.Restore(null);
+            Farming = false;
+            UpgradedSinceFail = false;
+            RunCleared = 0;
             return gained;
+        }
+
+        /// <summary>같은 스테이지를 처음부터 다시 시작한다(보스전 도중 저장·복귀).</summary>
+        public void RestartStage(int stageDebris)
+        {
+            TotalDebris = stageDebris;
+            ClearedDebris = 0;
+        }
+
+        /// <summary>보스 파편이 떨어져 이 스테이지에서 치울 잔해가 늘었다.</summary>
+        public void AddDebris(int count) => TotalDebris += count;
+
+        /// <summary>보스 도전 실패. 직전 스테이지(farmDebris개)를 반복 청소한다.</summary>
+        public void FailBoss(int farmDebris)
+        {
+            Stage = Math.Max(1, Stage - 1);
+            Farming = true;
+            UpgradedSinceFail = false;
+            TotalDebris = farmDebris;
+            ClearedDebris = 0;
+        }
+
+        /// <summary>반복 스테이지를 깼지만 실패 뒤 업그레이드가 없어 같은 스테이지를 다시 청소한다.</summary>
+        public void RepeatFarm(int farmDebris)
+        {
+            TotalDebris = farmDebris;
+            ClearedDebris = 0;
         }
 
         public bool CanBuyResearch(ResearchKind kind) => !Research.IsMaxed(kind) && Chips >= Research.Cost(kind);
@@ -153,6 +199,8 @@ namespace SpaceJunkCleaner
                 return 0;
             Scrap -= cost;
             Upgrades.Add(kind, count);
+            if (Farming)
+                UpgradedSinceFail = true;
             return count;
         }
 
@@ -161,7 +209,10 @@ namespace SpaceJunkCleaner
         {
             double before = Scrap;
             Scrap = Upgrades.BuyCheapestUntilBroke(Scrap);
-            return Scrap < before;
+            bool bought = Scrap < before;
+            if (bought && Farming)
+                UpgradedSinceFail = true;
+            return bought;
         }
 
         public bool TrySelectWeapon(CleanupWeapon weapon)

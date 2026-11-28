@@ -53,7 +53,7 @@ namespace SpaceJunkCleaner
         // 레벨마다 빔이 18%씩 굵어진다.
         private static float BeamWidth(int level) => 1f + 0.18f * (Mathf.Max(1, level) - 1);
 
-        private enum Kind { Shard, Burst, Beam, Muzzle, Impact, Spark, Confetti, Ring, Sparkle, Warp }
+        private enum Kind { Shard, Burst, Beam, Muzzle, Impact, Spark, Confetti, Ring, Sparkle, Warp, Warning, Arc }
 
         /// <summary>레이저 그림이 있으면 true. 없으면 호출자가 기존 막대 빔을 그린다.</summary>
         public bool HasLaserArt => CleanupArt.FxBeam;
@@ -70,6 +70,7 @@ namespace SpaceJunkCleaner
             public float ScaleTo;
             public float Length;
             public Vector3 Origin;
+            public Vector3 Target;
             public Color Color;
         }
 
@@ -207,6 +208,22 @@ namespace SpaceJunkCleaner
             }
         }
 
+        private static readonly Color Warning = new(1f, 0.32f, 0.3f);
+
+        /// <summary>보스 파편 낙하 예고. 떨어질 칸에서 duration 동안 맥동하는 빨간 고리.</summary>
+        public void PlayWarning(Vector3 position, float duration)
+        {
+            Spawn(Kind.Warning, CleanupArt.FxRing, 6, position, 0f,
+                new Particle { Life = duration, ScaleFrom = 0.9f, Color = Warning });
+        }
+
+        /// <summary>보스 파편이 from에서 to로 포물선을 그리며 날아간다(sprite는 잔해 그림).</summary>
+        public void PlayArc(Vector3 from, Vector3 to, Sprite sprite, float duration, float scale)
+        {
+            Spawn(Kind.Arc, sprite, 6, from, Random.value * 360f,
+                new Particle { Life = duration, ScaleFrom = scale, Origin = from, Target = to, Spin = Random.Range(-540f, 540f), Color = Color.white });
+        }
+
         /// <summary>귀환 워프. position에서 위로 솟는 빛기둥(height칸)과 고리.</summary>
         public void PlayWarp(Vector3 position, Color color, float height, float duration)
         {
@@ -276,6 +293,8 @@ namespace SpaceJunkCleaner
                 view.sortingOrder = order;
             }
 
+            // 파편 포물선처럼 같은 종류에 여러 그림을 쓰는 경우가 있어 매번 그림을 맞춘다.
+            view.sprite = sprite;
             particle.Kind = kind;
             particle.View = view;
             view.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, 0f, rotation));
@@ -323,7 +342,7 @@ namespace SpaceJunkCleaner
                     p.Velocity *= 1f - 1.2f * delta;
                     view.position += p.Velocity * delta;
                 }
-                if (p.Kind is Kind.Shard or Kind.Confetti)
+                if (p.Kind is Kind.Shard or Kind.Confetti or Kind.Arc)
                     view.Rotate(0f, 0f, p.Spin * delta);
 
                 Apply(p, t);
@@ -377,6 +396,14 @@ namespace SpaceJunkCleaner
                 case Kind.Beam:
                     view.localScale = new Vector3(p.Length, Mathf.Lerp(p.ScaleFrom, p.ScaleTo, t), 1f);
                     color.a = 1f - t;
+                    break;
+                case Kind.Warning:
+                    view.localScale = Vector3.one * (p.ScaleFrom * (0.85f + 0.15f * Mathf.Sin(t * Mathf.PI * 6f)));
+                    color.a = t < 0.15f ? t / 0.15f : 0.9f;
+                    break;
+                case Kind.Arc:
+                    view.position = Vector3.Lerp(p.Origin, p.Target, t) + Vector3.up * (2.2f * 4f * t * (1f - t));
+                    view.localScale = Vector3.one * p.ScaleFrom;
                     break;
                 case Kind.Warp:
                 {

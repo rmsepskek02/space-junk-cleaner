@@ -55,6 +55,14 @@ namespace SpaceJunkCleaner
         private readonly TextMeshProUGUI returnStage;
         private readonly TextMeshProUGUI returnDebris;
         private readonly TextMeshProUGUI returnScrap;
+        private readonly TextMeshProUGUI returnUpgrades;
+        private readonly TextMeshProUGUI returnBoss;
+        private readonly Image progressFillImage;
+        private int awayKills;
+        private int awayFails;
+        private string awayLastBoss;
+        private bool returnGlow;
+        private float glowAge;
         private readonly Button returnButton;
         private readonly TextMeshProUGUI returnLabel;
         private readonly GameObject confirmOverlay;
@@ -112,6 +120,7 @@ namespace SpaceJunkCleaner
             RectTransform progressRail = AddPanel("Progress rail", top, UiArt.BarRail ? Color.white : Rail, UiArt.BarRail);
             StretchRow(progressRail, 1f, -93f, -81f, 16f);
             progressFill = AddPanel("Progress fill", progressRail, Mint, UiArt.BarFill);
+            progressFillImage = progressFill.GetComponent<Image>();
             progressFill.anchorMin = Vector2.zero;
             progressFill.offsetMin = progressFill.offsetMax = Vector2.zero;
 
@@ -167,18 +176,25 @@ namespace SpaceJunkCleaner
             returnOverlay = overlay.gameObject;
 
             RectTransform summary = AddFrame("Offline summary", overlay);
-            StretchRow(summary, 0.5f, -130f, 130f, 32f);
+            StretchRow(summary, 0.5f, -168f, 168f, 28f);
             AddLabel(summary, "자리를 비운 동안", 23, Color.white, TextAlignmentOptions.Center, 1f, -56f, -15f, bold: true);
             returnStage = AddLabel(summary, "", 19, Color.white, TextAlignmentOptions.Center, 1f, -92f, -62f);
             returnDebris = AddLabel(summary, "", 19, Muted, TextAlignmentOptions.Center, 1f, -122f, -94f);
             returnScrap = AddLabel(summary, "", 24, Mint, TextAlignmentOptions.Center, 1f, -160f, -124f, bold: true);
+            returnUpgrades = AddLabel(summary, "", 16, Muted, TextAlignmentOptions.Center, 1f, -192f, -166f);
+            returnBoss = AddLabel(summary, "", 17, Gold, TextAlignmentOptions.Center, 1f, -222f, -196f, bold: true);
             (Button continueButton, _) = AddButton(summary, "Continue", Mint, () =>
             {
                 awayDebris = 0;
                 awayScrap = 0d;
                 awayChips = 0;
+                awayKills = 0;
+                awayFails = 0;
                 awayFrom = null;
+                string lastBoss = awayLastBoss;
+                awayLastBoss = null;
                 returnOverlay.SetActive(false);
+                SummaryClosed?.Invoke(lastBoss);
             });
             StretchRow((RectTransform)continueButton.transform, 0f, 15f, 71f, 20f);
             AddLabel(continueButton.transform, "계속하기", 22, Ink, TextAlignmentOptions.Center, 0.5f, -24f, 24f, bold: true);
@@ -229,6 +245,8 @@ namespace SpaceJunkCleaner
         }
 
         public bool IsReturnSummaryOpen => returnOverlay.activeSelf;
+        /// <summary>복귀 요약을 닫았다. 인자는 비운 동안 마지막으로 격파한 보스 스테이지(없으면 null, F8).</summary>
+        public event System.Action<string> SummaryClosed;
         public bool IsReturnConfirmOpen => confirmOverlay.activeSelf;
         public bool IsChipGainShowing => chipGainTime >= 0f;
 
@@ -277,26 +295,77 @@ namespace SpaceJunkCleaner
         /// <summary>선택한 한 번에 구매할 레벨 수. 0이면 최대.</summary>
         public int BuyCount => BuyCounts[buyMode];
 
-        public void ShowReturnSummary(int debris, double earnedScrap, int chips, string fromStage, string toStage, bool capped)
+        public void ShowReturnSummary(CleanupOffline.Result result, double earnedScrap, int[] upgradesAfter,
+            string fromStage, string toStage, bool capped)
         {
-            awayDebris += debris;
+            awayDebris += result.Debris;
             awayScrap += earnedScrap;
-            awayChips += chips;
+            awayChips += result.Chips;
+            awayKills += result.BossKills;
+            awayFails += result.BossFails;
+            awayLastBoss = result.LastBoss ?? awayLastBoss;
             awayFrom ??= fromStage;
             returnStage.text = awayFrom == toStage ? $"스테이지 {toStage}" : $"스테이지 {awayFrom} → {toStage}";
             returnDebris.text = capped ? $"청소한 잔해 {awayDebris}   (최대 30분 정산)" : $"청소한 잔해 {awayDebris}";
             returnScrap.text = awayChips > 0
                 ? $"+{CleanupNumber.Format(awayScrap)} 고철   <color=#A88CFF>적립 칩 +{awayChips}</color>"
                 : $"+{CleanupNumber.Format(awayScrap)} 고철";
+            returnUpgrades.text = UpgradeChange(result.UpgradesBefore, upgradesAfter);
+            returnBoss.text = awayKills + awayFails == 0 ? "" :
+                awayFails == 0 ? $"보스 격파 {awayKills}" :
+                awayKills == 0 ? $"<color=#FF8C99>보스 도전 실패 {awayFails}</color>" :
+                $"보스 격파 {awayKills}   <color=#FF8C99>실패 {awayFails}</color>";
             returnOverlay.SetActive(true);
         }
 
-        public void ShowStageClear(string stageName)
+        /// <summary>자동 구매한 업그레이드. 가장 많이 오른 하나를 "공격력 Lv 12 → 18"처럼 보여 준다.</summary>
+        private static string UpgradeChange(int[] before, int[] after)
         {
-            stripLabel.text = $"{stageName} 완료!";
+            if (before == null || after == null)
+                return "";
+            int best = -1;
+            int others = 0;
+            for (int i = 0; i < after.Length && i < before.Length; i++)
+            {
+                if (after[i] <= before[i])
+                    continue;
+                if (best >= 0)
+                    others++;
+                if (best < 0 || after[i] - before[i] > after[best] - before[best])
+                    best = i;
+            }
+            if (best < 0)
+                return "";
+            string line = $"자동 강화  {CleanupUpgrades.Name((UpgradeKind)best)} Lv {before[best]} → {after[best]}";
+            return others > 0 ? $"{line} 외 {others}종" : line;
+        }
+
+        /// <summary>화면 가운데 위쪽 띠. 스테이지 완료, 보스 시작, 보스 도전 실패에 쓴다.</summary>
+        public void ShowStrip(string text, Color color)
+        {
+            stripLabel.text = text;
+            stripLabel.color = color;
             stripTime = StripDuration;
             strip.alpha = 1f;
         }
+
+        /// <summary>보스전 남은 시간. 진행 줄을 시간 바로 바꾼다. 매 프레임 호출한다.</summary>
+        public void SetBossTimer(float left)
+        {
+            progress.text = $"보스  <color=#FF8C99>{Mathf.CeilToInt(Mathf.Max(0f, left))}초</color>";
+            progressFill.anchorMax = new Vector2(Mathf.Clamp01(left / CleanupBoss.TimeLimit), 1f);
+            progressFillImage.color = Short;
+        }
+
+        /// <summary>정체 시 귀환 버튼 강조(F2·F6). 귀환할 수 있을 때만 빛나며 맥동한다.</summary>
+        public void SetReturnGlow(bool glow)
+        {
+            if (glow && !returnGlow)
+                glowAge = 0f;
+            returnGlow = glow;
+        }
+
+        public void ShowStageClear(string stageName) => ShowStrip($"{stageName} 완료!", Gold);
 
         /// <summary>매 프레임 호출. 스테이지 완료 띠를 사라지게 한다.</summary>
         public void Tick(float delta)
@@ -306,10 +375,29 @@ namespace SpaceJunkCleaner
                 chipGainTime += delta;
                 UpdateChipGain();
             }
+            AnimateReturnGlow(delta);
             if (stripTime <= 0f)
                 return;
             stripTime -= delta;
             strip.alpha = Mathf.Clamp01(stripTime / 0.35f);
+        }
+
+        private void AnimateReturnGlow(float delta)
+        {
+            var rect = (RectTransform)returnButton.transform;
+            if (!returnGlow || !returnButton.interactable)
+            {
+                rect.localScale = Vector3.one;
+                returnLabel.transform.localScale = Vector3.one;
+                return;
+            }
+            glowAge += delta;
+            float pulse = 0.5f + 0.5f * Mathf.Sin(glowAge * 6f);
+            rect.localScale = Vector3.one * (1f + 0.07f * pulse);
+            ((Image)returnButton.targetGraphic).color = Color.Lerp(Violet, Color.white, 0.45f * pulse);
+            // 칩 수가 1.2초마다 한 번 튄다.
+            float bounce = Mathf.Repeat(glowAge, 1.2f);
+            returnLabel.transform.localScale = Vector3.one * (bounce < 0.2f ? 1f + 0.25f * Mathf.Sin(bounce / 0.2f * Mathf.PI) : 1f);
         }
 
         private void UpdateChipGain()
@@ -337,8 +425,10 @@ namespace SpaceJunkCleaner
             if (scrapIcon)
                 scrapIcon.anchoredPosition = new Vector2(-16f - scrap.preferredWidth - 6f, scrapIcon.anchoredPosition.y);
             string count = $"{run.ClearedDebris} / {run.TotalDebris}";
-            progress.text = stalled ? $"경로 없음  {count}" : $"청소  {count}";
+            progress.text = stalled ? $"경로 없음  {count}" :
+                run.Farming ? $"<color=#FF8C99>반복 청소</color>  {count}" : $"청소  {count}";
             progressFill.anchorMax = new Vector2(run.TotalDebris > 0 ? (float)run.ClearedDebris / run.TotalDebris : 0f, 1f);
+            progressFillImage.color = Mint;
 
             for (int i = 0; i < buyModes.Length; i++)
             {
@@ -466,7 +556,10 @@ namespace SpaceJunkCleaner
                 rect.pivot = new Vector2(1f, 1f);
                 rect.sizeDelta = new Vector2(60f, 30f);
                 rect.anchoredPosition = new Vector2(-16f - (BuyCounts.Length - 1 - i) * 64f, -4f);
-                buyModes[i] = (button, AddLabel(rect, BuyLabels[i], 15, Muted, TextAlignmentOptions.Center, 0.5f, -15f, 15f, bold: true));
+                TextMeshProUGUI modeLabel = AddLabel(rect, BuyLabels[i], 15, Muted, TextAlignmentOptions.Center, 0.5f, -15f, 15f, bold: true);
+                modeLabel.rectTransform.offsetMin = new Vector2(4f, -15f);
+                modeLabel.rectTransform.offsetMax = new Vector2(-4f, 15f);
+                buyModes[i] = (button, modeLabel);
             }
 
             rows = new (UpgradeKind, TextMeshProUGUI, TextMeshProUGUI, Button, TextMeshProUGUI)[CleanupUpgrades.Count];

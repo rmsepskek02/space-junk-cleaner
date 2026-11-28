@@ -11,7 +11,7 @@ namespace SpaceJunkCleaner
     internal sealed class CleanupCelebration : MonoBehaviour
     {
         private const float PopTime = 0.35f;
-        private const float HoldTime = 3.2f;
+        private const float DefaultHold = 3.2f;
         private const float FadeTime = 0.6f;
         private static readonly Color Gold = new(1f, 0.84f, 0.42f);
         private static readonly Color Soft = new(0.76f, 0.87f, 0.96f);
@@ -23,15 +23,21 @@ namespace SpaceJunkCleaner
         private TextMeshProUGUI title;
         private TextMeshProUGUI detail;
         private float age = -1f;
+        private float holdTime = DefaultHold;
 
         public bool IsShowing => age >= 0f;
 
-        public void Play(int cleared, int total, int scrap)
+        public void Play(int cleared, int total, int scrap) =>
+            Show("구역 청소 완료!", $"잔해 {cleared} / {total}   ·   고철 {scrap}", DefaultHold);
+
+        /// <summary>배너를 hold초 동안 보여 준다. 보스 격파 축하와 오프라인 보스 격파 알림(F8)에 쓴다.</summary>
+        public void Show(string heading, string line, float hold)
         {
             if (!group)
                 Build();
-            title.text = "구역 청소 완료!";
-            detail.text = $"잔해 {cleared} / {total}   ·   고철 {scrap}";
+            title.text = heading;
+            detail.text = line;
+            holdTime = hold;
             age = 0f;
             group.gameObject.SetActive(true);
             Animate();
@@ -42,7 +48,7 @@ namespace SpaceJunkCleaner
             if (age < 0f)
                 return;
             age += Time.deltaTime;
-            if (age >= PopTime + HoldTime + FadeTime)
+            if (age >= PopTime + holdTime + FadeTime)
             {
                 age = -1f;
                 group.gameObject.SetActive(false);
@@ -60,7 +66,7 @@ namespace SpaceJunkCleaner
             banner.localScale = Vector3.one * Mathf.Max(0f, eased);
             rays.localScale = Vector3.one * Mathf.Lerp(0.4f, 1f, pop);
             rays.localRotation = Quaternion.Euler(0f, 0f, -age * 25f);
-            float fade = age - PopTime - HoldTime;
+            float fade = age - PopTime - holdTime;
             group.alpha = fade > 0f ? 1f - fade / FadeTime : 1f;
         }
 

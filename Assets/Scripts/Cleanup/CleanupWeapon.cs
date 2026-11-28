@@ -39,17 +39,20 @@ namespace SpaceJunkCleaner
         public static bool Strike(CleanupGrid grid, CleanupRun run, List<Vector2Int> removed, Vector2Int from, Vector2Int target,
             double damage, Action<Vector2Int, CleanupBalance.DebrisKind, double> onCleared = null, Action<Vector2Int> onPierced = null)
         {
+            Vector2Int targetOrigin = grid.ContainsDebris(target) ? grid.OriginAt(target) : target;
             bool cleared = TryClear(grid, run, removed, target, damage, onCleared);
             if (run.Weapon == CleanupWeapon.Laser && run.Research.PierceCells > 0)
             {
                 var direction = new Vector2Int(Math.Sign(target.x - from.x), Math.Sign(target.y - from.y));
+                var hit = new HashSet<Vector2Int> { targetOrigin };
                 Vector2Int behind = target;
                 for (int i = 0; i < run.Research.PierceCells && direction != Vector2Int.zero; i++)
                 {
                     behind += direction;
                     if (!grid.IsOpen(behind))
                         break;
-                    if (!grid.ContainsDebris(behind))
+                    // 이번 사격에서 이미 맞힌 대상(보스의 다른 칸)은 두 번 맞히지 않는다.
+                    if (!grid.ContainsDebris(behind) || !hit.Add(grid.OriginAt(behind)))
                         continue;
                     onPierced?.Invoke(behind);
                     TryClear(grid, run, removed, behind, damage * CleanupResearch.PierceRatio, onCleared);
@@ -72,12 +75,12 @@ namespace SpaceJunkCleaner
         private static bool TryClear(CleanupGrid grid, CleanupRun run, List<Vector2Int> removed, Vector2Int target, double damage,
             Action<Vector2Int, CleanupBalance.DebrisKind, double> onCleared)
         {
-            if (!grid.TryHit(target, damage, out double reward, out CleanupBalance.DebrisKind kind))
+            if (!grid.TryHit(target, damage, out double reward, out CleanupBalance.DebrisKind kind, out Vector2Int origin))
                 return false;
 
-            removed.Add(target);
+            removed.Add(origin);
             double credited = run.CreditCleanup(reward);
-            onCleared?.Invoke(target, kind, credited);
+            onCleared?.Invoke(origin, kind, credited);
             return true;
         }
     }

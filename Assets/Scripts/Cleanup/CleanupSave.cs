@@ -23,6 +23,13 @@ namespace SpaceJunkCleaner
         public int stage;
         public double scrapValue;
         public int[] upgrades;
+        // 형식 5. 귀환과 영구 연구.
+        public int runChips;
+        public int chips;
+        public int[] research;
+        public bool autoUpgradeOn;
+        public int bestStage;
+        public int returns;
         // 형식 1~3. 단일 480개 구역 시절 값이며 이행할 때만 읽는다.
         public int sector;
         public int scrap;
@@ -31,13 +38,13 @@ namespace SpaceJunkCleaner
 
     internal sealed class CleanupSave
     {
-        public const int Version = 5;
+        public const int Version = 6;
         private readonly string path;
         private bool loadedBackup;
 
         public CleanupSave(string directory) => path = Path.Combine(directory, "cleanup-progress.json");
 
-        /// <summary>저장을 읽어 형식 5로 맞춘다. 본 파일이 없거나 깨졌으면 백업을 읽는다.</summary>
+        /// <summary>저장을 읽어 형식 6으로 맞춘다. 본 파일이 없거나 깨졌으면 백업을 읽는다.</summary>
         public CleanupSaveData Load()
         {
             CleanupSaveData data = Read(path);
@@ -63,7 +70,13 @@ namespace SpaceJunkCleaner
                 drawSeed = run.DrawSeed,
                 stage = run.Stage,
                 scrapValue = run.Scrap,
-                upgrades = run.Upgrades.Levels
+                upgrades = run.Upgrades.Levels,
+                runChips = run.RunChips,
+                chips = run.Chips,
+                research = run.Research.Levels,
+                autoUpgradeOn = run.AutoUpgradeOn,
+                bestStage = run.BestStage,
+                returns = run.Returns
             };
 
             string pending = path + ".tmp";
@@ -108,44 +121,64 @@ namespace SpaceJunkCleaner
         }
 
         /// <summary>
-        /// 형식 1~3 이행. 무기 해금·장착과 고철을 옮기고 레이저 레벨 L은 공격력 레벨 L-1로 바꾼다.
-        /// 480개 구역 진행은 새 스테이지 구조와 맞지 않아 1-1부터 시작한다.
+        /// 이전 형식 이행. 형식 1~3은 무기 해금·장착과 고철을 옮기고 레이저 레벨 L은 공격력 레벨 L-1로 바꾼다.
+        /// 480개 구역 진행은 새 스테이지 구조와 맞지 않아 1-1부터 시작한다. 형식 4는 귀환·연구 칸을 0으로 채운다.
         /// </summary>
         private static void Migrate(CleanupSaveData data)
         {
             if (data.version < 4)
-            {
-                if (data.version == 1)
-                {
-                    data.weapon = CleanupWeapon.Laser;
-                    data.pulseUnlocked = false;
-                }
-                if (data.version < 3)
-                    data.focusedUnlocked = false;
+                MigrateSector(data);
 
-                data.stage = 1;
-                data.scrapValue = Math.Max(0, data.scrap);
-                data.upgrades = new int[CleanupUpgrades.Count];
-                data.upgrades[(int)UpgradeKind.Attack] = Mathf.Clamp(data.laserLevel - 1, 0, 3);
-                data.removed = Array.Empty<Vector2Int>();
-                data.cell = new StageInfo(1).StartCell;
+            // F1의 시험용 v5와 연구의 v5는 서로 다른 필드로 구분한다.
+            if (data.research == null || data.research.Length == 0)
+            {
+                data.research = new int[CleanupResearch.Count];
+                data.bestStage = Math.Max(1, data.stage);
             }
 
-            data.ownedWeapons = (data.pulseUnlocked ? 1 << (int)CleanupWeapon.Pulse : 0) |
-                (data.focusedUnlocked ? 1 << (int)CleanupWeapon.Focused : 0);
-            data.auxiliary = new[] { data.weapon, CleanupWeapon.Laser };
-            data.autoDraw = true;
-            data.drawSeed = new System.Random().Next(1, int.MaxValue);
+            if (data.auxiliary == null || data.auxiliary.Length == 0)
+            {
+                data.ownedWeapons = (data.pulseUnlocked ? 1 << (int)CleanupWeapon.Pulse : 0) |
+                    (data.focusedUnlocked ? 1 << (int)CleanupWeapon.Focused : 0);
+                data.auxiliary = new[] { data.weapon, CleanupWeapon.Laser };
+                data.autoDraw = true;
+                data.drawSeed = new System.Random().Next(1, int.MaxValue);
+            }
+
             data.version = Version;
         }
+
+        private static void MigrateSector(CleanupSaveData data)
+        {
+            if (data.version == 1)
+            {
+                data.weapon = CleanupWeapon.Laser;
+                data.pulseUnlocked = false;
+            }
+            if (data.version < 3)
+                data.focusedUnlocked = false;
+
+            data.stage = 1;
+            data.scrapValue = Math.Max(0, data.scrap);
+            data.upgrades = new int[CleanupUpgrades.Count];
+            data.upgrades[(int)UpgradeKind.Attack] = Mathf.Clamp(data.laserLevel - 1, 0, 3);
+            data.removed = Array.Empty<Vector2Int>();
+            data.cell = new StageInfo(1).StartCell;
+        }
+
 
         private static bool IsValid(CleanupSaveData data)
         {
             if (data.stage < 1 || data.scrapValue < 0d || double.IsNaN(data.scrapValue) || double.IsInfinity(data.scrapValue) ||
-                data.removed == null || data.upgrades == null || data.upgrades.Length != CleanupUpgrades.Count)
+                data.removed == null || data.upgrades == null || data.upgrades.Length != CleanupUpgrades.Count ||
+                data.research == null || data.research.Length != CleanupResearch.Count ||
+                data.chips < 0 || data.runChips < 0 || data.returns < 0 || data.bestStage < 1)
                 return false;
             foreach (int level in data.upgrades)
                 if (level < 0)
+                    return false;
+            for (int i = 0; i < CleanupResearch.Count; i++)
+                if (data.research[i] < 0 || data.research[i] > CleanupResearch.MaxLevel((ResearchKind)i))
                     return false;
 
             if ((data.ownedWeapons & ~CleanupCombat.AllAuxiliary) != 0 || data.drawSeed <= 0 ||

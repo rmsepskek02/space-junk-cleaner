@@ -51,7 +51,22 @@ namespace SpaceJunkCleaner
             double damage = run.DamageFor(weapon);
             if (weapon == CleanupWeapon.Laser)
             {
+                bool hasPrimary = grid.ContainsDebris(primary);
                 Hit(grid, run, removed, weapon, origin, primary, damage, onHit, onCleared);
+                if (hasPrimary)
+                {
+                    Vector2Int direction = PierceDirection(origin, primary);
+                    if (direction == Vector2Int.zero)
+                        return;
+                    for (int step = 1; step <= run.Research.PierceCells; step++)
+                    {
+                        Vector2Int behind = primary + direction * step;
+                        if (!grid.IsOpen(behind))
+                            break;
+                        Hit(grid, run, removed, weapon, primary, behind, damage * CleanupResearch.PierceRatio,
+                            onHit, onCleared);
+                    }
+                }
                 return;
             }
 
@@ -102,6 +117,26 @@ namespace SpaceJunkCleaner
                     break;
             }
         }
+
+        public static Vector2Int PierceEnd(CleanupGrid grid, Vector2Int origin, Vector2Int primary, int maxCells)
+        {
+            Vector2Int direction = PierceDirection(origin, primary);
+            Vector2Int end = primary;
+            if (direction == Vector2Int.zero)
+                return end;
+            for (int step = 1; step <= maxCells; step++)
+            {
+                Vector2Int behind = primary + direction * step;
+                if (!grid.IsOpen(behind))
+                    break;
+                if (grid.ContainsDebris(behind))
+                    end = behind;
+            }
+            return end;
+        }
+
+        private static Vector2Int PierceDirection(Vector2Int origin, Vector2Int primary) =>
+            new(Math.Sign(primary.x - origin.x), Math.Sign(primary.y - origin.y));
 
         private static bool FindAuxiliaryTarget(CleanupGrid grid, CleanupWeapon weapon, Vector2Int origin,
             Vector2Int primary, out Vector2Int target, Vector2Int? exclude = null, Vector2Int? otherExclude = null, int range = 3)

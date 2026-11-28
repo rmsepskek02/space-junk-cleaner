@@ -39,3 +39,4 @@ MonoBehaviour:
   backdropStarGlint: {fileID: 21300000, guid: bc72cc0e6af90fd7e97815dbfbfd5fb0, type: 3}
   fxConfetti: {fileID: 21300000, guid: 72e05d18b433ffe53bacbd614be8f600, type: 3}
   fxRing: {fileID: 21300000, guid: 9acdc82d759507815b16ac80044e2151, type: 3}
+  fxWarp: {fileID: 21300000, guid: 8b5192037c0a4b6019f702c1c9a70ba5, type: 3}

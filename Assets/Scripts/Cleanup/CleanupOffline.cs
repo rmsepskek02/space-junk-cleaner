@@ -3,6 +3,11 @@ using UnityEngine;
 
 namespace SpaceJunkCleaner
 {
+    /// <summary>
+    /// 오프라인 정산(F4 일부). 온라인과 같은 목표 선택·시간 계산으로 잔해를 하나씩 치우고,
+    /// 스테이지를 깨면 칩을 적립하고 다음 스테이지 배치를 만들어 이어 간다.
+    /// 연구 효과(관통, 영구 공격력, 고철 분석, 자동 강화 장치)도 온라인과 같이 반영한다. 보스는 3단계에서 더한다.
+    /// </summary>
     internal static class CleanupOffline
     {
         public struct Result
@@ -11,6 +16,8 @@ namespace SpaceJunkCleaner
             public int StagesCleared;
             public double DrawScrap;
             public int AcquiredWeapons;
+            public int Chips;
+            public double UpgradeScrap;
         }
 
         public static Result Advance(ref CleanupGrid grid, CleanupRun run, List<Vector2Int> removed,
@@ -21,7 +28,7 @@ namespace SpaceJunkCleaner
             var path = new Queue<Vector2Int>();
             var shots = new CleanupShots();
             double elapsed = 0d;
-            result.DrawScrap += run.AutoDrawAvailable();
+            ApplyAutomaticSpending(run, ref result);
 
             while (elapsed < seconds)
             {
@@ -31,7 +38,7 @@ namespace SpaceJunkCleaner
                     if (elapsed > seconds)
                         break;
                     grid = CleanupStage.Build(run.Stage + 1);
-                    run.AdvanceStage(grid.Remaining);
+                    result.Chips += run.AdvanceStage(grid.Remaining);
                     removed.Clear();
                     cell = run.Info.StartCell;
                     result.StagesCleared++;
@@ -59,7 +66,7 @@ namespace SpaceJunkCleaner
                         break;
                     elapsed = next;
                     shots.FireDue(elapsed, grid, run, removed, cell, target);
-                    result.DrawScrap += run.AutoDrawAvailable();
+                    ApplyAutomaticSpending(run, ref result);
                 }
 
                 result.Debris += removed.Count - before;
@@ -69,6 +76,13 @@ namespace SpaceJunkCleaner
             }
             result.AcquiredWeapons = run.OwnedWeapons & ~ownedAtStart;
             return result;
+        }
+
+        private static void ApplyAutomaticSpending(CleanupRun run, ref Result result)
+        {
+            var spending = run.SpendAutomatically();
+            result.DrawScrap += spending.DrawScrap;
+            result.UpgradeScrap += spending.UpgradeScrap;
         }
     }
 }

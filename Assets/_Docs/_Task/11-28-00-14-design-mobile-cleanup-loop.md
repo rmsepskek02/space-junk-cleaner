@@ -567,3 +567,7 @@ Unity 6000.3.10f1의 Universal 2D 프로젝트에서 기존 `Main` 씬을 사용
 - `ArtImportSettings`에 `Assets/Art/Icon` 규칙(기본 텍스처, 비압축, 밉맵 없음)을 추가했다. `Assets/Editor/AppIconSetup.cs`에 `Space Junk Cleaner > 앱 아이콘 적용` 메뉴를 만들고 batchmode로 한 번 실행했다. 적용 후 Android 적응형 6칸(432~81px)은 배경+전경, 원형 6칸과 사각 6칸(192~36px)은 각 그림, 기본 아이콘은 사각 그림으로 채워졌다. `ProjectSettings.asset`은 아이콘 항목(`m_BuildTargetIcons`, `m_BuildTargetPlatformIcons`의 텍스처)만 바뀌었다.
 - 원·둥근 사각형·물방울 모양 마스크와 192/96/48px 미리보기에서 로봇과 잔해가 잘리지 않고 48px에서도 구분됐다.
 - 남은 항목. 실기기 Build and Run 후 홈 화면에서 아이콘 확인. 시작 화면(스플래시)은 이번 범위에서 제외했다.
+
+### 게임 안 초기화 버튼 결정 (11-28 14:57)
+
+- 개발 빌드에서만 보이는 게임 안 초기화 버튼(섹터 표시 길게 누르기)을 검토했으나 만들지 않기로 했다. 저장 초기화는 Editor 메뉴 `Space Junk Cleaner > 저장 초기화 (Editor)`와 `저장 초기화 (연결된 Android 기기)`로 한다.

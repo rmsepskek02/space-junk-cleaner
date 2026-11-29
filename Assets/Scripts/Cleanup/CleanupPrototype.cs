@@ -41,6 +41,7 @@ namespace SpaceJunkCleaner
         private CleanupEffects effects;
         private CleanupCelebration celebration;
         private CleanupWeaponReveal reveal;
+        private CleanupSplash splash;
         private SpriteRenderer lens;
         private SpriteRenderer beam;
         private SpriteRenderer pulseFlash;
@@ -115,6 +116,10 @@ namespace SpaceJunkCleaner
                 enabled = false;
                 return;
             }
+
+            // 시작 제목 화면. 가장 먼저 만들어 HUD와 오프라인 정산 화면을 덮는다(약 2초, 누르면 사라짐).
+            splash = new GameObject("Cleanup splash").AddComponent<CleanupSplash>();
+            splash.transform.SetParent(transform, false);
 
             worldCamera.orthographic = true;
             worldCamera.orthographicSize = 5.3f;

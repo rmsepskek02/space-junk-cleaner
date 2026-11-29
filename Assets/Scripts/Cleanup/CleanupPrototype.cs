@@ -1111,7 +1111,18 @@ namespace SpaceJunkCleaner
             }
             float y = Mathf.Clamp(focus - offset,
                 halfHeight - 0.5f - bottom * view, grid.Height - 0.5f - halfHeight + top * view);
-            worldCamera.transform.position = new Vector3(ClampView(robot.position.x, halfWidth, grid.Width), y, -10f);
+            float x = ClampView(robot.position.x, halfWidth, grid.Width);
+            if (bossView)
+            {
+                // 보스 이름·체력 바가 화면 좌우에서 잘리지 않게 카메라 좌우 위치를 제한한다(AND-002).
+                // 화면이 보스보다 좁으면 보스 가운데를 비춘다. 로봇이 화면 밖으로 나가게 되면 로봇을 우선한다.
+                float bossX = bossView.transform.position.x;
+                float room = halfWidth - bossView.HalfWidth - 0.2f;
+                x = room > 0f ? Mathf.Clamp(x, bossX - room, bossX + room) : bossX;
+                float robotRoom = Mathf.Max(0f, halfWidth - 0.5f);
+                x = Mathf.Clamp(x, robot.position.x - robotRoom, robot.position.x + robotRoom);
+            }
+            worldCamera.transform.position = new Vector3(x, y, -10f);
         }
 
         private static float ClampView(float center, float half, int size) =>

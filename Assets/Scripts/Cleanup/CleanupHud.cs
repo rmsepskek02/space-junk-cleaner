@@ -87,6 +87,8 @@ namespace SpaceJunkCleaner
         private bool returnGlow;
         // 첫 회차 강화 안내(F2). 강조할 업그레이드 줄 번호, 없으면 -1.
         private int guideRow = -1;
+        // 고른 수량으로는 살 수 없지만 ×1로는 살 수 있을 때 "×1" 수량 버튼을 빛낸다(AND-001).
+        private bool guideSingle;
         private float guideAge;
         private bool guideShown;
         private float glowAge;
@@ -493,7 +495,20 @@ namespace SpaceJunkCleaner
         /// 강조할 업그레이드. 첫 회차(귀환 0회)이거나 보스 실패 뒤 반복 청소 중이고, 자동 강화 장치가 꺼져 있을 때
         /// ×1로 살 수 있는 업그레이드 가운데 가장 싼 것. 없으면 -1.
         /// </summary>
-        private int GuideRow(CleanupRun run, bool stalled)
+        private void PaintBuyModes()
+        {
+            for (int i = 0; i < buyModes.Length; i++)
+            {
+                ((Image)buyModes[i].Button.targetGraphic).color = i == buyMode ? Mint : Rail;
+                buyModes[i].Label.color = i == buyMode ? Ink : Muted;
+            }
+        }
+
+        /// <summary>
+        /// 강조할 강화 줄. count(1, 10, 0 = 최대)로 지금 살 수 있는 줄 가운데 다음 한 레벨이 가장 싼 줄.
+        /// 최대는 한 레벨이라도 살 수 있으면 살 수 있다고 본다.
+        /// </summary>
+        private int GuideRow(CleanupRun run, bool stalled, int count)
         {
             if (stalled || run.AutoUpgrades || (run.Returns > 0 && !run.Farming))
                 return -1;
@@ -503,7 +518,8 @@ namespace SpaceJunkCleaner
             {
                 UpgradeKind kind = upgrades[i].Kind;
                 double cost = CleanupUpgrades.LevelCost(kind, run.Upgrades.Level(kind));
-                if (cost <= run.Scrap && cost < bestCost)
+                bool canBuy = count > 0 ? run.Upgrades.Cost(kind, count) <= run.Scrap : cost <= run.Scrap;
+                if (canBuy && cost < bestCost)
                 {
                     best = i;
                     bestCost = cost;
@@ -520,13 +536,15 @@ namespace SpaceJunkCleaner
             for (int i = 0; i < upgrades.Length; i++)
                 upgrades[i].Button.transform.localScale = Vector3.one;
             tab.Button.transform.localScale = Vector3.one;
-            if (guideRow < 0)
+            buyModes[0].Button.transform.localScale = Vector3.one;
+            if (guideRow < 0 && !guideSingle)
             {
                 if (guideShown)
                 {
                     // 강조를 끝내며 원래 색으로 돌린다.
                     guideShown = false;
                     ShowTab(activeTab);
+                    PaintBuyModes();
                     if (lastRun != null)
                         foreach (var row in upgrades)
                             RefreshUpgradeRow(lastRun, row, lastStalled);
@@ -541,7 +559,16 @@ namespace SpaceJunkCleaner
             float pulse = 0.5f + 0.5f * Mathf.Sin(guideAge * 6f);
             // 선택한 탭(민트)과 헷갈리지 않게 추천은 금색으로 빛낸다.
             Color glow = Color.Lerp(Gold, Color.white, 0.4f * pulse);
-            if (tabVisible)
+            if (tabVisible && guideRow < 0)
+            {
+                // 고른 수량으로는 살 수 없다. "×1" 수량 버튼을 빛내 바꾸면 살 수 있음을 알린다.
+                Button single = buyModes[0].Button;
+                single.transform.localScale = Vector3.one * (1f + 0.1f * pulse);
+                ((Image)single.targetGraphic).color = glow;
+                buyModes[0].Label.color = Ink;
+                ((Image)tab.Button.targetGraphic).color = Mint;
+            }
+            else if (tabVisible)
             {
                 Button button = upgrades[guideRow].Button;
                 button.transform.localScale = Vector3.one * (1f + 0.06f * pulse);
@@ -609,14 +636,12 @@ namespace SpaceJunkCleaner
             progressFill.anchorMax = new Vector2(run.TotalDebris > 0 ? (float)run.ClearedDebris / run.TotalDebris : 0f, 1f);
             progressFillImage.color = Mint;
 
-            for (int i = 0; i < buyModes.Length; i++)
-            {
-                ((Image)buyModes[i].Button.targetGraphic).color = i == buyMode ? Mint : Rail;
-                buyModes[i].Label.color = i == buyMode ? Ink : Muted;
-            }
+            PaintBuyModes();
             foreach (var row in upgrades)
                 RefreshUpgradeRow(run, row, stalled);
-            guideRow = GuideRow(run, stalled);
+            guideRow = GuideRow(run, stalled, BuyCount);
+            // 고른 수량으로 살 것이 없으면 ×1로는 살 수 있는지 보고 "×1" 버튼으로 안내한다.
+            guideSingle = guideRow < 0 && BuyCount != 1 && GuideRow(run, stalled, 1) >= 0;
 
             RefreshWeaponSlots(run);
 

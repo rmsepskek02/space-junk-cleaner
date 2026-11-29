@@ -14,6 +14,7 @@ namespace SpaceJunkCleaner
         private static readonly Color CoreColor = new(1f, 0.45f, 0.3f);
         private static readonly Color BarFill = new(1f, 0.4f, 0.38f);
         private static readonly Color BarBack = new(0.08f, 0.11f, 0.16f, 0.9f);
+        private const float MaxNameWidth = 3.4f;
         private static readonly Color ShieldColor = new(0.45f, 0.85f, 1f);
         private static readonly Color HealColor = new(0.34f, 0.95f, 0.55f);
         // 보스 세 종류가 한 바퀴 돌 때마다 같은 그림에 색을 바꾼다(1~3장 원색, 4~6장 따뜻한 색, 7~9장 차가운 색, 이후 반복).
@@ -76,6 +77,10 @@ namespace SpaceJunkCleaner
             nameLabel.sortingOrder = 7;
             nameLabel.color = Color.white;
             nameLabel.text = bossName;
+            // 좁은 세로 화면(가로 약 5칸)에서도 이름이 잘리지 않게, 긴 이름은 3.4칸 폭에 맞춰 글자를 줄인다(AND-002).
+            float width = nameLabel.GetPreferredValues(bossName).x;
+            if (width > MaxNameWidth)
+                nameLabel.fontSize *= MaxNameWidth / width;
 
             SpriteRenderer back = AddSprite("Boss bar back", transform, fallback, 6);
             back.transform.localPosition = new Vector3(0f, 1.7f, 0f);
@@ -88,6 +93,12 @@ namespace SpaceJunkCleaner
             fill.color = BarFill;
             SetHealth(1d);
         }
+
+        /// <summary>
+        /// 보스 가운데에서 좌우로 화면에 보여야 하는 폭(월드 단위). 체력 바(2.6칸)와 이름 글자 가운데 넓은 것의 절반.
+        /// 카메라가 이 폭을 화면 안에 두도록 좌우 위치를 맞춘다(AND-002).
+        /// </summary>
+        public float HalfWidth => Mathf.Max(1.3f, nameLabel ? nameLabel.preferredWidth * 0.5f : 0f);
 
         /// <summary>남은 체력 비율(0~1). 체력 바와 균열을 바꾼다.</summary>
         public void SetHealth(double ratio)

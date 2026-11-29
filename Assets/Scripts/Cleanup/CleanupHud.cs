@@ -153,7 +153,8 @@ namespace SpaceJunkCleaner
             CanvasScaler scaler = canvasObject.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(540, 960);
-            scaler.matchWidthOrHeight = 0.3f;
+            // 기준 화면(540×960)이 어떤 화면비에서도 다 들어오게 한다(반응형: 긴 화면은 세로, 넓은 화면은 가로에 여유).
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
 
             if (!EventSystem.current)
             {

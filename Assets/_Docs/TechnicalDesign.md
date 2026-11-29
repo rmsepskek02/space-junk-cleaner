@@ -96,9 +96,11 @@ Seeking ─▶ Flying ─▶ Cleaning ─▶ Departing ─▶ Seeking …
 - 흰색으로 그린 연출 그림(빔, 번개, 빛기둥, 베기 자국, 고리)은 코드에서 색을 입혀 무기·상황마다 다시 쓴다. 연출 객체는 미리 만들어 재사용한다.
 - 소리. `python3 ArtSource/Audio/make-audio.py`가 numpy로 파형과 음량 곡선을 합성해 `Assets/Art/Resources/Audio`에 WAV(44.1kHz 모노)를 만든다. 배경음악은 끝에서 넘친 소리를 앞으로 접어 이음매 없이 반복된다. [CleanupAudio](../Scripts/Visuals/CleanupAudio.cs)가 효과음 통로 12개를 돌려 쓰고, 소리마다 음량·최소 간격·음높이 흔들림을 표로 둔다. 효과음·배경음악 켜짐은 PlayerPrefs에 남긴다.
 
+- 반응형 화면. 세로 화면 전용이다. 모든 UI 캔버스는 `CanvasScaler`의 `Expand`(기준 540×960이 화면 안에 다 들어가게)를 써서 9:16부터 9:21 휴대폰, 폴더블 안쪽 화면, 태블릿까지 UI가 화면을 넘지 않는다. 노치·둥근 모서리는 `Screen.safeArea`로 HUD 영역을 줄여 피한다. 게임 카메라는 화면비에 따라 세로 크기를 max(5.3, 가로 6칸 ÷ 화면비)로 정해 어떤 기기에서도 가로 6칸 이상이 보인다.
+
 ## 9. 검증
 
-- 작업마다 Unity Editor Play 모드에서 일회용 검증 스크립트로 Play를 돌려 로그와 캡처(540×960)로 확인하고, 결과를 해당 `_Task` 문서에 적은 뒤 스크립트는 지운다. Android 영향이 있는 작업은 사용자가 Build and Run으로 실기기에서 확인한다.
+- 작업마다 Unity Editor Play 모드에서 일회용 검증 스크립트로 Play를 돌려 로그와 캡처(540×960, 화면 배치 작업은 9:16·9:19.5·9:21·5:6·3:4·10:16 여섯 화면비)로 확인하고, 결과를 해당 `_Task` 문서에 적은 뒤 스크립트는 지운다. Android 영향이 있는 작업은 사용자가 Build and Run으로 실기기에서 확인한다.
 - 주요 검증.
   - 1단계 스테이지·업그레이드·저장 이행·30분 상한([기록](_Task/11-28-20-24-implement-stage-progression-and-upgrades.md)).
   - 2단계 칩 적립·귀환 중복 방지·관통·연구 효과([기록](_Task/11-28-20-59-implement-return-and-research.md)).

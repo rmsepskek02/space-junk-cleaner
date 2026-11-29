@@ -122,7 +122,7 @@ namespace SpaceJunkCleaner
             splash.transform.SetParent(transform, false);
 
             worldCamera.orthographic = true;
-            worldCamera.orthographicSize = 5.3f;
+            worldCamera.orthographicSize = BaseOrthographicSize;
             worldCamera.backgroundColor = new Color(0.026f, 0.043f, 0.086f);
 
             pixel = MakeSprite("Solid", new Vector2[] { new(0, 0), new(1, 0), new(1, 1), new(0, 1) }, 1);
@@ -1130,8 +1130,23 @@ namespace SpaceJunkCleaner
                 robot.up = direction.normalized;
         }
 
+        // 화면비에 따른 카메라 크기(반응형). 기본 세로 반폭 5.3(9:16에서 가로 약 6칸)이고,
+        // 세로로 긴 화면에서는 가로가 최소 그만큼 보이도록 세로 크기를 늘린다. 넓은 화면은 5.3 그대로라 옆이 더 보인다.
+        private const float BaseOrthographicSize = 5.3f;
+        private const float MinHalfWidth = BaseOrthographicSize * 9f / 16f;
+
+        private void FitCamera()
+        {
+            float aspect = worldCamera.aspect;
+            if (aspect <= 0f)
+                return;
+            worldCamera.orthographicSize = Mathf.Max(BaseOrthographicSize, MinHalfWidth / aspect);
+        }
+
         private void FollowRobot()
         {
+            // 폴더블 접기·펴기처럼 화면 크기가 바뀌어도 매 프레임 맞춘다.
+            FitCamera();
             float halfHeight = worldCamera.orthographicSize;
             float halfWidth = halfHeight * worldCamera.aspect;
             // 상단 HUD와 하단 패널에 가리지 않은 영역의 가운데에 로봇이 오도록 카메라를 내린다.

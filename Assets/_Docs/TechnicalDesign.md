@@ -22,6 +22,7 @@
 | 규칙 | [CleanupBoss](../Scripts/Cleanup/CleanupBoss.cs) | 보스 종류(챕터로 정함), 보스전 60초, 종류별 체력 배율, 파편·드론 낙하 칸 고르기와 떨어뜨리기, 보호막 시각·배율, 드론 회복량 |
 | 규칙 | [CleanupWeapon](../Scripts/Cleanup/CleanupWeapon.cs) | 무기 여섯 종의 기본값과 타격 방식, 레벨 배율·Lv.3·6·9 특성 단계, 뽑기 비용(`CleanupCombat`), 슬롯별 다음 발사 시각(`CleanupShots`) |
 | 규칙 | [CleanupUpgrades](../Scripts/Cleanup/CleanupUpgrades.cs) · [CleanupResearch](../Scripts/Cleanup/CleanupResearch.cs) | 회차 업그레이드와 영구 연구의 효과·비용 |
+| 규칙 | [CleanupMissions](../Scripts/Cleanup/CleanupMissions.cs) | 임무 정의(안내 12, 반복 5), 누적 기록(강화 구매, 보스 격파·종류별, 합성, 잔해, 폭발, 상자), 진행·정렬·받기. 기록은 `CleanupRun`이 올려 오프라인에서도 쌓인다 |
 | 규칙 | [CleanupOffline](../Scripts/Cleanup/CleanupOffline.cs) | 오프라인 정산 세션 |
 | 저장 | [CleanupSave](../Scripts/Cleanup/CleanupSave.cs) | JSON 저장, 이전 형식 이행, 검증, 백업 |
 | 화면 | [CleanupHud](../Scripts/Cleanup/CleanupHud.cs) | 상단 HUD, 하단 탭, 띠·확인 창·복귀 요약·칩 지급·정산 중 창, 강조 맥동 |
@@ -84,6 +85,7 @@ Seeking ─▶ Flying ─▶ Cleaning ─▶ Departing ─▶ Seeking …
 | 6(PC B) | 보유 무기, 보조 슬롯 두 칸, 자동 뽑기, 뽑기 시드 | 해금 무기를 보유로, 장착 무기를 보조 1칸에 |
 | 7 | 무기 부품, 무기 종류 × 등급 보유 수, 자동 합성, 뽑은 횟수 | 가진 무기를 D 하나씩으로, 자동 합성 켜짐, 부품 0 |
 | 8 | 무기 합성과 보스 진행 저장 통합 | 무기 보유 배열로 두 형식 7을 구분한다. 합성 저장은 등급·부품·뽑기 횟수를 유지하고 보스 스테이지의 좌표만 초기화한다. 보스 호환성 저장은 보스 좌표를 유지하고 해금 무기를 D 하나씩으로 옮긴다. |
+| 9 (임무 칸) | 임무 누적 기록·받은 안내 임무(비트)·반복 단계를 덧붙였다(11-29). 빠지면 0이라 형식 번호는 그대로 | 임무 기록 0 |
 | 9 | 무기 영구 레벨제. 보유 수 배열을 무기 5 × 레벨 30으로 | 형식 8까지의 D/C/B/A/S 보유 수를 Lv.1~5 보유 수로 그대로 옮긴다 |
 | 8 (연구 칸) | 연구가 5종에서 10종으로 늘었다(11-29). 형식 번호는 그대로 두고 불러올 때 연구 배열이 짧으면 새 칸을 0으로 채운다. 형식 9는 보조 무기 영구 레벨제에 쓸 예정이다. | 새 연구 0 |
 

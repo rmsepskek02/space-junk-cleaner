@@ -69,7 +69,7 @@ namespace SpaceJunkCleaner
             private void Heal(CleanupGrid grid, double to)
             {
                 if (to > healClock)
-                    grid.HealBoss(CleanupBoss.HealRate(grid) * (to - healClock));
+                    grid.HealBoss(CleanupBoss.HealRate(grid, run.Research.DroneHealScale) * (to - healClock));
                 healClock = System.Math.Max(healClock, to);
             }
 
@@ -174,7 +174,7 @@ namespace SpaceJunkCleaner
                     double next = shots.Next(run);
                     if (bossStart >= 0d && run.InBossFight && grid.HasBoss)
                     {
-                        double deadline = bossStart + CleanupBoss.TimeLimit;
+                        double deadline = bossStart + run.Research.BossTimeLimit;
                         double landing = bossStart + CleanupBoss.LandingTime(bossKind, volley);
                         if (next >= deadline)
                         {
@@ -194,7 +194,7 @@ namespace SpaceJunkCleaner
                             elapsed = landing;
                             forbidden.Clear();
                             forbidden.Add(cell);
-                            var picks = CleanupBoss.PickVolley(bossKind, grid, forbidden, random);
+                            var picks = CleanupBoss.PickVolley(bossKind, grid, forbidden, random, run.Research.FragmentReduction);
                             int landed = CleanupBoss.Land(bossKind, grid, run.Info, picks, forbidden).Count;
                             run.AddDebris(landed);
                             volley++;
@@ -216,7 +216,7 @@ namespace SpaceJunkCleaner
                     {
                         // 보스전: 드론 회복을 지금까지 반영하고, 이 사격 시각의 보호막 배율을 쓴다(온라인과 같다).
                         Heal(grid, next);
-                        grid.BossDamageScale = CleanupBoss.DamageScale(bossKind, next - bossStart);
+                        grid.BossDamageScale = CleanupBoss.DamageScale(bossKind, next - bossStart, run.Research.ShieldDamageScale);
                     }
                     elapsed = next;
                     shots.FireDue(elapsed, grid, run, removed, cell, target);

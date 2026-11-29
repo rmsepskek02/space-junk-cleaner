@@ -36,6 +36,7 @@ namespace SpaceJunkCleaner
         private const float ChipGainDuration = 1.6f;
         private const float IconSize = 34f;
         private const float ExpandedHeight = 372f;
+        private const float ResearchRowHeight = 53f;
         private const float CollapsedHeight = 68f;
         private const float StripDuration = 1.3f;
         private static readonly int[] BuyCounts = { 1, 10, 0 };
@@ -116,6 +117,7 @@ namespace SpaceJunkCleaner
         private string awayFrom;
         private Tab activeTab = Tab.Upgrade;
         private bool collapsed;
+        private ScrollRect researchScroll;
         // 새 무기·등급 상승 카드가 무기 탭에 닿았을 때의 반짝임과 "!" 표시.
         private bool weaponNew;
         private float tabFlash = -1f;
@@ -345,6 +347,9 @@ namespace SpaceJunkCleaner
         {
             collapsed = false;
             ShowTab(Tab.Research);
+            // 귀환 직후에는 목록 맨 위(관통·영구 성장)부터 보여 준다.
+            if (researchScroll)
+                researchScroll.verticalNormalizedPosition = 1f;
         }
 
         /// <summary>상단 HUD와 하단 패널이 가리는 화면 비율(아래, 위). 카메라가 보이는 영역 가운데에 로봇을 둘 때 쓴다.</summary>
@@ -365,7 +370,7 @@ namespace SpaceJunkCleaner
         public int BuyCount => BuyCounts[buyMode];
 
         public void ShowReturnSummary(CleanupOffline.Result result, double earnedScrap, int[] upgradesAfter,
-            int[] gradesAfter, string fromStage, string toStage, bool capped)
+            int[] gradesAfter, string fromStage, string toStage, bool capped, int capMinutes)
         {
             awayDebris += result.Debris;
             awayScrap += earnedScrap;
@@ -379,7 +384,7 @@ namespace SpaceJunkCleaner
             awayLastBoss = result.LastBoss ?? awayLastBoss;
             awayFrom ??= fromStage;
             returnStage.text = awayFrom == toStage ? $"스테이지 {toStage}" : $"스테이지 {awayFrom} → {toStage}";
-            returnDebris.text = capped ? $"청소한 잔해 {awayDebris}   (최대 30분 정산)" : $"청소한 잔해 {awayDebris}";
+            returnDebris.text = capped ? $"청소한 잔해 {awayDebris}   (최대 {capMinutes}분 정산)" : $"청소한 잔해 {awayDebris}";
             returnScrap.text = awayChips > 0
                 ? $"+{CleanupNumber.Format(awayScrap)} 고철   <color=#A88CFF>적립 칩 +{awayChips}</color>"
                 : $"+{CleanupNumber.Format(awayScrap)} 고철";
@@ -457,10 +462,10 @@ namespace SpaceJunkCleaner
         }
 
         /// <summary>보스전 남은 시간. 진행 줄을 시간 바로 바꾼다. 매 프레임 호출한다.</summary>
-        public void SetBossTimer(float left)
+        public void SetBossTimer(float left, float limit)
         {
             progress.text = $"보스  <color=#FF8C99>{Mathf.CeilToInt(Mathf.Max(0f, left))}초</color>";
-            progressFill.anchorMax = new Vector2(Mathf.Clamp01(left / CleanupBoss.TimeLimit), 1f);
+            progressFill.anchorMax = new Vector2(Mathf.Clamp01(left / limit), 1f);
             progressFillImage.color = Short;
         }
 
@@ -864,7 +869,8 @@ namespace SpaceJunkCleaner
         private GameObject BuildResearchTab(UnityAction<ResearchKind> onResearch, out TextMeshProUGUI chips,
             out TextMeshProUGUI record, out (ResearchKind, TextMeshProUGUI, TextMeshProUGUI, Button, TextMeshProUGUI)[] rows)
         {
-            // 보유 칩, 공격 확장(관통)을 맨 위에 강조, 그 아래 영구 성장 세 줄과 편의 한 줄. 칩 비용 버튼은 보라색.
+            // 보유 칩·최고 기록 줄은 위에 고정하고, 연구 열 줄은 그 아래에서 위아래로 스크롤한다.
+            // 공격 확장(관통)을 맨 위에 강조, 그 아래 영구 성장 → 보스 대응 → 편의 순서. 칩 비용 버튼은 보라색.
             RectTransform content = TabContent("Research tab");
             RectTransform chipIcon = AddIcon(content, UiArt.IconChip, new Vector2(0f, 1f), new Vector2(16f, -19f));
             if (chipIcon)
@@ -873,21 +879,45 @@ namespace SpaceJunkCleaner
             chips.rectTransform.offsetMin = new Vector2(chipIcon ? 48f : 16f, -34f);
             record = AddLabel(content, "", 14, Muted, TextAlignmentOptions.Right, 1f, -34f, -4f);
 
+            // 스크롤 영역. 보이는 칸만 그리고(RectMask2D), 끌어서 위아래로 넘긴다.
+            RectTransform viewport = MakeRect("Research viewport", content);
+            viewport.anchorMin = Vector2.zero;
+            viewport.anchorMax = Vector2.one;
+            viewport.offsetMin = Vector2.zero;
+            viewport.offsetMax = new Vector2(0f, -36f);
+            viewport.gameObject.AddComponent<RectMask2D>();
+            // 빈 곳을 끌어도 스크롤되도록 투명한 배경을 깐다.
+            viewport.gameObject.AddComponent<Image>().color = Color.clear;
+            RectTransform list = MakeRect("Research list", viewport);
+            list.anchorMin = new Vector2(0f, 1f);
+            list.anchorMax = Vector2.one;
+            list.pivot = new Vector2(0.5f, 1f);
+            list.sizeDelta = new Vector2(0f, CleanupResearch.Count * ResearchRowHeight + 6f);
+            list.anchoredPosition = Vector2.zero;
+            ScrollRect scroll = viewport.gameObject.AddComponent<ScrollRect>();
+            scroll.viewport = viewport;
+            scroll.content = list;
+            scroll.horizontal = false;
+            scroll.vertical = true;
+            scroll.movementType = ScrollRect.MovementType.Elastic;
+            scroll.scrollSensitivity = 20f;
+            researchScroll = scroll;
+
             rows = new (ResearchKind, TextMeshProUGUI, TextMeshProUGUI, Button, TextMeshProUGUI)[CleanupResearch.Count];
             for (int i = 0; i < CleanupResearch.Count; i++)
             {
                 ResearchKind kind = CleanupResearch.All[i];
-                float top = -38f - i * 53f;
+                float top = -2f - i * ResearchRowHeight;
                 if (kind == ResearchKind.Pierce)
                 {
-                    RectTransform highlight = AddPanel("Attack expansion", content, VioletRow);
+                    RectTransform highlight = AddPanel("Attack expansion", list, VioletRow);
                     StretchRow(highlight, 1f, top - 52f, top, 8f);
                 }
-                TextMeshProUGUI title = AddLabel(content, "", 17, Color.white, TextAlignmentOptions.Left, 1f, top - 28f, top - 2f, bold: true);
-                TextMeshProUGUI effect = AddLabel(content, "", 13, Muted, TextAlignmentOptions.Left, 1f, top - 50f, top - 28f);
+                TextMeshProUGUI title = AddLabel(list, "", 17, Color.white, TextAlignmentOptions.Left, 1f, top - 28f, top - 2f, bold: true);
+                TextMeshProUGUI effect = AddLabel(list, "", 13, Muted, TextAlignmentOptions.Left, 1f, top - 50f, top - 28f);
                 title.rectTransform.offsetMax -= new Vector2(140f, 0f);
                 effect.rectTransform.offsetMax -= new Vector2(140f, 0f);
-                (Button button, _) = AddButton(content, CleanupResearch.Name(kind), Violet, () => onResearch(kind));
+                (Button button, _) = AddButton(list, CleanupResearch.Name(kind), Violet, () => onResearch(kind));
                 var rect = (RectTransform)button.transform;
                 rect.anchorMin = rect.anchorMax = new Vector2(1f, 1f);
                 rect.pivot = new Vector2(1f, 1f);

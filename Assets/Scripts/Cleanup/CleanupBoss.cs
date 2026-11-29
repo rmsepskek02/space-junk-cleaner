@@ -65,17 +65,18 @@ namespace SpaceJunkCleaner
         public static bool ShieldUp(BossKind kind, double t) =>
             kind == BossKind.Station && t >= 0d && t % ShieldPeriod >= ShieldPeriod - ShieldDuration;
 
-        public static double DamageScale(BossKind kind, double t) => ShieldUp(kind, t) ? ShieldDamageScale : 1d;
+        /// <summary>보스전 경과 시간 t에 보스가 받는 피해 배율. 보호막 동안 shieldScale(기본 0.2, 보호막 파쇄 연구로 오른다).</summary>
+        public static double DamageScale(BossKind kind, double t, double shieldScale) => ShieldUp(kind, t) ? shieldScale : 1d;
 
-        /// <summary>드론 수에 따른 초당 회복량.</summary>
-        public static double HealRate(CleanupGrid grid) => grid.BossMaxHealth * HealPerDrone * grid.DroneCount;
+        /// <summary>드론 수에 따른 초당 회복량. scale은 드론 교란 연구 배율.</summary>
+        public static double HealRate(CleanupGrid grid, double scale) => grid.BossMaxHealth * HealPerDrone * grid.DroneCount * scale;
 
         /// <summary>
         /// 떨어질 칸을 고른다. 보스 둘레의 빈 공격 자리 가운데 forbidden(로봇 칸과 가는 길)을 뺀 곳에서 고르되,
         /// 빈 공격 자리를 하나 이상 남긴다. 폐위성은 파편 2~3개(남은 파편 8개 이하), 화물선은 드론 2개(남은 드론 4개 이하, 작은 잔해 체력).
         /// </summary>
         public static List<(Vector2Int Cell, CleanupBalance.DebrisKind Kind)> PickVolley(
-            BossKind boss, CleanupGrid grid, ICollection<Vector2Int> forbidden, System.Random random)
+            BossKind boss, CleanupGrid grid, ICollection<Vector2Int> forbidden, System.Random random, int fragmentReduction = 0)
         {
             var picks = new List<(Vector2Int, CleanupBalance.DebrisKind)>();
             if (!grid.HasBoss || !HasVolleys(boss))
@@ -91,7 +92,8 @@ namespace SpaceJunkCleaner
             bool drones = boss == BossKind.Cargo;
             int room = drones ? MaxDrones - grid.DroneCount : MaxFragments - grid.FragmentCount;
             int capacity = Mathf.Min(room, Mathf.Min(empty.Count, ringOpen - 1));
-            int wanted = drones ? 2 : random.Next(2, 4);
+            // 폐위성 파편 수는 파편 방호 연구만큼 줄어든다(난수는 같은 순서로 뽑는다).
+            int wanted = drones ? 2 : Mathf.Max(0, random.Next(2, 4) - fragmentReduction);
             int count = Mathf.Min(wanted, capacity);
             for (int i = 0; i < count; i++)
             {

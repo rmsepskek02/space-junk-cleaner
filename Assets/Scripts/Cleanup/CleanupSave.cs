@@ -143,6 +143,7 @@ namespace SpaceJunkCleaner
 
                 if (data.version < Version)
                     Migrate(data);
+                PadResearch(data);
                 return IsValid(data) ? data : null;
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException)
@@ -203,6 +204,19 @@ namespace SpaceJunkCleaner
             }
 
             data.version = Version;
+        }
+
+        /// <summary>
+        /// 연구가 늘어(11-29, 5 → 10종) 이전 저장의 연구 배열이 짧으면 새 연구를 0으로 채운다.
+        /// 저장 형식 번호는 올리지 않는다(형식 9는 보조 무기 영구 레벨제에 쓸 예정). 배열 순서는 ResearchKind 값 순서다.
+        /// </summary>
+        private static void PadResearch(CleanupSaveData data)
+        {
+            if (data.research == null || data.research.Length >= CleanupResearch.Count)
+                return;
+            int[] padded = new int[CleanupResearch.Count];
+            Array.Copy(data.research, padded, data.research.Length);
+            data.research = padded;
         }
 
         private static void MigrateSector(CleanupSaveData data)

@@ -2,25 +2,43 @@ using System;
 
 namespace SpaceJunkCleaner
 {
-    internal enum ResearchKind { Pierce = 0, Power = 1, Analysis = 2, Launch = 3, AutoUpgrade = 4 }
+    internal enum ResearchKind
+    {
+        Pierce = 0, Power = 1, Analysis = 2, Launch = 3, AutoUpgrade = 4,
+        // 11-29 추가. 저장 배열 순서를 지키려고 뒤에 붙인다.
+        BossTime = 5, ShieldBreak = 6, DroneJam = 7, FragmentGuard = 8, LongSettle = 9
+    }
 
     /// <summary>
     /// 영구 연구(F3). 귀환으로 받은 연구 칩으로 사고, 귀환해도 남는다.
-    /// 관통 레이저는 레벨 3까지, 자동 강화 장치는 한 번만 사며 나머지는 상한이 없다.
+    /// 관통 레이저는 레벨 3까지, 자동 강화 장치는 한 번만 산다. 보스 대응(보스 분석, 보스별 약점 3종)과
+    /// 장기 정산은 상한이 있고, 영구 공격력·고철 분석·출격 준비는 상한이 없다.
     /// </summary>
     internal sealed class CleanupResearch
     {
-        public const int Count = 5;
+        public const int Count = 10;
         /// <summary>관통한 뒤 잔해가 받는 피해 비율.</summary>
         public const double PierceRatio = 0.5d;
         /// <summary>귀환 버튼이 켜지는 적립 칩 수.</summary>
         public const int ReturnThreshold = 3;
         private static readonly int[] PierceCosts = { 3, 10, 25 };
         private const int AutoUpgradeCost = 20;
+        private static readonly int[] BossTimeCosts = { 5, 10, 20, 40 };
+        private static readonly int[] WeaknessCosts = { 6, 15 };
+        private static readonly int[] LongSettleCosts = { 4, 8, 16, 32 };
+        /// <summary>보스 분석 한 레벨당 보스 제한시간 증가(초).</summary>
+        public const float BossTimePerLevel = 5f;
+        /// <summary>장기 정산 한 레벨당 오프라인 정산 상한 증가(초).</summary>
+        public const double SettlePerLevel = 15d * 60d;
         private readonly int[] levels = new int[Count];
 
+        /// <summary>연구 탭에 보여 줄 순서. 공격 확장 → 영구 성장 → 보스 대응 → 편의.</summary>
         public static ResearchKind[] All { get; } =
-            { ResearchKind.Pierce, ResearchKind.Power, ResearchKind.Analysis, ResearchKind.Launch, ResearchKind.AutoUpgrade };
+        {
+            ResearchKind.Pierce, ResearchKind.Power, ResearchKind.Analysis, ResearchKind.Launch,
+            ResearchKind.BossTime, ResearchKind.ShieldBreak, ResearchKind.DroneJam, ResearchKind.FragmentGuard,
+            ResearchKind.AutoUpgrade, ResearchKind.LongSettle
+        };
 
         public static string Name(ResearchKind kind) => kind switch
         {
@@ -28,13 +46,19 @@ namespace SpaceJunkCleaner
             ResearchKind.Power => "영구 공격력",
             ResearchKind.Analysis => "고철 분석",
             ResearchKind.Launch => "출격 준비",
+            ResearchKind.BossTime => "보스 분석",
+            ResearchKind.ShieldBreak => "보호막 파쇄",
+            ResearchKind.DroneJam => "드론 교란",
+            ResearchKind.FragmentGuard => "파편 방호",
+            ResearchKind.LongSettle => "장기 정산",
             _ => "자동 강화 장치"
         };
 
         public static string Group(ResearchKind kind) => kind switch
         {
             ResearchKind.Pierce => "공격 확장",
-            ResearchKind.AutoUpgrade => "편의",
+            ResearchKind.AutoUpgrade or ResearchKind.LongSettle => "편의",
+            ResearchKind.BossTime or ResearchKind.ShieldBreak or ResearchKind.DroneJam or ResearchKind.FragmentGuard => "보스 대응",
             _ => "영구 성장"
         };
 
@@ -42,6 +66,9 @@ namespace SpaceJunkCleaner
         {
             ResearchKind.Pierce => PierceCosts.Length,
             ResearchKind.AutoUpgrade => 1,
+            ResearchKind.BossTime => BossTimeCosts.Length,
+            ResearchKind.LongSettle => LongSettleCosts.Length,
+            ResearchKind.ShieldBreak or ResearchKind.DroneJam or ResearchKind.FragmentGuard => WeaknessCosts.Length,
             _ => int.MaxValue
         };
 
@@ -70,6 +97,9 @@ namespace SpaceJunkCleaner
                 ResearchKind.Power => next,
                 ResearchKind.Analysis => 2 * next,
                 ResearchKind.Launch => 3 * next,
+                ResearchKind.BossTime => BossTimeCosts[next - 1],
+                ResearchKind.LongSettle => LongSettleCosts[next - 1],
+                ResearchKind.ShieldBreak or ResearchKind.DroneJam or ResearchKind.FragmentGuard => WeaknessCosts[next - 1],
                 _ => AutoUpgradeCost
             };
         }
@@ -82,6 +112,16 @@ namespace SpaceJunkCleaner
         public double ScrapMultiplier => Math.Pow(1.2d, levels[(int)ResearchKind.Analysis]);
         public double StartScrap => 100d * levels[(int)ResearchKind.Launch];
         public bool HasAutoUpgrade => levels[(int)ResearchKind.AutoUpgrade] > 0;
+        /// <summary>보스 제한시간(초). 기본 60초 + 보스 분석.</summary>
+        public float BossTimeLimit => CleanupBoss.TimeLimit + BossTimePerLevel * levels[(int)ResearchKind.BossTime];
+        /// <summary>정거장 보호막 동안 보스가 받는 피해 배율. 기본 0.2(80% 감소), 보호막 파쇄 한 레벨마다 +0.2.</summary>
+        public double ShieldDamageScale => CleanupBoss.ShieldDamageScale + 0.2d * levels[(int)ResearchKind.ShieldBreak];
+        /// <summary>화물선 드론 회복 배율. 드론 교란 한 레벨마다 −30%.</summary>
+        public double DroneHealScale => 1d - 0.3d * levels[(int)ResearchKind.DroneJam];
+        /// <summary>폐위성이 한 번에 떨어뜨리는 파편 감소 수.</summary>
+        public int FragmentReduction => levels[(int)ResearchKind.FragmentGuard];
+        /// <summary>오프라인 정산 상한(초). 기본 30분 + 장기 정산.</summary>
+        public double OfflineCapSeconds => CleanupBalance.OfflineCapSeconds + SettlePerLevel * levels[(int)ResearchKind.LongSettle];
 
         /// <summary>연구 탭에 보여 줄 현재 → 다음 효과.</summary>
         public string EffectText(ResearchKind kind)
@@ -95,8 +135,22 @@ namespace SpaceJunkCleaner
                 ResearchKind.Power => $"피해 ×{Math.Pow(1.25d, level):0.##} → ×{Math.Pow(1.25d, level + 1):0.##}",
                 ResearchKind.Analysis => $"고철 ×{Math.Pow(1.2d, level):0.##} → ×{Math.Pow(1.2d, level + 1):0.##}",
                 ResearchKind.Launch => $"시작 고철 {100 * level} → {100 * (level + 1)}",
+                ResearchKind.BossTime => maxed ? $"보스 제한시간 {BossTimeLimit:0}초(최대)" :
+                    $"보스 제한시간 {BossTimeLimit:0} → {BossTimeLimit + BossTimePerLevel:0}초",
+                ResearchKind.ShieldBreak => maxed ? $"정거장 보호막 피해 감소 {Percent(1d - ShieldDamageScale)}(최대)" :
+                    $"정거장 보호막 피해 감소 {Percent(1d - ShieldDamageScale)} → {Percent(0.8d - ShieldDamageScale)}",
+                ResearchKind.DroneJam => maxed ? $"화물선 드론 회복 {Percent(DroneHealScale)}(최대)" :
+                    $"화물선 드론 회복 {Percent(DroneHealScale)} → {Percent(DroneHealScale - 0.3d)}",
+                ResearchKind.FragmentGuard => maxed ? $"폐위성 파편 {Fragments(level)}개(최대)" :
+                    $"폐위성 파편 {Fragments(level)} → {Fragments(level + 1)}개",
+                ResearchKind.LongSettle => maxed ? $"오프라인 정산 최대 {OfflineCapSeconds / 60d:0}분(최대)" :
+                    $"오프라인 정산 최대 {OfflineCapSeconds / 60d:0} → {(OfflineCapSeconds + SettlePerLevel) / 60d:0}분",
                 _ => maxed ? "가장 싼 강화부터 자동 구매" : "가장 싼 강화부터 자동 구매(켜기/끄기)"
             };
         }
+
+        private static string Percent(double value) => $"{Math.Round(value * 100d):0}%";
+
+        private static string Fragments(int reduction) => $"{Math.Max(0, 2 - reduction)}~{Math.Max(0, 3 - reduction)}";
     }
 }

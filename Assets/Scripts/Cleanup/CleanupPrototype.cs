@@ -387,9 +387,9 @@ namespace SpaceJunkCleaner
             settleFrom = run.Info.Name;
             settleScrap = run.Scrap;
             settleNow = now;
-            settleCapped = elapsed > CleanupBalance.OfflineCapSeconds;
+            settleCapped = elapsed > run.Research.OfflineCapSeconds;
             settling = new CleanupOffline.Session(grid, run, removed, cell,
-                System.Math.Min(elapsed, CleanupBalance.OfflineCapSeconds));
+                System.Math.Min(elapsed, run.Research.OfflineCapSeconds));
             // 대부분은 첫 프레임 안에 끝난다. 끝나지 않으면 Update에서 프레임마다 이어 계산하고 "정산 중"을 보여 준다.
             if (settling.Step(SettleBudgetMs))
                 FinishOffline();
@@ -415,7 +415,7 @@ namespace SpaceJunkCleaner
             bool spent = result.AcquiredWeapons != 0 || result.UpgradeScrap > 0d || result.Draws > 0 || result.Merges > 0;
             if (result.Debris > 0 || result.StagesCleared > 0 || result.BossFails > 0 || spent)
                 hud.ShowReturnSummary(result, run.Scrap - settleScrap + result.UpgradeScrap,
-                    run.Upgrades.Levels, CleanupOffline.Grades(run), settleFrom, run.Info.Name, settleCapped);
+                    run.Upgrades.Levels, CleanupOffline.Grades(run), settleFrom, run.Info.Name, settleCapped, (int)(run.Research.OfflineCapSeconds / 60d));
             if (result.BossFails > 0)
                 stalledGlow = true;
         }
@@ -483,9 +483,9 @@ namespace SpaceJunkCleaner
             {
                 // 주변 잔해를 다 치우고 처음 보스를 조준했다. 여기서부터 60초와 파편 낙하를 잰다.
                 bossEngaged = true;
-                hud.ShowStrip($"보스 도전!  60초 · {CleanupBoss.Hint(bossKind)}", Danger);
+                hud.ShowStrip($"보스 도전!  {run.Research.BossTimeLimit:0}초 · {CleanupBoss.Hint(bossKind)}", Danger);
                 CleanupAudio.Play(Sfx.BossWarning);
-                hud.SetBossTimer(CleanupBoss.TimeLimit);
+                hud.SetBossTimer(run.Research.BossTimeLimit, run.Research.BossTimeLimit);
             }
 
             if (path.Count == 0)
@@ -710,8 +710,8 @@ namespace SpaceJunkCleaner
         private void TickBoss(float delta)
         {
             bossTime += delta;
-            hud.SetBossTimer(CleanupBoss.TimeLimit - bossTime);
-            if (bossTime >= CleanupBoss.TimeLimit)
+            hud.SetBossTimer(run.Research.BossTimeLimit - bossTime, run.Research.BossTimeLimit);
+            if (bossTime >= run.Research.BossTimeLimit)
             {
                 grid.BossDamageScale = 1d;
                 FailBossFight();
@@ -720,7 +720,7 @@ namespace SpaceJunkCleaner
 
             // 보호막. 이 프레임의 사격에 배율이 적용된다(오프라인도 사격 시각의 배율을 쓴다).
             bool shield = CleanupBoss.ShieldUp(bossKind, bossTime);
-            grid.BossDamageScale = CleanupBoss.DamageScale(bossKind, bossTime);
+            grid.BossDamageScale = CleanupBoss.DamageScale(bossKind, bossTime, run.Research.ShieldDamageScale);
             if (shield != shieldShown)
             {
                 shieldShown = shield;
@@ -733,7 +733,7 @@ namespace SpaceJunkCleaner
             bossView.SetHealing(drones > 0);
             if (drones > 0)
             {
-                grid.HealBoss(CleanupBoss.HealRate(grid) * delta);
+                grid.HealBoss(CleanupBoss.HealRate(grid, run.Research.DroneHealScale) * delta);
                 bossView.SetHealth(grid.BossHealth / grid.BossMaxHealth);
                 if ((healSoundTime -= delta) <= 0f)
                 {
@@ -748,7 +748,7 @@ namespace SpaceJunkCleaner
                 telegraphing = true;
                 arcsLaunched = false;
                 UpdateForbidden();
-                volleyPicks = CleanupBoss.PickVolley(bossKind, grid, forbidden, volleyRandom);
+                volleyPicks = CleanupBoss.PickVolley(bossKind, grid, forbidden, volleyRandom, run.Research.FragmentReduction);
                 foreach ((Vector2Int pick, _) in volleyPicks)
                     effects.PlayWarning(ToWorld(pick), CleanupBoss.Telegraph);
                 if (volleyPicks.Count > 0)
@@ -791,7 +791,7 @@ namespace SpaceJunkCleaner
             CleanupAudio.Play(bossKind == BossKind.Cargo ? Sfx.DroneLaunch : Sfx.Fragment);
             fragmentsLanded = true;
             hud.Refresh(run);
-            hud.SetBossTimer(CleanupBoss.TimeLimit - bossTime);
+            hud.SetBossTimer(run.Research.BossTimeLimit - bossTime, run.Research.BossTimeLimit);
         }
 
         // 파편이 떨어지면 안 되는 칸. 로봇이 있는 칸과 가는 길.

@@ -180,6 +180,8 @@ namespace SpaceJunkCleaner
             hud = new CleanupHud(transform, BuyUpgrade, EquipWeapon, DrawWeapon, ToggleAutoDraw, ToggleAutoMerge, MergeNow,
                 BuyResearch, RequestReturn, ConfirmReturn, ClaimMission);
             hud.RefreshAudioToggles();
+            // 시작 화면은 HUD보다 먼저 떠 있다. 첫 프레임 전에 생기는 띠(예: "4-5 보스")도 막는다(AND-003).
+            hud.QuietStrips = SplashShowing;
             if (restored != null)
                 ApplyOffline(restored.savedAtUtcMs, UtcNow());
             else
@@ -197,7 +199,7 @@ namespace SpaceJunkCleaner
             reveal.Target = hud.WeaponTabScreenPoint;
             reveal.GradeColor = CleanupHud.GradeColor;
             reveal.Arrived += hud.WeaponArrived;
-            reveal.Blocked = () => celebration.IsShowing;
+            reveal.Blocked = () => celebration.IsShowing || SplashShowing;
             // 오프라인에서 보스를 격파했으면 복귀 요약을 닫은 뒤 배너만 짧게 띄운다(F8).
             hud.SummaryClosed += lastBoss =>
             {
@@ -213,6 +215,9 @@ namespace SpaceJunkCleaner
         private void Update()
         {
             float delta = Time.deltaTime;
+            // 시작 화면 동안에는 띠를 띄우지 않고, 사라지면 미룬 복귀 요약을 연다(AND-003).
+            hud.QuietStrips = SplashShowing;
+            ShowPendingSummary();
             if (beam.enabled && (beamTime -= delta) <= 0f)
                 beam.enabled = false;
             if (pulseFlash.enabled)
@@ -421,13 +426,36 @@ namespace SpaceJunkCleaner
             SaveProgress(settleNow);
             bool spent = result.AcquiredWeapons != 0 || result.UpgradeScrap > 0d || result.Draws > 0 || result.Merges > 0;
             if (result.Debris > 0 || result.StagesCleared > 0 || result.BossFails > 0 || spent)
-                hud.ShowReturnSummary(result, run.Scrap - settleScrap + result.UpgradeScrap,
-                    run.Upgrades.Levels, CleanupOffline.Levels(run), settleFrom, run.Info.Name, settleCapped, (int)(run.Research.OfflineCapSeconds / 60d));
+            {
+                // 복귀 요약. 시작 화면이 보이는 동안에는 미뤘다가 시작 화면이 완전히 사라진 뒤 연다(AND-003).
+                double earned = run.Scrap - settleScrap + result.UpgradeScrap;
+                int[] upgradesAfter = run.Upgrades.Levels;
+                int[] levelsAfter = CleanupOffline.Levels(run);
+                string from = settleFrom, to = run.Info.Name;
+                bool capped = settleCapped;
+                int capMinutes = (int)(run.Research.OfflineCapSeconds / 60d);
+                pendingSummary = () => hud.ShowReturnSummary(result, earned, upgradesAfter, levelsAfter, from, to, capped, capMinutes);
+                ShowPendingSummary();
+            }
             if (result.BossFails > 0)
                 stalledGlow = true;
         }
 
         private void SaveProgress(long now) => save.Write(run, grid, removed, cell, now);
+
+        /// <summary>시작 화면이 떠 있는가. 그동안은 복귀 요약·띠·새 무기 카드를 띄우지 않는다(AND-003).</summary>
+        private bool SplashShowing => splash && splash.IsShowing;
+
+        private System.Action pendingSummary;
+
+        private void ShowPendingSummary()
+        {
+            if (pendingSummary == null || SplashShowing)
+                return;
+            System.Action show = pendingSummary;
+            pendingSummary = null;
+            show();
+        }
 
         private void RestartStage()
         {

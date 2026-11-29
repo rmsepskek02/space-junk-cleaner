@@ -468,8 +468,13 @@ namespace SpaceJunkCleaner
         }
 
         /// <summary>화면 가운데 위쪽 띠. 스테이지 완료, 보스 시작, 보스 도전 실패에 쓴다.</summary>
+        /// <summary>참이면 띠를 띄우지 않는다(시작 화면이 떠 있는 동안, AND-003).</summary>
+        public bool QuietStrips { get; set; }
+
         public void ShowStrip(string text, Color color)
         {
+            if (QuietStrips)
+                return;
             stripLabel.text = text;
             stripLabel.color = color;
             stripTime = StripDuration;

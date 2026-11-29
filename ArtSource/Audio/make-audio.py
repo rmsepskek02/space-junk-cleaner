@@ -198,6 +198,15 @@ def sfx():
                                         (0.22, beep), (0.3, beep * 0.8)])
     s["sfx_heal"] = place(0.3, [(0, triangle(steady(note("E6"), 0.12)) * decay(0.12, 4)),
                                 (0.07, triangle(steady(note("B6"), 0.16)) * decay(0.16, 4) * 0.7)])
+    # 특수 잔해와 임무 보상(11-29). 따로 난수를 써서 기존 소리·배경음악이 바뀌지 않게 한다.
+    more = np.random.default_rng(20261201)
+    s["sfx_explosion"] = lowpass(noise(0.6, more), sweep(2400, 200, 0.6)) * decay(0.6, 4) + \
+        sine(sweep(110, 40, 0.6)) * decay(0.6, 3) * 0.9
+    s["sfx_crate_open"] = place(0.35, [(0, lowpass(noise(0.06, more), 2500) * decay(0.06, 5) * 0.7),
+                                       (0.05, square(steady(note("G5"), 0.1), 0.25) * decay(0.1, 3) * 0.6),
+                                       (0.12, triangle(steady(note("D6"), 0.18)) * decay(0.18, 3))])
+    s["sfx_mission_claim"] = place(0.7, [(i * 0.08, (triangle(steady(note(n), 0.22)) + 0.3 * square(steady(note(n), 0.22), 0.25)) * decay(0.22, 3))
+                                         for i, n in enumerate(["C6", "E6", "G6", "C7"])])
     return s
 
 
@@ -260,7 +269,7 @@ def main():
     # 지속음이 긴 소리는 같은 최대 음량이어도 더 크게 들리므로 최대 음량을 낮춰 서로 비슷한 크기로 맞춘다.
     quieter = {"sfx_boss_alarm": 0.4, "sfx_merge": 0.5, "sfx_warp": 0.55, "sfx_click": 0.45, "sfx_scrap": 0.5,
                "sfx_upgrade": 0.6, "sfx_twin": 0.6, "sfx_boss_warning": 0.6,
-               "sfx_shield_up": 0.55, "sfx_heal": 0.5}
+               "sfx_shield_up": 0.55, "sfx_heal": 0.5, "sfx_mission_claim": 0.6}
     made = {name: write(name, sig, quieter.get(name, 0.8)) for name, sig in sfx().items()}
     music = write("bgm_space_cleanup", bgm(), peak=0.7)
     print(f"made {len(made)} sound effects and bgm ({len(music) / SR:.1f}s) in {os.path.normpath(OUT)}")

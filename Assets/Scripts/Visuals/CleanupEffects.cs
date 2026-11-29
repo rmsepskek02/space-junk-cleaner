@@ -279,6 +279,9 @@ namespace SpaceJunkCleaner
                 new Particle { Life = 0.3f, ScaleFrom = 0.6f, ScaleTo = 2f, Color = Color.Lerp(color, Color.white, 0.6f) });
         }
 
+        /// <summary>잔해 위에 떠오르는 짧은 글자(예: 보급 상자의 "+1 부품").</summary>
+        public void PlayLabel(Vector3 position, string text, Color color) => PlayText(position, text, color);
+
         public void PlayScrap(Vector3 position, double amount) => PlayText(position, $"+{CleanupNumber.Format(amount)}", Mint);
 
         /// <summary>강화 순간. 레이저 색 단계(tier)의 고리와 섬광, 위로 떠오르는 반짝이, 로봇 크기 맥동, 강화 글자(label).</summary>

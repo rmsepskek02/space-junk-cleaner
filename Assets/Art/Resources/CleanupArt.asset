@@ -50,3 +50,5 @@ MonoBehaviour:
   bossStationBody: {fileID: 21300000, guid: 99e07f797aef4a0393d075fbbc8158f3, type: 3}
   bossCargoBody: {fileID: 21300000, guid: 9c496bcb6cd34c5c8784361285fde8c7, type: 3}
   bossDrone: {fileID: 21300000, guid: d1bea6595ab44149a4a1f40b6bc4354b, type: 3}
+  debrisFuel: {fileID: 21300000, guid: d6fbf2485f8e4796b8e78f466bdda1fd, type: 3}
+  debrisCrate: {fileID: 21300000, guid: 78ca87e6795c44ad92658dd5873f93d1, type: 3}

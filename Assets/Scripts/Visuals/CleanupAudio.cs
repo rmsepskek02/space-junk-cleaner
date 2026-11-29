@@ -10,7 +10,8 @@ namespace SpaceJunkCleaner
         Upgrade, StageClear, Click,
         BossAlarm, BossWarning, Fragment, BossKill, BossFail,
         Warp, ChipGain, NewWeapon, Merge,
-        ShieldUp, ShieldDown, DroneLaunch, Heal
+        ShieldUp, ShieldDown, DroneLaunch, Heal,
+        Explosion, CrateOpen, MissionClaim
     }
 
     /// <summary>
@@ -57,6 +58,10 @@ namespace SpaceJunkCleaner
             [Sfx.ShieldDown] = ("sfx_shield_down", 0.27f, 0.5f, 0f),
             [Sfx.DroneLaunch] = ("sfx_drone_launch", 0.3f, 0.3f, 0.05f),
             [Sfx.Heal] = ("sfx_heal", 0.16f, 0.5f, 0.03f),
+            // 특수 잔해와 임무 보상.
+            [Sfx.Explosion] = ("sfx_explosion", 0.3f, 0.08f, 0.08f),
+            [Sfx.CrateOpen] = ("sfx_crate_open", 0.3f, 0.1f, 0.03f),
+            [Sfx.MissionClaim] = ("sfx_mission_claim", 0.36f, 0.1f, 0f),
         };
 
         private readonly Dictionary<Sfx, AudioClip> clips = new();

@@ -292,14 +292,43 @@ namespace SpaceJunkCleaner
             if (!grid.ContainsDebris(target) || !struck.Add(grid.OriginAt(target)))
                 return false;
             onHit?.Invoke(weapon, from, target);
+            DebrisSpecial special = grid.SpecialAt(target);
             if (!grid.TryHit(target, damage, out double reward, out CleanupBalance.DebrisKind kind, out Vector2Int origin))
                 return false;
 
             removed.Add(origin);
+            if (special == DebrisSpecial.Crate)
+            {
+                // 보급 상자. 처음 깨는 스테이지면 부품 +1, 다시 깨는 스테이지면 부품 대신 큰 고철(대형 잔해 보상 ×2).
+                bool parts = run.OpenCrate();
+                if (!parts)
+                    reward = CleanupStage.Stats(CleanupBalance.DebrisKind.Heavy, run.Info).Reward * 2d;
+                CrateOpened?.Invoke(origin, parts);
+            }
             double credited = run.CreditCleanup(reward);
             onCleared?.Invoke(origin, kind, credited);
+            if (special == DebrisSpecial.Fuel)
+            {
+                // 연료통 폭발. 주변 8칸에 대형 잔해 체력의 60% 피해. 휘말린 연료통도 같은 함수로 터져 연쇄된다.
+                Exploded?.Invoke(origin);
+                double blast = CleanupStage.Stats(CleanupBalance.DebrisKind.Heavy, run.Info).Health * CleanupStage.FuelBlastRatio;
+                foreach (Vector2Int offset in Around)
+                    Hit(grid, run, removed, weapon, origin, origin + offset, blast, null, onCleared);
+            }
             return true;
         }
+
+        private static readonly Vector2Int[] Around =
+        {
+            new(-1, -1), new(0, -1), new(1, -1), new(-1, 0), new(1, 0), new(-1, 1), new(0, 1), new(1, 1)
+        };
+
+        /// <summary>
+        /// 온라인 화면 연출용. 사격 중 연료통이 터지거나 보급 상자가 열리면 부른다.
+        /// 온라인 사격 동안에만 설정하고 오프라인 정산에서는 비워 둔다(규칙에는 관여하지 않는다).
+        /// </summary>
+        public static Action<Vector2Int> Exploded;
+        public static Action<Vector2Int, bool> CrateOpened;
     }
 
     internal sealed class CleanupShots

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- 특수 잔해: 연료통. 1칸 = 256px, 피벗 중앙. 빨간 통, 노란 위험 띠와 불꽃 표시, 새는 연료. 부서지면 폭발한다. -->
+  <ellipse cx="128" cy="214" rx="70" ry="16" fill="#1b2430" opacity="0.35"/>
+  <!-- 통 몸통 -->
+  <rect x="64" y="44" width="128" height="168" rx="22" fill="#8f2a24" stroke="#111a24" stroke-width="10"/>
+  <rect x="74" y="54" width="108" height="148" rx="16" fill="#d9453a"/>
+  <rect x="74" y="54" width="34" height="148" rx="12" fill="#f06a58"/>
+  <!-- 고리 -->
+  <rect x="60" y="86" width="136" height="16" rx="6" fill="#5c1b17" stroke="#111a24" stroke-width="6"/>
+  <rect x="60" y="160" width="136" height="16" rx="6" fill="#5c1b17" stroke="#111a24" stroke-width="6"/>
+  <!-- 위험 표시 -->
+  <polygon points="128,108 160,150 96,150" fill="#f2c14e" stroke="#111a24" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M128 120 C 138 132, 120 136, 130 146 C 118 142, 116 130, 128 120 Z" fill="#d9453a"/>
+  <!-- 뚜껑 -->
+  <rect x="100" y="30" width="36" height="20" rx="5" fill="#55606e" stroke="#111a24" stroke-width="7"/>
+  <!-- 새는 연료 -->
+  <path d="M188 150 C 206 160, 200 184, 214 196" fill="none" stroke="#f2c14e" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="218" cy="206" r="7" fill="#f2c14e" stroke="#111a24" stroke-width="4"/>
+</svg>

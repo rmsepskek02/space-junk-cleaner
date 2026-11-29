@@ -30,6 +30,8 @@ namespace SpaceJunkCleaner
         private const float DebrisArtScale = 0.8f;
         private static readonly Color LaserHeat = new(1f, 0.45f, 0.32f);
         private static readonly Color Lilac = new(0.75f, 0.66f, 1f);
+        private static readonly Color FuelBlast = new(1f, 0.55f, 0.22f);
+        private static readonly Color CratePartsColor = new(1f, 0.72f, 0.36f);
         private static readonly Color Amber = new(1f, 0.74f, 0.38f);
         private Vector2Int cell;
         private Vector2Int target;
@@ -536,7 +538,12 @@ namespace SpaceJunkCleaner
         private void Fire()
         {
             int clearedBefore = removed.Count;
+            // 특수 잔해 연출은 온라인 사격 동안에만 받는다(오프라인 정산에서는 비어 있다).
+            CleanupCombat.Exploded = ShowExplosion;
+            CleanupCombat.CrateOpened = ShowCrate;
             shots.FireDue(combatTime, grid, run, removed, cell, target, ShowHit, OnDebrisCleared, ShowPulse);
+            CleanupCombat.Exploded = null;
+            CleanupCombat.CrateOpened = null;
             if (removed.Count != clearedBefore)
             {
                 SpendAndAnnounce();
@@ -668,6 +675,24 @@ namespace SpaceJunkCleaner
             effects.PlayScrap(position, reward);
             CleanupAudio.Play(CleanupAudio.BreakSound(kind));
             CleanupAudio.Play(Sfx.Scrap);
+        }
+
+        // 연료통 폭발: 주황 충격파 두 겹, 큰 파괴 연출, 짧은 화면 흔들림.
+        private void ShowExplosion(Vector2Int coordinate)
+        {
+            Vector3 position = ToWorld(coordinate);
+            effects.PlayShockwave(position, FuelBlast);
+            effects.PlayBreak(position, CleanupBalance.DebrisKind.Heavy);
+            CleanupAudio.Play(Sfx.Explosion);
+            shakeTime = Mathf.Max(shakeTime, 0.18f);
+        }
+
+        // 보급 상자: 부품을 얻으면 "+1 부품", 다시 깨는 스테이지면 상자 소리만.
+        private void ShowCrate(Vector2Int coordinate, bool parts)
+        {
+            CleanupAudio.Play(Sfx.CrateOpen);
+            if (parts)
+                effects.PlayLabel(ToWorld(coordinate) + Vector3.up * 0.4f, "+1 부품", CratePartsColor);
         }
 
         private void RemoveDebrisView(Vector2Int coordinate)
@@ -1145,7 +1170,12 @@ namespace SpaceJunkCleaner
                 CleanupBalance.DebrisKind.Metal => (0.72f, new Color(0.42f, 0.49f, 0.66f), new Color(0.68f, 0.76f, 0.9f)),
                 _ => (0.91f, new Color(0.84f, 0.49f, 0.25f), new Color(1f, 0.71f, 0.38f))
             };
-            Sprite art = debris.IsDrone && CleanupArt.BossDrone ? CleanupArt.BossDrone : CleanupArt.Debris(debris.Kind, coordinate);
+            Sprite art = debris.Special switch
+            {
+                DebrisSpecial.Fuel when CleanupArt.DebrisFuel => CleanupArt.DebrisFuel,
+                DebrisSpecial.Crate when CleanupArt.DebrisCrate => CleanupArt.DebrisCrate,
+                _ => debris.IsDrone && CleanupArt.BossDrone ? CleanupArt.BossDrone : CleanupArt.Debris(debris.Kind, coordinate)
+            };
             SpriteRenderer view = art
                 ? CreateSprite("Debris", art, ToWorld(coordinate), Vector2.one * DebrisArtScale, Color.white, 2)
                 : CreateSprite("Debris", debrisSprite, ToWorld(coordinate), Vector2.one * size, shell, 2);

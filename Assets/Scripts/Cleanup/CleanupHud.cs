@@ -121,6 +121,8 @@ namespace SpaceJunkCleaner
         private int awayDebris;
         private double awayScrap;
         private int awayChips;
+        // 복귀 요약의 부품 수. 처음 깬 스테이지 부품(적립 칩과 같은 수)과 보급 상자 부품을 더한다.
+        private int awayParts;
         private string awayFrom;
         private Tab activeTab = Tab.Upgrade;
         private bool collapsed;
@@ -255,6 +257,7 @@ namespace SpaceJunkCleaner
                 awayUpgradeScrap = 0d;
                 awayWeapons = 0;
                 awayChips = 0;
+                awayParts = 0;
                 awayKills = 0;
                 awayFails = 0;
                 awayFrom = null;
@@ -385,6 +388,7 @@ namespace SpaceJunkCleaner
             awayMerges += result.Merges;
             awayUpgradeScrap += result.UpgradeScrap;
             awayChips += result.Chips;
+            awayParts += result.Chips + result.CrateParts;
             awayWeapons |= result.AcquiredWeapons;
             awayKills += result.BossKills;
             awayFails += result.BossFails;
@@ -401,8 +405,8 @@ namespace SpaceJunkCleaner
                     newWeapons++;
             // 무기 줄. 적립한 부품(연구 칩과 같은 수), 뽑기·합성 횟수, 새 무기, 가장 높이 오른 레벨(F7).
             var weaponLine = new System.Collections.Generic.List<string>();
-            if (awayChips > 0)
-                weaponLine.Add($"부품 +{awayChips}");
+            if (awayParts > 0)
+                weaponLine.Add($"부품 +{awayParts}");
             if (awayDraws > 0)
                 weaponLine.Add($"뽑기 {awayDraws}회");
             if (newWeapons > 0)

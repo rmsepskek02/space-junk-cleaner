@@ -3,6 +3,9 @@ using UnityEngine;
 
 namespace SpaceJunkCleaner
 {
+    /// <summary>특수 잔해. 연료통은 부서지면 주변 8칸에 폭발 피해, 보급 상자는 부품(처음 깨는 스테이지) 또는 고철을 준다.</summary>
+    internal enum DebrisSpecial { None, Fuel, Crate }
+
     /// <summary>
     /// 스테이지 격자. 칸마다 잔해 하나를 가리키며, 보스는 3×3칸 9칸이 같은 잔해 하나를 가리킨다(F6).
     /// 피해와 보상은 잔해(대상) 단위로 한 번만 확정한다.
@@ -76,6 +79,16 @@ namespace SpaceJunkCleaner
         }
 
         public bool IsDrone(Vector2Int cell) => debris.TryGetValue(cell, out Debris value) && value.IsDrone;
+
+        public DebrisSpecial SpecialAt(Vector2Int cell) => debris.TryGetValue(cell, out Debris value) ? value.Special : DebrisSpecial.None;
+
+        /// <summary>스테이지를 만들 때 일반 잔해 하나를 특수 잔해로 바꾼다.</summary>
+        public void MakeSpecial(Vector2Int cell, DebrisSpecial special, double health, double reward)
+        {
+            if (!debris.TryGetValue(cell, out Debris old) || old.IsBoss)
+                return;
+            debris[cell] = new Debris(old.Kind, health, reward, cell, false, old.IsFragment, old.IsDrone, special);
+        }
 
         /// <summary>떨어진 보스 파편 중 남아 있는 수.</summary>
         public int FragmentCount
@@ -239,7 +252,7 @@ namespace SpaceJunkCleaner
         internal sealed class Debris
         {
             public Debris(CleanupBalance.DebrisKind kind, double health, double reward, Vector2Int origin, bool boss, bool fragment,
-                bool drone)
+                bool drone, DebrisSpecial special = DebrisSpecial.None)
             {
                 Kind = kind;
                 MaxHealth = health;
@@ -249,6 +262,7 @@ namespace SpaceJunkCleaner
                 IsBoss = boss;
                 IsFragment = fragment;
                 IsDrone = drone;
+                Special = special;
             }
 
             public CleanupBalance.DebrisKind Kind { get; }
@@ -261,6 +275,7 @@ namespace SpaceJunkCleaner
             public bool IsFragment { get; }
             /// <summary>화물선 보스의 수리 드론. 파편처럼 치울 수 있고, 살아 있는 동안 보스가 회복한다.</summary>
             public bool IsDrone { get; }
+            public DebrisSpecial Special { get; }
             public void ResetHealth() => Health = MaxHealth;
             public void Heal(double amount) => Health = System.Math.Min(MaxHealth, Health + amount);
 

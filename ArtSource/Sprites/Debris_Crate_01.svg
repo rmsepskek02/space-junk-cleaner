@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- 특수 잔해: 보급 상자. 1칸 = 256px, 피벗 중앙. 청록 금속 상자, 주황 모서리 보강, 가운데 부품(톱니) 표시. 부수면 부품이나 고철을 준다. -->
+  <ellipse cx="128" cy="214" rx="78" ry="16" fill="#1b2430" opacity="0.35"/>
+  <!-- 상자 몸통 -->
+  <rect x="44" y="60" width="168" height="148" rx="14" fill="#1f6e6a" stroke="#111a24" stroke-width="10"/>
+  <rect x="54" y="70" width="148" height="128" rx="8" fill="#2f9e93"/>
+  <rect x="54" y="70" width="148" height="36" rx="8" fill="#4fc2b4"/>
+  <!-- 모서리 보강 -->
+  <g fill="#f29b3a" stroke="#111a24" stroke-width="6">
+    <rect x="40" y="56" width="36" height="30" rx="6"/><rect x="180" y="56" width="36" height="30" rx="6"/>
+    <rect x="40" y="182" width="36" height="30" rx="6"/><rect x="180" y="182" width="36" height="30" rx="6"/>
+  </g>
+  <!-- 뚜껑 줄 -->
+  <rect x="44" y="104" width="168" height="10" fill="#174f4c"/>
+  <!-- 부품(톱니) 표시 -->
+  <g transform="translate(128 154)">
+    <g fill="#ffd27a" stroke="#111a24" stroke-width="6" stroke-linejoin="round">
+      <path d="M-8 -36 H8 L10 -26 L20 -22 L28 -30 L38 -18 L30 -10 L34 0 L44 2 V18 L34 20 L30 30 L38 38 L26 48 L18 40 L8 44 L6 54 H-10 L-12 44 L-22 40 L-30 48 L-40 36 L-32 28 L-36 18 L-46 16 V0 L-36 -2 L-32 -12 L-40 -20 L-28 -32 L-20 -24 L-10 -28 Z" transform="scale(0.72) translate(1 -9)"/>
+    </g>
+    <circle cx="0" cy="0" r="10" fill="#1f6e6a" stroke="#111a24" stroke-width="5"/>
+  </g>
+</svg>

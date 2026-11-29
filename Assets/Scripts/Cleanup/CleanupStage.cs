@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace SpaceJunkCleaner
@@ -103,12 +104,46 @@ namespace SpaceJunkCleaner
                 bool mirror = (column + row + index) % 2 == 1;
                 AddCluster(grid, stage, origin, mirror);
             }
+            AddSpecials(grid, stage, index);
             if (stage.IsBossStage)
             {
                 (double health, double reward) = BossStats(stage);
                 grid.AddBoss(stage.BossCenter, health, reward);
             }
             return grid;
+        }
+
+        /// <summary>연료통이 나오기 시작하는 스테이지(1-2)와 보급 상자가 나오기 시작하는 스테이지(1-3).</summary>
+        public const int FuelFromStage = 2;
+        public const int CrateFromStage = 3;
+        /// <summary>연료통 폭발 피해(그 스테이지 대형 잔해 체력 대비).</summary>
+        public const double FuelBlastRatio = 0.6d;
+
+        /// <summary>
+        /// 특수 잔해. 스테이지 번호로 정한 난수로 잔해의 약 5%(2~4개)를 고른다. 온라인·오프라인·다시 불러오기에서 같은 칸이다.
+        /// 1-2부터 연료통, 1-3부터 보급 상자가 섞인다(둘 다 나오는 스테이지는 번갈아).
+        /// </summary>
+        private static void AddSpecials(CleanupGrid grid, StageInfo stage, int index)
+        {
+            if (index < FuelFromStage)
+                return;
+            var cells = new List<Vector2Int>();
+            foreach (var entry in grid.DebrisCells)
+                cells.Add(entry.Key);
+            cells.Sort((a, b) => a.y != b.y ? a.y.CompareTo(b.y) : a.x.CompareTo(b.x));
+            var random = new System.Random(index * 31337 + 7);
+            int count = Mathf.Min(cells.Count, 2 + random.Next(0, 3));
+            for (int i = 0; i < count; i++)
+            {
+                int pick = random.Next(i, cells.Count);
+                (cells[i], cells[pick]) = (cells[pick], cells[i]);
+                bool crate = index >= CrateFromStage && i % 2 == 1;
+                (double metalHealth, double metalReward) = Stats(CleanupBalance.DebrisKind.Metal, stage);
+                if (crate)
+                    grid.MakeSpecial(cells[i], DebrisSpecial.Crate, System.Math.Ceiling(metalHealth * 1.5d), metalReward);
+                else
+                    grid.MakeSpecial(cells[i], DebrisSpecial.Fuel, metalHealth, metalReward);
+            }
         }
 
         private static void AddCluster(CleanupGrid grid, StageInfo stage, Vector2Int origin, bool mirror)

@@ -271,6 +271,19 @@ namespace SpaceJunkCleaner
         }
 
         /// <summary>잔해 하나의 보상을 고철 획득 배율과 함께 지급하고, 실제로 받은 고철을 돌려준다.</summary>
+        /// <summary>이번 실행에서 보급 상자로 얻은 부품 수(저장하지 않는다). 오프라인 복귀 요약에 더한다.</summary>
+        public int CrateParts { get; private set; }
+
+        /// <summary>보급 상자를 열었다. 그 회차에서 처음 깨는 스테이지면 부품 +1(true), 다시 깨는 스테이지면 false.</summary>
+        public bool OpenCrate()
+        {
+            if (Farming || Stage <= RunCleared)
+                return false;
+            Parts++;
+            CrateParts++;
+            return true;
+        }
+
         public double CreditCleanup(double reward)
         {
             double gained = Math.Floor(reward * Upgrades.ScrapMultiplier * Research.ScrapMultiplier);

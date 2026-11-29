@@ -33,6 +33,9 @@ namespace SpaceJunkCleaner
         [SerializeField] private Sprite bossStationBody;
         [SerializeField] private Sprite bossCargoBody;
         [SerializeField] private Sprite bossDrone;
+        // 특수 잔해(연료통, 보급 상자).
+        [SerializeField] private Sprite debrisFuel;
+        [SerializeField] private Sprite debrisCrate;
         [SerializeField] private Sprite[] backdropNebulae;
         [SerializeField] private Sprite backdropStarDot;
         [SerializeField] private Sprite backdropStarGlint;
@@ -57,6 +60,8 @@ namespace SpaceJunkCleaner
         public static Sprite BossBody => Instance ? Instance.bossBody : null;
         public static Sprite[] BossCracks => Instance ? Instance.bossCracks : null;
         public static Sprite BossDrone => Instance ? Instance.bossDrone : null;
+        public static Sprite DebrisFuel => Instance ? Instance.debrisFuel : null;
+        public static Sprite DebrisCrate => Instance ? Instance.debrisCrate : null;
 
         public static Sprite BossBodyFor(BossKind kind) => !Instance ? null : kind switch
         {

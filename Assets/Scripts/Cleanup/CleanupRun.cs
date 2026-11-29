@@ -34,6 +34,7 @@ namespace SpaceJunkCleaner
             SyncOwned();
             DrawSeed = saved?.drawSeed ?? new Random().Next(1, int.MaxValue);
             Research.Restore(saved?.research);
+            Missions.Restore(saved?.missionStats, saved?.missionClaimed ?? 0, saved?.missionTiers);
             Chips = Math.Max(0, saved?.chips ?? 0);
             RunChips = Math.Max(0, saved?.runChips ?? 0);
             AutoUpgradeOn = saved?.autoUpgradeOn ?? false;
@@ -51,6 +52,22 @@ namespace SpaceJunkCleaner
         public int ClearedDebris { get; private set; }
         public double Scrap { get; private set; }
         public CleanupUpgrades Upgrades { get; } = new();
+        /// <summary>임무 누적 기록과 받은 상태(회차와 관계없이 유지).</summary>
+        public CleanupMissions Missions { get; } = new();
+
+        /// <summary>임무 보상을 더한다(임무 창에서 받을 때만).</summary>
+        public void GrantMissionReward(MissionReward reward, int amount)
+        {
+            if (amount <= 0)
+                return;
+            if (reward == MissionReward.Chips)
+                Chips += amount;
+            else
+                Parts += amount;
+        }
+
+        /// <summary>연료통이 터졌다(임무 기록).</summary>
+        public void NoteExplosion() => Missions.Add(MissionStat.Explosions);
         private readonly CleanupWeapon[] auxiliary = new CleanupWeapon[CleanupCombat.SlotCount - 1];
         public int OwnedWeapons { get; private set; }
         public bool AutoDraw { get; private set; }
@@ -128,6 +145,7 @@ namespace SpaceJunkCleaner
                         copies[index] -= 2;
                         copies[index + 1]++;
                         merged++;
+                        Missions.Add(MissionStat.Merges);
                     }
                 }
             }
@@ -277,6 +295,7 @@ namespace SpaceJunkCleaner
         /// <summary>보급 상자를 열었다. 그 회차에서 처음 깨는 스테이지면 부품 +1(true), 다시 깨는 스테이지면 false.</summary>
         public bool OpenCrate()
         {
+            Missions.Add(MissionStat.Crates);
             if (Farming || Stage <= RunCleared)
                 return false;
             Parts++;
@@ -288,6 +307,7 @@ namespace SpaceJunkCleaner
         {
             double gained = Math.Floor(reward * Upgrades.ScrapMultiplier * Research.ScrapMultiplier);
             ClearedDebris++;
+            Missions.Add(MissionStat.Debris);
             Scrap += gained;
             return gained;
         }
@@ -295,6 +315,17 @@ namespace SpaceJunkCleaner
         /// <summary>현재 스테이지를 깼다. 처음 깬 스테이지면 칩을 적립하고 다음 스테이지로 넘어간다. 적립한 칩 수를 돌려준다.</summary>
         public int AdvanceStage(int stageDebris)
         {
+            if (Info.IsBossStage)
+            {
+                // 보스 스테이지를 깼다 = 보스 격파(임무 기록, 보스 종류별).
+                Missions.Add(MissionStat.BossKills);
+                Missions.Add(CleanupBoss.Kind(Info) switch
+                {
+                    BossKind.Station => MissionStat.StationKills,
+                    BossKind.Cargo => MissionStat.CargoKills,
+                    _ => MissionStat.SatelliteKills
+                });
+            }
             int chips = 0;
             if (Stage > RunCleared)
             {
@@ -402,6 +433,7 @@ namespace SpaceJunkCleaner
                 return 0;
             Scrap -= cost;
             Upgrades.Add(kind, count);
+            Missions.Add(MissionStat.Upgrades, count);
             if (Farming)
                 UpgradedSinceFail = true;
             return count;
@@ -411,8 +443,15 @@ namespace SpaceJunkCleaner
         public bool AutoBuyUpgrades()
         {
             double before = Scrap;
+            int levelsBefore = 0;
+            foreach (int level in Upgrades.Levels)
+                levelsBefore += level;
             Scrap = Upgrades.BuyCheapestUntilBroke(Scrap);
             bool bought = Scrap < before;
+            int levelsAfter = 0;
+            foreach (int level in Upgrades.Levels)
+                levelsAfter += level;
+            Missions.Add(MissionStat.Upgrades, levelsAfter - levelsBefore);
             if (bought && Farming)
                 UpgradedSinceFail = true;
             return bought;

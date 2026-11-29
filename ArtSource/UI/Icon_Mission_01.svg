@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- 임무 아이콘 01: 체크 표시가 있는 임무 보드(클립보드). 화면 오른쪽 임무 버튼. 원색으로 쓴다. 캔버스를 거의 채운다. -->
+  <rect x="10" y="8" width="44" height="52" rx="7" fill="#c98a4b" stroke="#111a24" stroke-width="4"/>
+  <rect x="15" y="14" width="34" height="41" rx="4" fill="#f4f0e6"/>
+  <rect x="22" y="4" width="20" height="11" rx="4" fill="#8c9aa8" stroke="#111a24" stroke-width="3.5"/>
+  <g stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M20 25 L24 29 L31 21" stroke="#2fbf8f" stroke-width="4"/>
+    <path d="M20 39 L24 43 L31 35" stroke="#2fbf8f" stroke-width="4"/>
+    <path d="M35 26 H44 M35 40 H44" stroke="#8c9aa8" stroke-width="3.5"/>
+  </g>
+  <circle cx="24" cy="51" r="0" fill="none"/>
+</svg>

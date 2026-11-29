@@ -22,6 +22,10 @@ namespace SpaceJunkCleaner
         // 형식 7(F7). 무기 부품, 보조 무기 종류 × 레벨 보유 수(형식 9부터 5 × 30, 그 전은 5 × D~S), 자동 합성, 뽑은 횟수.
         public int parts;
         public int[] weaponCopies;
+        // 임무(11-29). 누적 기록, 받은 안내 임무(비트), 반복 임무 단계. 빠지면 0이라 형식 번호를 올리지 않는다.
+        public int[] missionStats;
+        public int missionClaimed;
+        public int[] missionTiers;
         public bool autoMerge;
         public int drawCount;
         // 형식 4. 스테이지 진행과 상한 없는 업그레이드, 큰 수 고철.
@@ -80,6 +84,9 @@ namespace SpaceJunkCleaner
                 drawSeed = run.DrawSeed,
                 parts = run.Parts,
                 weaponCopies = run.WeaponCopies,
+                missionStats = run.Missions.Stats,
+                missionClaimed = run.Missions.ClaimedGuides,
+                missionTiers = run.Missions.Tiers,
                 autoMerge = run.AutoMerge,
                 drawCount = run.DrawCount,
                 stage = run.Stage,

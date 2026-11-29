@@ -311,6 +311,7 @@ namespace SpaceJunkCleaner
             {
                 // 연료통 폭발. 주변 8칸에 대형 잔해 체력의 60% 피해. 휘말린 연료통도 같은 함수로 터져 연쇄된다.
                 Exploded?.Invoke(origin);
+                run.NoteExplosion();
                 double blast = CleanupStage.Stats(CleanupBalance.DebrisKind.Heavy, run.Info).Health * CleanupStage.FuelBlastRatio;
                 foreach (Vector2Int offset in Around)
                     Hit(grid, run, removed, weapon, origin, origin + offset, blast, null, onCleared);

@@ -23,6 +23,7 @@ MonoBehaviour:
   iconParts: {fileID: 21300000, guid: 59e1cdba5e8b2d9d8a763408d8193842, type: 3}
   iconSound: {fileID: 21300000, guid: 9ef5c8174625cc432a679436ab9b7914, type: 3}
   iconMusic: {fileID: 21300000, guid: e6924006ab6d0b3cfa8839bcecf42803, type: 3}
+  iconMission: {fileID: 21300000, guid: cac7d504eaaa4e1eb41be6f9fc1b6290, type: 3}
   weaponIcons:
   - {fileID: 21300000, guid: a8abe0a98f3323914aea0f2ed499bc67, type: 3}
   - {fileID: 21300000, guid: 4e4bb833615971f3d9f4541d37c1c44f, type: 3}

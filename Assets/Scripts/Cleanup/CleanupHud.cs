@@ -144,7 +144,7 @@ namespace SpaceJunkCleaner
         public CleanupHud(Transform parent, UnityAction<UpgradeKind> onBuy, UnityAction<int, CleanupWeapon> onEquip,
             UnityAction onDraw, UnityAction onToggleAuto, UnityAction onToggleAutoMerge, UnityAction onMerge,
             UnityAction<ResearchKind> onResearch,
-            UnityAction onReturnPressed, UnityAction onReturnConfirmed)
+            UnityAction onReturnPressed, UnityAction onReturnConfirmed, UnityAction<bool, int> onClaimMission)
         {
             equip = onEquip;
             var canvasObject = new GameObject("Cleanup HUD", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
@@ -198,6 +198,8 @@ namespace SpaceJunkCleaner
 
             musicIcon = AddAudioToggle(top, "Music toggle", UiArt.IconMusic, -170f, () => CleanupAudio.Instance?.ToggleMusic());
             soundIcon = AddAudioToggle(top, "Sound toggle", UiArt.IconSound, -206f, () => CleanupAudio.Instance?.ToggleSfx());
+
+            BuildMissionButton(onClaimMission);
 
             // 스테이지 완료 띠. 잠깐 떴다 사라진다.
             RectTransform stripRect = AddFrame("Stage clear strip", safeAreaRoot);
@@ -312,6 +314,7 @@ namespace SpaceJunkCleaner
             gainDim.gameObject.SetActive(false);
 
             // 오프라인 정산을 여러 프레임에 나눠 계산하는 동안 보여 준다.
+            BuildMissionWindow();
             RectTransform settlingDim = Overlay("Settling overlay", 0.6f);
             RectTransform settlingFrame = AddFrame("Settling", settlingDim);
             StretchRow(settlingFrame, 0.5f, -40f, 40f, 90f);
@@ -501,6 +504,7 @@ namespace SpaceJunkCleaner
             AnimateReturnGlow(delta);
             AnimateGuide(delta);
             AnimateWeaponArrival(delta);
+            AnimateMissions(delta);
             if (stripTime <= 0f)
                 return;
             stripTime -= delta;
@@ -660,6 +664,7 @@ namespace SpaceJunkCleaner
             guideSingle = guideRow < 0 && BuyCount != 1 && GuideRow(run, stalled, 1) >= 0;
 
             RefreshWeaponSlots(run);
+            RefreshMissions(run);
 
             bool canReturn = run.CanReturn;
             returnLabel.text = canReturn ? $"기지 귀환  +{run.RunChips}" :
@@ -1359,6 +1364,271 @@ namespace SpaceJunkCleaner
                 image.pixelsPerUnitMultiplier = UiArt.SliceScale;
             }
             return rect;
+        }
+
+        // ---------- 임무(11-29) ----------
+        // 화면 오른쪽 위 임무 버튼(받을 보상 수 표시)과 스크롤 목록 창. 창이 열려 있어도 게임은 진행된다.
+        private const float MissionRowHeight = 74f;
+        private Button missionButton;
+        private GameObject missionBadge;
+        private TextMeshProUGUI missionBadgeLabel;
+        private GameObject missionOverlay;
+        private RectTransform missionList;
+        private ScrollRect missionScroll;
+        private UnityAction<bool, int> claimMission;
+        private int missionClaimable;
+        private float missionPulse = -1f;
+        private RectTransform missionFloat;
+        private TextMeshProUGUI missionFloatLabel;
+        private float missionFloatAge = -1f;
+        private readonly System.Collections.Generic.List<(RectTransform Row, TextMeshProUGUI Title, TextMeshProUGUI Progress,
+            RectTransform Fill, Image RewardIcon, TextMeshProUGUI Reward, Button Claim, TextMeshProUGUI ClaimLabel)> missionRows = new();
+        private readonly System.Collections.Generic.List<MissionView> missionViews = new();
+
+        public bool IsMissionOpen => missionOverlay && missionOverlay.activeSelf;
+        /// <summary>검증용. 아이콘에 표시한 받을 수 있는 임무 수.</summary>
+        public int MissionBadgeCount => missionClaimable;
+
+        private void BuildMissionButton(UnityAction<bool, int> onClaim)
+        {
+            claimMission = onClaim;
+            (Button button, _) = AddButton(safeAreaRoot, "Mission button", Rail, OpenMissions);
+            missionButton = button;
+            var rect = (RectTransform)button.transform;
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(1f, 1f);
+            rect.sizeDelta = new Vector2(54f, 54f);
+            rect.anchoredPosition = new Vector2(-14f, -120f);
+            RectTransform icon = MakeRect("Mission icon", rect);
+            icon.anchorMin = icon.anchorMax = new Vector2(0.5f, 0.5f);
+            icon.sizeDelta = new Vector2(40f, 40f);
+            Image iconImage = icon.gameObject.AddComponent<Image>();
+            iconImage.sprite = UiArt.IconMission;
+            iconImage.preserveAspect = true;
+            iconImage.raycastTarget = false;
+            if (!UiArt.IconMission)
+                AddLabel(rect, "임무", 15, Color.white, TextAlignmentOptions.Center, 0.5f, -12f, 12f, bold: true);
+
+            // 받을 보상 수(빨간 점).
+            RectTransform badge = AddPanel("Mission badge", rect, Short, UiArt.Button);
+            badge.anchorMin = badge.anchorMax = badge.pivot = new Vector2(1f, 1f);
+            badge.sizeDelta = new Vector2(24f, 22f);
+            badge.anchoredPosition = new Vector2(6f, 6f);
+            missionBadge = badge.gameObject;
+            missionBadgeLabel = AddLabel(badge, "", 14, Color.white, TextAlignmentOptions.Center, 0.5f, -11f, 11f, bold: true);
+            missionBadgeLabel.rectTransform.offsetMin = new Vector2(0f, -11f);
+            missionBadgeLabel.rectTransform.offsetMax = new Vector2(0f, 11f);
+            missionBadge.SetActive(false);
+        }
+
+        private void BuildMissionWindow()
+        {
+            RectTransform dim = Overlay("Mission overlay", 0.55f);
+            missionOverlay = dim.gameObject;
+            // 바깥(어두운 곳)을 눌러도 닫힌다.
+            Button outside = dim.gameObject.AddComponent<Button>();
+            outside.transition = Selectable.Transition.None;
+            outside.onClick.AddListener(CloseMissions);
+
+            RectTransform window = AddFrame("Mission window", dim);
+            StretchRow(window, 0.5f, -310f, 300f, 20f);
+            window.GetComponent<Image>().raycastTarget = true;
+            AddLabel(window, "임무", 23, Color.white, TextAlignmentOptions.Left, 1f, -54f, -14f, bold: true).font = UiFonts.BoldOutline;
+            (Button close, _) = AddButton(window, "Close missions", Rail, CloseMissions);
+            var closeRect = (RectTransform)close.transform;
+            closeRect.anchorMin = closeRect.anchorMax = closeRect.pivot = new Vector2(1f, 1f);
+            closeRect.sizeDelta = new Vector2(70f, 36f);
+            closeRect.anchoredPosition = new Vector2(-16f, -14f);
+            AddLabel(closeRect, "닫기", 17, Muted, TextAlignmentOptions.Center, 0.5f, -18f, 18f, bold: true);
+
+            RectTransform viewport = MakeRect("Mission viewport", window);
+            viewport.anchorMin = Vector2.zero;
+            viewport.anchorMax = Vector2.one;
+            viewport.offsetMin = new Vector2(0f, 14f);
+            viewport.offsetMax = new Vector2(0f, -62f);
+            viewport.gameObject.AddComponent<RectMask2D>();
+            viewport.gameObject.AddComponent<Image>().color = Color.clear;
+            missionList = MakeRect("Mission list", viewport);
+            missionList.anchorMin = new Vector2(0f, 1f);
+            missionList.anchorMax = Vector2.one;
+            missionList.pivot = new Vector2(0.5f, 1f);
+            missionList.anchoredPosition = Vector2.zero;
+            missionScroll = viewport.gameObject.AddComponent<ScrollRect>();
+            missionScroll.viewport = viewport;
+            missionScroll.content = missionList;
+            missionScroll.horizontal = false;
+            missionScroll.movementType = ScrollRect.MovementType.Elastic;
+            missionScroll.scrollSensitivity = 20f;
+
+            // 받기 때 떠오르는 "+N 칩/부품".
+            missionFloat = MakeRect("Mission reward float", window);
+            missionFloat.anchorMin = missionFloat.anchorMax = new Vector2(0.5f, 0.5f);
+            missionFloat.sizeDelta = new Vector2(220f, 40f);
+            missionFloatLabel = missionFloat.gameObject.AddComponent<TextMeshProUGUI>();
+            missionFloatLabel.font = UiFonts.BoldOutline;
+            missionFloatLabel.fontSize = 26;
+            missionFloatLabel.alignment = TextAlignmentOptions.Center;
+            missionFloatLabel.textWrappingMode = TextWrappingModes.NoWrap;
+            missionFloatLabel.raycastTarget = false;
+            missionFloat.gameObject.SetActive(false);
+            missionOverlay.SetActive(false);
+        }
+
+        private (RectTransform Row, TextMeshProUGUI Title, TextMeshProUGUI Progress, RectTransform Fill, Image RewardIcon,
+            TextMeshProUGUI Reward, Button Claim, TextMeshProUGUI ClaimLabel) MissionRow(int index)
+        {
+            while (missionRows.Count <= index)
+            {
+                int rowIndex = missionRows.Count;
+                RectTransform row = AddPanel("Mission row", missionList, Rail, UiArt.Button);
+                float top = -4f - rowIndex * MissionRowHeight;
+                StretchRow(row, 1f, top - MissionRowHeight + 6f, top, 14f);
+                TextMeshProUGUI title = AddLabel(row, "", 16, Color.white, TextAlignmentOptions.Left, 1f, -32f, -8f, bold: true);
+                title.rectTransform.offsetMax = new Vector2(-170f, title.rectTransform.offsetMax.y);
+                title.rectTransform.offsetMin = new Vector2(14f, title.rectTransform.offsetMin.y);
+                TextMeshProUGUI progress = AddLabel(row, "", 13, Muted, TextAlignmentOptions.Left, 1f, -50f, -32f);
+                progress.rectTransform.offsetMax = new Vector2(-170f, progress.rectTransform.offsetMax.y);
+                progress.rectTransform.offsetMin = new Vector2(14f, progress.rectTransform.offsetMin.y);
+                // 진행 바.
+                RectTransform bar = AddPanel("Mission bar", row, new Color(0.05f, 0.09f, 0.13f, 0.9f));
+                bar.anchorMin = new Vector2(0f, 0f);
+                bar.anchorMax = new Vector2(1f, 0f);
+                bar.offsetMin = new Vector2(14f, 9f);
+                bar.offsetMax = new Vector2(-170f, 15f);
+                RectTransform fill = AddPanel("Mission bar fill", bar, Mint);
+                fill.anchorMin = Vector2.zero;
+                fill.anchorMax = new Vector2(0f, 1f);
+                fill.offsetMin = fill.offsetMax = Vector2.zero;
+                // 보상(아이콘과 수).
+                RectTransform rewardIcon = MakeRect("Mission reward icon", row);
+                rewardIcon.anchorMin = rewardIcon.anchorMax = new Vector2(1f, 0.5f);
+                rewardIcon.pivot = new Vector2(1f, 0.5f);
+                rewardIcon.sizeDelta = new Vector2(26f, 26f);
+                rewardIcon.anchoredPosition = new Vector2(-132f, 0f);
+                Image icon = rewardIcon.gameObject.AddComponent<Image>();
+                icon.preserveAspect = true;
+                icon.raycastTarget = false;
+                TextMeshProUGUI reward = AddLabel(row, "", 16, Color.white, TextAlignmentOptions.Left, 0.5f, -12f, 12f, bold: true);
+                reward.rectTransform.anchorMin = new Vector2(1f, 0.5f);
+                reward.rectTransform.anchorMax = new Vector2(1f, 0.5f);
+                reward.rectTransform.offsetMin = new Vector2(-128f, -12f);
+                reward.rectTransform.offsetMax = new Vector2(-96f, 12f);
+                // 받기 버튼.
+                (Button claim, _) = AddButton(row, "Mission claim", Mint, () => ClaimMissionRow(rowIndex));
+                var claimRect = (RectTransform)claim.transform;
+                claimRect.anchorMin = claimRect.anchorMax = claimRect.pivot = new Vector2(1f, 0.5f);
+                claimRect.sizeDelta = new Vector2(84f, 42f);
+                claimRect.anchoredPosition = new Vector2(-10f, 0f);
+                TextMeshProUGUI claimLabel = AddLabel(claimRect, "", 16, Ink, TextAlignmentOptions.Center, 0.5f, -21f, 21f, bold: true);
+                claimLabel.rectTransform.offsetMin = new Vector2(2f, -21f);
+                claimLabel.rectTransform.offsetMax = new Vector2(-2f, 21f);
+                missionRows.Add((row, title, progress, fill, icon, reward, claim, claimLabel));
+            }
+            return missionRows[index];
+        }
+
+        private void OpenMissions()
+        {
+            if (!missionOverlay || lastRun == null)
+                return;
+            missionOverlay.SetActive(true);
+            missionScroll.verticalNormalizedPosition = 1f;
+            RefreshMissions(lastRun);
+        }
+
+        public void CloseMissions()
+        {
+            if (missionOverlay)
+                missionOverlay.SetActive(false);
+        }
+
+        private void ClaimMissionRow(int index)
+        {
+            if (index >= missionViews.Count || missionViews[index].State != MissionState.Claimable)
+                return;
+            MissionView view = missionViews[index];
+            claimMission?.Invoke(view.Repeat, view.Index);
+            // 받은 줄 위에서 "+N 칩/부품"이 떠오른다.
+            Vector3 world = missionRows[index].Claim.transform.position;
+            missionFloat.position = world;
+            missionFloatLabel.text = view.Reward == MissionReward.Chips ? $"+{view.Amount} 칩" : $"+{view.Amount} 부품";
+            missionFloatLabel.color = view.Reward == MissionReward.Chips ? Violet : PartsColor;
+            missionFloatAge = 0f;
+            missionFloat.gameObject.SetActive(true);
+        }
+
+        /// <summary>아이콘의 받을 수 있는 임무 수를 바꾸고, 창이 열려 있으면 목록을 다시 그린다.</summary>
+        private void RefreshMissions(CleanupRun run)
+        {
+            int claimable = run.Missions.ClaimableCount(run);
+            if (claimable > missionClaimable)
+                missionPulse = 0f;
+            missionClaimable = claimable;
+            missionBadge.SetActive(claimable > 0);
+            missionBadgeLabel.text = claimable.ToString();
+            if (!IsMissionOpen)
+                return;
+
+            missionViews.Clear();
+            missionViews.AddRange(run.Missions.Build(run));
+            for (int i = 0; i < missionViews.Count; i++)
+            {
+                MissionView view = missionViews[i];
+                var row = MissionRow(i);
+                row.Row.gameObject.SetActive(true);
+                bool done = view.State == MissionState.Done;
+                bool ready = view.State == MissionState.Claimable;
+                ((Image)row.Row.GetComponent<Image>()).color = ready ? new Color(0.17f, 0.32f, 0.33f) : done ? new Color(0.1f, 0.15f, 0.2f) : Rail;
+                row.Title.text = view.Repeat ? $"{view.Title}  <size=12><color=#A8C7DE>반복</color></size>" : view.Title;
+                row.Title.color = done ? Muted : Color.white;
+                row.Progress.text = done ? "완료" : view.ProgressText;
+                row.Fill.anchorMax = new Vector2(Mathf.Clamp01((float)view.Ratio), 1f);
+                ((Image)row.Fill.GetComponent<Image>()).color = ready ? Gold : Mint;
+                row.RewardIcon.sprite = view.Reward == MissionReward.Chips ? UiArt.IconChip : UiArt.IconParts;
+                row.RewardIcon.enabled = row.RewardIcon.sprite;
+                row.Reward.text = $"{view.Amount}";
+                row.Reward.color = view.Reward == MissionReward.Chips ? Violet : PartsColor;
+                row.Claim.interactable = ready;
+                ((Image)row.Claim.targetGraphic).color = ready ? Mint : Rail;
+                row.ClaimLabel.text = ready ? "받기" : done ? "완료" : "진행 중";
+                row.ClaimLabel.color = ready ? Ink : Muted;
+                row.ClaimLabel.fontSize = ready ? 17 : 14;
+            }
+            for (int i = missionViews.Count; i < missionRows.Count; i++)
+                missionRows[i].Row.gameObject.SetActive(false);
+            missionList.sizeDelta = new Vector2(0f, missionViews.Count * MissionRowHeight + 8f);
+        }
+
+        private void AnimateMissions(float delta)
+        {
+            if (missionButton)
+            {
+                Transform button = missionButton.transform;
+                if (missionPulse >= 0f)
+                {
+                    missionPulse += delta;
+                    if (missionPulse > 1.2f)
+                        missionPulse = -1f;
+                }
+                // 받을 보상이 있으면 아이콘이 천천히 숨쉬고, 새로 생기면 크게 한 번 튄다.
+                float breathe = missionClaimable > 0 ? 0.04f * Mathf.Sin(Time.unscaledTime * 4f) : 0f;
+                float pop = missionPulse >= 0f ? 0.25f * Mathf.Sin(Mathf.Clamp01(missionPulse / 0.4f) * Mathf.PI) : 0f;
+                button.localScale = Vector3.one * (1f + breathe + pop);
+            }
+            if (missionFloatAge < 0f)
+                return;
+            missionFloatAge += delta;
+            const float life = 0.9f;
+            if (missionFloatAge >= life)
+            {
+                missionFloatAge = -1f;
+                missionFloat.gameObject.SetActive(false);
+                return;
+            }
+            float t = missionFloatAge / life;
+            missionFloat.anchoredPosition += new Vector2(0f, 60f * delta / life);
+            Color color = missionFloatLabel.color;
+            color.a = 1f - t * t;
+            missionFloatLabel.color = color;
         }
 
         private static RectTransform AddFrame(string name, Transform parent) =>

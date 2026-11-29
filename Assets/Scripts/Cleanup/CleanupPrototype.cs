@@ -173,7 +173,7 @@ namespace SpaceJunkCleaner
             // 효과음·배경음악. HUD의 켜기/끄기 버튼이 쓰므로 HUD보다 먼저 만든다.
             new GameObject("Cleanup audio").AddComponent<CleanupAudio>().transform.SetParent(transform, false);
             hud = new CleanupHud(transform, BuyUpgrade, EquipWeapon, DrawWeapon, ToggleAutoDraw, ToggleAutoMerge, MergeNow,
-                BuyResearch, RequestReturn, ConfirmReturn);
+                BuyResearch, RequestReturn, ConfirmReturn, ClaimMission);
             hud.RefreshAudioToggles();
             if (restored != null)
                 ApplyOffline(restored.savedAtUtcMs, UtcNow());
@@ -1085,6 +1085,17 @@ namespace SpaceJunkCleaner
             }
             if (changed)
                 UpdateLens();
+        }
+
+        // 임무 창에서 보상 받기. 칩·부품을 더하고 저장한다(부품이 생기면 자동 뽑기가 바로 쓸 수 있다).
+        private void ClaimMission(bool repeat, int index)
+        {
+            if (!run.Missions.TryClaim(run, repeat, index, out _, out _))
+                return;
+            CleanupAudio.Play(Sfx.MissionClaim);
+            SpendAndAnnounce();
+            RefreshWeaponProgress();
+            UpdateLens();
         }
 
         private void RefreshWeaponProgress()

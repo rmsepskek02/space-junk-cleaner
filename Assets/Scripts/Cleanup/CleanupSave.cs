@@ -19,7 +19,7 @@ namespace SpaceJunkCleaner
         public CleanupWeapon[] auxiliary;
         public bool autoDraw;
         public int drawSeed;
-        // 형식 7(F7). 무기 부품, 보조 무기 종류 × 등급(D~S) 보유 수, 자동 합성, 뽑은 횟수.
+        // 형식 7(F7). 무기 부품, 보조 무기 종류 × 레벨 보유 수(형식 9부터 5 × 30, 그 전은 5 × D~S), 자동 합성, 뽑은 횟수.
         public int parts;
         public int[] weaponCopies;
         public bool autoMerge;
@@ -47,7 +47,7 @@ namespace SpaceJunkCleaner
 
     internal sealed class CleanupSave
     {
-        public const int Version = 8;
+        public const int Version = 9;
         private readonly string path;
         private bool loadedBackup;
 
@@ -194,17 +194,30 @@ namespace SpaceJunkCleaner
             // 부품 도입 전의 해금 무기는 D 등급 하나씩으로 옮긴다.
             if (!hasWeaponInventory)
             {
-                data.weaponCopies = new int[CleanupCombat.AuxiliaryCount * CleanupCombat.GradeCount];
+                data.weaponCopies = new int[CleanupCombat.AuxiliaryCount * LegacyGrades];
                 for (int weapon = 1; weapon <= CleanupCombat.AuxiliaryCount; weapon++)
                     if ((data.ownedWeapons & (1 << weapon)) != 0)
-                        data.weaponCopies[(weapon - 1) * CleanupCombat.GradeCount] = 1;
+                        data.weaponCopies[(weapon - 1) * LegacyGrades] = 1;
                 data.autoMerge = true;
                 data.parts = 0;
                 data.drawCount = 0;
             }
 
+            // 형식 9(영구 레벨제): 무기마다 D/C/B/A/S 보유 수 다섯 칸을 Lv.1~5 보유 수로 그대로 옮기고 나머지 레벨은 0.
+            if (data.weaponCopies.Length == CleanupCombat.AuxiliaryCount * LegacyGrades)
+            {
+                int[] levels = new int[CleanupCombat.AuxiliaryCount * CleanupCombat.LevelCount];
+                for (int weapon = 0; weapon < CleanupCombat.AuxiliaryCount; weapon++)
+                    for (int grade = 0; grade < LegacyGrades; grade++)
+                        levels[weapon * CleanupCombat.LevelCount + grade] = data.weaponCopies[weapon * LegacyGrades + grade];
+                data.weaponCopies = levels;
+            }
+
             data.version = Version;
         }
+
+        /// <summary>형식 8까지의 등급 수(D~S).</summary>
+        private const int LegacyGrades = 5;
 
         /// <summary>
         /// 연구가 늘어(11-29, 5 → 10종) 이전 저장의 연구 배열이 짧으면 새 연구를 0으로 채운다.
@@ -253,7 +266,7 @@ namespace SpaceJunkCleaner
                 if (data.research[i] < 0 || data.research[i] > CleanupResearch.MaxLevel((ResearchKind)i))
                     return false;
 
-            if (data.weaponCopies == null || data.weaponCopies.Length != CleanupCombat.AuxiliaryCount * CleanupCombat.GradeCount ||
+            if (data.weaponCopies == null || data.weaponCopies.Length != CleanupCombat.AuxiliaryCount * CleanupCombat.LevelCount ||
                 data.parts < 0 || data.drawCount < 0)
                 return false;
             foreach (int count in data.weaponCopies)

@@ -21,7 +21,7 @@ namespace SpaceJunkCleaner
             if (saved?.auxiliary != null)
                 Array.Copy(saved.auxiliary, auxiliary, auxiliary.Length);
             AutoDraw = saved?.autoDraw ?? true;
-            // 무기 부품과 등급(F7, 형식 7).
+            // 무기 부품과 레벨 보유 수(F7, 형식 7, 형식 9부터 5 × 30레벨).
             Parts = Math.Max(0, saved?.parts ?? 0);
             AutoMerge = saved?.autoMerge ?? true;
             DrawCount = Math.Max(0, saved?.drawCount ?? 0);
@@ -63,26 +63,29 @@ namespace SpaceJunkCleaner
         public bool AutoMerge { get; private set; }
         /// <summary>지금까지 뽑은 횟수. 복제 뽑기 결과를 저장마다 같게 정하는 데 쓴다.</summary>
         public int DrawCount { get; private set; }
-        // 보조 무기 종류(1~5) × 등급(D~S) 보유 수.
-        private readonly int[] copies = new int[CleanupCombat.AuxiliaryCount * CleanupCombat.GradeCount];
+        // 보조 무기 종류(1~5) × 레벨(Lv.1~30, 코드에서는 0부터) 보유 수.
+        private readonly int[] copies = new int[CleanupCombat.AuxiliaryCount * CleanupCombat.LevelCount];
         public int[] WeaponCopies => (int[])copies.Clone();
 
-        private static int CopyIndex(CleanupWeapon weapon, int grade) =>
-            ((int)weapon - 1) * CleanupCombat.GradeCount + grade;
+        private static int CopyIndex(CleanupWeapon weapon, int level) =>
+            ((int)weapon - 1) * CleanupCombat.LevelCount + level;
 
-        public int Copies(CleanupWeapon weapon, int grade) =>
-            weapon == CleanupWeapon.Laser ? 0 : copies[CopyIndex(weapon, grade)];
+        public int Copies(CleanupWeapon weapon, int level) =>
+            weapon == CleanupWeapon.Laser ? 0 : copies[CopyIndex(weapon, level)];
 
-        /// <summary>그 무기의 가장 높은 등급(0 = D … 4 = S). 기본 레이저와 미보유 무기는 0.</summary>
-        public int GradeOf(CleanupWeapon weapon)
+        /// <summary>그 무기의 가장 높은 레벨(0 = Lv.1). 기본 레이저와 미보유 무기는 0.</summary>
+        public int LevelOf(CleanupWeapon weapon)
         {
             if (weapon == CleanupWeapon.Laser)
                 return 0;
-            for (int grade = CleanupCombat.GradeCount - 1; grade > 0; grade--)
-                if (copies[CopyIndex(weapon, grade)] > 0)
-                    return grade;
+            for (int level = CleanupCombat.LevelCount - 1; level > 0; level--)
+                if (copies[CopyIndex(weapon, level)] > 0)
+                    return level;
             return 0;
         }
+
+        /// <summary>그 무기의 특성 단계(Lv.3·6·9에서 하나씩).</summary>
+        public int TraitTier(CleanupWeapon weapon) => weapon == CleanupWeapon.Laser ? 0 : CleanupCombat.TraitTier(LevelOf(weapon));
 
         /// <summary>지금 합칠 수 있는 쌍의 수.</summary>
         public int MergeableCount
@@ -91,8 +94,8 @@ namespace SpaceJunkCleaner
             {
                 int count = 0;
                 for (int weapon = 1; weapon <= CleanupCombat.AuxiliaryCount; weapon++)
-                    for (int grade = 0; grade < CleanupCombat.GradeCount - 1; grade++)
-                        count += copies[CopyIndex((CleanupWeapon)weapon, grade)] / 2;
+                    for (int level = 0; level < CleanupCombat.LevelCount - 1; level++)
+                        count += copies[CopyIndex((CleanupWeapon)weapon, level)] / 2;
                 return count;
             }
         }
@@ -102,8 +105,8 @@ namespace SpaceJunkCleaner
             for (int weapon = 1; weapon <= CleanupCombat.AuxiliaryCount; weapon++)
             {
                 bool owned = false;
-                for (int grade = 0; grade < CleanupCombat.GradeCount; grade++)
-                    owned |= copies[CopyIndex((CleanupWeapon)weapon, grade)] > 0;
+                for (int level = 0; level < CleanupCombat.LevelCount; level++)
+                    owned |= copies[CopyIndex((CleanupWeapon)weapon, level)] > 0;
                 if (owned)
                     OwnedWeapons |= 1 << weapon;
             }
@@ -111,15 +114,15 @@ namespace SpaceJunkCleaner
 
         public void ToggleAutoMerge() => AutoMerge = !AutoMerge;
 
-        /// <summary>같은 무기·같은 등급 두 개를 다음 등급 하나로 합친다. 낮은 등급부터 되는 만큼. 합친 횟수를 돌려준다.</summary>
+        /// <summary>같은 무기·같은 레벨 두 개를 다음 레벨 하나로 합친다. 낮은 레벨부터 되는 만큼. 합친 횟수를 돌려준다.</summary>
         public int MergeAll()
         {
             int merged = 0;
             for (int weapon = 1; weapon <= CleanupCombat.AuxiliaryCount; weapon++)
             {
-                for (int grade = 0; grade < CleanupCombat.GradeCount - 1; grade++)
+                for (int level = 0; level < CleanupCombat.LevelCount - 1; level++)
                 {
-                    int index = CopyIndex((CleanupWeapon)weapon, grade);
+                    int index = CopyIndex((CleanupWeapon)weapon, level);
                     while (copies[index] >= 2)
                     {
                         copies[index] -= 2;
@@ -167,11 +170,9 @@ namespace SpaceJunkCleaner
         public bool AtBossGate => Farming && Info.Sub == CleanupStage.StagesPerChapter - 1;
         public bool AutoUpgrades => AutoUpgradeOn && Research.HasAutoUpgrade;
 
-        /// <summary>최종 피해 = 기본 피해 × 2^등급 × (1 + 공격력 레벨) × 영구 공격력.</summary>
+        /// <summary>최종 피해 = 기본 피해 × 1.2^(레벨 − 1) × (1 + 공격력 레벨) × 영구 공격력.</summary>
         public double DamageFor(CleanupWeapon weapon) => CleanupCombat.BaseDamage(weapon) *
-            CleanupCombat.GradeMultiplier(GradeOf(weapon)) * Upgrades.DamageMultiplier * Research.DamageMultiplier;
-        /// <summary>B 등급 이상이면 무기 특성이 한 단계 강해진다.</summary>
-        public bool Enhanced(CleanupWeapon weapon) => GradeOf(weapon) >= CleanupCombat.EnhancedGrade;
+            CleanupCombat.LevelMultiplier(LevelOf(weapon)) * Upgrades.DamageMultiplier * Research.DamageMultiplier;
         public float ShotInterval(CleanupWeapon weapon) => (float)(CleanupCombat.ShotInterval(weapon) / Upgrades.SpeedDivisor);
         public float AimTime => (float)(CleanupBalance.AimTime / Upgrades.SpeedDivisor);
         public float FlightSpeed => (float)(CleanupBalance.FlightSpeed * Upgrades.MoveMultiplier);
@@ -204,7 +205,7 @@ namespace SpaceJunkCleaner
 
         /// <summary>
         /// 무기 부품으로 뽑는다. 다섯 종을 모두 얻기 전에는 아직 없는 무기 하나를 해금하고(빈 보조 슬롯이 있으면 장착),
-        /// 그 뒤로는 가진 무기 가운데 같은 확률로 D 등급 하나를 더한다. 합성은 SpendAutomatically나 MergeAll이 한다.
+        /// 그 뒤로는 가진 무기 가운데 같은 확률로 Lv.1 하나를 더한다. 합성은 SpendAutomatically나 MergeAll이 한다.
         /// 뽑은 무기를 돌려주며, 뽑지 못했으면 기본 레이저.
         /// </summary>
         public CleanupWeapon TryDraw()

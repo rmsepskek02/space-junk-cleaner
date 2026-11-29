@@ -7,7 +7,7 @@ using UnityEngine.UI;
 namespace SpaceJunkCleaner
 {
     /// <summary>
-    /// 새 무기·등급 상승 공개 카드. 무기 그림이 빛살과 함께 튀어나와 잠시 머문 뒤 무기 탭으로 날아간다.
+    /// 새 무기·레벨 상승 공개 카드. 무기 그림이 빛살과 함께 튀어나와 잠시 머문 뒤 무기 탭으로 날아간다.
     /// 여러 개가 바뀌면 차례로 보여 준다. 자체 캔버스로 그리며 터치를 막지 않고 게임을 멈추지 않는다.
     /// 게임 규칙에는 관여하지 않는다.
     /// </summary>
@@ -48,7 +48,7 @@ namespace SpaceJunkCleaner
         public Func<Vector2> Target;
         /// <summary>그림이 무기 탭에 닿았을 때.</summary>
         public event Action<CleanupWeapon> Arrived;
-        /// <summary>등급 색. HUD의 등급 글자 색과 같게 받는다.</summary>
+        /// <summary>레벨 색. HUD의 레벨 글자 색과 같게 받는다.</summary>
         public Func<int, Color> GradeColor = _ => Gold;
         /// <summary>참이면 다음 카드를 띄우지 않고 기다린다(보스 격파 배너가 떠 있는 동안).</summary>
         public Func<bool> Blocked;
@@ -59,8 +59,8 @@ namespace SpaceJunkCleaner
         public int Shown { get; private set; }
 
         /// <summary>
-        /// 카드를 대기열에 넣는다. 같은 무기가 이미 기다리면 오른 등급만 고친다.
-        /// 대기열이 차면 새 무기를 우선하고, 같은 종류끼리는 더 높은 등급을 남긴다.
+        /// 카드를 대기열에 넣는다. 같은 무기가 이미 기다리면 오른 레벨만 고친다.
+        /// 대기열이 차면 새 무기를 우선하고, 같은 종류끼리는 더 높은 레벨을 남긴다.
         /// </summary>
         public void Enqueue(CleanupWeapon weapon, int from, int to)
         {
@@ -116,11 +116,11 @@ namespace SpaceJunkCleaner
             bool isNew = current.From < 0;
             Color color = GradeColor(current.To);
             string hex = ColorUtility.ToHtmlStringRGB(color);
-            title.text = isNew ? "새 무기 획득!" : "등급 상승!";
+            title.text = isNew ? "새 무기 획득!" : "레벨 상승!";
             string name = CleanupCombat.Name(current.Weapon);
             detail.text = isNew
-                ? $"{name}  <color=#{hex}>{CleanupCombat.GradeName(current.To)}</color> 등급"
-                : $"{name}  {CleanupCombat.GradeName(current.From)} → <color=#{hex}>{CleanupCombat.GradeName(current.To)}</color>";
+                ? $"{name}  <color=#{hex}>{CleanupCombat.LevelName(current.To)}</color>"
+                : $"{name}  {CleanupCombat.LevelName(current.From)} → <color=#{hex}>{CleanupCombat.LevelName(current.To)}</color>";
             raysImage.color = new Color(color.r, color.g, color.b, 0.32f);
             glowImage.color = new Color(color.r, color.g, color.b, 0.55f);
             iconImage.sprite = UiArt.WeaponIcon(current.Weapon);

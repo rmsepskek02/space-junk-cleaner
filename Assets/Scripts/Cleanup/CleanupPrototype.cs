@@ -415,7 +415,7 @@ namespace SpaceJunkCleaner
             bool spent = result.AcquiredWeapons != 0 || result.UpgradeScrap > 0d || result.Draws > 0 || result.Merges > 0;
             if (result.Debris > 0 || result.StagesCleared > 0 || result.BossFails > 0 || spent)
                 hud.ShowReturnSummary(result, run.Scrap - settleScrap + result.UpgradeScrap,
-                    run.Upgrades.Levels, CleanupOffline.Grades(run), settleFrom, run.Info.Name, settleCapped, (int)(run.Research.OfflineCapSeconds / 60d));
+                    run.Upgrades.Levels, CleanupOffline.Levels(run), settleFrom, run.Info.Name, settleCapped, (int)(run.Research.OfflineCapSeconds / 60d));
             if (result.BossFails > 0)
                 stalledGlow = true;
         }
@@ -1004,7 +1004,7 @@ namespace SpaceJunkCleaner
 
         private void DrawWeapon()
         {
-            int[] before = CleanupOffline.Grades(run);
+            int[] before = CleanupOffline.Levels(run);
             if (run.TryDraw() == CleanupWeapon.Laser)
                 return;
             if (run.AutoMerge)
@@ -1031,25 +1031,25 @@ namespace SpaceJunkCleaner
         // 자동 합성을 끈 경우 무기 탭의 "합성하기"로 직접 합친다.
         private void MergeNow()
         {
-            int[] before = CleanupOffline.Grades(run);
+            int[] before = CleanupOffline.Levels(run);
             if (run.MergeAll() == 0)
                 return;
             AnnounceWeapons(before);
             RefreshWeaponProgress();
         }
 
-        /// <summary>자동 소비(업그레이드·뽑기·합성)를 하고 새 무기·등급 상승을 알린다.</summary>
+        /// <summary>자동 소비(업그레이드·뽑기·합성)를 하고 새 무기·레벨 상승을 알린다.</summary>
         private void SpendAndAnnounce()
         {
-            int[] before = CleanupOffline.Grades(run);
+            int[] before = CleanupOffline.Levels(run);
             run.SpendAutomatically();
             AnnounceWeapons(before);
         }
 
-        // 새로 얻은 무기와 오른 등급을 공개 카드로 차례로 보여 준다(새 무기 먼저). 소리는 카드가 뜰 때 난다.
+        // 새로 얻은 무기와 오른 레벨을 공개 카드로 차례로 보여 준다(새 무기 먼저). 소리는 카드가 뜰 때 난다.
         private void AnnounceWeapons(int[] before)
         {
-            int[] after = CleanupOffline.Grades(run);
+            int[] after = CleanupOffline.Levels(run);
             bool changed = false;
             for (int i = 0; i < after.Length; i++)
             {

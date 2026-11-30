@@ -72,6 +72,8 @@ namespace SpaceJunkCleaner
 
         public static CleanupAudio Instance { get; private set; }
         public bool SfxOn { get; private set; }
+        /// <summary>잠시 효과음을 막는다(저장하지 않음). 시작 화면이 덮는 동안 배경음악만 들리게 한다.</summary>
+        public bool Muted { get; set; }
         public bool MusicOn { get; private set; }
         /// <summary>검증용. 지금까지 실제로 재생한 효과음 수.</summary>
         public Dictionary<Sfx, int> PlayCounts { get; } = new();
@@ -112,7 +114,7 @@ namespace SpaceJunkCleaner
 
         private void PlayInternal(Sfx sound, float volume)
         {
-            if (!SfxOn || !clips.TryGetValue(sound, out AudioClip clip))
+            if (!SfxOn || Muted || !clips.TryGetValue(sound, out AudioClip clip))
                 return;
             (string _, float baseVolume, float gap, float jitter) = Table[sound];
             float now = Time.unscaledTime;

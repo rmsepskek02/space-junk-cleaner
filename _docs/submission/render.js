@@ -4,7 +4,8 @@ const { chromium } = require('playwright');
 const path = require('path');
 (async () => {
   const dir = __dirname;
-  const out = path.join(dir, '우주청소로봇_과제소개서.pdf');
+  // PDF는 Unity 프로젝트 창에서도 보이도록 Assets/_Docs에 둔다.
+  const out = path.join(dir, '..', '..', 'Assets', '_Docs', '우주청소로봇_과제소개서.pdf');
   const browser = await chromium.launch();
   const page = await browser.newPage();
   await page.goto('file://' + path.join(dir, 'report.html'));

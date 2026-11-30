@@ -30,6 +30,8 @@ namespace SpaceJunkCleaner
         private float fadeStart = -1f;
 
         public bool IsShowing => group && group.gameObject.activeSelf;
+        /// <summary>시작 화면이 아직 사라지기 전(완전히 덮고 있음). 사라지는 0.5초 동안은 false라 뒤 게임 화면이 함께 드러난다.</summary>
+        public bool Covering => IsShowing && fadeStart < 0f;
 
         private void Awake()
         {

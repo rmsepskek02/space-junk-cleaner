@@ -182,6 +182,8 @@ namespace SpaceJunkCleaner
             hud.RefreshAudioToggles();
             // 시작 화면은 HUD보다 먼저 떠 있다. 첫 프레임 전에 생기는 띠(예: "4-5 보스")도 막는다(AND-003).
             hud.QuietStrips = SplashShowing;
+            // 시작 화면이 덮고 있는 동안은 HUD를 그리지 않는다. 시작 화면이 사라지기 시작하면 함께 드러난다.
+            hud.Visible = !(splash && splash.Covering);
             if (restored != null)
                 ApplyOffline(restored.savedAtUtcMs, UtcNow());
             else
@@ -217,6 +219,8 @@ namespace SpaceJunkCleaner
             float delta = Time.deltaTime;
             // 시작 화면 동안에는 띠를 띄우지 않고, 사라지면 미룬 복귀 요약을 연다(AND-003).
             hud.QuietStrips = SplashShowing;
+            // 시작 화면이 덮고 있는 동안은 HUD를 그리지 않는다. 시작 화면이 사라지기 시작하면 함께 드러난다.
+            hud.Visible = !(splash && splash.Covering);
             ShowPendingSummary();
             if (beam.enabled && (beamTime -= delta) <= 0f)
                 beam.enabled = false;

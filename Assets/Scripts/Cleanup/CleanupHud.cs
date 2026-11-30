@@ -149,7 +149,8 @@ namespace SpaceJunkCleaner
             equip = onEquip;
             var canvasObject = new GameObject("Cleanup HUD", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             canvasObject.transform.SetParent(parent, false);
-            canvasObject.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+            hudCanvas = canvasObject.GetComponent<Canvas>();
+            hudCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
             CanvasScaler scaler = canvasObject.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(540, 960);
@@ -477,7 +478,18 @@ namespace SpaceJunkCleaner
 
         /// <summary>화면 가운데 위쪽 띠. 스테이지 완료, 보스 시작, 보스 도전 실패에 쓴다.</summary>
         /// <summary>참이면 띠를 띄우지 않는다(시작 화면이 떠 있는 동안, AND-003).</summary>
+        private Canvas hudCanvas;
         public bool QuietStrips { get; set; }
+
+        /// <summary>
+        /// HUD 전체를 그릴지. 시작 화면이 덮는 동안 끈다. Android 실기기에서 시작 화면 캔버스(정렬 200)보다
+        /// HUD(정렬 0)가 위에 그려진 일이 있어, 캔버스 정렬에 기대지 않고 직접 끈다.
+        /// </summary>
+        public bool Visible
+        {
+            get => hudCanvas.enabled;
+            set { if (hudCanvas.enabled != value) hudCanvas.enabled = value; }
+        }
 
         public void ShowStrip(string text, Color color)
         {

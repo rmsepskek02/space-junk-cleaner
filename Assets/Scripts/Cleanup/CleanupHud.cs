@@ -161,6 +161,9 @@ namespace SpaceJunkCleaner
                 var input = new GameObject("Cleanup UI input", typeof(EventSystem), typeof(InputSystemUIInputModule));
                 input.transform.SetParent(parent, false);
             }
+            // 끌기로 보는 거리(픽셀)를 화면 밀도에 맞춘다. 약 1.5mm. 고밀도 화면에서 탭이 살짝 밀려도 탭으로 받는다.
+            if (EventSystem.current)
+                EventSystem.current.pixelDragThreshold = Mathf.Max(10, Mathf.RoundToInt(Screen.dpi * 0.06f));
 
             safeAreaRoot = MakeRect("Safe area", canvasObject.transform);
 
@@ -201,6 +204,7 @@ namespace SpaceJunkCleaner
             soundIcon = AddAudioToggle(top, "Sound toggle", UiArt.IconSound, -206f, () => CleanupAudio.Instance?.ToggleSfx());
 
             BuildMissionButton(onClaimMission);
+            BuildBossBar();
 
             // 스테이지 완료 띠. 잠깐 떴다 사라진다.
             RectTransform stripRect = AddFrame("Stage clear strip", safeAreaRoot);
@@ -369,14 +373,18 @@ namespace SpaceJunkCleaner
         /// <summary>상단 HUD와 하단 패널이 가리는 화면 비율(아래, 위). 카메라가 보이는 영역 가운데에 로봇을 둘 때 쓴다.</summary>
         public (float Bottom, float Top) ObscuredFractions()
         {
-            float height = Screen.height;
+            // 캔버스가 화면 오버레이가 아니어도(카메라 캔버스) 화면 픽셀로 바꿔 잰다.
+            Canvas canvas = panel.GetComponentInParent<Canvas>().rootCanvas;
+            Camera eye = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+            float height = eye ? eye.pixelHeight : Screen.height;
             if (height <= 0f)
                 return (0f, 0f);
             var corners = new Vector3[4];
             panel.GetWorldCorners(corners);
-            float bottom = Mathf.Clamp01(corners[1].y / height);
-            topFrame.GetWorldCorners(corners);
-            float top = Mathf.Clamp01((height - corners[0].y) / height);
+            float bottom = Mathf.Clamp01(RectTransformUtility.WorldToScreenPoint(eye, corners[1]).y / height);
+            // 보스 체력 바가 떠 있으면 그 아래까지 가린 것으로 본다.
+            (BossBarShowing ? bossBar : topFrame).GetWorldCorners(corners);
+            float top = Mathf.Clamp01((height - RectTransformUtility.WorldToScreenPoint(eye, corners[0]).y) / height);
             return (bottom, top);
         }
 
@@ -502,6 +510,7 @@ namespace SpaceJunkCleaner
         /// <summary>매 프레임 호출. 스테이지 완료 띠를 사라지게 한다.</summary>
         public void Tick(float delta)
         {
+            AnimateBossBar(delta);
             if (chipGainTime >= 0f)
             {
                 chipGainTime += delta;
@@ -1394,6 +1403,82 @@ namespace SpaceJunkCleaner
         public bool IsMissionOpen => missionOverlay && missionOverlay.activeSelf;
         /// <summary>검증용. 아이콘에 표시한 받을 수 있는 임무 수.</summary>
         public int MissionBadgeCount => missionClaimable;
+
+        // ---------- 보스 체력 바(11-30) ----------
+        // 카메라가 로봇만 따라가 보스가 화면 끝이나 상단 HUD 뒤에 걸려도 읽히도록, 보스 이름·체력을 HUD에 고정한다
+        // (AND-002·AND-005). 상단 HUD 바로 아래, 오른쪽 임무 버튼을 피한 폭에 둔다.
+        private static readonly Color BossFill = new(1f, 0.4f, 0.38f);
+        private static readonly Color BossShield = new(0.45f, 0.85f, 1f);
+        private static readonly Color BossHeal = new(0.34f, 0.95f, 0.55f);
+        private RectTransform bossBar;
+        private RectTransform bossFill;
+        private Image bossFillImage;
+        private TextMeshProUGUI bossName;
+        private TextMeshProUGUI bossPercent;
+        private bool bossShield;
+        private bool bossHealing;
+        private float bossAge;
+
+        private void BuildBossBar()
+        {
+            bossBar = AddFrame("Boss bar", safeAreaRoot);
+            StretchRow(bossBar, 1f, -170f, -118f, 14f);
+            bossBar.offsetMax = new Vector2(-76f, -118f);
+            bossName = AddLabel(bossBar, "", 18, Color.white, TextAlignmentOptions.Left, 1f, -28f, -4f, bold: true);
+            bossName.font = UiFonts.BoldOutline;
+            bossPercent = AddLabel(bossBar, "", 16, Short, TextAlignmentOptions.Right, 1f, -28f, -4f, bold: true);
+            RectTransform rail = AddPanel("Boss rail", bossBar, UiArt.BarRail ? Color.white : Rail, UiArt.BarRail);
+            StretchRow(rail, 1f, -44f, -32f, 16f);
+            bossFill = AddPanel("Boss fill", rail, BossFill, UiArt.BarFill);
+            bossFillImage = bossFill.GetComponent<Image>();
+            bossFill.anchorMin = Vector2.zero;
+            bossFill.anchorMax = Vector2.one;
+            bossFill.offsetMin = bossFill.offsetMax = Vector2.zero;
+            bossBar.gameObject.SetActive(false);
+        }
+
+        /// <summary>보스 스테이지에 들어설 때 이름과 함께 보스 체력 바를 켠다.</summary>
+        public void ShowBossBar(string name)
+        {
+            bossName.text = name;
+            bossShield = bossHealing = false;
+            bossBar.gameObject.SetActive(true);
+            SetBossHealth(1d);
+        }
+
+        /// <summary>보스가 사라지면(격파, 스테이지 전환) 끈다.</summary>
+        public void HideBossBar() => bossBar.gameObject.SetActive(false);
+
+        public bool BossBarShowing => bossBar && bossBar.gameObject.activeSelf;
+
+        /// <summary>남은 체력 비율(0~1).</summary>
+        public void SetBossHealth(double ratio)
+        {
+            float value = Mathf.Clamp01((float)ratio);
+            bossFill.anchorMax = new Vector2(value, 1f);
+            // 0%로 보이지만 살아 있을 때는 1%로 올려 적는다.
+            int percent = value <= 0f ? 0 : Mathf.Clamp(Mathf.CeilToInt(value * 100f), 1, 100);
+            bossPercent.text = $"{percent}%";
+        }
+
+        /// <summary>보호막(정거장)·회복(화물선) 상태. 체력 바 색으로 보여 준다.</summary>
+        public void SetBossState(bool shield, bool healing)
+        {
+            bossShield = shield;
+            bossHealing = healing;
+        }
+
+        private void AnimateBossBar(float delta)
+        {
+            if (!BossBarShowing)
+                return;
+            bossAge += delta;
+            Color color = bossShield ? BossShield
+                : bossHealing ? Color.Lerp(BossFill, BossHeal, 0.5f + 0.5f * Mathf.Sin(bossAge * 9f))
+                : BossFill;
+            bossFillImage.color = color;
+            bossPercent.color = bossShield ? BossShield : Short;
+        }
 
         private void BuildMissionButton(UnityAction<bool, int> onClaim)
         {

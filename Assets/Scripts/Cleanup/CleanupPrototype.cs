@@ -298,7 +298,7 @@ namespace SpaceJunkCleaner
         {
             if (phase == Phase.Warping)
                 return;
-            FollowRobot();
+            FollowRobot(snap: false);
             if (shakeTime > 0f)
             {
                 // 보스 격파 화면 흔들림 0.3초.
@@ -586,7 +586,7 @@ namespace SpaceJunkCleaner
             if (bossView)
             {
                 if (grid.HasBoss)
-                    bossView.SetHealth(grid.BossHealth / grid.BossMaxHealth);
+                    SetBossHealth();
                 else
                     BossDefeated();
             }
@@ -753,13 +753,15 @@ namespace SpaceJunkCleaner
             if (bossView)
                 Destroy(bossView.gameObject);
             bossView = null;
+            hud.HideBossBar();
             if (!run.InBossFight || !grid.HasBoss)
                 return;
 
             bossView = new GameObject("Cleanup boss").AddComponent<CleanupBossView>();
             bossView.transform.SetParent(transform, false);
-            bossView.Build(ToWorld(grid.BossCenter), bossKind, CleanupBoss.Name(bossKind), run.Info.Chapter, pixel);
-            bossView.SetHealth(grid.BossHealth / grid.BossMaxHealth);
+            bossView.Build(ToWorld(grid.BossCenter), bossKind, run.Info.Chapter, pixel);
+            hud.ShowBossBar(CleanupBoss.Name(bossKind));
+            SetBossHealth();
             hud.ShowStrip($"{run.Info.Name} 보스", Danger);
             CleanupAudio.Play(Sfx.BossAlarm);
         }
@@ -783,16 +785,18 @@ namespace SpaceJunkCleaner
             {
                 shieldShown = shield;
                 bossView.SetShield(shield);
+                hud.SetBossState(shield, grid.DroneCount > 0);
                 CleanupAudio.Play(shield ? Sfx.ShieldUp : Sfx.ShieldDown);
             }
 
             // 드론 회복. 살아 있는 드론마다 초당 최대 체력의 1%.
             int drones = grid.DroneCount;
             bossView.SetHealing(drones > 0);
+            hud.SetBossState(shieldShown, drones > 0);
             if (drones > 0)
             {
                 grid.HealBoss(CleanupBoss.HealRate(grid, run.Research.DroneHealScale) * delta);
-                bossView.SetHealth(grid.BossHealth / grid.BossMaxHealth);
+                SetBossHealth();
                 if ((healSoundTime -= delta) <= 0f)
                 {
                     healSoundTime = 1f;
@@ -875,11 +879,20 @@ namespace SpaceJunkCleaner
             hud.SetReturnGlow(run.CanReturn);
         }
 
+        /// <summary>보스 균열(보스 화면)과 HUD 체력 바를 함께 고친다.</summary>
+        private void SetBossHealth()
+        {
+            double ratio = grid.BossHealth / grid.BossMaxHealth;
+            bossView.SetHealth(ratio);
+            hud.SetBossHealth(ratio);
+        }
+
         private void BossDefeated()
         {
             Vector3 center = bossView.transform.position;
             Destroy(bossView.gameObject);
             bossView = null;
+            hud.HideBossBar();
             for (int i = 0; i < 6; i++)
                 effects.PlayBreak(center + (Vector3)(UnityEngine.Random.insideUnitCircle * 1.2f), CleanupBalance.DebrisKind.Heavy);
             effects.PlayCelebration(center);
@@ -1171,46 +1184,41 @@ namespace SpaceJunkCleaner
             worldCamera.orthographicSize = Mathf.Max(BaseOrthographicSize, MinHalfWidth / aspect);
         }
 
-        private void FollowRobot()
+        // 카메라가 로봇을 따라가는 지연(초). 로봇이 움직이면 이만큼 늦게 부드럽게 따라간다.
+        private const float CameraSmoothTime = 0.25f;
+        private Vector2 cameraFocus;
+        private Vector2 cameraVelocity;
+        private bool cameraReady;
+
+        /// <summary>
+        /// 로봇을 보이는 영역(상단 HUD와 하단 패널 사이) 가운데에 둔다. 맵 끝에서도 멈추지 않고 로봇을 따라가며,
+        /// 맵 밖은 배경(성운·별)이 이어진다. snap이면 지연 없이 바로 맞춘다(시작, 스테이지 전환).
+        /// 보스 이름·체력 바는 HUD에 고정해 보여 주므로 카메라가 보스를 따로 비추지 않는다.
+        /// </summary>
+        private void FollowRobot(bool snap = true)
         {
             // 폴더블 접기·펴기처럼 화면 크기가 바뀌어도 매 프레임 맞춘다.
             FitCamera();
             float halfHeight = worldCamera.orthographicSize;
-            float halfWidth = halfHeight * worldCamera.aspect;
-            // 상단 HUD와 하단 패널에 가리지 않은 영역의 가운데에 로봇이 오도록 카메라를 내린다.
-            // 맵 아래·위 끝에서도 그렇게 되도록 가려진 만큼 맵 밖까지 카메라가 갈 수 있게 한다.
             (float bottom, float top) = hud != null ? hud.ObscuredFractions() : (0f, 0f);
             float view = halfHeight * 2f;
             float visibleCenter = (bottom + (1f - top)) * 0.5f;
             float offset = (visibleCenter - 0.5f) * view;
-            // 보스 가까이에서는 로봇과 보스 사이를 비춰 보스 이름·체력 바가 상단 HUD에 가리지 않게 한다.
-            float focus = robot.position.y;
-            if (bossView)
+            var target = new Vector2(robot.position.x, robot.position.y - offset);
+            // 너무 멀리 떨어졌으면(순간 이동 등) 따라가지 않고 바로 맞춘다.
+            if (snap || !cameraReady || (target - cameraFocus).sqrMagnitude > view * view)
             {
-                // 보스 가운데를 비추되 로봇이 보이는 영역 아래 끝에서 0.8칸 안쪽에 남도록 한다.
-                float bossY = bossView.transform.position.y;
-                float visibleHalf = (1f - top - bottom) * halfHeight;
-                if (bossY > focus && bossY - focus < visibleHalf * 2.6f)
-                    focus = Mathf.Min(bossY, focus + Mathf.Max(0f, visibleHalf - 0.8f));
+                cameraFocus = target;
+                cameraVelocity = Vector2.zero;
+                cameraReady = true;
             }
-            float y = Mathf.Clamp(focus - offset,
-                halfHeight - 0.5f - bottom * view, grid.Height - 0.5f - halfHeight + top * view);
-            float x = ClampView(robot.position.x, halfWidth, grid.Width);
-            if (bossView)
+            else
             {
-                // 보스 이름·체력 바가 화면 좌우에서 잘리지 않게 카메라 좌우 위치를 제한한다(AND-002).
-                // 화면이 보스보다 좁으면 보스 가운데를 비춘다. 로봇이 화면 밖으로 나가게 되면 로봇을 우선한다.
-                float bossX = bossView.transform.position.x;
-                float room = halfWidth - bossView.HalfWidth - 0.2f;
-                x = room > 0f ? Mathf.Clamp(x, bossX - room, bossX + room) : bossX;
-                float robotRoom = Mathf.Max(0f, halfWidth - 0.5f);
-                x = Mathf.Clamp(x, robot.position.x - robotRoom, robot.position.x + robotRoom);
+                cameraFocus = Vector2.SmoothDamp(cameraFocus, target, ref cameraVelocity, CameraSmoothTime,
+                    Mathf.Infinity, Time.deltaTime);
             }
-            worldCamera.transform.position = new Vector3(x, y, -10f);
+            worldCamera.transform.position = new Vector3(cameraFocus.x, cameraFocus.y, -10f);
         }
-
-        private static float ClampView(float center, float half, int size) =>
-            half * 2f >= size ? (size - 1) * 0.5f : Mathf.Clamp(center, half - 0.5f, size - 0.5f - half);
 
         private static Vector3 ToWorld(Vector2Int coordinate) => new(coordinate.x, coordinate.y, 0f);
 
@@ -1291,11 +1299,13 @@ namespace SpaceJunkCleaner
         private void CreateStars()
         {
             var random = new System.Random(31);
-            for (int i = 0; i < 280; i++)
+            // 카메라가 맵 밖까지 로봇을 따라가므로 맵 둘레에도 별을 깐다.
+            const float margin = 12f;
+            for (int i = 0; i < 900; i++)
             {
                 float size = i % 8 == 0 ? 0.055f : 0.026f;
-                var position = new Vector3((float)random.NextDouble() * CleanupStage.MapWidth - 0.5f,
-                    (float)random.NextDouble() * CleanupStage.MaxHeight - 0.5f, 0f);
+                var position = new Vector3((float)random.NextDouble() * (CleanupStage.MapWidth + margin * 2f) - 0.5f - margin,
+                    (float)random.NextDouble() * (CleanupStage.MaxHeight + margin * 2f) - 0.5f - margin, 0f);
                 CreateSprite("Star", pixel, position, Vector2.one * size,
                     new Color(0.46f, 0.64f, 0.77f, i % 8 == 0 ? 0.72f : 0.34f), 0);
             }

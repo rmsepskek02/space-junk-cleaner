@@ -97,9 +97,10 @@ namespace SpaceJunkCleaner
         private void Fill(Transform layer, float depth, int width, int height, float density, System.Random random,
             System.Action<Vector3, int> place)
         {
-            // 세로 화면 기준이지만 Editor의 가로 Game 뷰에서도 비지 않도록 가로 여유를 넉넉히 둔다.
-            float halfY = worldCamera.orthographicSize + 1f;
-            float halfX = worldCamera.orthographicSize * 2f + 1f;
+            // 카메라는 맵 끝에서도 로봇을 가운데에 두어 맵 밖으로 나간다. 긴 화면(세로 크기가 커짐)과
+            // Editor의 가로 Game 뷰까지 비지 않도록, 시작 때 화면 크기와 관계없이 여유를 넉넉히 둔다.
+            float halfY = Mathf.Max(worldCamera.orthographicSize, 9f) + 3f;
+            float halfX = Mathf.Max(worldCamera.orthographicSize * 2f, 11f) + 1f;
             float minX = -0.5f * (1f - depth) - halfX;
             float maxX = (width - 0.5f) * (1f - depth) + halfX;
             float minY = -0.5f * (1f - depth) - halfY;

@@ -1,0 +1,826 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>우주 청소 로봇 과제 소개서</title>
+<style>
+@font-face { font-family: "Maple"; src: url("../../Assets/Art/Fonts/Maplestory%20Light.ttf"); font-weight: 300 400; }
+@font-face { font-family: "Maple"; src: url("../../Assets/Art/Fonts/Maplestory%20Bold.ttf"); font-weight: 600 800; }
+@page { size: A4; margin: 0; }
+:root {
+  --navy: #0d1626; --navy2: #16233a; --ink: #1d2a3a; --muted: #5d6f82; --line: #d9e2ea;
+  --mint: #3fd9b5; --mint-soft: #e3f8f2; --gold: #e0a92f; --gold-soft: #fff4dc;
+  --violet: #7a63e6; --violet-soft: #efebff; --red: #e0586a; --red-soft: #fde9ec; --sky: #3aa6dd; --sky-soft: #e4f4fc;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body { font-family: "Maple", "WenQuanYi Zen Hei", sans-serif; font-weight: 300; color: var(--ink); font-size: 10.2pt; line-height: 1.55; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+b, strong, h1, h2, h3, h4, th { font-weight: 700; }
+.page { width: 210mm; height: 297mm; padding: 15mm 16mm 13mm; position: relative; overflow: hidden; page-break-after: always; break-after: page; background: #fff; }
+.page:last-child { page-break-after: auto; break-after: auto; }
+.folio { position: absolute; bottom: 7mm; left: 16mm; right: 16mm; display: flex; justify-content: space-between; font-size: 7.5pt; color: #9aa8b5; border-top: 0.3mm solid var(--line); padding-top: 1.6mm; }
+.kicker { font-size: 8.5pt; color: var(--mint); letter-spacing: 0.08em; font-weight: 700; margin-bottom: 1mm; }
+h1 { font-size: 21pt; margin: 0 0 4mm; color: var(--navy); line-height: 1.25; }
+h2 { font-size: 13pt; margin: 5mm 0 2mm; color: var(--navy); }
+h3 { font-size: 10.8pt; margin: 3.5mm 0 1.5mm; color: var(--navy); }
+p { margin: 0 0 2.2mm; }
+ul, ol { margin: 0 0 2.5mm; padding-left: 5mm; }
+li { margin-bottom: 0.9mm; }
+.lead { font-size: 10.6pt; color: #33475b; margin-bottom: 4mm; }
+table { width: 100%; border-collapse: collapse; margin: 1.5mm 0 3mm; font-size: 9.2pt; line-height: 1.45; }
+th, td { border-bottom: 0.25mm solid var(--line); padding: 1.5mm 2mm; text-align: left; vertical-align: top; }
+th { background: #f1f5f8; color: #31465a; font-size: 8.3pt; }
+td.k { font-weight: 700; color: var(--navy); white-space: nowrap; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+.grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4mm; }
+.row { display: flex; gap: 5mm; align-items: flex-start; }
+.grow { flex: 1; min-width: 0; }
+.shot { display: block; border-radius: 3mm; border: 0.4mm solid #22324a; box-shadow: 0 1mm 2.5mm rgba(13,22,38,0.18); background: var(--navy); }
+.cap { font-size: 7.8pt; color: var(--muted); margin-top: 1.4mm; line-height: 1.4; text-align: center; }
+.fig { display: flex; flex-direction: column; align-items: center; }
+.box { border-radius: 2.5mm; padding: 3mm 3.5mm; margin: 2mm 0 3mm; }
+.box.mint { background: var(--mint-soft); border-left: 1.2mm solid var(--mint); }
+.box.gold { background: var(--gold-soft); border-left: 1.2mm solid var(--gold); }
+.box.violet { background: var(--violet-soft); border-left: 1.2mm solid var(--violet); }
+.box.sky { background: var(--sky-soft); border-left: 1.2mm solid var(--sky); }
+.box.red { background: var(--red-soft); border-left: 1.2mm solid var(--red); }
+.box h4 { margin: 0 0 1mm; font-size: 9.6pt; color: var(--navy); }
+.box p:last-child, .box ul:last-child { margin-bottom: 0; }
+.tag { display: inline-block; white-space: nowrap; font-size: 7.5pt; font-weight: 700; padding: 0.3mm 2mm; border-radius: 10mm; margin-right: 1mm; vertical-align: 0.3mm; }
+.tag.mint { background: var(--mint-soft); color: #13866c; } .tag.gold { background: var(--gold-soft); color: #9a6b07; }
+.tag.violet { background: var(--violet-soft); color: #5440bf; } .tag.red { background: var(--red-soft); color: #b3374a; }
+.tag.sky { background: var(--sky-soft); color: #1f78a8; }
+.req { display: flex; gap: 3mm; align-items: baseline; margin-bottom: 2mm; }
+.req .no { flex: none; width: 9mm; height: 9mm; border-radius: 50%; background: var(--navy); color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; font-size: 10pt; }
+.req .t { font-size: 15pt; font-weight: 700; color: var(--navy); }
+.req .q { font-size: 8.6pt; color: var(--muted); display: block; margin-top: 0.5mm; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 3.5mm; }
+.mini { font-size: 9pt; }
+.muted { color: var(--muted); }
+.num { font-weight: 700; color: var(--navy); }
+.stat { background: #f4f8fb; border-radius: 2.5mm; padding: 2.5mm 3mm; }
+.stat .v { font-size: 15pt; font-weight: 700; color: var(--navy); line-height: 1.1; }
+.stat .l { font-size: 7.8pt; color: var(--muted); }
+/* 표지 */
+.cover { background: radial-gradient(120% 80% at 20% 10%, #20406a 0%, #0d1626 55%, #070c16 100%); color: #e8f1f8; padding: 0; }
+.cover .inner { position: absolute; inset: 0; padding: 22mm 18mm; }
+.cover .eyebrow { color: var(--mint); font-weight: 700; letter-spacing: 0.12em; font-size: 9pt; }
+.cover h1 { color: #fff; font-size: 38pt; margin: 4mm 0 1mm; }
+.cover .en { font-size: 15pt; color: #a8c7de; margin-bottom: 7mm; }
+.cover .one { font-size: 12pt; color: #dce9f3; max-width: 82mm; line-height: 1.65; }
+.cover .meta { position: absolute; left: 18mm; bottom: 24mm; font-size: 9.5pt; color: #b9cbdb; line-height: 1.9; }
+.cover .meta b { color: #fff; }
+.cover .phones { position: absolute; right: 14mm; top: 58mm; width: 92mm; height: 200mm; }
+.cover .phones img { position: absolute; border-radius: 4mm; border: 0.6mm solid #2c4466; box-shadow: 0 3mm 8mm rgba(0,0,0,0.5); }
+.cover .star { position: absolute; width: 1mm; height: 1mm; border-radius: 50%; background: #cfe3ff; opacity: 0.6; }
+/* 주석 번호 */
+.anno { position: relative; display: inline-block; }
+.anno .pin { position: absolute; width: 5.4mm; height: 5.4mm; margin: -2.7mm 0 0 -2.7mm; border-radius: 50%; background: var(--gold); color: #1b1300; font-weight: 700; font-size: 8pt; display: flex; align-items: center; justify-content: center; border: 0.5mm solid #fff; box-shadow: 0 0.5mm 1.5mm rgba(0,0,0,0.45); }
+.legend { counter-reset: n; list-style: none; padding: 0; }
+.legend li { display: flex; gap: 2mm; margin-bottom: 1.6mm; }
+.legend .n { flex: none; width: 5mm; height: 5mm; border-radius: 50%; background: var(--gold); color: #1b1300; font-weight: 700; font-size: 7.5pt; display: flex; align-items: center; justify-content: center; margin-top: 0.4mm; }
+.flow { display: flex; align-items: stretch; gap: 0; margin: 2mm 0 3mm; }
+.flow .st { flex: 1; background: #f4f8fb; border-radius: 2mm; padding: 2mm; font-size: 8pt; text-align: center; line-height: 1.35; }
+.flow .st b { display: block; font-size: 8.8pt; color: var(--navy); }
+.flow .ar { flex: none; width: 5mm; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 10pt; }
+.toc { list-style: none; padding: 0; margin: 0; }
+.toc li { display: flex; justify-content: space-between; border-bottom: 0.25mm dashed var(--line); padding: 1.6mm 0; font-size: 9.6pt; }
+.toc li span:first-child b { color: var(--mint); margin-right: 2mm; }
+code { font-family: inherit; color: #31465a; background: #eef3f7; padding: 0 1mm; border-radius: 1mm; }
+svg text { font-family: "Maple", "WenQuanYi Zen Hei", sans-serif; }
+.excerpt { background: #0f1a2b; color: #d9e6f2; border-radius: 2.5mm; padding: 3mm 4mm; font-size: 8.4pt; line-height: 1.55; white-space: pre-wrap; margin: 2mm 0 3mm; }
+.excerpt .h { color: #7ee8cf; font-weight: 700; }
+.excerpt .d { color: #8fa6bd; }
+</style>
+</head>
+<body>
+
+<!-- 1. 표지 -->
+<section class="page cover">
+  <div class="inner">
+    <div class="eyebrow">GAME CHANGERS 1기 과제전형 · 클라이언트 개발자 · 과제 소개서</div>
+    <h1>우주 청소 로봇</h1>
+    <div class="en">Space Junk Cleaner</div>
+    <div class="one">청소 로봇이 우주 잔해를 자동으로 치우고, 모은 고철로 로봇을 강화합니다. 보스에 막히면 기지로 귀환해 연구로 영구히 강해진 뒤 다시 출격하는 세로형 방치형 성장 게임입니다.</div>
+    <div class="meta">
+      작성 <b>한용희</b><br>
+      엔진 <b>Unity 6000.3.10f1</b> (Universal 2D) · 플랫폼 <b>Android 세로 화면</b><br>
+      레퍼런스 <b>총잡이 고양이</b><br>
+      GitHub <b>github.com/rmsepskek02/space-junk-cleaner</b><br>
+      개발 방식 <b>AI 에이전트 두 대(Claude Code · Codex)와 협업</b>
+    </div>
+    <div class="phones">
+      <img src="img/splash.jpg" style="width:44mm; left:0; top:18mm; transform: rotate(-4deg);">
+      <img src="img/hud.jpg" style="width:50mm; right:0; top:0;">
+    </div>
+  </div>
+</section>
+
+<!-- 2. 목차와 한눈에 보기 -->
+<section class="page">
+  <div class="kicker">OVERVIEW</div>
+  <h1>게임 소개</h1>
+  <table>
+    <tr><td class="k">이름</td><td><b>우주 청소 로봇</b> (프로젝트명 Space Junk Cleaner)</td></tr>
+    <tr><td class="k">장르</td><td>세로형 2D 방치형 성장(Idle) 게임</td></tr>
+    <tr><td class="k">한 줄 설명</td><td>로봇이 알아서 우주 잔해를 치우는 동안, 플레이어는 고철로 강화하고 무기를 모아 합성하며, 보스 벽에서 귀환과 연구로 더 멀리 나아간다.</td></tr>
+    <tr><td class="k">조작</td><td>전투·이동은 모두 자동. 플레이어는 강화 구매, 무기 장착·합성, 귀환 결정, 연구 구매, 임무 보상 수령을 한다.</td></tr>
+    <tr><td class="k">결과물</td><td>GitHub 저장소(코드·문서·QA 기록), Android APK(별도 제출), 이 과제 소개서</td></tr>
+  </table>
+
+  <div class="grid3" style="grid-template-columns: repeat(4, 1fr); margin: 3mm 0 4mm;">
+    <div class="stat"><div class="v">∞</div><div class="l">스테이지(챕터당 5, 5번째 보스)</div></div>
+    <div class="stat"><div class="v">6종</div><div class="l">무기(기본 레이저 + 보조 5종)</div></div>
+    <div class="stat"><div class="v">3종</div><div class="l">보스(공격 방식이 다름)</div></div>
+    <div class="stat"><div class="v">10종</div><div class="l">연구(환생 뒤 영구 강화)</div></div>
+    <div class="stat"><div class="v">17개</div><div class="l">임무(안내 12 + 반복 5)</div></div>
+    <div class="stat"><div class="v">29+1</div><div class="l">직접 합성한 효과음 + 배경음악</div></div>
+    <div class="stat"><div class="v">7,600줄</div><div class="l">C# 코드(Assets/Scripts)</div></div>
+    <div class="stat"><div class="v">734장</div><div class="l">실기기 QA 캡처(7회차)</div></div>
+  </div>
+
+  <h2>목차</h2>
+  <ul class="toc">
+    <li><span><b>01</b>화면 구성</span><span>3</span></li>
+    <li><span><b>02</b>레퍼런스(총잡이 고양이)에서 파악한 코어 루프</span><span>4</span></li>
+    <li><span><b>03</b>우주 청소 로봇의 코어 루프</span><span>5</span></li>
+    <li><span><b>04</b>과제 필수 요소의 적용 방식과 설계 의도</span><span>6</span></li>
+    <li><span><b>05</b>레퍼런스와 다르게 한 점, 개발 중 바꾼 설계</span><span>11</span></li>
+    <li><span><b>06</b>시스템 상세(보스·특수 잔해·연구·임무·오프라인)</span><span>12</span></li>
+    <li><span><b>07</b>기술 설계</span><span>14</span></li>
+    <li><span><b>08</b>AI 활용 개발 과정</span><span>15</span></li>
+    <li><span><b>09</b>검증, 한계와 후속 과제</span><span>18</span></li>
+  </ul>
+  <div class="folio"><span>우주 청소 로봇 · 과제 소개서</span><span>2</span></div>
+</section>
+
+<!-- 3. 화면 구성 -->
+<section class="page">
+  <div class="kicker">01 · SCREEN</div>
+  <h1>화면 구성</h1>
+  <p class="lead">한 손으로 들고 지켜보는 세로 화면입니다. 위에는 진행과 재화, 아래에는 성장 메뉴, 가운데는 자동으로 싸우는 로봇을 둡니다. 창이 열려 있어도 청소는 멈추지 않습니다.</p>
+  <div class="row">
+    <div class="fig">
+      <div class="anno">
+        <img class="shot" src="img/hud.jpg" style="width:72mm;">
+        <span class="pin" style="left:-2.5%; top:6.4%;">1</span>
+        <span class="pin" style="left:-2.5%; top:11.3%;">2</span>
+        <span class="pin" style="left:96.5%; top:4.2%;">3</span>
+        <span class="pin" style="left:49%; top:10.2%;">4</span>
+        <span class="pin" style="left:-2.5%; top:17.2%;">5</span>
+        <span class="pin" style="left:93%; top:21.5%;">6</span>
+        <span class="pin" style="left:58%; top:38%;">7</span>
+        <span class="pin" style="left:22%; top:55%;">8</span>
+        <span class="pin" style="left:50%; top:66%;">9</span>
+      </div>
+      <div class="cap">7-5 폭주 폐위성 보스전 (실기기 SM-N971N, 1080×2280)</div>
+    </div>
+    <div class="grow">
+      <ol class="legend">
+        <li><span class="n">1</span><span><b>챕터·스테이지</b> — 챕터마다 5스테이지, 5번째는 보스. 깨면 다음 스테이지로 자동 전환합니다.</span></li>
+        <li><span class="n">2</span><span><b>진행 줄</b> — 평소에는 청소 진행(초록), 보스전에는 남은 시간(빨강), 보스 실패 뒤에는 "반복 청소"로 바뀝니다.</span></li>
+        <li><span class="n">3</span><span><b>재화</b> — 무기 부품(뽑기)과 고철(강화). 큰 수는 3.4M처럼 줄여 씁니다.</span></li>
+        <li><span class="n">4</span><span><b>소리 버튼과 기지 귀환(환생)</b> — 적립한 연구 칩을 표시합니다. 막히면 버튼이 빛나 귀환을 권합니다.</span></li>
+        <li><span class="n">5</span><span><b>보스 체력 바</b> — HUD에 고정해 카메라가 어디를 비추든 읽힙니다. 정거장 보호막이 켜지면 하늘색, 화물선 드론이 회복시키면 초록으로 깜빡입니다.</span></li>
+        <li><span class="n">6</span><span><b>임무 버튼</b> — 받을 보상 수를 빨간 배지로 표시합니다.</span></li>
+        <li><span class="n">7</span><span><b>로봇과 무기</b> — 카메라가 로봇을 보이는 영역 가운데에 두고 부드럽게 따라갑니다. 장착한 무기 세 개가 각자 사격합니다.</span></li>
+        <li><span class="n">8</span><span><b>보스</b> — 3×3칸. 주변 잔해를 먼저 치우고 공격합니다.</span></li>
+        <li><span class="n">9</span><span><b>하단 탭</b> — 강화(회차 업그레이드), 무기(장착·보유·합성), 연구(영구 강화). 같은 탭을 다시 누르면 접혀 전투 화면이 넓어집니다.</span></li>
+      </ol>
+      <div class="box sky">
+        <h4>모든 기기에 맞는 반응형 화면</h4>
+        <p class="mini">UI는 기준 해상도 540×960이 어떤 화면비에서도 다 들어오도록 늘리고(<b>CanvasScaler Expand</b>), 노치는 안전 영역으로 피합니다. 게임 카메라는 세로로 긴 휴대폰에서도 가로 약 6칸을 지키고, 태블릿·폴더블처럼 넓은 화면에서는 더 넓게 보여 줍니다.</p>
+      </div>
+      <div class="box mint">
+        <h4>글꼴과 문구</h4>
+        <p class="mini">모든 UI 글자는 TextMeshPro와 메이플스토리 글꼴로 표시하고, 플레이어가 보는 문구는 모두 한글입니다.</p>
+      </div>
+    </div>
+  </div>
+  <div class="folio"><span>우주 청소 로봇 · 과제 소개서</span><span>3</span></div>
+</section>
+
+<!-- 4. 레퍼런스 코어 루프 -->
+<section class="page">
+  <div class="kicker">02 · REFERENCE</div>
+  <h1>레퍼런스에서 파악한 코어 루프</h1>
+  <p class="lead">총잡이 고양이를 실기기(Galaxy Note10)에서 직접 플레이하며 화면과 수치를 기록했습니다. 이 관찰은 AI 에이전트(Codex)가 scrcpy 화면을 Computer Use로 조작해 진행했고, 관찰과 해석을 나눠 문서로 남겼습니다.</p>
+
+  <svg viewBox="0 0 680 250" style="width:100%; height:auto; margin: 1mm 0 3mm;" font-family="Maple" font-size="13">
+    <defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5d6f82"/></marker></defs>
+    <g>
+      <rect x="10" y="20" width="140" height="58" rx="10" fill="#e3f8f2" stroke="#3fd9b5"/>
+      <text x="80" y="45" text-anchor="middle" font-weight="700" fill="#0d1626">자동 사격·이동</text>
+      <text x="80" y="65" text-anchor="middle" fill="#33475b" font-size="11">고양이가 대상을 쏜다</text>
+      <rect x="190" y="20" width="140" height="58" rx="10" fill="#fff4dc" stroke="#e0a92f"/>
+      <text x="260" y="45" text-anchor="middle" font-weight="700" fill="#0d1626">돈 획득</text>
+      <text x="260" y="65" text-anchor="middle" fill="#33475b" font-size="11">처치마다 재화</text>
+      <rect x="370" y="20" width="140" height="58" rx="10" fill="#fff4dc" stroke="#e0a92f"/>
+      <text x="440" y="45" text-anchor="middle" font-weight="700" fill="#0d1626">회차 강화</text>
+      <text x="440" y="65" text-anchor="middle" fill="#33475b" font-size="11">공격력·공격속도·획득량</text>
+      <rect x="530" y="20" width="140" height="58" rx="10" fill="#e3f8f2" stroke="#3fd9b5"/>
+      <text x="600" y="45" text-anchor="middle" font-weight="700" fill="#0d1626">스테이지 진행</text>
+      <text x="600" y="65" text-anchor="middle" fill="#33475b" font-size="11">클리어 뒤 자동 전환</text>
+      <path d="M150,49 L188,49" stroke="#5d6f82" stroke-width="2" marker-end="url(#a1)"/>
+      <path d="M330,49 L368,49" stroke="#5d6f82" stroke-width="2" marker-end="url(#a1)"/>
+      <path d="M510,49 L528,49" stroke="#5d6f82" stroke-width="2" marker-end="url(#a1)"/>
+      <rect x="190" y="110" width="320" height="52" rx="10" fill="#efebff" stroke="#7a63e6"/>
+      <text x="350" y="133" text-anchor="middle" font-weight="700" fill="#0d1626">무기: 뽑기 → 장착 슬롯 3칸 → 같은 등급 합성</text>
+      <text x="350" y="152" text-anchor="middle" fill="#33475b" font-size="11">무기를 두 자루 장착하면 고양이 두 마리가 함께 쏜다</text>
+      <rect x="10" y="188" width="300" height="52" rx="10" fill="#fde9ec" stroke="#e0586a"/>
+      <text x="160" y="211" text-anchor="middle" font-weight="700" fill="#0d1626">환생: 회차 강화 Lv.0으로 초기화</text>
+      <text x="160" y="230" text-anchor="middle" fill="#33475b" font-size="11">대신 환생 재화를 받는다(장비는 유지)</text>
+      <rect x="370" y="188" width="300" height="52" rx="10" fill="#fde9ec" stroke="#e0586a"/>
+      <text x="520" y="211" text-anchor="middle" font-weight="700" fill="#0d1626">영구 강화: 영구 공격력 +5%/Lv</text>
+      <text x="520" y="230" text-anchor="middle" fill="#33475b" font-size="11">회차 공격력에 곱해진다(108 × 1.05 ≈ 113)</text>
+      <path d="M600,78 C600,150 560,170 520,186" stroke="#5d6f82" stroke-width="2" fill="none" marker-end="url(#a1)" stroke-dasharray="5 4"/>
+      <path d="M310,214 L368,214" stroke="#5d6f82" stroke-width="2" marker-end="url(#a1)"/>
+      <path d="M160,188 C120,150 80,120 80,80" stroke="#5d6f82" stroke-width="2" fill="none" marker-end="url(#a1)"/>
+      <text x="14" y="174" fill="#5d6f82" font-size="11">더 강해져 재출발</text>
+      <text x="612" y="138" fill="#5d6f82" font-size="11">막히면</text>
+      <path d="M440,78 L400,108" stroke="#5d6f82" stroke-width="1.6" fill="none" marker-end="url(#a1)" stroke-dasharray="3 3"/>
+    </g>
+  </svg>
+
+  <table>
+    <tr><th style="width:24%">요소</th><th>실기기에서 관찰한 내용</th><th style="width:30%">파악한 역할</th></tr>
+    <tr><td class="k">자동 전투</td><td>타깃에 조준 원·체력 막대, 처치 시 돈 아이콘과 숫자. 메뉴를 열어도 사격·진행이 계속됨(진행률 17% → 38%)</td><td>조작 없이 성장 재화가 쌓이는 방치의 바탕</td></tr>
+    <tr><td class="k">회차 강화</td><td>공격력·공격속도·돈 획득량. 첫 비용 50 → 68, 카드 값 100 → 108</td><td>재화를 쓰면 즉시 강해지는 짧은 보상 고리</td></tr>
+    <tr><td class="k">공격 확장</td><td>장착 슬롯 3칸과 보관함, "같은 등급의 총을 드래그해서 합성". 단발·산탄·연사·차징·레이저 분류</td><td>공격 종류를 고르고 합성으로 키우는 중기 목표</td></tr>
+    <tr><td class="k">환생</td><td>환생 뒤 회차 강화가 모두 Lv.0·비용 50으로 돌아가고 장비는 유지</td><td>벽에 막혔을 때의 탈출구</td></tr>
+    <tr><td class="k">영구 강화</td><td>영구 공격력 Lv.0 → Lv.1(+5%), 비용 5 → 9. 실제 피해 105·113로 곱연산 확인</td><td>환생할수록 더 멀리 가는 장기 동기</td></tr>
+    <tr><td class="k">오프라인</td><td>재접속 시 오프라인 보상 창</td><td>꺼 둔 시간도 진행으로 인정</td></tr>
+  </table>
+  <div class="box gold"><h4>정리한 코어 루프</h4><p>자동 전투로 재화 → 회차 강화로 빨라짐 → 무기를 얻어 장착·합성 → 벽에 막힘 → 환생으로 초기화하고 환생 재화 획득 → 영구 강화 → 더 강해져 재출발. 오프라인 보상이 이 고리를 앱 밖까지 이어 줍니다.</p></div>
+  <div class="folio"><span>우주 청소 로봇 · 과제 소개서</span><span>4</span></div>
+</section>
+
+<!-- 5. 우리 게임 코어 루프 -->
+<section class="page">
+  <div class="kicker">03 · CORE LOOP</div>
+  <h1>우주 청소 로봇의 코어 루프</h1>
+  <p class="lead">레퍼런스의 루프 구조는 그대로 두고, 그 위에 "우주 청소"라는 테마와 격자 맵을 찾아다니는 로봇을 얹었습니다.</p>
+
+  <svg viewBox="0 0 680 330" style="width:100%; height:auto; margin: 0 0 3mm;" font-family="Maple" font-size="13">
+    <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5d6f82"/></marker></defs>
+    <rect x="8" y="12" width="150" height="62" rx="11" fill="#e3f8f2" stroke="#3fd9b5" stroke-width="1.5"/>
+    <text x="83" y="38" text-anchor="middle" font-weight="700" fill="#0d1626">자동 청소</text>
+    <text x="83" y="58" text-anchor="middle" font-size="11" fill="#33475b">가까운 잔해 탐색·사격</text>
+    <rect x="186" y="12" width="140" height="62" rx="11" fill="#fff4dc" stroke="#e0a92f" stroke-width="1.5"/>
+    <text x="256" y="38" text-anchor="middle" font-weight="700" fill="#0d1626">고철</text>
+    <text x="256" y="58" text-anchor="middle" font-size="11" fill="#33475b">잔해마다 보상 한 번</text>
+    <rect x="354" y="12" width="150" height="62" rx="11" fill="#fff4dc" stroke="#e0a92f" stroke-width="1.5"/>
+    <text x="429" y="38" text-anchor="middle" font-weight="700" fill="#0d1626">회차 업그레이드</text>
+    <text x="429" y="58" text-anchor="middle" font-size="11" fill="#33475b">공격력·속도·이동·획득</text>
+    <rect x="532" y="12" width="140" height="62" rx="11" fill="#e3f8f2" stroke="#3fd9b5" stroke-width="1.5"/>
+    <text x="602" y="38" text-anchor="middle" font-weight="700" fill="#0d1626">다음 스테이지</text>
+    <text x="602" y="58" text-anchor="middle" font-size="11" fill="#33475b">체력 ×1.44 · 보상 ×1.2</text>
+    <path d="M158,43 L184,43" stroke="#5d6f82" stroke-width="2" marker-end="url(#a2)"/>
+    <path d="M326,43 L352,43" stroke="#5d6f82" stroke-width="2" marker-end="url(#a2)"/>
+    <path d="M504,43 L530,43" stroke="#5d6f82" stroke-width="2" marker-end="url(#a2)"/>
+
+    <rect x="186" y="104" width="318" height="56" rx="11" fill="#efebff" stroke="#7a63e6" stroke-width="1.5"/>
+    <text x="345" y="128" text-anchor="middle" font-weight="700" fill="#0d1626">무기 부품 → 뽑기 → 장착(보조 2칸) → 같은 레벨 합성</text>
+    <text x="345" y="148" text-anchor="middle" font-size="11" fill="#33475b">그 회차에서 처음 깬 스테이지에서만 부품 획득</text>
+    <path d="M602,74 C602,110 560,132 506,132" stroke="#5d6f82" stroke-width="1.6" fill="none" marker-end="url(#a2)" stroke-dasharray="4 4"/>
+    <path d="M186,132 C120,132 83,110 83,76" stroke="#5d6f82" stroke-width="1.6" fill="none" marker-end="url(#a2)" stroke-dasharray="4 4"/>
+    <text x="78" y="152" font-size="10.5" fill="#5d6f82">더 강한 사격</text>
+
+    <rect x="532" y="186" width="140" height="62" rx="11" fill="#fde9ec" stroke="#e0586a" stroke-width="1.5"/>
+    <text x="602" y="212" text-anchor="middle" font-weight="700" fill="#0d1626">보스 (N-5)</text>
+    <text x="602" y="232" text-anchor="middle" font-size="11" fill="#33475b">60초 안에 격파</text>
+    <path d="M640,74 L640,184" stroke="#5d6f82" stroke-width="2" marker-end="url(#a2)"/>
+    <text x="632" y="160" text-anchor="end" font-size="10.5" fill="#5d6f82">챕터마다</text>
+
+    <rect x="354" y="186" width="150" height="62" rx="11" fill="#fde9ec" stroke="#e0586a" stroke-width="1.5"/>
+    <text x="429" y="212" text-anchor="middle" font-weight="700" fill="#0d1626">벽: 반복 청소</text>
+    <text x="429" y="232" text-anchor="middle" font-size="11" fill="#33475b">N-1부터 고철을 더 모음</text>
+    <path d="M532,217 L506,217" stroke="#5d6f82" stroke-width="2" marker-end="url(#a2)"/>
+    <text x="508" y="206" font-size="10" fill="#b3374a">실패</text>
+
+    <rect x="186" y="186" width="140" height="62" rx="11" fill="#fde9ec" stroke="#e0586a" stroke-width="2.2"/>
+    <text x="256" y="212" text-anchor="middle" font-weight="700" fill="#0d1626">기지 귀환(환생)</text>
+    <text x="256" y="232" text-anchor="middle" font-size="11" fill="#33475b">초기화 + 연구 칩</text>
+    <path d="M354,217 L328,217" stroke="#5d6f82" stroke-width="2" marker-end="url(#a2)"/>
+    <text x="332" y="206" font-size="10" fill="#5d6f82">결정</text>
+
+    <rect x="8" y="186" width="150" height="62" rx="11" fill="#efebff" stroke="#7a63e6" stroke-width="2.2"/>
+    <text x="83" y="212" text-anchor="middle" font-weight="700" fill="#0d1626">연구(영구 강화)</text>
+    <text x="83" y="232" text-anchor="middle" font-size="11" fill="#33475b">관통 레이저 외 9종</text>
+    <path d="M186,217 L160,217" stroke="#5d6f82" stroke-width="2" marker-end="url(#a2)"/>
+    <path d="M40,186 L40,76" stroke="#5d6f82" stroke-width="2" marker-end="url(#a2)"/>
+    <text x="48" y="176" font-size="10.5" fill="#5d6f82">1-1부터 재출격</text>
+
+    <rect x="8" y="276" width="664" height="44" rx="10" fill="#e4f4fc" stroke="#3aa6dd" stroke-width="1.2"/>
+    <text x="340" y="296" text-anchor="middle" font-weight="700" fill="#0d1626">오프라인 정산 — 앱을 꺼 둔 동안도 같은 규칙으로 최대 30분(연구로 90분)</text>
+    <text x="340" y="313" text-anchor="middle" font-size="11" fill="#33475b">임무 — 루프의 각 단계를 차례로 안내하고, 반복 임무로 장기 목표를 준다</text>
+  </svg>
+
+  <ol>
+    <li><b>자동 청소.</b> 로봇이 4방향 최단 경로(BFS)로 가장 가까운 잔해를 찾아가고, 장착한 무기 세 개가 각자의 간격으로 사격합니다. 조작은 필요 없습니다.</li>
+    <li><b>고철과 회차 업그레이드.</b> 잔해마다 고철을 한 번만 받고, 상한 없는 업그레이드 네 가지에 씁니다. 쓰는 즉시 사격과 이동이 빨라집니다.</li>
+    <li><b>무기.</b> 처음 깬 스테이지에서 얻는 무기 부품으로 보조 무기를 뽑아 장착하고, 같은 무기·같은 레벨 두 개를 합쳐 레벨을 올립니다(자동 뽑기·자동 합성 기본 켜짐).</li>
+    <li><b>보스 벽.</b> 잔해가 스테이지마다 1.44배 단단해져, 결국 챕터 보스를 60초 안에 깨지 못하는 벽이 옵니다. 실패하면 챕터 첫 스테이지부터 반복 청소하며 고철을 모아 재도전합니다.</li>
+    <li><b>기지 귀환(환생).</b> 반복 청소로도 막히면 귀환합니다. 스테이지·고철·업그레이드가 초기화되고, 그 회차에 적립한 연구 칩을 받습니다.</li>
+    <li><b>연구(영구 강화).</b> 연구 칩으로 귀환 뒤에도 남는 능력을 사고, 1-1부터 다시 출격해 지난번보다 멀리 갑니다.</li>
+  </ol>
+  <div class="folio"><span>우주 청소 로봇 · 과제 소개서</span><span>5</span></div>
+</section>
+
+<!-- 6. 필수 1 -->
+<section class="page">
+  <div class="kicker">04 · REQUIREMENTS</div>
+  <h1>과제 필수 요소의 적용</h1>
+  <table style="margin-bottom:5mm;">
+    <tr><th style="width:36%">과제 필수</th><th>우주 청소 로봇에서</th><th style="width:12%">쪽</th></tr>
+    <tr><td>① 기본 공격: 처음부터 주어지고 방치 재화로 업그레이드</td><td>기본 레이저 + 고철로 사는 회차 업그레이드 4종</td><td>6</td></tr>
+    <tr><td>② 공격 확장: 다른 종류를 얻어 골라 장착, 같은 등급끼리 합성</td><td>보조 무기 5종 뽑기, 보조 슬롯 2칸, 같은 레벨 합성</td><td>7</td></tr>
+    <tr><td>③ 환생: 진행도·재화·업그레이드 초기화, 환생 재화 획득</td><td>기지 귀환, 연구 칩</td><td>8</td></tr>
+    <tr><td>④ 영구 강화: 환생 재화로 환생 뒤에도 유지되는 능력 강화</td><td>연구 10종(첫 연구 관통 레이저는 기본 공격에 새 방식 추가)</td><td>9</td></tr>
+    <tr><td>⑤ 코어 루프 적용 방식과 설계 의도 문서</td><td>이 소개서와 저장소의 기획서·기술서·작업 기록</td><td>10</td></tr>
+  </table>
+
+  <div class="req"><span class="no">1</span><div><span class="t">기본 공격 — 기본 레이저와 회차 업그레이드</span><span class="q">처음부터 주어지고, 방치로 얻는 재화로 업그레이드할 수 있는 공격</span></div></div>
+  <div class="row">
+    <div class="fig"><img class="shot" src="img/first.jpg" style="width:62mm;"><div class="cap">첫 회차 1-4. 살 수 있는 가장 싼<br>강화(공격력)가 금색으로 빛난다</div></div>
+    <div class="grow">
+      <h3>적용 방식</h3>
+      <ul>
+        <li>로봇은 처음부터 <b>기본 레이저</b>를 고정 장착합니다. 조작 없이 첫 화면부터 잔해를 쏘고, 부술 때마다 고철이 들어옵니다.</li>
+        <li>고철로 <b>회차 업그레이드</b> 네 가지를 상한 없이 삽니다. ×1·×10·최대 단위로 살 수 있습니다.</li>
+      </ul>
+      <table class="mini">
+        <tr><th>업그레이드</th><th>효과</th><th>첫 비용 · 증가</th></tr>
+        <tr><td>공격력</td><td>모든 무기 피해 × (1 + 레벨)</td><td>10 · ×1.15</td></tr>
+        <tr><td>공격 속도</td><td>발사 간격 ÷ (1 + 0.05 × 레벨)</td><td>25 · ×1.20</td></tr>
+        <tr><td>이동 속도</td><td>이동 × (1 + 0.06 × 레벨)</td><td>20 · ×1.25</td></tr>
+        <tr><td>고철 획득량</td><td>고철 × (1 + 0.1 × 레벨)</td><td>30 · ×1.22</td></tr>
+      </table>
+      <div class="box mint">
+        <h4>설계 의도</h4>
+        <ul class="mini">
+          <li>고철을 쓰는 순간 빔이 굵어지고 잔해가 빨리 부서지는 것이 보이도록, 공격력 레벨에 따라 레이저 색과 굵기를 바꿨습니다.</li>
+          <li>상한을 두지 않아 고철이 늘 쓸 곳을 갖습니다. 대신 비용이 기하급수로 올라 결국 벽이 생기고, 그 벽이 환생의 이유가 됩니다.</li>
+          <li>처음 하는 플레이어가 "강화를 사야 보스를 넘는다"는 것을 문구 없이 알도록, 첫 회차와 보스 실패 뒤에는 살 수 있는 가장 싼 구매 버튼이 금색으로 맥동합니다. ×10으로는 부족하고 ×1로는 살 수 있으면 "×1" 버튼을 빛냅니다.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="folio"><span>우주 청소 로봇 · 과제 소개서</span><span>6</span></div>
+</section>
+
+<!-- 7. 필수 2 -->
+<section class="page">
+  <div class="req"><span class="no">2</span><div><span class="t">공격 확장 — 보조 무기 다섯 종과 같은 레벨 합성</span><span class="q">종류가 다른 공격을 얻어 골라 장착하고, 같은 등급끼리 합성</span></div></div>
+  <div class="row" style="gap:4mm; margin-bottom:3mm;">
+    <div class="fig"><img class="shot" src="img/reveal.jpg" style="width:38mm;"><div class="cap">새 무기 획득 카드</div></div>
+    <div class="fig"><img class="shot" src="img/flight.jpg" style="width:38mm;"><div class="cap">아이콘이 무기 탭으로<br>날아가 "무기 !" 표시</div></div>
+    <div class="fig"><img class="shot" src="img/weapons.jpg" style="width:38mm;"><div class="cap">무기 탭: 장착 3칸과<br>보유 무기 격자</div></div>
+    <div class="grow">
+      <h3>적용 방식</h3>
+      <ul class="mini">
+        <li><b>획득.</b> 무기 부품으로 뽑습니다. 처음 다섯 번은 아직 없는 무기를 하나씩 해금해 첫 회차 안에 다섯 종을 모두 만나고, 그 뒤로는 가진 무기의 복제본(합성 재료)이 나옵니다.</li>
+        <li><b>장착.</b> 기본 레이저 옆 보조 슬롯 두 칸에 골라 넣습니다. 장착한 세 무기가 함께 사격합니다.</li>
+        <li><b>합성.</b> 같은 무기·같은 레벨 두 개를 합치면 다음 레벨이 됩니다. 레벨마다 피해 ×1.2, Lv.3·6·9에서 공격 방식(특성)이 한 단계씩 강해집니다.</li>
+      </ul>
+    </div>
+  </div>
+  <table class="mini">
+    <tr><th style="width:15%">무기</th><th>공격 방식</th><th style="width:12%">피해·간격</th><th style="width:30%">Lv.3 / 6 / 9 특성</th></tr>
+    <tr><td class="k">기본 레이저</td><td>로봇이 고른 목표를 쏜다(고정 장착)</td><td>1 · 0.66초</td><td>연구 "관통 레이저"로 확장</td></tr>
+    <tr><td class="k">펄스 발사기</td><td>잔해가 몰린 곳을 노려 맞히고 상하좌우로 확산</td><td>1 · 0.86초</td><td>대각선 확산 / 감소 없음 / 두 칸 십자</td></tr>
+    <tr><td class="k">집중 레이저</td><td>사거리 안 가장 단단한 잔해에 강한 한 방</td><td>3 · 1.10초</td><td>사거리 4 / 5칸 / 뒤 한 칸 관통</td></tr>
+    <tr><td class="k">연쇄 방전기</td><td>첫 잔해에서 가까운 잔해로 두 번 더 튄다</td><td>1 · 1.20초</td><td>한 번 더 / 또 한 번 / 3칸까지 튐</td></tr>
+    <tr><td class="k">쌍발 레이저</td><td>서로 다른 두 잔해를 동시에 쏜다</td><td>0.75 · 0.90초</td><td>세 줄 / 네 줄 / 다섯 줄</td></tr>
+    <tr><td class="k">회전 커터</td><td>로봇 앞 120도, 반지름 2칸을 한 번에 벤다</td><td>1.25 · 1.05초</td><td>반지름 3 / 앞쪽 반원 / 반지름 4</td></tr>
+  </table>
+  <div class="box violet">
+    <h4>설계 의도</h4>
+    <ul class="mini">
+      <li><b>"무기 수 = 공격 수"를 로봇 한 대로.</b> 레퍼런스는 무기를 두 자루 들면 고양이 두 마리가 쏩니다. 우리는 격자 맵을 돌아다니는 청소 경험을 지키려고 로봇을 한 대로 두고, 무기 슬롯 세 칸이 함께 쏘게 했습니다.</li>
+      <li><b>숫자가 아니라 모양으로 다른 무기.</b> 확산·단일·연쇄·다중·범위로 공격 모양을 나눠, 보스 종류와 잔해 배치에 따라 "무엇을 장착할지" 고를 이유를 만들었습니다(예: 보호막 보스에는 순간 화력이 큰 집중 레이저, 드론 보스에는 여러 대상을 치는 연쇄·쌍발).</li>
+      <li><b>등급 대신 상한 없는 레벨.</b> 처음에는 D~S 다섯 등급이었지만, 다 키운 뒤 부품이 남아 할 일이 없어졌습니다. 레벨이 등급 역할을 하고 상한 없이 오르도록 바꿔, "같은 등급끼리 합성"을 장기 목표로 늘렸습니다.</li>
+      <li><b>재화 분리.</b> 뽑기는 고철이 아니라 무기 부품으로 해, 업그레이드와 뽑기가 같은 재화를 두고 다투지 않게 했습니다. 부품은 처음 깬 스테이지에서만 얻어, 반복 청소만으로 무기가 자라 환생할 이유가 약해지는 것을 막았습니다.</li>
+      <li><b>보상이 보이게.</b> 새 무기나 레벨 상승은 화면 가운데 카드로 튀어나왔다가 무기 탭으로 날아가고, 탭에 "!"를 남깁니다.</li>
+    </ul>
+  </div>
+  <div class="folio"><span>우주 청소 로봇 · 과제 소개서</span><span>7</span></div>
+</section>
+
+<!-- 8. 필수 3 -->
+<section class="page">
+  <div class="req"><span class="no">3</span><div><span class="t">환생 — 기지 귀환</span><span class="q">진행도·재화·업그레이드를 초기화하고 환생 재화를 획득</span></div></div>
+  <div class="row">
+    <div class="fig"><img class="shot" src="img/return.jpg" style="width:60mm;"><div class="cap">귀환 확인 창: 받을 연구 칩,<br>초기화와 유지 항목을 한눈에</div></div>
+    <div class="fig"><img class="shot" src="img/return11.jpg" style="width:46mm;"><div class="cap">귀환 직후 1-1 재출격</div></div>
+    <div class="grow">
+      <h3>적용 방식</h3>
+      <ul class="mini">
+        <li><b>환생 재화 적립.</b> 그 회차에서 처음 깬 스테이지마다 연구 칩이 쌓입니다(일반 = 챕터 번호, 보스 = 챕터 × 3). 상단 귀환 버튼에 적립량이 보입니다.</li>
+        <li><b>초기화.</b> 귀환하면 스테이지(1-1), 고철, 회차 업그레이드가 처음으로 돌아갑니다.</li>
+        <li><b>유지.</b> 연구, 연구 칩, 무기, 최고 기록은 남습니다.</li>
+        <li><b>연출.</b> 로봇이 보라 빛기둥과 함께 솟구쳐 사라지고, 칩 수가 올라간 뒤 연구 탭을 펼친 채 1-1부터 다시 출격합니다.</li>
+        <li><b>안전.</b> 칩 지급과 초기화를 한 번의 저장으로 확정한 뒤 연출을 보여 줘, 연출 중 앱이 꺼져도 칩을 두 번 받지 않습니다.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="box red">
+    <h4>설계 의도 — 막혔을 때 고르는 두 갈래</h4>
+    <ul class="mini">
+      <li>보스를 60초 안에 깨지 못하면 두 길이 생깁니다. <b>챕터 첫 스테이지부터 반복 청소</b>해 고철을 더 모아 재도전하거나, <b>귀환</b>해 영구히 강해져 돌아오는 것입니다. 방치형이라 반복 청소도 충분히 의미 있게 했고, 그래도 막히면 귀환이 탈출구가 됩니다.</li>
+      <li>안내 문구 대신 <b>귀환 버튼이 빛나 맥동</b>합니다. 보스 실패, 한 스테이지가 2.5분을 넘을 때, 직전 세 스테이지 평균의 두 배를 넘을 때 켜집니다.</li>
+      <li>칩을 챕터에 비례하게 준 것은 시뮬레이션 결과입니다. 처음에는 1·3개 고정이었는데, 연구 비용이 오르는 동안 같은 벽에 두 회차씩 막혔습니다. 멀리 갈수록 많이 받게 해 "한 번 더 멀리 가 보고 귀환"하는 선택에 보상을 줬습니다.</li>
+      <li>첫 귀환 기준(칩 3)을 첫 연구 비용(3)과 같게 해, 첫 귀환 직후 반드시 무언가를 살 수 있게 했습니다.</li>
+    </ul>
+  </div>
+  <div class="box gold">
+    <h4>밸런스 관찰(가상 플레이어로 1시간씩 시뮬레이션)</h4>
+    <p class="mini">첫 회차는 1-5까지 약 1.5분, 첫 벽은 3-5~4-5(약 8~17분). 보스에 두 번 연속 실패하면 귀환하는 플레이어는 회차마다 약 10분이 걸리고, 최고 스테이지가 귀환마다 약 다섯 스테이지씩 올랐습니다. 귀환하지 않으면 강화 비용 증가로 결국 막혀, 귀환이 루프의 탈출구로 작동했습니다.</p>
+  </div>
+  <div class="folio"><span>우주 청소 로봇 · 과제 소개서</span><span>8</span></div>
+</section>
+
+<!-- 9. 필수 4 -->
+<section class="page">
+  <div class="req"><span class="no">4</span><div><span class="t">영구 강화 — 연구 10종</span><span class="q">환생 재화로 환생 뒤에도 유지되는 능력을 강화</span></div></div>
+  <div class="row">
+    <div class="fig"><img class="shot" src="img/research.jpg" style="width:62mm;"><div class="cap">연구 탭. 관통 레이저 Lv.1이<br>"공격 확장"으로 분류돼 있다</div></div>
+    <div class="grow">
+      <table class="mini">
+        <tr><th>분류</th><th>연구</th><th>효과</th><th>비용(칩)</th></tr>
+        <tr><td><span class="tag violet">공격 확장</span></td><td><b>관통 레이저</b></td><td>기본 레이저가 목표 뒤 일직선 1/2/3칸에 50% 피해</td><td>3 / 10 / 25</td></tr>
+        <tr><td><span class="tag mint">영구 성장</span></td><td>영구 공격력</td><td>모든 무기 피해 ×1.25씩</td><td>n</td></tr>
+        <tr><td><span class="tag mint">영구 성장</span></td><td>고철 분석</td><td>고철 ×1.2씩</td><td>2n</td></tr>
+        <tr><td><span class="tag mint">영구 성장</span></td><td>출격 준비</td><td>귀환 뒤 시작 고철 +100씩</td><td>3n</td></tr>
+        <tr><td><span class="tag red">보스 대응</span></td><td>보스 분석</td><td>보스 제한시간 +5초씩(60 → 80초)</td><td>5/10/20/40</td></tr>
+        <tr><td><span class="tag red">보스 대응</span></td><td>보호막 파쇄</td><td>정거장 보호막 피해 감소 80 → 60 → 40%</td><td>6 / 15</td></tr>
+        <tr><td><span class="tag red">보스 대응</span></td><td>드론 교란</td><td>화물선 드론 회복 −30%씩</td><td>6 / 15</td></tr>
+        <tr><td><span class="tag red">보스 대응</span></td><td>파편 방호</td><td>폐위성 파편 한 번에 −1개씩</td><td>6 / 15</td></tr>
+        <tr><td><span class="tag sky">편의</span></td><td>자동 강화 장치</td><td>가장 싼 업그레이드부터 자동 구매</td><td>20</td></tr>
+        <tr><td><span class="tag sky">편의</span></td><td>장기 정산</td><td>오프라인 정산 상한 +15분씩(30 → 90분)</td><td>4/8/16/32</td></tr>
+      </table>
+      <p class="mini muted">n은 사려는 레벨. 연구 탭은 위아래로 스크롤합니다.</p>
+    </div>
+  </div>
+  <div class="box violet">
+    <h4>설계 의도</h4>
+    <ul class="mini">
+      <li><b>숫자만 커지는 영구 강화로 끝내지 않기.</b> 첫 연구 "관통 레이저"는 기본 공격에 새 공격 방식을 더합니다. 빔이 목표를 뚫고 뒤 잔해까지 닿는 것이 화면에서 보여, 환생의 보상이 눈에 띄게 했습니다.</li>
+      <li><b>상한 있는 연구와 없는 연구의 배분.</b> 보스 대응·장기 정산은 필요한 만큼만 사고, 남는 칩은 상한 없는 영구 공격력·고철 분석에 쓰는 선택이 생깁니다.</li>
+      <li><b>다음 벽에 미리 대비.</b> 보스는 챕터마다 폐위성 → 정거장 → 화물선으로 돌아갑니다. 다음 챕터 보스의 약점 연구를 미리 사 두는 계획이 가능합니다.</li>
+      <li><b>방치형에 맞는 편의.</b> 자동 강화 장치와 장기 정산은 "더 오래 맡겨 둘 수 있게" 하는 영구 강화입니다.</li>
+    </ul>
+  </div>
+  <div class="folio"><span>우주 청소 로봇 · 과제 소개서</span><span>9</span></div>
+</section>
+
+<!-- 10. 필수 5 -->
+<section class="page">
+  <div class="req"><span class="no">5</span><div><span class="t">문서 — 적용 방식과 설계 의도를 남기는 방법</span><span class="q">코어 루프 적용 방식과 설계 의도를 정리한 문서 작성</span></div></div>
+  <p>이 소개서는 저장소에 계속 쌓아 온 문서를 요약한 것입니다. 기능 하나를 만들 때마다 <b>계획 → 합의 → 구현 → 검증 기록</b>을 같은 문서에 남기는 규칙을 처음부터 정해 두었고(AGENTS.md), 그 덕분에 "왜 이렇게 만들었는지"가 시점별로 남아 있습니다.</p>
+  <table>
+    <tr><th style="width:30%">문서</th><th>내용</th></tr>
+    <tr><td class="k">GameDesign.md</td><td>게임 기획서. 코어 루프, 과제 필수 적용, 레퍼런스와 다른 점, 시스템별 규칙과 수치, 밸런스 관찰</td></tr>
+    <tr><td class="k">TechnicalDesign.md</td><td>기술서. 코드 구조, 실행 흐름, 전투·보상 확정, 보스, 오프라인 정산, 저장 형식 이행, 그림·소리 파이프라인, 검증</td></tr>
+    <tr><td class="k">FeatureDesign.md</td><td>무기 기능 기획서(두 번째 PC에서 설계하고 첫 번째 PC가 검토한 기록)</td></tr>
+    <tr><td class="k">_Task/*.md (25개)</td><td>작업별 계획 문서. 목표·범위·순서·완료 기준, 논의한 선택지와 결정, Editor 검증 결과, 남은 항목</td></tr>
+    <tr><td class="k">AndroidTestLog.md</td><td>실기기 QA 기록. 회차별 환경·방법·항목 판정·증거 파일, 발견 이슈(AND-001~007)와 수정 반영</td></tr>
+    <tr><td class="k">WorkHistory.md</td><td>날짜순 작업 이력과 확인 결과</td></tr>
+    <tr><td class="k">android-qa-captures/</td><td>실기기 QA 캡처 734장과 색인</td></tr>
+  </table>
+  <div class="box mint">
+    <h4>예시 — 계획 문서 하나의 흐름 (보스 종류 추가)</h4>
+    <ol class="mini">
+      <li><b>논의.</b> 보스가 한 종류라 챕터마다 같은 벽이 반복된다 → 공격 방식이 다른 보스 3종(파편·보호막·수리 드론)으로, 유리한 무기가 달라지게 하자.</li>
+      <li><b>계획.</b> 범위, 수치(보호막 80% 감소, 드론 회복), 완료 기준(같은 강화 수준에서 세 보스가 비슷한 시간에 깨짐)을 적는다.</li>
+      <li><b>구현과 검증.</b> Editor에서 가상 플레이어로 돌려, 화물선이 34% 회복하며 세 번 실패하는 것을 발견 → 드론 회복을 0.5%로 낮추고 재검증.</li>
+      <li><b>실기기 피드백.</b> AND-002(보스 이름이 화면 좌우에서 잘림), AND-005(체력 바가 HUD에 가림) → 최종적으로 보스 체력 바를 HUD에 고정하는 방식으로 재설계하고 실기기 통과.</li>
+    </ol>
+  </div>
+  <h3>실제 계획 문서 발췌 — 개발자가 실기기에서 찾은 버그 하나가 기록되는 모습</h3>
+<div class="excerpt"><span class="h">## 2026-11-30 AND-007 보스전 중 파편을 부수면 타이머 줄이 초록으로 깜박임</span>
+- 근거. 사용자가 실기기 테스트에서 보스전 중 주변 파편·드론을 부술 때 상단 보스 타이머 줄이
+  잠깐 초록으로 차며 깜박이는 것을 발견했다.
+- 원인. 잔해를 부수면 HUD 전체를 새로 고치는데(CleanupHud.Refresh), 이때 진행 줄을 청소 진행
+  (초록, 청소 수 비율)으로 다시 그렸다. 보스 타이머는 다음 프레임에 다시 그려져 한 프레임씩 초록이 보였다.
+- 수정. HUD가 보스 타이머 사용 중인지 기억하고, 그동안 새로 고쳐도 진행 줄에 타이머를 다시 그린다.
+- 검증(Editor Play 모드, 1-5 폐위성 보스전을 길게 만들어 매 프레임 진행 줄 색 확인).
+  <span class="d">수정 전: 보스전 중 잔해 3번 부숨, 초록 프레임 2.  수정 후: 잔해 6번 부숨, 초록 프레임 0.</span></div>
+  <div class="folio"><span>우주 청소 로봇 · 과제 소개서</span><span>10</span></div>
+</section>
+
+<!-- 11. 다르게 한 점과 변화 -->
+<section class="page">
+  <div class="kicker">05 · DESIGN CHANGES</div>
+  <h1>레퍼런스와 다르게 한 점</h1>
+  <table>
+    <tr><th style="width:28%">총잡이 고양이</th><th style="width:34%">우주 청소 로봇</th><th>이유</th></tr>
+    <tr><td>무기 두 자루 → 고양이 두 마리가 함께 쏜다</td><td>로봇 한 대 고정, 무기 슬롯 세 칸(기본 + 보조 2)이 함께 쏜다</td><td>격자 맵을 돌아다니며 잔해를 찾는 청소 경험을 한 대의 로봇으로 보여 주고, 무기는 공격 모양으로 차이를 낸다</td></tr>
+    <tr><td>적이 다가오고 처치한다</td><td>잔해는 움직이지 않고 로봇이 찾아가 치운다. 보스도 로봇을 공격하지 않고 파편·보호막·드론으로 방해한다</td><td>패배 없이 "막히기만" 하는 방치형 흐름. 막힘은 시간 제한으로 만든다</td></tr>
+    <tr><td>같은 등급 합성(등급 상한)</td><td>같은 레벨 합성(상한 없음)</td><td>다 키운 뒤에도 부품이 쓸 곳을 갖게</td></tr>
+    <tr><td>영구 강화는 능력치 상승</td><td>첫 연구가 기본 공격의 방식(관통)을 바꾸고, 보스 대응·편의 연구가 있다</td><td>환생 보상을 화면에서 보이게, 고르는 재미를 더한다</td></tr>
+    <tr><td>보석으로 뽑기</td><td>처음 깬 스테이지에서만 주는 무기 부품으로 뽑기</td><td>유료 재화 없이 진행으로만 얻고, 업그레이드 재화(고철)와 다투지 않게</td></tr>
+  </table>
+
+  <h2>개발 중에 바꾼 설계와 이유</h2>
+  <p class="mini muted">"변화가 있다면 어떤 변화가 왜 있었는지"를 정리했습니다. 대부분 시뮬레이션이나 실기기 테스트에서 근거를 얻어 바꿨습니다.</p>
+  <table class="mini">
+    <tr><th style="width:24%">바꾼 것</th><th style="width:32%">처음 → 지금</th><th>근거</th></tr>
+    <tr><td class="k">맵 구조</td><td>잔해 480개짜리 큰 구역 하나 → 챕터-스테이지 자동 전환</td><td>레퍼런스의 스테이지 자동 전환을 실기기에서 확인. 짧은 성취를 자주 주기 위해</td></tr>
+    <tr><td class="k">보스 시간 재기</td><td>스테이지 도착부터 60초 → 처음 보스를 조준할 때부터</td><td>주변 잔해 약 50개를 치우는 데만 45초 이상 걸려 공격력과 관계없이 실패</td></tr>
+    <tr><td class="k">보스 실패 뒤</td><td>직전 스테이지 하나 반복 → 챕터 첫 스테이지부터 반복</td><td>자동 강화가 한 레벨씩 사서 30초마다 이길 수 없는 재도전이 되풀이됨. 방치형이라 더 모아서 도전하는 편이 자연스러움(사용자 제안)</td></tr>
+    <tr><td class="k">무기 성장</td><td>D~S 다섯 등급 → 상한 없는 레벨, Lv.3·6·9 특성</td><td>등급을 다 채운 뒤 부품이 남음. 두 번째 PC의 설계를 검토해 개선</td></tr>
+    <tr><td class="k">연구 칩</td><td>1·3개 고정 → 챕터 비례</td><td>시뮬레이션에서 같은 벽에 두 회차씩 막힘</td></tr>
+    <tr><td class="k">카메라</td><td>맵 끝·보스 쪽 보정 → 로봇 중심 부드러운 추적, 보스 정보는 HUD로</td><td>실기기에서 로봇이 가운데에 있지 않은 장면을 사용자가 지적(AND-002·005)</td></tr>
+    <tr><td class="k">임무</td><td>화면 띠 안내 → 아이콘 버튼과 스크롤 임무 창</td><td>레퍼런스처럼 따로 확인하고 탭해 받는 형태를 사용자가 요청</td></tr>
+    <tr><td class="k">시작 화면</td><td>시작 화면 위에 HUD·효과음이 겹침 → 시작 화면만 보였다가 사라지며 게임이 드러남</td><td>실기기 테스트에서 발견(AND-003·006)</td></tr>
+  </table>
+  <div class="folio"><span>우주 청소 로봇 · 과제 소개서</span><span>11</span></div>
+</section>
+
+<!-- 12. 시스템 상세 1 -->
+<section class="page">
+  <div class="kicker">06 · SYSTEMS</div>
+  <h1>보스와 특수 잔해</h1>
+  <div class="row" style="gap:4mm;">
+    <div class="fig"><img class="shot" src="img/satellite.jpg" style="width:38mm;"><div class="cap">폭주 폐위성</div></div>
+    <div class="fig"><img class="shot" src="img/station.jpg" style="width:38mm;"><div class="cap">고장 난 정거장 모듈<br>(보호막, 하늘색 바)</div></div>
+    <div class="fig"><img class="shot" src="img/cargo.jpg" style="width:38mm;"><div class="cap">화물선 잔해<br>(수리 드론, 초록 바)</div></div>
+    <div class="fig"><img class="shot" src="img/explosion.jpg" style="width:38mm;"><div class="cap">연료통 폭발과<br>보급 상자 "+1 부품"</div></div>
+  </div>
+  <table class="mini" style="margin-top:4mm;">
+    <tr><th>챕터</th><th>보스</th><th>방해</th><th>체력 배율</th><th>유리한 쪽</th></tr>
+    <tr><td>1·4·7…</td><td class="k">폭주 폐위성</td><td>6초마다 1초 예고 뒤 둘레에 파편 2~3개</td><td>×1</td><td>공격 속도, 펄스·커터</td></tr>
+    <tr><td>2·5·8…</td><td class="k">고장 난 정거장 모듈</td><td>8초마다 2.5초 보호막, 받는 피해 80% 감소</td><td>×0.8</td><td>순간 화력, 집중 레이저</td></tr>
+    <tr><td>3·6·9…</td><td class="k">화물선 잔해</td><td>7초마다 수리 드론 2개(최대 4), 드론 하나마다 초당 0.5% 회복</td><td>×0.85</td><td>여러 대상, 연쇄·쌍발</td></tr>
+  </table>
+  <ul class="mini">
+    <li>보스 체력은 그 스테이지 대형 잔해의 20배, 보상은 15배입니다. 로봇은 주변 잔해와 드론을 먼저 치운 뒤 보스를 노립니다.</li>
+    <li>보스는 로봇을 공격하지 않습니다. 대신 파편을 흩뿌리거나 보호막·회복으로 시간을 끌어, "60초 안에 못 깨는 벽"을 종류마다 다른 방식으로 만듭니다. 그래서 같은 강화라도 보스에 따라 유리한 무기가 달라집니다.</li>
+    <li>세 종류가 한 바퀴 돌면 같은 그림에 색을 바꿔(원색 → 따뜻한 색 → 차가운 색) 진행감을 줍니다.</li>
+  </ul>
+  <h3>특수 잔해</h3>
+  <ul class="mini">
+    <li><b>연료통(1-2부터).</b> 부서지면 폭발해 주변 8칸에 대형 잔해 체력의 60% 피해를 줍니다. 휘말린 연료통도 터져 연쇄됩니다. 주황 충격파와 화면 흔들림이 납니다.</li>
+    <li><b>보급 상자(1-3부터).</b> 그 회차에서 처음 깨는 스테이지면 무기 부품 +1, 다시 깨는 스테이지면 부품 대신 큰 고철을 줍니다. 부품은 처음 깬 스테이지에서만 준다는 규칙과 같습니다.</li>
+    <li>스테이지마다 2~4개가 섞이고 위치는 스테이지 번호로 정해집니다. 배치를 바꾸지 않고도 맵마다 "먼저 터뜨리고 싶은 곳"이 생깁니다.</li>
+  </ul>
+  <div class="box gold"><h4>스테이지 구성</h4><p class="mini">챕터당 5스테이지, 상한 없이 이어집니다. 일반 스테이지 잔해는 40개부터 스테이지마다 8개씩 늘고(파편 20%, 금속 60%, 대형 20%), 체력은 ×1.44, 보상은 ×1.2씩 늘어 결국 벽이 옵니다.</p></div>
+  <div class="folio"><span>우주 청소 로봇 · 과제 소개서</span><span>12</span></div>
+</section>
+
+<!-- 13. 시스템 상세 2 -->
+<section class="page">
+  <h1>임무와 오프라인 정산</h1>
+  <div class="row">
+    <div class="fig"><img class="shot" src="img/missions.jpg" style="width:52mm;"><div class="cap">임무 창: 받을 수 있는 임무가<br>맨 위, 탭해서 수령</div></div>
+    <div class="grow">
+      <h3>임무</h3>
+      <ul class="mini">
+        <li>상단 HUD 아래 오른쪽 임무 버튼을 누르면 스크롤 목록 창이 열립니다. 줄마다 이름, 진행(예: 4 / 10)과 진행 바, 보상, "받기" 버튼이 있습니다. 창이 열려 있어도 게임은 진행됩니다.</li>
+        <li><b>안내 임무 12개</b> — 강화 구매 → 무기 뽑기 → 첫 보스 → 첫 귀환 → 연구 → 같은 레벨 합성 → 연료통 → 보급 상자 → 두 번째 보스 → 무기 Lv.3 → 정거장 격파 → 화물선 격파. <b>코어 루프의 각 단계를 순서대로 체험시키는 튜토리얼</b> 역할을 합니다.</li>
+        <li><b>반복 임무 5종</b> — 잔해 청소, 보스 격파, 최고 스테이지, 무기 레벨, 귀환. 받으면 목표가 커진 다음 단계가 나와 장기 목표가 됩니다.</li>
+        <li>보상은 연구 칩 또는 무기 부품이라, 임무가 환생·무기 루프를 직접 밀어 줍니다. 진행 기록은 오프라인 정산 동안에도 쌓입니다.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="row" style="margin-top:3mm;">
+    <div class="grow">
+      <h3>오프라인 정산</h3>
+      <ul class="mini">
+        <li>앱을 꺼 둔 동안에도 <b>온라인과 같은 규칙과 같은 코드</b>(목표 찾기, 이동, 무기별 발사 시각, 보스 제한시간과 방해, 칩 적립, 자동 뽑기·강화)로 최대 30분(장기 정산 연구로 90분)을 계산합니다. 효율 감산이 없어 "꺼 둔 시간도 그대로 진행"입니다.</li>
+        <li>돌아오면 시작 화면이 사라진 뒤 복귀 요약이 뜹니다. 스테이지 변화, 치운 잔해, 고철, 칩·부품, 뽑기·합성, 자동 강화 변화, 보스 격파·실패 수를 보여 줍니다.</li>
+        <li>30분 정산은 Editor 기준 최대 328ms 걸렸는데, 경로 탐색의 메모리 재사용으로 135ms로 줄이고, 프레임마다 8ms씩 나눠 계산해 화면이 멈추지 않게 했습니다. 나눠 계산한 결과는 한 번에 계산한 결과와 같습니다.</li>
+      </ul>
+      <div class="box sky"><h4>설계 의도</h4><p class="mini">레퍼런스의 오프라인 보상을 "대략 계산한 보상"이 아니라 실제 진행으로 만들었습니다. 오프라인에서도 보스를 깨거나 막히고, 무기가 합성되며, 임무가 쌓입니다. 그래서 다시 켰을 때 "자리를 비운 동안 무슨 일이 있었는지"가 이야기처럼 보입니다.</p></div>
+    </div>
+    <div class="fig"><img class="shot" src="img/offline.jpg" style="width:52mm;"><div class="cap">복귀 요약<br>(최대 30분 정산)</div></div>
+  </div>
+  <div class="folio"><span>우주 청소 로봇 · 과제 소개서</span><span>13</span></div>
+</section>
+
+<!-- 14. 기술 설계 -->
+<section class="page">
+  <div class="kicker">07 · TECHNICAL</div>
+  <h1>기술 설계</h1>
+  <p class="lead">규칙(무엇이 일어나는가)과 화면(어떻게 보이는가)을 나눴습니다. 규칙 쪽은 MonoBehaviour가 아닌 일반 클래스라, 온라인 플레이와 오프라인 정산이 같은 코드를 씁니다.</p>
+  <table class="mini">
+    <tr><th style="width:12%">구분</th><th style="width:28%">구성</th><th>책임</th></tr>
+    <tr><td>진행</td><td class="k">CleanupPrototype</td><td>씬 초기화, 로봇 상태(탐색·비행·청소·스테이지 전환·워프), 보스전 시간, 귀환, 저장·복귀, 카메라</td></tr>
+    <tr><td>규칙</td><td class="k">CleanupRun</td><td>회차·영구 상태, 피해·간격·배율 계산, 귀환, 뽑기·합성, 자동 소비</td></tr>
+    <tr><td>규칙</td><td class="k">CleanupStage · CleanupGrid</td><td>스테이지 번호 시드의 맵 생성, 체력·보상 곡선, 특수 잔해 / 격자, BFS 목표 찾기, 타격과 제거</td></tr>
+    <tr><td>규칙</td><td class="k">CleanupBoss · CleanupWeapon</td><td>보스 3종의 시간·보호막·드론·파편 / 무기 6종 타격 방식, 레벨 특성, 슬롯별 발사 시각</td></tr>
+    <tr><td>규칙</td><td class="k">CleanupResearch · CleanupMissions · CleanupOffline</td><td>연구 효과·비용 / 임무 정의·누적 기록 / 오프라인 정산 세션(나눠 계산)</td></tr>
+    <tr><td>저장</td><td class="k">CleanupSave</td><td>JSON 저장, 임시 파일 교체와 백업, 형식 1~9 이행, 읽을 때 검증</td></tr>
+    <tr><td>화면</td><td class="k">CleanupHud 외 Visuals</td><td>HUD·탭·창(코드로 생성), 빔·번개·충격파 연출, 보스 화면, 공개 카드, 시작 화면, 배경, 소리</td></tr>
+  </table>
+  <div class="grid2">
+    <div>
+      <h3>보상은 정확히 한 번</h3>
+      <p class="mini">잔해 체력이 0이 되는 순간 격자에서 지우고 그때만 고철을 줍니다. 이미 지운 칸은 다시 맞힐 수 없어, 무기 세 개와 관통·확산·연쇄 폭발이 같은 잔해를 맞혀도 중복 지급이 없습니다. 한 번의 사격에서 같은 대상(보스 9칸)은 한 번만 맞습니다.</p>
+      <h3>온라인 = 오프라인</h3>
+      <p class="mini">보호막은 보스전 경과 시간의 함수, 드론 회복은 사건 사이 구간 적분으로 계산해 프레임 단위(온라인)와 사격 시각 단위(오프라인)의 결과가 같습니다. 연료통·상자 연출은 온라인 사격 동안에만 거는 콜백으로 분리했습니다.</p>
+    </div>
+    <div>
+      <h3>저장과 이행</h3>
+      <p class="mini">임시 파일에 쓴 뒤 교체하고 이전 본을 백업으로 남깁니다. 읽을 때 스테이지 배치를 다시 만들어 좌표와 값이 맞는지 검증하고, 깨졌으면 백업을 씁니다. 형식이 9번 바뀌는 동안 이전 저장을 모두 새 형식으로 옮겼습니다(예: D~S 등급 보유 수 → Lv.1~5). 귀환은 칩 지급과 초기화를 한 번에 저장해 중복 지급을 막습니다.</p>
+      <h3>그림·소리·반응형</h3>
+      <p class="mini">스프라이트 52종은 SVG 원본을 Playwright로 PNG로 만들고, 효과음 29종과 배경음악은 Python(numpy)으로 파형을 직접 합성했습니다. UI는 CanvasScaler Expand와 안전 영역, 카메라는 화면비에 따라 세로 크기를 정해 9:16~9:21 휴대폰, 폴더블, 태블릿을 지원합니다.</p>
+    </div>
+  </div>
+  <div class="folio"><span>우주 청소 로봇 · 과제 소개서</span><span>14</span></div>
+</section>
+
+<!-- 15. AI 1 -->
+<section class="page">
+  <div class="kicker">08 · AI-ASSISTED DEVELOPMENT</div>
+  <h1>AI 활용 개발 과정</h1>
+  <p class="lead">이 프로젝트는 개발자 한 명이 <b>AI 코딩 에이전트 두 대</b>에게 역할을 나눠 맡기고, 방향 결정·검토·피드백을 맡아 진행했습니다. 코드, 그림, 소리, 문서, 실기기 QA까지 대부분의 산출물을 AI가 만들었고, 개발자는 "무엇을 왜 만들지"와 "결과가 맞는지"를 판단했습니다.</p>
+
+  <svg viewBox="0 0 680 272" style="width:100%; height:auto; margin: 0 0 3mm;" font-family="Maple" font-size="13">
+    <defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5d6f82"/></marker></defs>
+    <rect x="240" y="8" width="200" height="66" rx="12" fill="#0d1626"/>
+    <text x="340" y="34" text-anchor="middle" font-weight="700" fill="#fff">개발자 (한용희)</text>
+    <text x="340" y="54" text-anchor="middle" font-size="11" fill="#a8c7de">방향 결정 · 범위 합의 · 검토 · 플레이 피드백</text>
+    <rect x="10" y="118" width="300" height="122" rx="12" fill="#e3f8f2" stroke="#3fd9b5" stroke-width="1.5"/>
+    <text x="160" y="142" text-anchor="middle" font-weight="700" fill="#0d1626">PC A · Claude Code (클라우드)</text>
+    <text x="24" y="166" font-size="11" fill="#33475b">· 기획 논의(선택지와 장단점 제시)</text>
+    <text x="24" y="184" font-size="11" fill="#33475b">· 코어 루프·UI·보스·연구·임무 구현</text>
+    <text x="24" y="202" font-size="11" fill="#33475b">· Unity Editor 배치 실행으로 자동 검증</text>
+    <text x="24" y="220" font-size="11" fill="#33475b">· SVG 아트, 합성 사운드, 기획서·기술서</text>
+    <rect x="370" y="118" width="300" height="122" rx="12" fill="#efebff" stroke="#7a63e6" stroke-width="1.5"/>
+    <text x="520" y="142" text-anchor="middle" font-weight="700" fill="#0d1626">PC B · Codex (Windows + 실기기)</text>
+    <text x="384" y="166" font-size="11" fill="#33475b">· 레퍼런스 게임 실기기 분석</text>
+    <text x="384" y="184" font-size="11" fill="#33475b">· 무기 3슬롯·뽑기 설계와 구현</text>
+    <text x="384" y="202" font-size="11" fill="#33475b">· scrcpy + Computer Use + adb로 실기기 QA</text>
+    <text x="384" y="220" font-size="11" fill="#33475b">· 테스트 기록·캡처 734장 정리</text>
+    <path d="M290,74 L200,116" stroke="#5d6f82" stroke-width="2" marker-end="url(#a3)"/>
+    <path d="M390,74 L480,116" stroke="#5d6f82" stroke-width="2" marker-end="url(#a3)"/>
+    <path d="M312,170 L368,170" stroke="#5d6f82" stroke-width="2" marker-end="url(#a3)"/>
+    <path d="M368,200 L312,200" stroke="#5d6f82" stroke-width="2" marker-end="url(#a3)"/>
+    <text x="340" y="160" text-anchor="middle" font-size="10" fill="#5d6f82">main 병합</text>
+    <text x="340" y="190" text-anchor="middle" font-size="10" fill="#5d6f82">QA 기록</text>
+    <text x="340" y="262" text-anchor="middle" font-size="11" fill="#5d6f82">두 PC는 GitHub 저장소(main)로 코드와 문서를 주고받는다</text>
+  </svg>
+
+  <h3>작업 규칙 — AI가 일관되게 일하도록 저장소에 둔 규칙(AGENTS.md)</h3>
+  <ol class="mini">
+    <li><b>작업 전에 계획을 기록한다.</b> 같은 주제의 계획 문서가 있으면 날짜 구역을 덧붙이고, 없을 때만 새로 만든다. → 결정과 그 이유가 주제별로 한곳에 쌓였습니다.</li>
+    <li><b>기획과 범위를 먼저 합의한다.</b> 정해지지 않은 것은 선택지와 장단점을 놓고 논의한 뒤 구현한다. → AI가 임의로 기능을 넓히지 않았습니다.</li>
+    <li><b>플레이로 검증할 수 있는 단위로 나눈다.</b> 완료 기준을 "Play 모드에서 이렇게 보이면 된다"로 정한다.</li>
+    <li><b>검증 결과를 같은 계획에 기록한다.</b> Editor 검증 뒤, 모바일 영향이 있으면 실기기(Build and Run)로 확인한다.</li>
+    <li><b>UI 글자는 메이플스토리 TextMeshPro 폰트, 문구는 한글.</b> → 두 AI가 만든 화면의 톤이 일치했습니다.</li>
+  </ol>
+  <h3>사용한 도구</h3>
+  <table class="mini">
+    <tr><th style="width:26%">도구</th><th>쓰임</th></tr>
+    <tr><td class="k">Claude Code</td><td>PC A 에이전트. 클라우드 컨테이너에서 코드 작성, Unity Editor 배치 실행 검증, 그림·소리 생성, 문서 작성</td></tr>
+    <tr><td class="k">Codex</td><td>PC B 에이전트. Windows에서 실기기 분석·QA, 무기 시스템 설계와 구현</td></tr>
+    <tr><td class="k">Unity 6 (배치 모드 + Xvfb)</td><td>화면 없는 서버에서 Play 모드를 돌려 로그·캡처로 판정</td></tr>
+    <tr><td class="k">scrcpy · Computer Use · adb</td><td>실기기 화면을 PC에 띄워 AI가 보고 조작, 터치 스와이프·탭 주입, 설치 시각 확인</td></tr>
+    <tr><td class="k">Playwright · Python(numpy) · ffmpeg</td><td>SVG → 스프라이트 렌더링, 효과음·배경음악 합성, 녹화 음량 측정. 이 소개서도 HTML → PDF로 만들었다</td></tr>
+    <tr><td class="k">GitHub</td><td>두 PC의 코드·문서·QA 기록 공유(main 병합)</td></tr>
+  </table>
+  <div class="folio"><span>우주 청소 로봇 · 과제 소개서</span><span>15</span></div>
+</section>
+
+<!-- 16. AI 2 -->
+<section class="page">
+  <h1>AI와 일한 방식</h1>
+  <h3>한 기능이 만들어지는 사이클</h3>
+  <div class="flow">
+    <div class="st"><b>① 논의</b>개발자가 방향 제시<br>AI가 선택지·장단점</div><div class="ar">→</div>
+    <div class="st"><b>② 계획</b>범위·순서·<br>완료 기준 기록</div><div class="ar">→</div>
+    <div class="st"><b>③ 구현</b>Claude Code가<br>코드·그림·소리</div><div class="ar">→</div>
+    <div class="st"><b>④ Editor 검증</b>배치 실행으로<br>매 프레임 측정</div><div class="ar">→</div>
+    <div class="st"><b>⑤ 실기기 QA</b>Codex가 기기를<br>직접 조작·기록</div><div class="ar">→</div>
+    <div class="st"><b>⑥ 피드백</b>이슈 번호로<br>수정·재검증</div>
+  </div>
+
+  <div class="grid2">
+    <div>
+      <h3>Editor 자동 검증 (Claude Code)</h3>
+      <p class="mini">클라우드 컨테이너에서 Unity 6 Editor를 배치 모드로 띄우고, 작업마다 일회용 검증 스크립트로 Play 모드를 돌려 로그와 캡처로 판정한 뒤 스크립트를 지웠습니다. 예를 들어:</p>
+      <ul class="mini">
+        <li>새 게임부터 보스·귀환·연구까지 한 판을 돌리며 매 프레임 "청소 수 + 남은 잔해 = 스테이지 잔해 수" 같은 불변 조건 확인 → 위반 0</li>
+        <li>보스전 3,225프레임 동안 HUD 체력 바 겹침 0, 실제 체력과 차이 0</li>
+        <li>수정 전·후 코드를 같은 조건으로 돌려 버그 재현과 해결을 숫자로 비교(보스 타이머 깜박임 2 → 0)</li>
+        <li>가상 플레이어로 1시간씩 시뮬레이션해 첫 벽 시점과 귀환 루프 확인</li>
+      </ul>
+    </div>
+    <div>
+      <h3>실기기 QA (Codex)</h3>
+      <p class="mini">Windows PC에 연결한 Galaxy Note10 화면을 scrcpy로 띄우고, Codex가 Computer Use로 직접 보고 눌러 체크리스트를 검증했습니다.</p>
+      <ul class="mini">
+        <li>회차마다 설치 빌드 시각, 환경, 방법, 항목별 판정(통과·부분·미검증), 증거 파일을 기록</li>
+        <li>마우스 끌기가 탭으로 처리된 경험(AND-004) 뒤로, 스와이프는 <code>adb input swipe</code>, 시작 화면 탭은 <code>adb input tap</code>, 음량은 녹화 소리를 ffmpeg로 측정하도록 방법을 고쳐 나감</li>
+        <li>7회차, 캡처 734장을 저장소에 정리</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>실기기에서 찾고 고친 이슈</h3>
+  <table class="mini">
+    <tr><th style="width:9%">ID</th><th style="width:34%">발견</th><th>해결</th></tr>
+    <tr><td class="k">AND-001</td><td>강화 안내가 ×10으로 살 수 없는 줄을 강조</td><td>고른 수량으로 살 수 있는 줄만 강조, 부족하면 "×1" 버튼 안내</td></tr>
+    <tr><td class="k">AND-002</td><td>보스 이름·체력 바가 화면 좌우에서 잘림</td><td>1차 카메라 보정 → 최종적으로 보스 정보를 HUD에 고정</td></tr>
+    <tr><td class="k">AND-003</td><td>재실행 때 시작 화면과 복귀 요약이 겹침</td><td>시작 화면이 사라진 뒤 요약을 열도록 미룸</td></tr>
+    <tr><td class="k">AND-004</td><td>무기 격자가 드래그로 스크롤되지 않음</td><td>코드는 정상(scrcpy 입력 문제)으로 판명, 터치 드래그 인식 거리를 화면 밀도에 맞춤</td></tr>
+    <tr><td class="k">AND-005</td><td>보스전 직전 체력 바가 상단 HUD에 가림</td><td>HUD 고정 체력 바로 해결</td></tr>
+    <tr><td class="k">AND-006</td><td>시작 화면 위에 HUD가 겹쳐 보임(개발자 발견)</td><td>시작 화면 동안 HUD를 끄고, 효과음도 막아 배경음악만 들리게</td></tr>
+    <tr><td class="k">AND-007</td><td>보스전 중 파편을 부술 때 타이머 줄이 초록으로 깜박임(개발자 발견)</td><td>HUD 새로 고침이 타이머를 덮지 않게 수정</td></tr>
+  </table>
+  <div class="folio"><span>우주 청소 로봇 · 과제 소개서</span><span>16</span></div>
+</section>
+
+<!-- 17. AI 3 -->
+<section class="page">
+  <h1>AI가 만든 것과 사람이 결정한 것</h1>
+  <div class="grid2">
+    <div class="box mint" style="margin-top:0;">
+      <h4>AI가 만든 것</h4>
+      <ul class="mini">
+        <li><b>코드</b> — C# 약 7,600줄. 규칙·화면·저장·오프라인 정산·에디터 도구</li>
+        <li><b>그림</b> — 로봇, 잔해, 보스 3종, 무기 아이콘, UI 패널·버튼 등 SVG 52종을 직접 작성하고 PNG로 렌더링</li>
+        <li><b>소리</b> — 효과음 29종과 40초 반복 배경음악을 Python으로 파형부터 합성. 외부 음원 없음. 새 소리를 더할 때 기존 음이 바뀌지 않도록 난수 흐름을 분리</li>
+        <li><b>문서</b> — 기획서, 기술서, 계획 문서 25개, QA 기록, 이 소개서</li>
+        <li><b>검증</b> — Editor 자동 검증 스크립트, 실기기 QA와 기록</li>
+        <li><b>레퍼런스 분석</b> — 실기기 플레이로 루프와 수치를 관찰·기록</li>
+      </ul>
+    </div>
+    <div class="box gold" style="margin-top:0;">
+      <h4>개발자가 결정한 것 (예)</h4>
+      <ul class="mini">
+        <li>테마와 이름: "우주 청소 로봇"</li>
+        <li>보스 실패 뒤 "챕터 처음부터 다시 모아서 도전" — 방치형이라 더 모아서 도전하는 편이 낫다는 판단</li>
+        <li>무기 등급제를 없애고 레벨제로, 특성은 특정 레벨에서, 보유 무기는 아이템 창 격자로</li>
+        <li>임무를 레퍼런스처럼 아이콘과 별도 창으로</li>
+        <li>"특정 기기가 아니라 모든 기기에 맞는 반응형 UI", 세로 고정</li>
+        <li>로봇 중심 카메라와 맵 밖 배경 확장</li>
+        <li>시작 화면에서는 배경음악만, 화면 겹침 금지</li>
+        <li>추가 기능의 범위(무엇을 하고 무엇을 하지 않을지)와 마무리 시점</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>AI 활용에서 배운 점</h3>
+  <ul class="mini">
+    <li><b>규칙을 저장소에 적어 두면 AI가 바뀌어도 일관된다.</b> 계획 → 합의 → 검증 기록 규칙 덕분에, 두 AI와 여러 세션이 이어서 일해도 결정의 이유가 끊기지 않았습니다.</li>
+    <li><b>검증 방법 자체를 의심해야 한다.</b> 시작 화면 겹침(AND-006)은 Editor 캡처 방식이 캔버스 순서를 바꿔 찍어서 놓쳤고, 무기 격자 스크롤(AND-004)은 반대로 입력 도구 문제였습니다. 실제 기기와 실제 입력으로 확인하는 단계를 두고, 검증 방법을 회차마다 고쳐 나갔습니다.</li>
+    <li><b>숫자로 확인하게 시키면 판단이 빨라진다.</b> "고쳤다" 대신 "수정 전 2프레임 → 수정 후 0프레임"처럼 같은 조건의 전후 비교를 요구해, 결과를 믿을 수 있었습니다.</li>
+    <li><b>역할을 나누면 서로 검증한다.</b> 구현한 AI와 테스트한 AI가 달라, 한쪽이 놓친 문제를 다른 쪽이 찾았습니다. 무기 설계는 한 PC가 설계하고 다른 PC가 검토·개선했습니다.</li>
+    <li><b>사람은 "느낌"을 책임진다.</b> 로봇이 화면 가운데에 있어야 한다, 시작 화면에 효과음이 나면 어색하다 같은 판단은 직접 플레이한 개발자에게서 나왔습니다.</li>
+  </ul>
+  <h3>실제로 AI에게 준 지시 (실기기 QA를 맡길 때, 요약)</h3>
+<div class="excerpt"><span class="h">너는 이 프로젝트의 Android 실기기 QA 담당이다.</span> scrcpy로 연결된 실기기 화면을 Computer Use로
+직접 보고 조작해서 테스트하고, 결과를 문서에 기록한다.
+- AGENTS.md 규칙을 따르고, 계획과 결과는 기존 계획 문서에 날짜 구역을 덧붙여 기록한다.
+- Unity File → Build and Run으로 설치하고, 빌드·설치 시각을 기록한다. 기존 저장을 지우지 않는다.
+- <span class="h">끌기는 scrcpy 마우스로 판정하지 않는다.</span> adb shell input swipe로 보낸다.
+- 우선순위: 카메라 → 보스 체력 바 → 목록 스와이프 → 시작 화면·소리 → 나머지.
+- 결과는 통과 / 실패 / 부분 확인 / 미검증 / 적용 불가 중 하나로, <span class="h">직접 본 것만</span> 쓴다.
+- 새 문제는 AND 번호를 붙여 재현 절차·기대·실제·증거 파일 이름을 적는다.
+- 문서 두 개만 커밋해 main에 올리고, 항목별 결과를 한국어로 짧게 보고한다.</div>
+  <div class="folio"><span>우주 청소 로봇 · 과제 소개서</span><span>17</span></div>
+</section>
+
+<!-- 18. 검증과 한계 -->
+<section class="page">
+  <div class="kicker">09 · VERIFICATION</div>
+  <h1>검증 결과, 한계와 후속 과제</h1>
+  <h3>검증 결과</h3>
+  <table class="mini">
+    <tr><th style="width:26%">범위</th><th>결과</th></tr>
+    <tr><td class="k">핵심 루프</td><td>새 게임 → 보스 → 실패·반복 → 귀환 → 연구 → 재출격, 보스전 중 귀환·일시 정지까지 한 판에서 불변 조건 위반 0</td></tr>
+    <tr><td class="k">보상 한 번 지급</td><td>무기 세 개·관통·확산·연쇄 폭발이 겹쳐도 잔해당 고철 한 번, 귀환 연타·연출 중 종료에도 칩 한 번</td></tr>
+    <tr><td class="k">오프라인</td><td>30분 정산 최대 135ms, 프레임당 8ms로 분할, 분할·일괄 결과 일치. 실기기에서 30분 상한과 보스 정산 확인</td></tr>
+    <tr><td class="k">실기기 QA</td><td>Galaxy Note10 7회차. 시작 화면, 무기 공개 카드, 격자 스크롤, 보스 3종과 HUD 체력 바, 카메라, 임무 저장, 연구 효과(보스 65초) 통과. 다른 화면비 기기 확인(개발자)</td></tr>
+    <tr><td class="k">반응형</td><td>Editor에서 9:16·9:19.5·9:21·5:6·3:4·10:16 여섯 화면비 UI 잘림 없음, 세로로 긴 휴대폰은 가로 5.96칸 유지. 다른 화면비 실기기 확인(개발자)</td></tr>
+  </table>
+
+  <h3>한계</h3>
+  <ul class="mini">
+    <li><b>콘텐츠 반복.</b> 스테이지는 끝없이 이어지지만 보스는 3종이 색만 바꿔 9챕터마다 반복됩니다.</li>
+    <li><b>밸런스는 흐름 우선.</b> 프로토타입이라 수치보다 진행 흐름을 우선했습니다. 가상 플레이어 시뮬레이션으로 첫 벽과 귀환 주기만 맞췄고, 장시간 플레이 곡선은 더 다듬어야 합니다.</li>
+    <li><b>무기 체감 차이.</b> 집중 레이저와 쌍발 레이저는 규칙상 역할이 다르지만, 초반 레벨에서는 화면상 차이가 크지 않을 수 있습니다.</li>
+    <li><b>음량 균형.</b> 녹화 소리로 전체 음량은 쟀지만 효과음과 배경음악의 상대 크기는 청감으로만 판단했습니다.</li>
+  </ul>
+
+  <h3>후속 과제 후보</h3>
+  <ul class="mini">
+    <li>귀환 뒤 앞 챕터를 건너뛰는 "워프 좌표" 연구 — 회차가 길어질수록 초반 반복을 줄인다</li>
+    <li>설정 창(음량 조절, 저장 초기화), 보조 드론 동료, 보스 종류 추가</li>
+    <li>무기별 레벨 연출(빔 굵기·색) 강화로 성장 체감 높이기</li>
+  </ul>
+
+  <div class="box violet" style="margin-top:5mm;">
+    <h4>참고</h4>
+    <p class="mini">GitHub <b>github.com/rmsepskek02/space-junk-cleaner</b><br>
+    저장소 문서: <code>Assets/_Docs/</code>(GameDesign · TechnicalDesign · FeatureDesign · WorkHistory · AndroidTestLog · _Task), <code>_docs/android-qa-captures/</code>(실기기 캡처), <code>AGENTS.md</code>(작업 규칙)<br>
+    글꼴: 메이플스토리(넥슨). 그림·소리는 프로젝트 안에서 직접 제작.</p>
+  </div>
+  <div class="folio"><span>우주 청소 로봇 · 과제 소개서</span><span>18</span></div>
+</section>
+
+</body>
+</html>

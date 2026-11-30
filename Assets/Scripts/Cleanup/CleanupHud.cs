@@ -501,9 +501,26 @@ namespace SpaceJunkCleaner
             strip.alpha = 1f;
         }
 
+        // 보스전 타이머가 진행 줄을 쓰는 중인가. 그동안 Refresh가 진행 줄을 청소 진행으로 덮지 않는다.
+        private bool bossTimerOn;
+        private float bossTimerLeft;
+        private float bossTimerLimit;
+
         /// <summary>보스전 남은 시간. 진행 줄을 시간 바로 바꾼다. 매 프레임 호출한다.</summary>
         public void SetBossTimer(float left, float limit)
         {
+            bossTimerOn = true;
+            bossTimerLeft = left;
+            bossTimerLimit = limit;
+            PaintBossTimer();
+        }
+
+        /// <summary>보스전이 끝나면(격파, 실패, 스테이지 전환) 진행 줄을 청소 진행으로 돌린다.</summary>
+        public void EndBossTimer() => bossTimerOn = false;
+
+        private void PaintBossTimer()
+        {
+            float left = bossTimerLeft, limit = bossTimerLimit;
             progress.text = $"보스  <color=#FF8C99>{Mathf.CeilToInt(Mathf.Max(0f, left))}초</color>";
             progressFill.anchorMax = new Vector2(Mathf.Clamp01(left / limit), 1f);
             progressFillImage.color = Short;
@@ -682,6 +699,9 @@ namespace SpaceJunkCleaner
                 run.Farming ? $"<color=#FF8C99>반복 청소</color>  {count}" : $"청소  {count}";
             progressFill.anchorMax = new Vector2(run.TotalDebris > 0 ? (float)run.ClearedDebris / run.TotalDebris : 0f, 1f);
             progressFillImage.color = Mint;
+            // 보스전 중에는 진행 줄이 타이머다. 파편·드론을 부숴 새로 고쳐도 초록 청소 진행으로 바뀌지 않게 한다.
+            if (bossTimerOn)
+                PaintBossTimer();
 
             PaintBuyModes();
             foreach (var row in upgrades)

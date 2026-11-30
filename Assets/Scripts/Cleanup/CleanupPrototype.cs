@@ -744,6 +744,7 @@ namespace SpaceJunkCleaner
         /// <summary>새 스테이지를 시작할 때 부른다. 보스전이면 보스 화면과 시간을 준비하고 시작 띠를 보여 준다.</summary>
         private void BeginStage()
         {
+            hud.EndBossTimer();
             stageElapsed = 0f;
             bossTime = 0f;
             volley = 1;
@@ -873,6 +874,7 @@ namespace SpaceJunkCleaner
 
         private void FailBossFight()
         {
+            hud.EndBossTimer();
             phase = Phase.StageClear;
             timer = CleanupBalance.StageClearPause;
             transition = Transition.Fail;
@@ -893,6 +895,7 @@ namespace SpaceJunkCleaner
 
         private void BossDefeated()
         {
+            hud.EndBossTimer();
             Vector3 center = bossView.transform.position;
             Destroy(bossView.gameObject);
             bossView = null;

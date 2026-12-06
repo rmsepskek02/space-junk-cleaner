@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>우주 청소 로봇 포트폴리오</title>
+<style>
+@font-face { font-family: "Maple"; src: url("../../Assets/Art/Fonts/Maplestory%20Light.ttf"); font-weight: 300 400; }
+@font-face { font-family: "Maple"; src: url("../../Assets/Art/Fonts/Maplestory%20Bold.ttf"); font-weight: 600 800; }
+@page { size: A4; margin: 0; }
+:root {
+  --navy: #0d1626; --navy2: #16233a; --ink: #1d2a3a; --muted: #5d6f82; --line: #d9e2ea;
+  --mint: #3fd9b5; --mint-soft: #e3f8f2; --gold: #e0a92f; --gold-soft: #fff4dc;
+  --violet: #7a63e6; --violet-soft: #efebff; --red: #e0586a; --red-soft: #fde9ec; --sky: #3aa6dd; --sky-soft: #e4f4fc;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body { font-family: "Maple", "WenQuanYi Zen Hei", sans-serif; font-weight: 300; color: var(--ink); font-size: 10.2pt; line-height: 1.55; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+b, strong, h1, h2, h3, h4, th { font-weight: 700; }
+.page { width: 210mm; height: 297mm; padding: 15mm 16mm 13mm; position: relative; overflow: hidden; page-break-after: always; break-after: page; background: #fff; }
+.page:last-child { page-break-after: auto; break-after: auto; }
+.folio { position: absolute; bottom: 7mm; left: 16mm; right: 16mm; display: flex; justify-content: space-between; font-size: 7.5pt; color: #9aa8b5; border-top: 0.3mm solid var(--line); padding-top: 1.6mm; }
+.kicker { font-size: 8.5pt; color: var(--mint); letter-spacing: 0.08em; font-weight: 700; margin-bottom: 1mm; }
+h1 { font-size: 21pt; margin: 0 0 4mm; color: var(--navy); line-height: 1.25; }
+h2 { font-size: 13pt; margin: 5mm 0 2mm; color: var(--navy); }
+h3 { font-size: 10.8pt; margin: 3.5mm 0 1.5mm; color: var(--navy); }
+p { margin: 0 0 2.2mm; }
+ul, ol { margin: 0 0 2.5mm; padding-left: 5mm; }
+li { margin-bottom: 0.9mm; }
+.lead { font-size: 10.6pt; color: #33475b; margin-bottom: 4mm; }
+table { width: 100%; border-collapse: collapse; margin: 1.5mm 0 3mm; font-size: 9.2pt; line-height: 1.45; }
+th, td { border-bottom: 0.25mm solid var(--line); padding: 1.5mm 2mm; text-align: left; vertical-align: top; }
+th { background: #f1f5f8; color: #31465a; font-size: 8.3pt; }
+td.k { font-weight: 700; color: var(--navy); white-space: nowrap; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+.grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4mm; }
+.row { display: flex; gap: 5mm; align-items: flex-start; }
+.grow { flex: 1; min-width: 0; }
+.shot { display: block; border-radius: 3mm; border: 0.4mm solid #22324a; box-shadow: 0 1mm 2.5mm rgba(13,22,38,0.18); background: var(--navy); }
+.cap { font-size: 7.8pt; color: var(--muted); margin-top: 1.4mm; line-height: 1.4; text-align: center; }
+.fig { display: flex; flex-direction: column; align-items: center; }
+.box { border-radius: 2.5mm; padding: 3mm 3.5mm; margin: 2mm 0 3mm; }
+.box.mint { background: var(--mint-soft); border-left: 1.2mm solid var(--mint); }
+.box.gold { background: var(--gold-soft); border-left: 1.2mm solid var(--gold); }
+.box.violet { background: var(--violet-soft); border-left: 1.2mm solid var(--violet); }
+.box.sky { background: var(--sky-soft); border-left: 1.2mm solid var(--sky); }
+.box.red { background: var(--red-soft); border-left: 1.2mm solid var(--red); }
+.box h4 { margin: 0 0 1mm; font-size: 9.6pt; color: var(--navy); }
+.box p:last-child, .box ul:last-child { margin-bottom: 0; }
+.tag { display: inline-block; white-space: nowrap; font-size: 7.5pt; font-weight: 700; padding: 0.3mm 2mm; border-radius: 10mm; margin-right: 1mm; vertical-align: 0.3mm; }
+.tag.mint { background: var(--mint-soft); color: #13866c; } .tag.gold { background: var(--gold-soft); color: #9a6b07; }
+.tag.violet { background: var(--violet-soft); color: #5440bf; } .tag.red { background: var(--red-soft); color: #b3374a; }
+.tag.sky { background: var(--sky-soft); color: #1f78a8; }
+.req { display: flex; gap: 3mm; align-items: baseline; margin-bottom: 2mm; }
+.req .no { flex: none; width: 9mm; height: 9mm; border-radius: 50%; background: var(--navy); color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; font-size: 10pt; }
+.req .t { font-size: 15pt; font-weight: 700; color: var(--navy); }
+.req .q { font-size: 8.6pt; color: var(--muted); display: block; margin-top: 0.5mm; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 3.5mm; }
+.mini { font-size: 9pt; }
+.muted { color: var(--muted); }
+.num { font-weight: 700; color: var(--navy); }
+.stat { background: #f4f8fb; border-radius: 2.5mm; padding: 2.5mm 3mm; }
+.stat .v { font-size: 15pt; font-weight: 700; color: var(--navy); line-height: 1.1; }
+.stat .l { font-size: 7.8pt; color: var(--muted); }
+/* 표지 */
+.cover { background: radial-gradient(120% 80% at 20% 10%, #20406a 0%, #0d1626 55%, #070c16 100%); color: #e8f1f8; padding: 0; }
+.cover .inner { position: absolute; inset: 0; padding: 22mm 18mm; }
+.cover .eyebrow { color: var(--mint); font-weight: 700; letter-spacing: 0.12em; font-size: 9pt; }
+.cover h1 { color: #fff; font-size: 38pt; margin: 4mm 0 1mm; }
+.cover .en { font-size: 15pt; color: #a8c7de; margin-bottom: 7mm; }
+.cover .one { font-size: 12pt; color: #dce9f3; max-width: 82mm; line-height: 1.65; }
+.cover .meta { position: absolute; left: 18mm; bottom: 24mm; font-size: 9.5pt; color: #b9cbdb; line-height: 1.9; }
+.cover .meta b { color: #fff; }
+.cover .phones { position: absolute; right: 14mm; top: 58mm; width: 92mm; height: 200mm; }
+.cover .phones img { position: absolute; border-radius: 4mm; border: 0.6mm solid #2c4466; box-shadow: 0 3mm 8mm rgba(0,0,0,0.5); }
+.cover .star { position: absolute; width: 1mm; height: 1mm; border-radius: 50%; background: #cfe3ff; opacity: 0.6; }
+/* 주석 번호 */
+.anno { position: relative; display: inline-block; }
+.anno .pin { position: absolute; width: 5.4mm; height: 5.4mm; margin: -2.7mm 0 0 -2.7mm; border-radius: 50%; background: var(--gold); color: #1b1300; font-weight: 700; font-size: 8pt; display: flex; align-items: center; justify-content: center; border: 0.5mm solid #fff; box-shadow: 0 0.5mm 1.5mm rgba(0,0,0,0.45); }
+.legend { counter-reset: n; list-style: none; padding: 0; }
+.legend li { display: flex; gap: 2mm; margin-bottom: 1.6mm; }
+.legend .n { flex: none; width: 5mm; height: 5mm; border-radius: 50%; background: var(--gold); color: #1b1300; font-weight: 700; font-size: 7.5pt; display: flex; align-items: center; justify-content: center; margin-top: 0.4mm; }
+.flow { display: flex; align-items: stretch; gap: 0; margin: 2mm 0 3mm; }
+.flow .st { flex: 1; background: #f4f8fb; border-radius: 2mm; padding: 2mm; font-size: 8pt; text-align: center; line-height: 1.35; }
+.flow .st b { display: block; font-size: 8.8pt; color: var(--navy); }
+.flow .ar { flex: none; width: 5mm; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 10pt; }
+.toc { list-style: none; padding: 0; margin: 0; }
+.toc li { display: flex; justify-content: space-between; border-bottom: 0.25mm dashed var(--line); padding: 1.6mm 0; font-size: 9.6pt; }
+.toc li span:first-child b { color: var(--mint); margin-right: 2mm; }
+code { font-family: inherit; color: #31465a; background: #eef3f7; padding: 0 1mm; border-radius: 1mm; }
+svg text { font-family: "Maple", "WenQuanYi Zen Hei", sans-serif; }
+.excerpt { background: #0f1a2b; color: #d9e6f2; border-radius: 2.5mm; padding: 3mm 4mm; font-size: 8.4pt; line-height: 1.55; white-space: pre-wrap; margin: 2mm 0 3mm; }
+.excerpt .h { color: #7ee8cf; font-weight: 700; }
+.excerpt .d { color: #8fa6bd; }
+a.gh { color: #1f78a8; text-decoration: underline; text-underline-offset: 0.6mm; }
+.cover a.gh { color: #ffffff; }
+
+.cover .meta { bottom: 20mm; }
+.cover .meta .row2 { display: grid; grid-template-columns: 20mm 1fr; }
+.cover .meta .row2 span:first-child { color: #7f9bb5; }
+.feat { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm 5mm; }
+.feat .box { margin: 0; }
+.shots { display: flex; justify-content: space-between; gap: 3mm; margin: 2mm 0 3mm; }
+.loop { display: flex; align-items: stretch; margin: 2mm 0 1mm; }
+.loop .st { flex: 1; background: #f4f8fb; border-radius: 2mm; padding: 2mm 1.5mm; font-size: 8pt; text-align: center; line-height: 1.35; }
+.loop .st b { display: block; font-size: 8.8pt; color: var(--navy); }
+.loop .st.wall { background: var(--red-soft); }
+.loop .st.wall b { color: #b3374a; }
+.loop .ar { flex: none; width: 4.5mm; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 10pt; }
+</style>
+</head>
+<body>
+
+<!-- 1. 표지 -->
+<section class="page cover">
+  <div class="inner">
+    <div class="eyebrow">PORTFOLIO · UNITY CLIENT</div>
+    <h1>우주 청소 로봇</h1>
+    <div class="en">Space Junk Cleaner</div>
+    <div class="one">청소 로봇이 우주 잔해를 자동으로 치우고, 모은 고철로 로봇을 강화합니다. 보스에 막히면 기지로 귀환해 연구로 영구히 강해진 뒤 다시 출격하는 세로형 방치형 성장 게임입니다.</div>
+    <div class="meta">
+      <div class="row2"><span>개발자</span><b>한용희</b></div>
+      <div class="row2"><span>이메일</span><b>rmsepskek02@gmail.com</b></div>
+      <div class="row2"><span>GitHub</span><a class="gh" href="https://github.com/rmsepskek02"><b>github.com/rmsepskek02</b></a></div>
+      <div class="row2"><span>저장소</span><a class="gh" href="https://github.com/rmsepskek02/space-junk-cleaner"><b>github.com/rmsepskek02/space-junk-cleaner</b></a></div>
+      <div class="row2"><span>개발 기간</span><b>2026.11.27 ~ 2026.11.30 (4일)</b></div>
+      <div class="row2"><span>개발 형태</span><b>1인 개발 · AI 코딩 에이전트 2개 활용</b></div>
+      <div class="row2"><span>환경</span><b>Unity 6 (6000.3) · C# · Android 세로 화면</b></div>
+    </div>
+    <div class="phones">
+      <img src="../submission/img/splash.jpg" style="width:44mm; left:0; top:18mm; transform: rotate(-4deg);">
+      <img src="../submission/img/hud.jpg" style="width:50mm; right:0; top:0;">
+    </div>
+  </div>
+</section>
+
+<!-- 2. 게임 소개 -->
+<section class="page">
+  <div class="kicker">01 · OVERVIEW</div>
+  <h1>게임 소개</h1>
+  <div class="row">
+    <div class="grow">
+      <table>
+        <tr><td class="k">장르</td><td>세로형 2D 방치형 성장(Idle) 게임</td></tr>
+        <tr><td class="k">한 줄 설명</td><td>로봇이 알아서 잔해를 치우는 동안 플레이어는 강화하고 무기를 모아 합성하며, 보스 벽에서 귀환과 연구로 더 멀리 나아갑니다.</td></tr>
+        <tr><td class="k">조작</td><td>전투와 이동은 모두 자동입니다. 플레이어는 강화 구매, 무기 장착·합성, 귀환 시점, 연구를 결정합니다.</td></tr>
+        <tr><td class="k">참고</td><td>방치형 게임 「총잡이 고양이」의 성장 루프를 분석해, 적 전투 대신 "청소" 테마로 옮겼습니다.</td></tr>
+      </table>
+      <div class="grid2" style="grid-template-columns: repeat(2, 1fr); gap: 3mm; margin-top: 3mm;">
+        <div class="stat"><div class="v">6종</div><div class="l">무기(기본 레이저 + 보조 5종)</div></div>
+        <div class="stat"><div class="v">3종</div><div class="l">보스(공격 방식이 다름)</div></div>
+        <div class="stat"><div class="v">10종</div><div class="l">연구(귀환 뒤 영구 강화)</div></div>
+        <div class="stat"><div class="v">17개</div><div class="l">임무</div></div>
+        <div class="stat"><div class="v">약 7,900줄</div><div class="l">C# 코드</div></div>
+        <div class="stat"><div class="v">29 + 1</div><div class="l">직접 합성한 효과음 + 배경음악</div></div>
+      </div>
+    </div>
+    <div class="fig"><img class="shot" src="../submission/img/hud.jpg" style="width:62mm;"><div class="cap">보스전 화면 (실기기 1080×2280)</div></div>
+  </div>
+
+  <h2>코어 루프</h2>
+  <div class="loop">
+    <div class="st"><b>자동 청소</b>로봇이 가장 가까운<br>잔해를 찾아 사격</div><div class="ar">→</div>
+    <div class="st"><b>고철 획득</b>잔해마다<br>보상 1회</div><div class="ar">→</div>
+    <div class="st"><b>강화·무기</b>공격력·속도 강화<br>무기 뽑기·합성</div><div class="ar">→</div>
+    <div class="st wall"><b>보스 벽</b>60초 안에<br>못 깨면 막힘</div><div class="ar">→</div>
+    <div class="st"><b>귀환</b>진행을 초기화하고<br>연구 칩 획득</div><div class="ar">→</div>
+    <div class="st"><b>연구</b>영구 강화 후<br>더 멀리 재출격</div>
+  </div>
+  <p class="mini muted">막혔을 때는 두 갈래를 고릅니다. 챕터 처음부터 반복 청소로 고철을 더 모아 재도전하거나, 기지로 귀환해 영구 강화를 삽니다.</p>
+
+  <h2>설계 포인트</h2>
+  <div class="feat">
+    <div class="box mint"><h4>지지 않고 "막히는" 방치형</h4><p class="mini">잔해와 보스는 로봇을 공격하지 않습니다. 벽은 체력이 아니라 보스 제한 시간 60초로 만들고, 잔해 체력(스테이지마다 ×1.44)이 보상(×1.2)보다 빨리 늘게 해 반드시 벽이 오게 했습니다.</p></div>
+    <div class="box gold"><h4>눈에 보이는 영구 강화</h4><p class="mini">첫 연구인 관통 레이저는 숫자 대신 공격 모양을 바꿔, 빔이 잔해를 뚫는 모습으로 귀환 보상을 체감하게 했습니다. 첫 귀환 보상(칩 3)은 첫 연구 비용과 같게 맞췄습니다.</p></div>
+  </div>
+  <div class="folio"><span>우주 청소 로봇 · 한용희 포트폴리오</span><span>2</span></div>
+</section>
+
+<!-- 3. 주요 콘텐츠 -->
+<section class="page">
+  <div class="kicker">02 · CONTENTS</div>
+  <h1>주요 콘텐츠</h1>
+
+  <h3>무기 3슬롯과 레벨 합성</h3>
+  <div class="row">
+    <div class="fig"><img class="shot" src="../submission/img/reveal.jpg" style="width:29mm;"><div class="cap">새 무기 획득</div></div>
+    <div class="fig"><img class="shot" src="../submission/img/weapons.jpg" style="width:29mm;"><div class="cap">장착 3칸과 보유 격자</div></div>
+    <div class="grow">
+      <p class="mini">기본 레이저에 보조 무기 두 개를 더해 <b>세 무기가 각자 사격</b>합니다. 보조 무기 5종은 확산, 단일 집중, 연쇄, 다중, 범위처럼 공격 모양이 달라 상황마다 고를 이유가 있습니다.</p>
+      <p class="mini">같은 무기·같은 레벨 두 개를 합치면 다음 레벨이 됩니다. 레벨마다 피해가 1.2배, 3·6·9레벨에서는 공격 방식이 강해집니다. 레벨마다 필요한 개수가 두 배라 상한 없이도 성장이 자연스럽게 느려집니다.</p>
+    </div>
+  </div>
+
+  <h3>공략법이 다른 보스 3종</h3>
+  <div class="shots">
+    <div class="fig"><img class="shot" src="../submission/img/satellite.jpg" style="width:34mm;"><div class="cap">폭주 폐위성<br>주변에 파편을 떨어뜨림</div></div>
+    <div class="fig"><img class="shot" src="../submission/img/station.jpg" style="width:34mm;"><div class="cap">정거장 모듈<br>보호막으로 피해 감소</div></div>
+    <div class="fig"><img class="shot" src="../submission/img/cargo.jpg" style="width:34mm;"><div class="cap">화물선 잔해<br>수리 드론이 회복</div></div>
+    <div class="fig"><img class="shot" src="../submission/img/explosion.jpg" style="width:34mm;"><div class="cap">특수 잔해<br>연료통 폭발·보급 상자</div></div>
+  </div>
+
+  <h3>귀환·연구와 오프라인 보상</h3>
+  <div class="row">
+    <div class="fig"><img class="shot" src="../submission/img/return.jpg" style="width:29mm;"><div class="cap">귀환 확인 창</div></div>
+    <div class="fig"><img class="shot" src="../submission/img/research.jpg" style="width:29mm;"><div class="cap">연구 탭</div></div>
+    <div class="fig"><img class="shot" src="../submission/img/offline.jpg" style="width:29mm;"><div class="cap">복귀 요약</div></div>
+    <div class="grow">
+      <p class="mini"><b>귀환</b>하면 스테이지·고철·강화가 초기화되는 대신, 멀리 갈수록 많은 연구 칩을 받습니다. 연구 10종은 공격 확장, 보스 대응, 편의(자동 강화, 정산 시간 연장)로 나뉩니다.</p>
+      <p class="mini"><b>자리를 비운 시간</b>은 최대 30분까지 온라인과 같은 규칙으로 실제 진행합니다. 복귀하면 치운 잔해, 깬 스테이지, 강화 내역을 요약해 보여 줍니다.</p>
+    </div>
+  </div>
+  <div class="folio"><span>우주 청소 로봇 · 한용희 포트폴리오</span><span>3</span></div>
+</section>
+
+<!-- 4. 구현 포인트 -->
+<section class="page">
+  <div class="kicker">03 · IMPLEMENTATION</div>
+  <h1>구현 포인트</h1>
+  <p class="lead">게임 규칙(무엇이 일어나는가)과 화면(어떻게 보이는가)을 나눠, 같은 규칙 코드를 실시간 플레이와 오프라인 정산에 함께 썼습니다.</p>
+
+  <svg viewBox="0 0 680 150" style="width:100%; height:auto; margin: 0 0 3mm;" font-family="Maple" font-size="12">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5d6f82"/></marker></defs>
+    <rect x="10" y="10" width="200" height="130" rx="12" fill="#e4f4fc" stroke="#3aa6dd" stroke-width="1.5"/>
+    <text x="110" y="34" text-anchor="middle" font-weight="700" fill="#0d1626">화면 (MonoBehaviour)</text>
+    <text x="24" y="60" font-size="11" fill="#33475b">· HUD (uGUI + TextMeshPro)</text>
+    <text x="24" y="80" font-size="11" fill="#33475b">· 빔·폭발 연출 (풀링)</text>
+    <text x="24" y="100" font-size="11" fill="#33475b">· 보스 화면, 시작 화면</text>
+    <text x="24" y="120" font-size="11" fill="#33475b">· 소리</text>
+    <rect x="240" y="40" width="200" height="70" rx="12" fill="#0d1626"/>
+    <text x="340" y="68" text-anchor="middle" font-weight="700" fill="#fff">CleanupPrototype</text>
+    <text x="340" y="88" text-anchor="middle" font-size="11" fill="#a8c7de">매 프레임 진행 · 연결</text>
+    <rect x="470" y="10" width="200" height="130" rx="12" fill="#e3f8f2" stroke="#3fd9b5" stroke-width="1.5"/>
+    <text x="570" y="34" text-anchor="middle" font-weight="700" fill="#0d1626">규칙 (일반 C# 클래스)</text>
+    <text x="484" y="60" font-size="11" fill="#33475b">· 진행 상태, 강화, 연구</text>
+    <text x="484" y="80" font-size="11" fill="#33475b">· 격자 맵, BFS 목표 찾기</text>
+    <text x="484" y="100" font-size="11" fill="#33475b">· 무기 사격, 보스 규칙</text>
+    <text x="484" y="120" font-size="11" fill="#33475b">· 오프라인 정산, 저장</text>
+    <path d="M240,75 L214,75" stroke="#5d6f82" stroke-width="2" marker-end="url(#ar)"/>
+    <path d="M440,75 L466,75" stroke="#5d6f82" stroke-width="2" marker-end="url(#ar)"/>
+  </svg>
+
+  <table class="mini">
+    <tr><th style="width:24%">주제</th><th>구현과 결과</th></tr>
+    <tr><td class="k">온라인 = 오프라인</td><td>규칙을 화면과 분리해, 오프라인 정산이 실시간 플레이와 <b>같은 목표 찾기·사격 함수</b>를 연출 없이 호출합니다. 두 결과가 어긋나는 버그가 구조적으로 생기지 않습니다.</td></tr>
+    <tr><td class="k">경로 찾기와 최적화</td><td>격자에서 BFS로 가장 가까운 잔해를 찾습니다. 호출마다 큐·딕셔너리를 새로 만들던 것을 재사용하게 바꿔, 30분 정산 계산을 <b>328ms → 135ms</b>로 줄였습니다. 남은 계산은 <b>프레임당 8ms</b>씩 나눠 화면이 멈추지 않게 했습니다.</td></tr>
+    <tr><td class="k">보상은 정확히 한 번</td><td>잔해 체력이 0이 되는 순간에만 격자에서 지우고 보상을 줍니다. 무기 세 개와 관통·연쇄 폭발이 같은 잔해를 맞혀도 중복 지급이 없습니다.</td></tr>
+    <tr><td class="k">저장과 이행</td><td>JSON 저장에 형식 번호를 두고, 임시 파일로 쓴 뒤 교체하며 백업을 남깁니다. 형식이 9번 바뀌는 동안 예전 저장을 모두 새 형식으로 옮겼습니다.</td></tr>
+    <tr><td class="k">반응형 화면</td><td>UI는 기준 해상도 540×960을 Expand 방식으로 맞추고 노치는 안전 영역으로 피합니다. 카메라는 세로로 긴 휴대폰에서도 가로 약 6칸을 보장하고, HUD에 가린 영역을 빼고 로봇을 가운데에 둡니다.</td></tr>
+    <tr><td class="k">측정으로 판단</td><td>오프라인 정산 상한을 24시간으로 늘리는 경우를 실제로 측정해, 계산이 시간에 비례하고(Editor 약 3.5초), 대부분이 반복 구간이라는 근거로 개선 방향을 정했습니다.</td></tr>
+  </table>
+  <div class="folio"><span>우주 청소 로봇 · 한용희 포트폴리오</span><span>4</span></div>
+</section>
+
+<!-- 5. AI 활용 -->
+<section class="page">
+  <div class="kicker">04 · AI-ASSISTED DEVELOPMENT</div>
+  <h1>AI 활용</h1>
+  <p class="lead">AI 코딩 에이전트 두 개에 역할을 나눠 맡기고, 저는 <b>무엇을 왜 만들지 결정하고 결과가 맞는지 판단</b>하는 역할을 맡았습니다.</p>
+
+  <svg viewBox="0 0 680 200" style="width:100%; height:auto; margin: 0 0 3mm;" font-family="Maple" font-size="13">
+    <defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5d6f82"/></marker></defs>
+    <rect x="240" y="6" width="200" height="56" rx="12" fill="#0d1626"/>
+    <text x="340" y="30" text-anchor="middle" font-weight="700" fill="#fff">개발자</text>
+    <text x="340" y="48" text-anchor="middle" font-size="11" fill="#a8c7de">방향 결정 · 범위 합의 · 검토 · 플레이</text>
+    <rect x="10" y="96" width="300" height="96" rx="12" fill="#e3f8f2" stroke="#3fd9b5" stroke-width="1.5"/>
+    <text x="160" y="120" text-anchor="middle" font-weight="700" fill="#0d1626">Claude Code (클라우드)</text>
+    <text x="24" y="144" font-size="11" fill="#33475b">· 게임 기능, UI, 그림(SVG), 소리 합성</text>
+    <text x="24" y="164" font-size="11" fill="#33475b">· Unity Editor를 배치 모드로 실행해 자동 검증</text>
+    <rect x="370" y="96" width="300" height="96" rx="12" fill="#efebff" stroke="#7a63e6" stroke-width="1.5"/>
+    <text x="520" y="120" text-anchor="middle" font-weight="700" fill="#0d1626">Codex (Windows PC + 휴대폰)</text>
+    <text x="384" y="144" font-size="11" fill="#33475b">· 참고 게임을 실기기로 플레이하며 분석</text>
+    <text x="384" y="164" font-size="11" fill="#33475b">· 실기기 QA (화면 미러링 + adb 조작)</text>
+    <path d="M290,62 L200,94" stroke="#5d6f82" stroke-width="2" marker-end="url(#a3)"/>
+    <path d="M390,62 L480,94" stroke="#5d6f82" stroke-width="2" marker-end="url(#a3)"/>
+    <path d="M312,136 L368,136" stroke="#5d6f82" stroke-width="2" marker-end="url(#a3)"/>
+    <path d="M368,160 L312,160" stroke="#5d6f82" stroke-width="2" marker-end="url(#a3)"/>
+    <text x="340" y="128" text-anchor="middle" font-size="10" fill="#5d6f82">코드</text>
+    <text x="340" y="178" text-anchor="middle" font-size="10" fill="#5d6f82">QA 기록</text>
+  </svg>
+
+  <div class="grid2">
+    <div class="box mint" style="margin-top:0;">
+      <h4>AI가 일관되게 일하도록 한 규칙</h4>
+      <ul class="mini">
+        <li>저장소에 작업 규칙(AGENTS.md)을 두었습니다. 작업 전에 계획을 문서로 쓰고, 정해지지 않은 것은 선택지를 받아 제가 고른 뒤 구현하고, 검증 결과를 같은 문서에 남깁니다.</li>
+        <li>계획 문서 25개에 결정과 이유가 쌓여, 세션이 바뀌어도 맥락이 이어졌습니다.</li>
+      </ul>
+    </div>
+    <div class="box gold" style="margin-top:0;">
+      <h4>제가 결정한 것 (예)</h4>
+      <ul class="mini">
+        <li>테마와 "막히는" 방치형 구조, 보스 실패 뒤 챕터 처음부터 다시 모으는 규칙</li>
+        <li>무기 등급제를 레벨제로 바꾸고 특정 레벨에 특성 부여</li>
+        <li>모든 기기에 맞는 반응형 화면, 로봇 중심 카메라</li>
+        <li>기능 범위와 마무리 시점</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>결과를 믿기 위한 검증</h3>
+  <table class="mini">
+    <tr><td class="k">숫자로 확인</td><td>"고쳤다" 대신 같은 조건의 전후 비교를 요구했습니다. 예: 보스 타이머 깜박임 수정 전 2프레임 → 수정 후 0프레임.</td></tr>
+    <tr><td class="k">역할을 나눠 교차 검증</td><td>구현한 AI와 실기기로 테스트한 AI를 달리해, 한쪽이 놓친 문제를 다른 쪽이 찾게 했습니다.</td></tr>
+    <tr><td class="k">직접 플레이</td><td>마지막은 제가 실기기로 플레이했습니다. 시작 화면과 HUD 겹침, 보스 타이머 깜박임은 AI 검증을 통과했지만 플레이하며 찾아 고쳤습니다. 실기기 이슈 8건 중 7건을 수정했습니다.</td></tr>
+  </table>
+
+  <div class="box violet">
+    <h4>배운 점</h4>
+    <p class="mini">AI는 구현 속도를 크게 높였지만, 검증 도구가 실제 환경과 다르면 문제를 놓칠 수 있었습니다. 그래서 <b>무엇을 만들지와 어떻게 확인할지를 먼저 정하는 것</b>이 개발자의 핵심 역할이라는 것을 배웠습니다.</p>
+  </div>
+  <div class="folio"><span>우주 청소 로봇 · 한용희 포트폴리오</span><span>5</span></div>
+</section>
+
+</body>
+</html>

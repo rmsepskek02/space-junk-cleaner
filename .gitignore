@@ -20,3 +20,7 @@
 # Python cache from Tools scripts
 __pycache__/
 *.pyc
+.omx-state-locks/
+.omx-state-locks.identity.json
+.codex/
+.omx/

@@ -22,6 +22,7 @@ namespace SpaceJunkCleaner
 
         private Transform body;
         private SpriteRenderer bodyView;
+        private SpriteRenderer drill;
         private SpriteRenderer crackLight;
         private SpriteRenderer crackHeavy;
         private SpriteRenderer core;
@@ -35,14 +36,16 @@ namespace SpaceJunkCleaner
         private bool shieldOn;
         private bool healing;
 
-        public void Build(Vector3 center, BossKind kind, int chapter, Sprite fallback)
+        public void Build(Vector3 center, StageInfo stage, Sprite fallback)
         {
             transform.position = center;
-            tint = ChapterTints[(chapter - 1) / 3 % ChapterTints.Length];
+            tint = stage.Boss != null ? Color.white : ChapterTints[(stage.Chapter - 1) / 3 % ChapterTints.Length];
             body = new GameObject("Boss body").transform;
             body.SetParent(transform, false);
 
-            Sprite art = CleanupArt.BossBodyFor(kind);
+            Sprite art = stage.Boss?.body;
+            if (!art)
+                art = CleanupArt.BossBodyFor(CleanupBoss.Kind(stage));
             bodyView = AddSprite("Boss art", body, art ? art : fallback, 3);
             if (!art)
             {
@@ -50,6 +53,11 @@ namespace SpaceJunkCleaner
                 tint *= new Color(0.85f, 0.55f, 0.5f);
             }
             bodyView.color = tint;
+            if (stage.Boss?.drill is Sprite drillArt && drillArt)
+            {
+                drill = AddSprite("Boss drill", body, drillArt, 4);
+                drill.transform.localPosition = new Vector3(0f, -0.78f, 0f);
+            }
             crackLight = AddSprite("Boss crack 1", body, CleanupArt.BossCracks is { Length: > 0 } c1 ? c1[0] : null, 4);
             crackHeavy = AddSprite("Boss crack 2", body, CleanupArt.BossCracks is { Length: > 1 } c2 ? c2[1] : null, 4);
             crackLight.enabled = crackHeavy.enabled = false;
@@ -90,6 +98,11 @@ namespace SpaceJunkCleaner
             flash = Mathf.Max(0f, flash - delta);
             body.localPosition = new Vector3(0f, 0.06f * Mathf.Sin(age * 1.7f), 0f);
             body.localRotation = Quaternion.Euler(0f, 0f, 2.5f * Mathf.Sin(age * 1.1f));
+            if (drill)
+            {
+                drill.transform.localPosition = new Vector3(0f, -0.78f - 0.28f * charge, 0f);
+                drill.transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(age * 24f) * 8f * charge);
+            }
             float pulse = 0.5f + 0.5f * Mathf.Sin(age * 5f);
             core.transform.localScale = Vector3.one * (0.95f + 0.25f * pulse + 0.9f * charge);
             Color baseGlow = healing ? Color.Lerp(CoreColor, HealColor, 0.6f + 0.4f * Mathf.Sin(age * 9f)) : CoreColor;

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="720" viewBox="0 0 720 720">
+<defs><linearGradient id="a" x2="0" y2="1"><stop stop-color="#f6bd5d"/><stop offset="1" stop-color="#c16c38"/></linearGradient></defs>
+<g stroke="#1d2b40" stroke-width="18" stroke-linejoin="round">
+<path d="M154 320H267V414H162L111 538H54L98 411Z M566 320H453V414H558L609 538H666L622 411Z" fill="#687486"/>
+<path d="M120 284L190 187H531L601 284V437L518 483H199L120 437Z" fill="url(#a)"/>
+<path d="M195 194L270 109H444L525 194Z" fill="#aab4ba" />
+<path d="M226 273L268 224H450L494 273V372L433 416H287L226 372Z" fill="#344659"/>
+<path d="M259 280H460V331H259Z" fill="#6e8d9f"/>
+<path d="M312 385H410V486L391 511H330L312 486Z" fill="#66798a"/>
+<path d="M133 321H194V385H133M586 321H526V385H586" fill="#a4b6be" />
+</g>
+<path d="M167 268l49-47m309 0 43 45M274 153h113" fill="none" stroke="#f9d48f" stroke-width="12" stroke-linecap="round"/>
+<path d="M280 306H324M342 306H378M398 306H436" stroke="#c1e1e6" stroke-width="9" stroke-linecap="round"/>
+<path d="M190 429H258M470 429H538" stroke="#3e3c43" stroke-width="11" stroke-dasharray="15 10"/>
+<circle cx="360" cy="359" r="23" fill="#f8ad5a" stroke="#f7d58c" stroke-width="6"/>
+</svg>

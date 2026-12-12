@@ -14,6 +14,8 @@ namespace SpaceJunkCleaner
         private readonly List<Layer> layers = new();
         private readonly List<Twinkle> twinkles = new();
         private Camera worldCamera;
+        private SpriteRenderer destination;
+        private ChapterStage current;
 
         private struct Layer
         {
@@ -65,7 +67,16 @@ namespace SpaceJunkCleaner
                     twinkles.Add(new Twinkle { View = view, Alpha = alpha, Speed = Range(random, 1.2f, 2.6f), Phase = Range(random, 0f, 6.28f) });
             });
 
+            destination = Add(transform, null, Vector3.zero, 1f, Color.white, -6);
+            destination.enabled = false;
             LateUpdate();
+        }
+
+        public void Show(ChapterStage stage)
+        {
+            current = stage;
+            destination.sprite = stage?.backdrop;
+            destination.enabled = destination.sprite;
         }
 
         private void LateUpdate()
@@ -75,6 +86,15 @@ namespace SpaceJunkCleaner
             Vector3 cameraPosition = worldCamera.transform.position;
             foreach (Layer layer in layers)
                 layer.Root.position = new Vector3(cameraPosition.x * layer.Depth, cameraPosition.y * layer.Depth, 0f);
+
+            if (current != null && destination && destination.sprite)
+            {
+                float height = worldCamera.orthographicSize * 2f;
+                float width = height * worldCamera.aspect;
+                destination.transform.position = new Vector3(cameraPosition.x + current.backdropOffset.x * width,
+                    cameraPosition.y + current.backdropOffset.y * height, 0f);
+                destination.transform.localScale = Vector3.one * (height * current.backdropHeight / destination.sprite.bounds.size.y);
+            }
 
             float time = Time.time;
             foreach (Twinkle twinkle in twinkles)

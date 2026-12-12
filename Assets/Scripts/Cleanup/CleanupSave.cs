@@ -9,6 +9,8 @@ namespace SpaceJunkCleaner
     internal sealed class CleanupSaveData
     {
         public int version;
+        // 0은 챕터별 배치 도입 전의 공통 격자다.
+        public int layoutVersion;
         public long savedAtUtcMs;
         public Vector2Int cell;
         public Vector2Int[] removed;
@@ -51,7 +53,7 @@ namespace SpaceJunkCleaner
 
     internal sealed class CleanupSave
     {
-        public const int Version = 9;
+        public const int Version = 10;
         private readonly string path;
         private bool loadedBackup;
 
@@ -75,6 +77,7 @@ namespace SpaceJunkCleaner
             var data = new CleanupSaveData
             {
                 version = Version,
+                layoutVersion = run.LayoutVersion,
                 savedAtUtcMs = savedAt,
                 cell = restartBoss ? run.Info.StartCell : cell,
                 removed = restartBoss ? Array.Empty<Vector2Int>() : SavedRemovals(run, removed),
@@ -127,7 +130,7 @@ namespace SpaceJunkCleaner
                 return removed.ToArray();
 
             // 격파한 보스와 원래 잔해는 유지한다. 일시적으로 떨어진 파편은 새 배치에 존재하지 않는다.
-            CleanupGrid initial = CleanupStage.Build(run.Stage);
+            CleanupGrid initial = CleanupStage.Build(run.Stage, run.LayoutVersion);
             var seen = new HashSet<Vector2Int>();
             var result = new List<Vector2Int>();
             foreach (Vector2Int coordinate in removed)
@@ -167,6 +170,12 @@ namespace SpaceJunkCleaner
         /// </summary>
         private static void Migrate(CleanupSaveData data)
         {
+            if (data.version == 9)
+            {
+                data.layoutVersion = 0;
+                data.version = Version;
+                return;
+            }
             if (data.version < 4)
                 MigrateSector(data);
 
@@ -220,6 +229,7 @@ namespace SpaceJunkCleaner
                 data.weaponCopies = levels;
             }
 
+            data.layoutVersion = 0;
             data.version = Version;
         }
 
@@ -290,8 +300,11 @@ namespace SpaceJunkCleaner
                     return false;
 
             // 저장한 스테이지 배치를 다시 만들어 제거 좌표와 로봇 칸이 맞는지 확인한다.
-            CleanupGrid grid = CleanupStage.Build(data.stage);
-            var info = new StageInfo(data.stage);
+            var info = new StageInfo(data.stage, data.layoutVersion);
+            if (data.layoutVersion < 0 ||
+                (data.layoutVersion > 0 && !CleanupChapter.Find(info.Chapter, data.layoutVersion)))
+                return false;
+            CleanupGrid grid = CleanupStage.Build(data.stage, data.layoutVersion);
             if (data.cell.x < 0 || data.cell.x >= info.Width || data.cell.y < 0 || data.cell.y >= info.Height)
                 return false;
             var removed = new HashSet<Vector2Int>();

@@ -84,6 +84,7 @@ namespace SpaceJunkCleaner
         // 보스 도전은 로봇이 처음 보스를 조준할 때 시작한다. 그때부터 60초와 파편 낙하를 잰다.
         private bool bossEngaged;
         private BossKind bossKind;
+        private CleanupBackdrop backdrop;
         private bool shieldShown;
         private float healSoundTime;
         private List<(Vector2Int Cell, CleanupBalance.DebrisKind Kind)> volleyPicks = new();
@@ -154,7 +155,7 @@ namespace SpaceJunkCleaner
 
             if (CleanupArt.HasBackdrop)
             {
-                var backdrop = new GameObject("Cleanup backdrop").AddComponent<CleanupBackdrop>();
+                backdrop = new GameObject("Cleanup backdrop").AddComponent<CleanupBackdrop>();
                 backdrop.transform.SetParent(transform, false);
                 backdrop.Build(worldCamera, CleanupStage.MapWidth, CleanupStage.MaxHeight);
             }
@@ -165,7 +166,7 @@ namespace SpaceJunkCleaner
             save = new CleanupSave(Application.persistentDataPath);
             CleanupSaveData restored = save.Load();
             int stageIndex = restored?.stage ?? 1;
-            grid = CleanupStage.Build(stageIndex);
+            grid = CleanupStage.Build(stageIndex, restored?.layoutVersion);
             run = new CleanupRun(restored, grid.Remaining);
             cell = restored?.cell ?? run.Info.StartCell;
             if (restored != null)
@@ -192,6 +193,8 @@ namespace SpaceJunkCleaner
             else
                 SaveProgress(UtcNow());
 
+            if (backdrop)
+                backdrop.Show(run.Info.Definition);
             CreateDebrisViews();
             CreateRobot();
             UpdateLens();
@@ -430,7 +433,7 @@ namespace SpaceJunkCleaner
             settling = null;
             hud.ShowSettling(false);
             // 오프라인이 보스전 도중에 끝났으면 보스전은 처음부터 다시 시작한다.
-            if (run.InBossFight && grid.HasBoss && (grid.Remaining != CleanupStage.Build(run.Stage).Remaining || removed.Count > 0))
+            if (run.InBossFight && grid.HasBoss && (grid.Remaining != CleanupStage.Build(run.Stage, run.LayoutVersion).Remaining || removed.Count > 0))
                 RestartStage();
 
             SaveProgress(settleNow);
@@ -469,7 +472,7 @@ namespace SpaceJunkCleaner
 
         private void RestartStage()
         {
-            grid = CleanupStage.Build(run.Stage);
+            grid = CleanupStage.Build(run.Stage, run.LayoutVersion);
             run.RestartStage(grid.Remaining);
             removed.Clear();
             cell = run.Info.StartCell;
@@ -770,8 +773,8 @@ namespace SpaceJunkCleaner
 
             bossView = new GameObject("Cleanup boss").AddComponent<CleanupBossView>();
             bossView.transform.SetParent(transform, false);
-            bossView.Build(ToWorld(grid.BossCenter), bossKind, run.Info.Chapter, pixel);
-            hud.ShowBossBar(CleanupBoss.Name(bossKind));
+            bossView.Build(ToWorld(grid.BossCenter), run.Info, pixel);
+            hud.ShowBossBar(CleanupBoss.Name(run.Info));
             SetBossHealth();
             hud.ShowStrip($"{run.Info.Name} 보스", Danger);
             CleanupAudio.Play(Sfx.BossAlarm);
@@ -821,7 +824,7 @@ namespace SpaceJunkCleaner
                 telegraphing = true;
                 arcsLaunched = false;
                 UpdateForbidden();
-                volleyPicks = CleanupBoss.PickVolley(bossKind, grid, forbidden, volleyRandom, run.Research.FragmentReduction);
+                volleyPicks = CleanupBoss.PickVolley(run.Info, grid, forbidden, volleyRandom, run.Research.FragmentReduction);
                 foreach ((Vector2Int pick, _) in volleyPicks)
                     effects.PlayWarning(ToWorld(pick), CleanupBoss.Telegraph);
                 if (volleyPicks.Count > 0)
@@ -836,7 +839,9 @@ namespace SpaceJunkCleaner
                 arcsLaunched = true;
                 foreach ((Vector2Int pick, CleanupBalance.DebrisKind kind) in volleyPicks)
                 {
-                    Sprite art = (bossKind == BossKind.Cargo ? CleanupArt.BossDrone : CleanupArt.Debris(kind, pick)) ?? debrisSprite;
+                    Sprite art = bossKind == BossKind.Cargo ? CleanupArt.BossDrone : run.Info.Boss?.fragment;
+                    if (!art)
+                        art = CleanupArt.Debris(kind, pick) ?? debrisSprite;
                     effects.PlayArc(ToWorld(grid.BossCenter), ToWorld(pick), art, ArcTime, DebrisArtScale);
                 }
             }
@@ -1075,6 +1080,8 @@ namespace SpaceJunkCleaner
                 Destroy(view.gameObject);
             debrisViews.Clear();
             hitViewColors.Clear();
+            if (backdrop)
+                backdrop.Show(run.Info.Definition);
             CreateDebrisViews();
             robot.position = ToWorld(cell);
             FollowRobot();
@@ -1254,8 +1261,13 @@ namespace SpaceJunkCleaner
             {
                 DebrisSpecial.Fuel when CleanupArt.DebrisFuel => CleanupArt.DebrisFuel,
                 DebrisSpecial.Crate when CleanupArt.DebrisCrate => CleanupArt.DebrisCrate,
-                _ => debris.IsDrone && CleanupArt.BossDrone ? CleanupArt.BossDrone : CleanupArt.Debris(debris.Kind, coordinate)
+                _ when debris.IsDrone => CleanupArt.BossDrone,
+                _ when debris.IsFragment => run.Info.Boss?.fragment,
+                _ when debris.Kind == CleanupBalance.DebrisKind.Heavy => run.Info.Definition?.heavyDebris,
+                _ => null
             };
+            if (!art)
+                art = CleanupArt.Debris(debris.Kind, coordinate);
             SpriteRenderer view = art
                 ? CreateSprite("Debris", art, ToWorld(coordinate), Vector2.one * DebrisArtScale, Color.white, 2)
                 : CreateSprite("Debris", debrisSprite, ToWorld(coordinate), Vector2.one * size, shell, 2);

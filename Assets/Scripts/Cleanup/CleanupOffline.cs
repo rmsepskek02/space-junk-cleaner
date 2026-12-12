@@ -199,7 +199,7 @@ namespace SpaceJunkCleaner
                             elapsed = landing;
                             forbidden.Clear();
                             forbidden.Add(cell);
-                            var picks = CleanupBoss.PickVolley(bossKind, grid, forbidden, random, run.Research.FragmentReduction);
+                            var picks = CleanupBoss.PickVolley(run.Info, grid, forbidden, random, run.Research.FragmentReduction);
                             int landed = CleanupBoss.Land(bossKind, grid, run.Info, picks, forbidden).Count;
                             run.AddDebris(landed);
                             volley++;

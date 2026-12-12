@@ -25,9 +25,9 @@ namespace SpaceJunkCleaner
         /// <summary>드론 하나가 초당 회복시키는 최대 체력 비율.</summary>
         public const double HealPerDrone = 0.005d;
 
-        public static BossKind Kind(StageInfo stage) => (BossKind)((stage.Chapter - 1) % 3);
+        public static BossKind Kind(StageInfo stage) => stage.Boss?.pattern ?? (BossKind)((stage.Chapter - 1) % 3);
 
-        public static string Name(StageInfo stage) => Name(Kind(stage));
+        public static string Name(StageInfo stage) => stage.Boss?.displayName ?? Name(Kind(stage));
 
         public static string Name(BossKind kind) => kind switch
         {
@@ -76,8 +76,10 @@ namespace SpaceJunkCleaner
         /// 빈 공격 자리를 하나 이상 남긴다. 폐위성은 파편 2~3개(남은 파편 8개 이하), 화물선은 드론 2개(남은 드론 4개 이하, 작은 잔해 체력).
         /// </summary>
         public static List<(Vector2Int Cell, CleanupBalance.DebrisKind Kind)> PickVolley(
-            BossKind boss, CleanupGrid grid, ICollection<Vector2Int> forbidden, System.Random random, int fragmentReduction = 0)
+            StageInfo stage, CleanupGrid grid, ICollection<Vector2Int> forbidden, System.Random random, int fragmentReduction = 0)
         {
+            BossKind boss = Kind(stage);
+            ChapterBoss definition = stage.Boss;
             var picks = new List<(Vector2Int, CleanupBalance.DebrisKind)>();
             if (!grid.HasBoss || !HasVolleys(boss))
                 return picks;
@@ -93,14 +95,16 @@ namespace SpaceJunkCleaner
             int room = drones ? MaxDrones - grid.DroneCount : MaxFragments - grid.FragmentCount;
             int capacity = Mathf.Min(room, Mathf.Min(empty.Count, ringOpen - 1));
             // 폐위성 파편 수는 파편 방호 연구만큼 줄어든다(난수는 같은 순서로 뽑는다).
-            int wanted = drones ? 2 : Mathf.Max(0, random.Next(2, 4) - fragmentReduction);
+            int min = definition?.minimumFragments ?? 2;
+            int max = Mathf.Max(min, definition?.maximumFragments ?? 3);
+            int wanted = drones ? 2 : Mathf.Max(0, random.Next(min, max + 1) - fragmentReduction);
             int count = Mathf.Min(wanted, capacity);
             for (int i = 0; i < count; i++)
             {
                 int index = random.Next(i, empty.Count);
                 (empty[i], empty[index]) = (empty[index], empty[i]);
                 var kind = drones ? CleanupBalance.DebrisKind.Light
-                    : random.Next(0, 2) == 0 ? CleanupBalance.DebrisKind.Light : CleanupBalance.DebrisKind.Metal;
+                    : definition?.fragmentKind ?? (random.Next(0, 2) == 0 ? CleanupBalance.DebrisKind.Light : CleanupBalance.DebrisKind.Metal);
                 picks.Add((empty[i], kind));
             }
             return picks;

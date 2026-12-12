@@ -685,7 +685,9 @@ namespace SpaceJunkCleaner
             lastRun = run;
             lastStalled = stalled;
             StageInfo info = run.Info;
-            stage.text = $"<size=16><color=#A8C7DE>챕터 {info.Chapter}</color></size>  {info.Name}";
+            stage.text = string.IsNullOrEmpty(info.ChapterName)
+                ? $"<size=16><color=#A8C7DE>챕터 {info.Chapter}</color></size>  {info.Name}"
+                : $"{info.Name} · {info.ChapterName}";
             scrap.text = CleanupNumber.Format(run.Scrap);
             if (scrapIcon)
                 scrapIcon.anchoredPosition = new Vector2(-16f - scrap.preferredWidth - 6f, scrapIcon.anchoredPosition.y);

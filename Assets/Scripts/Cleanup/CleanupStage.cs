@@ -9,24 +9,39 @@ namespace SpaceJunkCleaner
     /// </summary>
     internal readonly struct StageInfo
     {
-        public StageInfo(int index)
+        public StageInfo(int index, int? layoutVersion = null)
         {
             Index = Mathf.Max(1, index);
-            Chapter = (Index - 1) / CleanupStage.StagesPerChapter + 1;
+            Chapter = CleanupStage.ChapterOf(Index);
             Sub = (Index - 1) % CleanupStage.StagesPerChapter + 1;
+            LayoutVersion = layoutVersion ?? CleanupChapter.LatestLayout(Chapter);
+            CleanupChapter chapter = CleanupChapter.Find(Chapter, LayoutVersion);
+            ChapterName = chapter ? chapter.DisplayName : null;
+            ChapterStage definition = chapter ? chapter.StageAt(Sub) : null;
+            Definition = definition;
+            int firstRow = Mathf.Max(2, definition?.debris?.firstRow ?? CleanupStage.FirstRowY);
+            int rowSpacing = Mathf.Max(4, definition?.debris?.rowSpacing ?? CleanupStage.RowSpacing);
             bool boss = Sub == CleanupStage.StagesPerChapter;
             // 보스 스테이지는 잔해 무리 5개(약 50개)와 맵 위쪽 가운데의 3×3칸 보스.
             Clusters = boss ? CleanupStage.BossClusters :
                 Mathf.RoundToInt((CleanupStage.BaseDebris + CleanupStage.DebrisStep * (Sub - 1)) / 10f);
             Rows = (Clusters + CleanupStage.Columns - 1) / CleanupStage.Columns;
             Width = CleanupStage.MapWidth;
-            BossCenter = new Vector2Int(Width / 2, CleanupStage.FirstRowY + Rows * CleanupStage.RowSpacing + 2);
-            Height = boss ? BossCenter.y + 4 : CleanupStage.FirstRowY + Rows * CleanupStage.RowSpacing + 1;
+            BossCenter = new Vector2Int(Width / 2, firstRow + Rows * rowSpacing + 2);
+            Height = boss ? BossCenter.y + 4 : firstRow + Rows * rowSpacing + 1;
             HealthMultiplier = System.Math.Pow(CleanupStage.HealthGrowth, Index - 1);
             RewardMultiplier = System.Math.Pow(CleanupStage.RewardGrowth, Index - 1);
         }
 
         public int Index { get; }
+        public int LayoutVersion { get; }
+        public string ChapterName { get; }
+        public ChapterStage Definition { get; }
+        private DebrisLayout Layout => Definition?.debris;
+        public int FirstRow => Layout == null ? CleanupStage.FirstRowY : Mathf.Max(2, Layout.firstRow);
+        public int RowSpacing => Layout == null ? CleanupStage.RowSpacing : Mathf.Max(4, Layout.rowSpacing);
+        public ChapterBoss Boss =>
+            IsBossStage && !string.IsNullOrEmpty(Definition?.boss?.displayName) ? Definition.boss : null;
         public int Chapter { get; }
         public int Sub { get; }
         public int Clusters { get; }
@@ -86,9 +101,11 @@ namespace SpaceJunkCleaner
             return (health, System.Math.Max(1d, System.Math.Floor(reward * FragmentRewardRatio)));
         }
 
-        public static CleanupGrid Build(int index)
+        public static int ChapterOf(int index) => (Mathf.Max(1, index) - 1) / StagesPerChapter + 1;
+
+        public static CleanupGrid Build(int index, int? layoutVersion = null)
         {
-            var stage = new StageInfo(index);
+            var stage = new StageInfo(index, layoutVersion);
             var grid = new CleanupGrid(stage.Width, stage.Height);
             var random = new System.Random(index * 7919 + 13);
             for (int i = 0; i < stage.Clusters; i++)
@@ -100,9 +117,9 @@ namespace SpaceJunkCleaner
                 float shift = (Columns - inRow) * 2.5f;
                 var origin = new Vector2Int(
                     1 + column * 5 + Mathf.RoundToInt(shift) + random.Next(0, 2) * (inRow == Columns ? 0 : 1),
-                    FirstRowY + row * RowSpacing + random.Next(0, 2));
+                    stage.FirstRow + row * stage.RowSpacing + random.Next(0, 2));
                 bool mirror = (column + row + index) % 2 == 1;
-                AddCluster(grid, stage, origin, mirror);
+                AddCluster(grid, stage, origin, mirror, random);
             }
             AddSpecials(grid, stage, index);
             if (stage.IsBossStage)
@@ -133,21 +150,57 @@ namespace SpaceJunkCleaner
             cells.Sort((a, b) => a.y != b.y ? a.y.CompareTo(b.y) : a.x.CompareTo(b.x));
             var random = new System.Random(index * 31337 + 7);
             int count = Mathf.Min(cells.Count, 2 + random.Next(0, 3));
-            for (int i = 0; i < count; i++)
+            DebrisLayout layout = stage.Definition?.debris;
+            int pairSize = layout != null && layout.adjacentFuel ? PlaceFuelPair(grid, stage, cells, random) : 0;
+            for (int i = pairSize; i < count; i++)
             {
                 int pick = random.Next(i, cells.Count);
                 (cells[i], cells[pick]) = (cells[pick], cells[i]);
-                bool crate = index >= CrateFromStage && i % 2 == 1;
-                (double metalHealth, double metalReward) = Stats(CleanupBalance.DebrisKind.Metal, stage);
-                if (crate)
-                    grid.MakeSpecial(cells[i], DebrisSpecial.Crate, System.Math.Ceiling(metalHealth * 1.5d), metalReward);
-                else
-                    grid.MakeSpecial(cells[i], DebrisSpecial.Fuel, metalHealth, metalReward);
+                bool crateFirst = pairSize > 0 || layout?.startWithCrate == true;
+                int offset = i - pairSize + (crateFirst ? 1 : 0);
+                bool crate = index >= CrateFromStage && offset % 2 == 1;
+                PlaceSpecial(grid, stage, cells[i], crate);
             }
         }
 
-        private static void AddCluster(CleanupGrid grid, StageInfo stage, Vector2Int origin, bool mirror)
+        private static int PlaceFuelPair(CleanupGrid grid, StageInfo stage, List<Vector2Int> cells, System.Random random)
         {
+            var candidates = new List<(Vector2Int First, Vector2Int Second)>();
+            foreach (Vector2Int cell in cells)
+            {
+                Vector2Int right = cell + Vector2Int.right;
+                Vector2Int above = cell + Vector2Int.up;
+                if (grid.ContainsDebris(right))
+                    candidates.Add((cell, right));
+                if (grid.ContainsDebris(above))
+                    candidates.Add((cell, above));
+            }
+            if (candidates.Count == 0)
+                return 0;
+
+            (Vector2Int first, Vector2Int second) = candidates[random.Next(candidates.Count)];
+            PlaceSpecial(grid, stage, first, false);
+            PlaceSpecial(grid, stage, second, false);
+            cells.Remove(first);
+            cells.Remove(second);
+            cells.Insert(0, second);
+            cells.Insert(0, first);
+            return 2;
+        }
+
+        private static void PlaceSpecial(CleanupGrid grid, StageInfo stage, Vector2Int cell, bool crate)
+        {
+            (double metalHealth, double metalReward) = Stats(CleanupBalance.DebrisKind.Metal, stage);
+            if (crate)
+                grid.MakeSpecial(cell, DebrisSpecial.Crate, System.Math.Ceiling(metalHealth * 1.5d), metalReward);
+            else
+                grid.MakeSpecial(cell, DebrisSpecial.Fuel, metalHealth, metalReward);
+        }
+
+        private static void AddCluster(CleanupGrid grid, StageInfo stage, Vector2Int origin, bool mirror, System.Random random)
+        {
+            Vector3Int weights = stage.Definition?.debris?.weights ?? default;
+            int weight = weights.x + weights.y + weights.z;
             for (int y = 0; y < ClusterRows.Length; y++)
             {
                 string row = ClusterRows[y];
@@ -163,6 +216,12 @@ namespace SpaceJunkCleaner
                     };
                     if (kind is not CleanupBalance.DebrisKind value)
                         continue;
+                    if (weight > 0)
+                    {
+                        int roll = random.Next(weight);
+                        value = roll < weights.x ? CleanupBalance.DebrisKind.Light
+                            : roll < weights.x + weights.y ? CleanupBalance.DebrisKind.Metal : CleanupBalance.DebrisKind.Heavy;
+                    }
                     var cell = origin + new Vector2Int(x, y);
                     if (cell.x < 0 || cell.x >= stage.Width || grid.ContainsDebris(cell))
                         continue;

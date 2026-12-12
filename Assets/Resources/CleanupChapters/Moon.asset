@@ -1,0 +1,77 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e32ad118349e4d7f8f7fc258af451af4, type: 3}
+  m_Name: Moon
+  m_EditorClassIdentifier:
+  chapter: 4
+  layoutVersion: 1
+  displayName: 달
+  stages:
+  - backdrop: {fileID: 21300000, guid: 7bd667a3c04447a2890ff128eea578b7, type: 3}
+    backdropHeight: 0.46
+    backdropOffset: {x: -0.19, y: 0.11}
+    heavyDebris: {fileID: 0}
+    debris:
+      weights: {x: 6, y: 3, z: 1}
+      firstRow: 2
+      rowSpacing: 6
+      adjacentFuel: 0
+      startWithCrate: 0
+  - backdrop: {fileID: 21300000, guid: 7bd667a3c04447a2890ff128eea578b7, type: 3}
+    backdropHeight: 0.69
+    backdropOffset: {x: 0.19, y: 0.06}
+    heavyDebris: {fileID: 0}
+    debris:
+      weights: {x: 2, y: 7, z: 1}
+      firstRow: 3
+      rowSpacing: 5
+      adjacentFuel: 0
+      startWithCrate: 0
+  - backdrop: {fileID: 21300000, guid: eebb97693057437990600f7d0a356089, type: 3}
+    backdropHeight: 1.23
+    backdropOffset: {x: -0.02, y: -0.03}
+    heavyDebris: {fileID: 0}
+    debris:
+      weights: {x: 1, y: 5, z: 4}
+      firstRow: 3
+      rowSpacing: 4
+      adjacentFuel: 1
+      startWithCrate: 0
+  - backdrop: {fileID: 21300000, guid: bf76bd15a4df4f7288ac709d38881d89, type: 3}
+    backdropHeight: 1.2
+    backdropOffset: {x: 0.02, y: -0.035}
+    heavyDebris: {fileID: 21300000, guid: 6d26fe54444e4ecc820ee0d500885293, type: 3}
+    debris:
+      weights: {x: 2, y: 4, z: 4}
+      firstRow: 4
+      rowSpacing: 5
+      adjacentFuel: 0
+      startWithCrate: 1
+  - backdrop: {fileID: 21300000, guid: bf76bd15a4df4f7288ac709d38881d89, type: 3}
+    backdropHeight: 1.41
+    backdropOffset: {x: -0.07, y: 0.025}
+    heavyDebris: {fileID: 21300000, guid: 6d26fe54444e4ecc820ee0d500885293, type: 3}
+    debris:
+      weights: {x: 2, y: 5, z: 3}
+      firstRow: 4
+      rowSpacing: 6
+      adjacentFuel: 0
+      startWithCrate: 0
+    boss:
+      displayName: 고장 난 달 채굴기
+      pattern: 0
+      body: {fileID: 21300000, guid: 41d84ae3cc77427890708e3cf8a91bd6, type: 3}
+      drill: {fileID: 21300000, guid: 04b4329849de4096aa60e29ea1cf85c8, type: 3}
+      fragment: {fileID: 21300000, guid: 02c988b534a34147a112ec0d7d830d76, type: 3}
+      minimumFragments: 1
+      maximumFragments: 2
+      fragmentKind: 2

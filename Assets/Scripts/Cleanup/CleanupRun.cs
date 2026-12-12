@@ -13,6 +13,7 @@ namespace SpaceJunkCleaner
         public CleanupRun(CleanupSaveData saved, int stageDebris)
         {
             Stage = Math.Max(1, saved?.stage ?? 1);
+            LayoutVersion = saved?.layoutVersion ?? CleanupChapter.LatestLayout(CleanupStage.ChapterOf(Stage));
             TotalDebris = stageDebris;
             ClearedDebris = saved?.removed?.Length ?? 0;
             Scrap = Math.Max(0d, saved?.scrapValue ?? 0d);
@@ -47,7 +48,8 @@ namespace SpaceJunkCleaner
         }
 
         public int Stage { get; private set; }
-        public StageInfo Info => new(Stage);
+        public int LayoutVersion { get; private set; }
+        public StageInfo Info => new(Stage, LayoutVersion);
         public int TotalDebris { get; private set; }
         public int ClearedDebris { get; private set; }
         public double Scrap { get; private set; }
@@ -319,12 +321,13 @@ namespace SpaceJunkCleaner
             {
                 // 보스 스테이지를 깼다 = 보스 격파(임무 기록, 보스 종류별).
                 Missions.Add(MissionStat.BossKills);
-                Missions.Add(CleanupBoss.Kind(Info) switch
-                {
-                    BossKind.Station => MissionStat.StationKills,
-                    BossKind.Cargo => MissionStat.CargoKills,
-                    _ => MissionStat.SatelliteKills
-                });
+                if (Info.Boss == null)
+                    Missions.Add(CleanupBoss.Kind(Info) switch
+                    {
+                        BossKind.Station => MissionStat.StationKills,
+                        BossKind.Cargo => MissionStat.CargoKills,
+                        _ => MissionStat.SatelliteKills
+                    });
             }
             int chips = 0;
             if (Stage > RunCleared)
@@ -336,7 +339,7 @@ namespace SpaceJunkCleaner
                 RunCleared = Stage;
             }
             Farming = false;
-            Stage++;
+            EnterStage(Stage + 1);
             BestStage = Math.Max(BestStage, Stage);
             TotalDebris = stageDebris;
             ClearedDebris = 0;
@@ -355,7 +358,7 @@ namespace SpaceJunkCleaner
             Chips += gained;
             RunChips = 0;
             Returns++;
-            Stage = 1;
+            EnterStage(1);
             TotalDebris = firstStageDebris;
             ClearedDebris = 0;
             Scrap = Research.StartScrap;
@@ -379,7 +382,7 @@ namespace SpaceJunkCleaner
         /// <summary>보스 도전 실패. 챕터 첫 스테이지(farmDebris개)부터 보스 앞까지 반복 청소한다.</summary>
         public void FailBoss(int farmDebris)
         {
-            Stage = ChapterStart;
+            EnterStage(ChapterStart);
             Farming = true;
             UpgradedSinceFail = false;
             TotalDebris = farmDebris;
@@ -389,7 +392,7 @@ namespace SpaceJunkCleaner
         /// <summary>반복 청소 중 보스 앞이 아닌 스테이지를 깼다. 다음 스테이지로 가되 반복 청소는 이어진다(칩·부품 없음).</summary>
         public void ContinueFarm(int nextDebris)
         {
-            Stage++;
+            EnterStage(Stage + 1);
             TotalDebris = nextDebris;
             ClearedDebris = 0;
         }
@@ -397,9 +400,15 @@ namespace SpaceJunkCleaner
         /// <summary>보스 앞 스테이지를 깼지만 실패 뒤 업그레이드가 없어 챕터 첫 스테이지부터 다시 청소한다.</summary>
         public void RepeatFarm(int farmDebris)
         {
-            Stage = ChapterStart;
+            EnterStage(ChapterStart);
             TotalDebris = farmDebris;
             ClearedDebris = 0;
+        }
+
+        private void EnterStage(int index)
+        {
+            Stage = index;
+            LayoutVersion = CleanupChapter.LatestLayout(CleanupStage.ChapterOf(Stage));
         }
 
         public bool CanBuyResearch(ResearchKind kind) => !Research.IsMaxed(kind) && Chips >= Research.Cost(kind);

@@ -1,0 +1,76 @@
+using System;
+using UnityEngine;
+
+namespace SpaceJunkCleaner
+{
+    /// <summary>출시된 배치 에셋은 수정하지 않고 새 버전을 추가해 중간 저장을 재현한다.</summary>
+    [CreateAssetMenu(menuName = "Space Junk Cleaner/Chapter")]
+    internal sealed class CleanupChapter : ScriptableObject
+    {
+        [SerializeField, Min(1)] private int chapter = 1;
+        [SerializeField, Min(1)] private int layoutVersion = 1;
+        [SerializeField] private string displayName;
+        [SerializeField] private ChapterStage[] stages;
+
+        private static CleanupChapter[] catalog;
+
+        public string DisplayName => displayName;
+        public ChapterStage StageAt(int sub) =>
+            stages != null && sub > 0 && sub <= stages.Length ? stages[sub - 1] : null;
+
+        public static int LatestLayout(int chapter)
+        {
+            int version = 0;
+            foreach (CleanupChapter entry in Catalog)
+                if (entry.chapter == chapter)
+                    version = Mathf.Max(version, entry.layoutVersion);
+            return version;
+        }
+
+        public static CleanupChapter Find(int chapter, int version)
+        {
+            if (version == 0)
+                return null;
+            foreach (CleanupChapter entry in Catalog)
+                if (entry.chapter == chapter && entry.layoutVersion == version)
+                    return entry;
+            return null;
+        }
+
+        private static CleanupChapter[] Catalog => catalog ??= Resources.LoadAll<CleanupChapter>("CleanupChapters");
+    }
+
+    [Serializable]
+    internal sealed class ChapterStage
+    {
+        public Sprite backdrop;
+        [Min(0.1f)] public float backdropHeight = 1f;
+        public Vector2 backdropOffset;
+        public Sprite heavyDebris;
+        public DebrisLayout debris;
+        public ChapterBoss boss;
+    }
+
+    [Serializable]
+    internal sealed class DebrisLayout
+    {
+        public Vector3Int weights;
+        [Min(1)] public int firstRow = CleanupStage.FirstRowY;
+        [Min(4)] public int rowSpacing = CleanupStage.RowSpacing;
+        public bool adjacentFuel;
+        public bool startWithCrate;
+    }
+
+    [Serializable]
+    internal sealed class ChapterBoss
+    {
+        public string displayName;
+        public BossKind pattern;
+        public Sprite body;
+        public Sprite drill;
+        public Sprite fragment;
+        [Min(0)] public int minimumFragments;
+        [Min(0)] public int maximumFragments;
+        public CleanupBalance.DebrisKind fragmentKind;
+    }
+}

@@ -141,3 +141,11 @@
 
 - asmdef로 옮기면 `Assembly-CSharp`에만 있던 다른 스크립트가 게임 클래스를 쓰는 경우 컴파일이 깨진다. 12-12 확인 결과 `Assets/Scripts`와 `Assets/Editor` 밖에는 C# 스크립트가 없다.
 - Codex가 같은 시기에 패키지를 추가하면 asmdef 참조가 빠질 수 있다. 도입 커밋 뒤 Codex에 알린다.
+
+### 12-12 환경 점검 결과 (범위 1번, asmdef 도입 전 기준선)
+
+- Unity. `/opt/unity/6000.3.10f1/Editor/Unity`가 `ProjectVersion.txt`(6000.3.10f1, e35f0c77bd8e)와 같다. xvfb-run, 4코어, 메모리 15GB, 디스크 여유 42GB.
+- Android 모듈. `AndroidPlayer`에 SDK(platforms 34·35·36, build-tools 36.0.0, platform-tools, cmdline-tools), NDK, OpenJDK 17.0.9가 있다. 프로젝트는 최소 SDK 25, 대상 SDK 자동(설치된 최고 36), ARM64다.
+- 라이선스. 설치 스크립트 실패 기록 없음. 엔타이틀먼트 라이선스 파일이 이미 있어 세션 시작 훅은 재활성화를 건너뛰었다. Editor 로그에서 LicensingClient 연결, "Successfully resolved entitlement details", "Successfully updated license"를 확인했다. 같은 로그의 "Access token is unavailable" 줄은 무시해도 실행에 영향이 없었다.
+- 기준선 컴파일. `xvfb-run -a Unity -batchmode -nographics -quit -projectPath .`가 `Library` 없는 첫 임포트 포함 약 2분 55초에 exit 0으로 끝났다. `error CS` 0, `Assembly-CSharp`·`Assembly-CSharp-Editor` 컴파일, "Exiting batchmode successfully". 실행 뒤 작업 트리 변경 없음(폰트 에셋 포함), 남은 Unity 프로세스 없음. 저장 파일은 처음부터 없었다.
+- 확인하지 않은 것. Android 플레이어 스크립트 컴파일과 Play 모드 실행은 범위 2·3에서 확인한다.

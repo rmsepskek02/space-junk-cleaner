@@ -149,3 +149,13 @@
 - 라이선스. 설치 스크립트 실패 기록 없음. 엔타이틀먼트 라이선스 파일이 이미 있어 세션 시작 훅은 재활성화를 건너뛰었다. Editor 로그에서 LicensingClient 연결, "Successfully resolved entitlement details", "Successfully updated license"를 확인했다. 같은 로그의 "Access token is unavailable" 줄은 무시해도 실행에 영향이 없었다.
 - 기준선 컴파일. `xvfb-run -a Unity -batchmode -nographics -quit -projectPath .`가 `Library` 없는 첫 임포트 포함 약 2분 55초에 exit 0으로 끝났다. `error CS` 0, `Assembly-CSharp`·`Assembly-CSharp-Editor` 컴파일, "Exiting batchmode successfully". 실행 뒤 작업 트리 변경 없음(폰트 에셋 포함), 남은 Unity 프로세스 없음. 저장 파일은 처음부터 없었다.
 - 확인하지 않은 것. Android 플레이어 스크립트 컴파일과 Play 모드 실행은 범위 2·3에서 확인한다.
+
+### 12-12 asmdef 구성 결과 (범위 2)
+
+- 추가한 파일. `Assets/Scripts/SpaceJunkCleaner.asmdef`(참조 `Unity.TextMeshPro`, `UnityEngine.UI`, `Unity.InputSystem`, 자동 참조), `Assets/Scripts/AssemblyInfo.cs`(`InternalsVisibleTo` 테스트 어셈블리 2개), `Assets/Tests/EditMode/SpaceJunkCleaner.Tests.EditMode.asmdef`(Editor 전용), `Assets/Tests/PlayMode/SpaceJunkCleaner.Tests.PlayMode.asmdef`. 둘 다 `UNITY_INCLUDE_TESTS` 조건과 `nunit.framework.dll` 참조. 각 어셈블리에 `internal` 접근 확인 테스트(`AssemblySetupTests`, `AssemblySetupPlayTests`) 하나씩. 기존 게임 스크립트는 고치지 않았다.
+- Editor 컴파일. `SpaceJunkCleaner`, 두 테스트 어셈블리, `Assembly-CSharp-Editor` 모두 컴파일, `error CS` 0.
+- Android 컴파일. 임시 Editor 스크립트로 `PlayerBuildInterface.CompilePlayerScripts`(Android, APK 없음)를 실행했다. 플레이어 어셈블리 30개에 `SpaceJunkCleaner.dll`이 있고 테스트 어셈블리는 없다. 게임 스크립트가 모두 asmdef로 옮겨 `Assembly-CSharp.dll`은 생기지 않는다. 플레이어 `RuntimeInitializeOnLoads.json`에 `SpaceJunkCleaner` 어셈블리의 `CleanupPrototype.InitializeMainScene`이 등록돼 있어 실제 앱의 시작 경로가 유지된다.
+- 테스트 실행. `-runTests -testPlatform EditMode`, `PlayMode` 각각 1/1 통과(exit 0).
+- 동작 확인. 임시 PlayMode 테스트로 `Main.unity`를 열고 10초 진행했다. 1-1에서 청소 0 → 6/40, 고철 0 → 26, 예외 0. 테스트 실행기는 첫 씬이 테스트 씬이라 `AfterSceneLoad` 초기화가 자동으로 불리지 않으므로, 테스트에서는 `InitializeMainScene`을 직접 호출했다(범위 3의 연기 테스트도 같은 방식이 필요하다).
+- 정리. 임시 스크립트 2개와 `.meta` 삭제, 실행이 만든 저장 파일(`cleanup-progress.json`, `.bak`)과 `TestResults.xml` 삭제(시작 때 저장 없음), Editor가 만든 `ProjectSettings/SceneTemplateSettings.json` 삭제. 폰트·`Assets/Resources` 변경 없음.
+- 남은 항목. 실기기 Build and Run으로 asmdef 도입 뒤 앱 시작을 확인하는 것은 Codex QA에 요청한다. Windows Editor에서 처음 열 때 컴파일되는지도 함께 본다.

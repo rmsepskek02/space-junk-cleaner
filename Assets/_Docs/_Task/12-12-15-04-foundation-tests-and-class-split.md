@@ -159,3 +159,24 @@
 - 동작 확인. 임시 PlayMode 테스트로 `Main.unity`를 열고 10초 진행했다. 1-1에서 청소 0 → 6/40, 고철 0 → 26, 예외 0. 테스트 실행기는 첫 씬이 테스트 씬이라 `AfterSceneLoad` 초기화가 자동으로 불리지 않으므로, 테스트에서는 `InitializeMainScene`을 직접 호출했다(범위 3의 연기 테스트도 같은 방식이 필요하다).
 - 정리. 임시 스크립트 2개와 `.meta` 삭제, 실행이 만든 저장 파일(`cleanup-progress.json`, `.bak`)과 `TestResults.xml` 삭제(시작 때 저장 없음), Editor가 만든 `ProjectSettings/SceneTemplateSettings.json` 삭제. 폰트·`Assets/Resources` 변경 없음.
 - 남은 항목. 실기기 Build and Run으로 asmdef 도입 뒤 앱 시작을 확인하는 것은 Codex QA에 요청한다. Windows Editor에서 처음 열 때 컴파일되는지도 함께 본다.
+
+### 12-12 샘플 테스트 결과 (범위 3)
+
+- `Assets/Tests/EditMode/StageLayoutTests.cs`
+  - 달 챕터 에셋이 EditMode에서 `Resources`로 읽히는지(최신 배치 버전 ≥ 1).
+  - 지구 1-1~3-5(배치 버전 0)와 달 4-1~4-5(버전 0·1)에서 `CleanupStage.Build`를 두 번 불러 격자 요약(크기, 남은 수, 보스, 칸별 종류·특수 잔해·체력·보상)이 같은지.
+  - 달 다섯 스테이지 중 버전 1이 버전 0과 다른 격자를 만드는지(에셋이 무시되지 않는지).
+- `Assets/Tests/EditMode/OfflineSettlementTests.cs`. 같은 저장 상태(고정 `drawSeed`, 공격력 레벨 = 스테이지 체력 배율)에서 `CleanupOffline.Advance`(한 번에)와 `Session.Step(0.02ms)` 반복(나눠서)의 결과·진행 상태·제거 좌표·로봇 칸·남은 격자가 모두 같은지. 실제 측정:
+
+  | 시작 | 시간 | 치운 잔해 | 깬 스테이지 | 보스 격파/실패 | 끝 스테이지 | 나눈 횟수 |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | 1-1 | 300초 | 382 | 7 | 1/0 | 2-3 | 133 |
+  | 1-1 | 1,800초 | 1,598 | 19 | 3/2 | 4-5 | 603 |
+  | 3-3 | 300초 | 317 | 5 | 1/0 | 4-3 | 110 |
+  | 4-3 | 300초 | 313 | 5 | 1/0 | 5-3 | 128 |
+
+  처음에는 강화 없는 새 진행으로 4-3을 시작해 300초 동안 거의 진행하지 않아 한 번에 끝났다(나눠 계산 조건 실패). 공격력을 스테이지 체력 배율만큼 주도록 바꿨다.
+- `Assets/Tests/PlayMode/MainSceneSmokeTests.cs`. 저장 파일을 임시 폴더로 옮기고 `Main.unity`를 열어 `InitializeMainScene`을 호출한 뒤 10초 동안 1-1에서 청소 수와 고철이 늘어나는지. 오류 로그가 나오면 실패한다. 끝나면 게임 객체를 없애고 실행 중 생긴 저장 파일을 지운 뒤 원래 파일을 되돌린다.
+- 결과. EditMode 32/32 통과(0.21초), PlayMode 2/2 통과(10.8초). 실행 뒤 `cleanup-progress.json`이 생기지 않았다(시작 때 없음).
+- 실패 확인. 지구 격자 비교를 다른 스테이지와 비교하게, 나눠 계산을 1초 더 길게 바꾸자 정확히 그 19개(지구 15 + 정산 4)가 실패했고 exit 2였다. 원래대로 되돌린 뒤 다시 모두 통과했다.
+- 참고. Test Framework가 `-testResults`와 별개로 `persistentDataPath/TestResults.xml`도 쓴다. 범위 4 스크립트에서 정리한다.

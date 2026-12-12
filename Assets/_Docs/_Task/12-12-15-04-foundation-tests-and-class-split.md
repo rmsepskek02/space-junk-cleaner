@@ -2,7 +2,7 @@
 
 - 작성. 2026-12-12 15:04 KST
 - 담당. Claude Code(클라우드, `claude/happy-darwin-gdkxis`)
-- 상태. Plan 검토 중(구현 전)
+- 상태. 12-12 범위 조정. 테스트 환경 구성 Plan 검토 중(구현 전). 아래 "12-12 범위 조정" 구역이 현재 작업이다.
 - 근거. [출시 로드맵](../ReleaseRoadmap.md#작업-순서-2026-12-12-합의) 1단계 "기반 정비". [기술서 10.3·10.4](../TechnicalDesign.md#104-서비스-경계와-작업-분담), [실기기 기록 AND-008 처리 결정](../AndroidTestLog.md#and-008-처리-결정-1201), AND-008 등록 기록은 [통합 흐름 검증](11-28-23-14-verify-integrated-core-loop-flow.md)에 있다.
 
 ## 목표
@@ -82,3 +82,62 @@
 - asmdef 도입 시 Editor 스크립트(`Assets/Editor`)가 게임 내부 클래스를 쓰면 컴파일이 깨진다. `InternalsVisibleTo("Assembly-CSharp-Editor")`로 막고 첫 커밋에서 확인한다.
 - Codex 쪽 브랜치가 두 큰 파일을 고치고 있으면 병합 충돌이 크다. 시작 전에 Codex 진행 브랜치를 확인한다.
 - PlayMode 테스트는 batchmode에서 느릴 수 있다. 오래 걸리면 PlayMode는 핵심 2개만 두고 나머지는 EditMode로 옮긴다.
+
+## 12-12 범위 조정: 테스트 환경 먼저
+
+- 사용자 결정. 기능 작업(AND-008, 클래스 분리, 서비스 인터페이스)은 미루고, 테스트를 만들고 돌릴 수 있는 기본 환경만 먼저 만든다. 위 D1은 (A) asmdef로 확정한다. D2~D4는 해당 작업을 재개할 때 다시 본다.
+
+### 목표
+
+클라우드와 Windows 양쪽에서 Unity Test Framework 테스트를 만들고 돌릴 수 있게 한다. 게임 동작은 바꾸지 않는다.
+
+### 확인한 사실
+
+- 게임 코드(`Assets/Scripts`)가 쓰는 의존성은 `UnityEngine`, uGUI·TextMeshPro(`com.unity.ugui` 2.0.0), Input System(`InputSystemUIInputModule`)뿐이다. Test Framework 1.4.5는 이미 설치돼 있다.
+- `Assets/Editor` 스크립트는 게임 클래스를 참조하지 않는다. 따라서 Editor 쪽에는 `InternalsVisibleTo`가 필요 없고, 게임 클래스는 테스트 어셈블리에만 공개한다.
+- 씬과 챕터 에셋(`Moon.asset`)은 스크립트를 GUID로 참조하므로 asmdef로 옮겨도 연결이 유지된다. 스크립트 파일과 `.meta`는 움직이지 않는다.
+- 클라우드 체크아웃에 `Library`가 없어 첫 실행은 전체 임포트로 오래 걸린다.
+
+### 범위
+
+1. 클라우드 환경 점검
+   - `/opt/unity/6000.3.10f1/Editor/Unity`와 Android 모듈(`PlaybackEngines/AndroidPlayer`) 존재, 라이선스 활성화(로그의 라이선스 확인 줄)를 확인한다. 자격 증명 값은 출력하지 않는다.
+   - batchmode로 프로젝트를 열어 컴파일 오류 0을 확인한다(asmdef 도입 전 기준선).
+2. asmdef 구성
+   - `Assets/Scripts/SpaceJunkCleaner.asmdef`. 참조 `Unity.TextMeshPro`, `UnityEngine.UI`, `Unity.InputSystem`. 자동 참조를 켜 두어 `Assembly-CSharp`·`Assembly-CSharp-Editor`에서 계속 보이게 한다.
+   - `Assets/Scripts/AssemblyInfo.cs`에 `[assembly: InternalsVisibleTo("SpaceJunkCleaner.Tests.EditMode")]`, `[assembly: InternalsVisibleTo("SpaceJunkCleaner.Tests.PlayMode")]`. 게임 클래스는 `internal` 그대로 둔다.
+   - `Assets/Tests/EditMode/SpaceJunkCleaner.Tests.EditMode.asmdef`(Editor 플랫폼만, Test Assemblies).
+   - `Assets/Tests/PlayMode/SpaceJunkCleaner.Tests.PlayMode.asmdef`(Test Assemblies). Test Assemblies 표시라 Android 빌드에는 들어가지 않는다.
+   - Editor 컴파일과 Android 플레이어 스크립트 컴파일(`PlayerBuildInterface.CompilePlayerScripts`, APK는 만들지 않음)을 둘 다 확인한다.
+3. 샘플 테스트
+   - EditMode. 같은 스테이지 번호·배치 버전으로 `CleanupStage.Build`를 두 번 부르면 같은 격자(잔해 좌표·종류·특수 잔해·보스)가 나온다. 지구 스테이지(버전 0)와 달 4-1~4-5(버전 0, 1)를 본다. 오프라인 정산을 한 번에 한 결과와 나눠 한 결과가 같은지 짧은 시간(예. 5분)으로 하나 더 둔다.
+   - PlayMode. `Main.unity`를 열고 몇 초 동안 예외 없이 진행되며 청소 수가 늘어나는지 보는 연기 테스트 하나. 실행 전 저장 파일을 백업하고 끝나면 복원한다.
+   - 일부러 기대 값을 틀리게 해 실패로 보고되는 것도 한 번 확인한다(확인 후 원래대로).
+4. 실행 스크립트
+   - `Tools/run-tests.sh [EditMode|PlayMode|All]`. xvfb-run + `-batchmode -runTests -testPlatform <모드> -testResults <xml> -logFile <log>`로 실행하고, 결과 XML의 통과·실패 수를 요약해 출력하며 실패가 있으면 0이 아닌 값으로 끝난다. Unity 경로는 `ProjectSettings/ProjectVersion.txt`에서 읽고, 결과는 저장소 밖 임시 폴더(지정 가능)에 쓴다. 끝나면 남은 `Unity.ILPP.Runner`·`UnityAutoQuitter` 프로세스를 정리하고 `Assets/Art/Fonts` 변경을 되돌린다.
+   - Windows. Unity Editor의 Window → General → Test Runner에서 EditMode·PlayMode 탭으로 실행하는 방법을 문서에 적는다(명령줄 예시도 함께).
+5. 문서
+   - [기술서 9. 검증](../TechnicalDesign.md#9-검증)에 테스트 위치, asmdef 구성, 클라우드·Windows 실행 방법을 추가한다.
+   - [출시 로드맵 작업 방식](../ReleaseRoadmap.md#작업-방식-2026-12-12-합의)에 "패키지를 추가해 게임 코드에서 쓰면 `SpaceJunkCleaner.asmdef` 참조도 함께 고친다"를 추가한다.
+
+### 제외
+
+- 보상 1회 지급, 온라인·오프라인 일치, 저장 형식 변환 테스트 본편(샘플 이후 별도 단위)
+- AND-008, 클래스 분리, 서비스 인터페이스
+
+### 순서
+
+1. 환경 점검과 기준선 컴파일 → 2. asmdef와 테스트 어셈블리 → Editor·Android 컴파일 확인 → 3. 샘플 테스트 통과 → 4. 실행 스크립트로 다시 돌려 확인 → 5. 문서 → 결과 기록 → 작업 브랜치 커밋·푸시. main 병합은 사용자 지시 뒤에 한다.
+
+### 완료 기준
+
+- 기준선과 asmdef 도입 뒤 모두 Editor 컴파일 오류 0, Android 플레이어 스크립트 컴파일 성공.
+- `Tools/run-tests.sh All` 한 줄로 EditMode·PlayMode 샘플이 모두 통과하고 결과 XML이 생긴다. 일부러 깨뜨린 테스트는 실패로 보고되고 스크립트가 실패 코드로 끝난다.
+- 테스트 실행 전후 사용자 저장 파일이 같다. `Assets/Resources`와 폰트 에셋은 바뀌지 않는다.
+- 게임 코드는 asmdef·`AssemblyInfo.cs` 추가 외에 바뀌지 않는다(`git diff`로 확인).
+- Windows Test Runner 실행은 Codex 또는 사용자가 PC에서 확인하고 이 문서에 적는다(클라우드에서는 확인 불가).
+
+### 위험
+
+- asmdef로 옮기면 `Assembly-CSharp`에만 있던 다른 스크립트가 게임 클래스를 쓰는 경우 컴파일이 깨진다. 12-12 확인 결과 `Assets/Scripts`와 `Assets/Editor` 밖에는 C# 스크립트가 없다.
+- Codex가 같은 시기에 패키지를 추가하면 asmdef 참조가 빠질 수 있다. 도입 커밋 뒤 Codex에 알린다.

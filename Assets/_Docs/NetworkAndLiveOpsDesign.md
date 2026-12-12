@@ -61,3 +61,29 @@ Android 정식 출시 요구사항이다. 서버는 Unity Gaming Services(UGS)�
   - 연결이 없으면 저장 때 기록한 부팅 후 경과 시간과의 차이를 쓴다. 사용자가 바꿀 수 없는 시계라 재부팅 전까지는 정확하다.
   - 재부팅해서 그 값을 쓸 수 없으면 기기 시간으로 계산하되 유료 연장을 빼고 연구 포함 최대 12시간만 인정한다. 저장 시각보다 과거면 정산하지 않는다.
 - 돈과 순위에 영향을 주는 것만 서버에서 지킨다. 유료 혜택과 구매 기록은 서버에 있어 저장 파일 조작으로 얻을 수 없다. 리더보드를 붙일 때는 서버에서 비정상적인 상승을 거른다.
+
+## 계정 삭제와 개인정보 요청
+
+- 상태 — 후속 구현. 계정 생성 기능을 포함한 Android 공개 출시 전에 적용하고 검증한다.
+- 앱 내 경로 — 계정 화면에 **계정 삭제 요청**을 표시한다. 게스트와 Google Play Games 연동 계정 모두 요청할 수 있도록 하고, 삭제 대상과 복구 불가 범위를 안내한 뒤 최종 확인을 받는다.
+- 앱 외부 경로 — 공개 개인정보처리방침의 삭제 요청 이메일을 이용한다. 앱에 접속할 수 없는 사용자도 요청할 수 있도록 하고, 계정 소유 확인 및 처리 결과 안내 절차를 마련한다. 비밀번호와 인증 코드는 요청하지 않는다.
+- 삭제 범위 — Unity Authentication 게임 계정과 연동 정보, 계정에 귀속된 서버 저장 및 운영 데이터를 삭제한다. 앱에서 삭제가 완료되면 현재 기기의 해당 계정 저장과 인증 세션을 정리한다. Google 계정 및 Google Play 구매 내역은 Google에서 관리한다.
+- 보관 예외 — 법적 의무나 부정 거래 대응에 필요한 기록을 보관해야 하는 경우, 실제 보관 대상과 기간 및 목적을 정해 방침에 반영한다.
+- 출시 검증 — 게스트와 연동 계정 각각에서 앱 내 요청, 앱 외부 요청, 계정 확인, 삭제 완료 안내, 이전 서버 진행 복원 방지까지 검증한다. 검증 후 개인정보처리방침과 Play Console 데이터 보안의 삭제 안내를 실제 동작과 맞춘다.
+
+## 공개 정책 페이지 관리
+
+| 페이지 | 공개 주소 | Google Sites 편집 | Play Console 연결 위치 |
+| --- | --- | --- | --- |
+| 개인정보처리방침 및 계정 삭제 요청 안내 | [공개 페이지](https://sites.google.com/view/space-junk-cleaner-privacy/%ED%99%88) | [편집 열기](https://sites.google.com/d/1KiLZasTCmnUFSM9Z4is1UwZ-MsG6yNjm/p/1x2dwmCopi0BI1s3hkzUGBVc598imh7Lj/edit) | 앱 콘텐츠 → 개인정보처리방침. 같은 주소를 데이터 보안 → 계정 삭제 URL에 사용한다. |
+| 이용약관 | [공개 페이지](https://sites.google.com/view/space-junk-cleaner-terms/%ED%99%88) | [편집 열기](https://sites.google.com/d/1JPmNZ9gVGuWp9cNvMc8zxCY9jkH9dItR/p/1ZjtKeJ6ztFnMwEFs9lrrHRvc8KdqfsJd/edit) | 앱 콘텐츠 → 앱 수준 판매자 상태 및 서비스 약관 → 서비스 약관 URL. URL 저장 확인. |
+
+편집 권한이 있는 Google 계정으로 편집 링크를 열고 본문을 수정한 다음 **게시**를 누른다. 공개 주소에서 변경된 문구와 로그인 없이 접속할 수 있는지 확인한다. 주소가 바뀌면 Play Console의 해당 필드와 게임에 연결한 링크를 갱신한다.
+
+현재 개인정보처리방침은 Unity 익명 인증, Google Play Games 로그인, 기기의 진행 저장, 삭제 요청 이메일을 설명한다. 데이터 보안 미리보기에서 사용자 ID와 Play Games SDK 진단을 확인했다. 검토 제출 전에 실제 배포 빌드의 SDK와 선언을 대조한다. 회원탈퇴, 클라우드 저장, 광고, 인앱결제 도입 시 실제 데이터 처리와 상품 조건에 맞춰 공개 문서와 콘솔 선언을 갱신한다.
+
+## Play Games 로그인 연동 현황
+
+- [Play Games 서비스 설정](https://play.google.com/console/u/0/developers/5744649632015288087/app/4972629348728338589/games/configuration-summary)은 사용자 늘리기 → Play Games 서비스 → 설정 및 관리 → 설정에 있다. Google Cloud 프로젝트는 space-junk-cleaner이며 게임 서비스 App ID는 500180724101이다.
+- Android Debug OAuth와 웹 게임 서버 OAuth를 연결했다. 같은 웹 Client ID를 Gorounity의 Space Junk Cleaner → Player Authentication → Identity Providers에 사용한다. OAuth 시크릿은 Unity Dashboard에서 관리한다.
+- 로컬 계정 작업 브랜치에서 Android Setup과 Build and Run 성공을 확인했다. Google 로그인과 기존 게스트 연동, Play 배포 서명은 후속 검증이다. [계정 작업 Plan](_Task/12-11-21-30-document-launch-and-live-design.md)과 [Android 실기기 기록](AndroidTestLog.md)에 세부 이력이 있다.

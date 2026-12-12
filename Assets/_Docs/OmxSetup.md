@@ -10,7 +10,7 @@ Linux 환경에서 Git, Node.js 20 이상, npm, Codex CLI를 사용할 수 있�
 bash Tools/setup-omx.sh
 ~~~
 
-스크립트는 OMX 0.22.62를 현재 Linux 사용자의 ~/.local에 설치한다. 프로젝트 범위에서 AGENTS.md의 기존 규칙을 보존해 OMX 관리 섹션을 병합하고, 각 PC에 맞는 설정과 후크를 생성한 뒤 omx doctor를 실행한다.
+스크립트는 OMX 0.22.62를 현재 Linux 사용자의 ~/.local에 설치한다. 프로젝트 범위에서 AGENTS.md의 기존 규칙을 보존하면서 버전에 맞게 OMX 관리 섹션을 병합하고, 각 PC에 맞는 설정과 후크를 생성한 뒤 omx doctor를 실행한다.
 
 ## 실행
 
@@ -24,6 +24,6 @@ Codex CLI 로그인이 필요하면 같은 Linux 사용자 셸에서 공식 로�
 
 ## Git에 공유하는 범위
 
-- AGENTS.md와 기획·기술 문서는 프로젝트 공용이다. OMX가 덧붙인 관리 섹션과 생성된 에이전트·스킬·프롬프트는 이 절차로 각 PC에서 다시 만든다.
+- AGENTS.md의 프로젝트 규칙과 OMX 관리 섹션은 Git으로 공유한다. 생성된 에이전트·스킬·프롬프트는 이 절차로 각 PC에서 준비한다.
 - .codex/config.toml, .codex/hooks.json, .omx 실행 상태와 인증 정보는 개인 설정으로 유지한다. WSL 배포판 경로, 드라이브 설정과 Unity 캐시 경로 역시 각 PC에서 관리한다.
 - 이 절차의 대상은 PC의 Linux·WSL 환경이다. Codex Cloud의 별도 CLI 실행은 이 절차에서 검증하지 않았다.

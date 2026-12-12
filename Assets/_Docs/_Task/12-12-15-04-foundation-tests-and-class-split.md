@@ -2,7 +2,7 @@
 
 - 작성. 2026-12-12 15:04 KST
 - 담당. Claude Code(클라우드, `claude/happy-darwin-gdkxis`)
-- 상태. 12-12 범위 조정. 테스트 환경 구성 Plan 검토 중(구현 전). 아래 "12-12 범위 조정" 구역이 현재 작업이다.
+- 상태. 12-12 테스트 환경 구성(범위 1~5)과 에셋 작업 확인 완료. Windows Test Runner와 실기기 확인이 남았다. AND-008·클래스 분리·서비스 인터페이스는 보류.
 - 근거. [출시 로드맵](../ReleaseRoadmap.md#작업-순서-2026-12-12-합의) 1단계 "기반 정비". [기술서 10.3·10.4](../TechnicalDesign.md#104-서비스-경계와-작업-분담), [실기기 기록 AND-008 처리 결정](../AndroidTestLog.md#and-008-처리-결정-1201), AND-008 등록 기록은 [통합 흐름 검증](11-28-23-14-verify-integrated-core-loop-flow.md)에 있다.
 
 ## 목표
@@ -180,3 +180,27 @@
 - 결과. EditMode 32/32 통과(0.21초), PlayMode 2/2 통과(10.8초). 실행 뒤 `cleanup-progress.json`이 생기지 않았다(시작 때 없음).
 - 실패 확인. 지구 격자 비교를 다른 스테이지와 비교하게, 나눠 계산을 1초 더 길게 바꾸자 정확히 그 19개(지구 15 + 정산 4)가 실패했고 exit 2였다. 원래대로 되돌린 뒤 다시 모두 통과했다.
 - 참고. Test Framework가 `-testResults`와 별개로 `persistentDataPath/TestResults.xml`도 쓴다. 범위 4 스크립트에서 정리한다.
+
+### 12-12 에셋 작업 확인 (사용자 추가 요청)
+
+- 사용자 기준. 클라우드에서 프로젝트 작업, 테스트, 에셋 작업이 되면 환경이 갖춰진 것으로 본다. 에셋 작업은 이 확인을 추가했다.
+- 방법. 임시 Editor 스크립트를 batchmode(xvfb, 그래픽 사용)로 실행했다.
+  - ScriptableObject. 임시 폴더에 `CleanupChapter` 에셋을 만들고 `SerializedObject`로 이름(한글)과 챕터 번호를 바꿔 저장한 뒤 다시 임포트해 읽었다. 이름 "임시 챕터", 챕터 99, YAML 파일에 값이 기록됨. 임시 폴더는 `Resources` 밖이라 게임에 영향이 없다.
+  - 스프라이트. 16×16 PNG를 쓰고 `TextureImporter`로 Sprite(16 PPU)로 바꿔 다시 임포트했다. 스프라이트 로드 성공.
+  - 화면 캡처. `Main.unity`로 Play 모드에 들어가 6초 뒤 `Camera.main`을 540×960 렌더 텍스처로 렌더했다. 그래픽 장치는 OpenGLCore llvmpipe(소프트웨어). 캔버스를 카메라 모드로 바꾼 캡처에서 1-1의 한글 HUD(메이플스토리 폰트), 로봇, 잔해, 배경, 하단 강화 탭이 정상으로 보였다. 월드만 찍은 첫 캡처는 배경은 보였지만 잔해가 흐린 점으로만 찍혔다. 같은 프레임의 두 번째 캡처는 선명해 새 렌더 텍스처의 첫 렌더 문제로 추정하며 원인은 확인하지 않았다. 캡처가 필요하면 한 번 버리고 찍는다.
+- 정리. 임시 에셋 폴더(스크립트가 삭제), 임시 스크립트, 실행이 만든 저장 파일 삭제. 폰트 변경 없음.
+- 한계. 캔버스를 카메라 모드로 바꾸면 정렬 순서가 실제와 달라질 수 있어 화면 겹침·정렬은 실기기에서 판정한다(AND-006 교훈).
+
+### 12-12 실행 스크립트와 문서 결과 (범위 4·5)
+
+- `Tools/run-tests.sh [EditMode|PlayMode|All] [Unity 추가 인자]`. Unity 경로는 `ProjectVersion.txt`에서 읽고(`UNITY_EDITOR`로 바꿀 수 있음), 결과 XML·로그는 `SJC_TEST_OUT` 또는 임시 폴더에 쓴다. 실행 뒤 보조 프로세스, 폰트 변경, `persistentDataPath/TestResults.xml`, 새로 생긴 `SceneTemplateSettings.json`을 정리한다.
+- 확인.
+  - 정상. `Tools/run-tests.sh`로 EditMode 32/32(20초), PlayMode 2/2(32초), 스크립트 exit 0, 전체 약 55초. 실행 뒤 작업 트리와 저장 폴더가 그대로였다.
+  - 실패. 달 에셋 테스트의 기대 값을 99로 바꾸고 `EditMode -testFilter StageLayoutTests`로 돌리자 27개 중 1개 실패, 실패 테스트 이름 출력, 스크립트 exit 1. 되돌렸다.
+  - 컴파일 오류. 문법 오류 파일을 넣자 "결과 XML 없음", 오류 위치(`error CS1525`)와 "Scripts have compiler errors" 출력, exit 1. 파일을 지웠다.
+- 문서. [기술서 9. 검증](../TechnicalDesign.md#9-검증)에 asmdef 구성, 현재 테스트, 클라우드·Windows 실행 방법을 추가했다. [출시 로드맵 작업 방식](../ReleaseRoadmap.md#작업-방식-2026-12-12-합의)에 패키지 추가 시 게임 asmdef 참조를 함께 고친다는 규칙과 테스트 실행 방법 링크를 추가했다.
+- 남은 항목.
+  - Windows Test Runner 실행과 Windows Editor에서의 첫 컴파일(Codex 또는 사용자).
+  - asmdef 도입 뒤 실기기 Build and Run 시작 확인(Codex QA).
+  - 기존 저장이 있는 상태에서 PlayMode 테스트가 저장을 되돌리는지(이번 실행은 저장이 없었다).
+  - Codex에 asmdef 도입과 패키지 추가 규칙 전달.

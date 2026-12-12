@@ -101,7 +101,12 @@ Seeking ─▶ Flying ─▶ Cleaning ─▶ Departing ─▶ Seeking …
 
 ## 9. 검증
 
-- 작업마다 Unity Editor Play 모드에서 일회용 검증 스크립트로 Play를 돌려 로그와 캡처(540×960, 화면 배치 작업은 9:16·9:19.5·9:21·5:6·3:4·10:16 여섯 화면비)로 확인하고, 결과를 해당 `_Task` 문서에 적은 뒤 스크립트는 지운다. Android 영향이 있는 작업은 사용자가 Build and Run으로 실기기에서 확인한다.
+- 작업마다 Unity Editor Play 모드에서 일회용 검증 스크립트로 Play를 돌려 로그와 캡처(540×960, 화면 배치 작업은 9:16·9:19.5·9:21·5:6·3:4·10:16 여섯 화면비)로 확인하고, 결과를 해당 `_Task` 문서에 적은 뒤 스크립트는 지운다. 다시 확인할 가치가 있는 규칙은 아래 회귀 테스트로 저장소에 남긴다. Android 영향이 있는 작업은 사용자가 Build and Run으로 실기기에서 확인한다.
+- 회귀 테스트(Unity Test Framework, 2026-12-12 도입).
+  - 구성. 게임 코드는 `Assets/Scripts/SpaceJunkCleaner.asmdef` 어셈블리다. 클래스는 `internal`로 두고 `Assets/Scripts/AssemblyInfo.cs`의 `InternalsVisibleTo`로 테스트 어셈블리에만 공개한다. 테스트는 `Assets/Tests/EditMode`(Editor 전용, 순수 규칙)와 `Assets/Tests/PlayMode`(씬 실행)에 있고, Test Assemblies라 Android 빌드에 들어가지 않는다. 게임 코드에서 새 패키지를 쓰면 `SpaceJunkCleaner.asmdef`의 참조에 그 패키지 어셈블리를 추가한다.
+  - 현재 테스트. 같은 스테이지·배치 버전의 격자 재현(`StageLayoutTests`), 오프라인 정산의 나눠 계산과 한 번 계산 일치(`OfflineSettlementTests`), Main 씬 새 게임 자동 청소(`MainSceneSmokeTests`). PlayMode 테스트는 실행 전 저장 파일을 임시 폴더로 옮기고 끝나면 되돌린다. 테스트 실행기에서는 첫 씬이 테스트 씬이라 `CleanupPrototype.InitializeMainScene`을 직접 호출해야 게임이 시작된다.
+  - 클라우드(Linux). `Tools/run-tests.sh [EditMode|PlayMode|All] [Unity 추가 인자]`. 예) `Tools/run-tests.sh`, `Tools/run-tests.sh EditMode -testFilter OfflineSettlementTests`. 결과 XML과 로그는 `SJC_TEST_OUT`(없으면 임시 폴더)에 쓰고, 통과·실패 수와 실패한 테스트 이름을 출력한다. 실패나 컴파일 오류가 있으면 0이 아닌 값으로 끝난다. 실행 뒤 남은 Unity 보조 프로세스, 폰트 에셋 변경, Test Framework가 `persistentDataPath`에 따로 쓰는 `TestResults.xml`을 정리한다. Unity가 이미 이 프로젝트를 열고 있으면 실행할 수 없다.
+  - Windows(Unity Editor). Window → General → Test Runner를 열고 EditMode 또는 PlayMode 탭에서 Run All(또는 테스트를 골라 Run Selected)을 누른다. 명령줄로는 Editor를 닫은 뒤 `"<Unity 설치 경로>\Editor\Unity.exe" -batchmode -projectPath . -runTests -testPlatform EditMode -testResults results.xml -logFile log.txt`로 실행하고 `results.xml`을 확인한다.
 - 주요 검증.
   - 1단계 스테이지·업그레이드·저장 이행·30분 상한([기록](_Task/11-28-20-24-implement-stage-progression-and-upgrades.md)).
   - 2단계 칩 적립·귀환 중복 방지·관통·연구 효과([기록](_Task/11-28-20-59-implement-return-and-research.md)).

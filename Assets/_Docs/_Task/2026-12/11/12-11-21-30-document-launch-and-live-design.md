@@ -512,3 +512,13 @@ Unity Editor에서 지구 3-5 격파 → 달 4-1~4-5 → 채굴기 실패·재�
 - 실기기 검증은 등록된 Alpha 빌드와 상품, 배포된 모듈이 준비되면 승인 1크레딧, 취소·실패 미지급, 미처리 주문 복구, 중복 지급 방지 순서로 진행한다.
 - 복구한 서버 단위 테스트 11건이 통과했다. Android AAB는 기존 검증을 마친 동일 바이너리를 사용한다.
 - 복구한 AAB를 기존 업로드 키로 다시 서명했다. jarsigner와 bundletool 검증이 통과했다. 버전 0.1.0, 코드 2, BILLING 권한, 기존 버전 코드 1 AAB와 업로드 인증서 일치를 확인했다. Play Console 업로드는 Muse 인계 단계다.
+#### 2026-12-13 KST — Cloud Code 배포 경로 재검토
+
+- Git 프로젝트 연결 정보와 CLI 조회 대상, 기존 패키지의 모듈·함수 메타데이터 및 소스 기준을 대조한다.
+- UGS CLI 구현과 Unity Editor 호환 경로를 확인한다. 재배포는 새 승인 이후 development에서만 진행한다.
+
+- 대상 확인 — Unity 연결 정보는 Gorounity / Space Junk Cleaner이고 프로젝트 ID는 d116c77f-c40d-4a99-84c4-09a1d78e3056이다. 기존 CLI 명령에는 해당 프로젝트 ID와 development가 명시됐다. development ID는 46d5af37-f220-4be0-ad2f-0b640405b679이다. 읽기 전용 목록에서 development와 production 모두 모듈 0개였고, development 함수 명세 조회는 9006이었다.
+- 파일 확인 — .ccm 내부 PlayPurchaseValidation.dll의 .NET 메타데이터에서 함수 두 개와 등록 이름을 확인했다. 내부 DLL은 로컬 Linux x64 .NET 10 게시 산출물과 해시가 같았고, 모듈 빌드 입력 파일 5개는 복구 브랜치 기준 1a57808과 일치했다. .ccm SHA-256은 FCD5ED1B280E9B7B37B046010202628A96EDAAEDFB7A7018BD39853E1B08DD3A이다.
+- 원인 판단 — CLI 명령과 파일 형식은 문서와 일치한다. C# 모듈은 생성 시 바로 게시된다. CLI 공개 소스의 UploadFromFile에는 업로드 호출이 보이지 않아 성공 메시지와 원격 상태가 불일치하는 현상과 일치한다. 설치된 바이너리의 정확한 내부 동작까지 확인한 것은 아니다.
+- 권장 경로 — Unity 6000.3.10f1의 별도 배포 사본에서 Cloud Code 2.9.0과 호환 Deployment 패키지, 모듈 전용 .sln, .NET 10 Linux x64 게시 프로필, 해당 .sln을 가리키는 .ccmr을 준비한다. 확인한 Editor 패키지의 업로드 코드는 프로젝트 ID와 환경 ID를 포함해 CreateModuleAsync를 호출한다. 로컬 준비 및 게시 빌드를 확인하고 승인 후 Services → Deployment에서 development와 모듈 하나를 선택해 Deploy Selected를 실행한다. CLI 목록과 함수 명세로 확인한다.
+- 이번 회차에서는 원격 배포를 실행하지 않았다.

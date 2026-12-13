@@ -18,14 +18,14 @@ namespace SpaceJunkCleaner
         private Button accountGoogle;
         private Button accountClose;
         private GuestAuthentication account;
-        private Func<bool, Task<string>> syncAccountSave;
+        private Func<bool, Task<(bool success, string message)>> syncAccountSave;
         private string syncStatus;
         private bool connectingAccount;
         private UnityAction firstAccountChosen;
 
         public bool IsAccountChoicePending { get; private set; }
 
-        public void BuildAccountPanel(bool isFirstRun, CleanupSplash splash, UnityAction onFirstAccountChosen, Func<bool, Task<string>> synchronize)
+        public void BuildAccountPanel(bool isFirstRun, CleanupSplash splash, UnityAction onFirstAccountChosen, Func<bool, Task<(bool success, string message)>> synchronize)
         {
             account = GuestAuthentication.Instance;
             if (!account)
@@ -60,7 +60,7 @@ namespace SpaceJunkCleaner
             StretchRow((RectTransform)accountGoogle.transform, 0f, 73f, 118f, 28f);
             accountGoogleLabel = AddLabel(accountGoogle.transform, "", 20, Ink, TextAlignmentOptions.Center,
                 0.5f, -20f, 20f, bold: true);
-            (accountClose, _) = AddButton(panel, "Close account", Rail, CloseAccount);
+            (accountClose, _) = AddButton(panel, "Close account", Rail, ChooseGuestOrClose);
             StretchRow((RectTransform)accountClose.transform, 0f, 20f, 65f, 28f);
             accountCloseLabel = AddLabel(accountClose.transform, "", 20, Color.white, TextAlignmentOptions.Center,
                 0.5f, -20f, 20f, bold: true);
@@ -112,16 +112,24 @@ namespace SpaceJunkCleaner
             syncStatus = null;
             RefreshAccountPanel();
             bool connected = account.GoogleConnected || await account.ConnectPlayGames(!IsAccountChoicePending);
+            bool completed = false;
             if (connected)
             {
                 syncStatus = "진행을 동기화하는 중…";
                 RefreshAccountPanel();
-                syncStatus = await syncAccountSave(IsAccountChoicePending);
+                (completed, syncStatus) = await syncAccountSave(IsAccountChoicePending);
             }
             connectingAccount = false;
-            if (connected && IsAccountChoicePending)
+            if (completed && IsAccountChoicePending)
                 CloseAccount();
             RefreshAccountPanel();
+        }
+
+        private void ChooseGuestOrClose()
+        {
+            if (IsAccountChoicePending)
+                account.UseNewGuestSession();
+            CloseAccount();
         }
 
         private void CloseAccount()

@@ -59,6 +59,8 @@ namespace SpaceJunkCleaner
 
         public CleanupSave(string directory) => path = Path.Combine(directory, "cleanup-progress.json");
 
+        public bool HasFiles => File.Exists(path) || File.Exists(path + ".bak");
+
         /// <summary>저장을 읽어 최신 형식으로 맞춘다. 본 파일이 없거나 깨졌으면 백업을 읽는다.</summary>
         public CleanupSaveData Load()
         {
@@ -118,6 +120,7 @@ namespace SpaceJunkCleaner
             string pending = path + ".tmp";
             try
             {
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
                 File.WriteAllText(pending, JsonUtility.ToJson(data));
                 if (File.Exists(path))
                     File.Replace(pending, path, loadedBackup ? null : path + ".bak");

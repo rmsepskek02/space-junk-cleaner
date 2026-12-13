@@ -164,7 +164,8 @@ namespace SpaceJunkCleaner
             {
                 CreateStars();
             }
-            save = new CleanupSave(Application.persistentDataPath);
+            saveSlots = new CleanupSaveSlots(Application.persistentDataPath);
+            save = saveSlots.OpenActive();
             CleanupSaveData restored = save.Load();
             lastLocalSaveAt = restored?.savedAtUtcMs ?? UtcNow();
             int stageIndex = restored?.stage ?? 1;

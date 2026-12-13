@@ -18,6 +18,7 @@ namespace SpaceJunkCleaner
         private bool busy;
         private bool googleConnected;
         private bool needsIdentity;
+        private bool clearSessionForNewGuest;
         private string feedback;
 
         public static GuestAuthentication Instance { get; private set; }
@@ -55,6 +56,15 @@ namespace SpaceJunkCleaner
             localSessionEnabled = true;
         }
 
+        public void UseNewGuestSession()
+        {
+            clearSessionForNewGuest = true;
+            googleConnected = false;
+            needsIdentity = false;
+            feedback = null;
+            nextAttempt = 0f;
+        }
+
         private void Update()
         {
             if (!localSessionEnabled || busy || Time.unscaledTime < nextAttempt)
@@ -71,6 +81,11 @@ namespace SpaceJunkCleaner
             {
                 await Initialize();
                 var auth = AuthenticationService.Instance;
+                if (clearSessionForNewGuest)
+                {
+                    auth.SignOut(clearCredentials: true);
+                    clearSessionForNewGuest = false;
+                }
                 if (!auth.IsAuthorized)
                 {
                     bool cached = auth.SessionTokenExists;

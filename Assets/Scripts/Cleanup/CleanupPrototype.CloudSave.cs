@@ -17,16 +17,16 @@ namespace SpaceJunkCleaner
         private bool startupAccountChecked;
         private bool verifiedPlayGamesAccount;
 
-        private async void CheckPlayGamesAccountOnStartup()
+        private void CheckPlayGamesAccountOnStartup()
         {
-            var account = GuestAuthentication.Instance;
-            if (startupAccountChecked || !account || account.Busy || saveSlots.ActivePlayer.Length == 0 ||
-                SplashShowing || cloudSyncInProgress || settling != null || pausedAt.HasValue ||
+            var account = PlayGamesAuthentication.Instance;
+            if (startupAccountChecked || !account || account.Busy ||
+                (SplashShowing && !hud.IsAccountChoicePending) || cloudSyncInProgress || settling != null || pausedAt.HasValue ||
                 phase == Phase.Warping || Application.internetReachability == NetworkReachability.NotReachable)
                 return;
 
             startupAccountChecked = true;
-            await OpenPlayGamesAccount(false);
+            hud.StartPlayGamesSignIn(interactive: false);
         }
 
         private async void TryAutoBackup()
@@ -36,7 +36,7 @@ namespace SpaceJunkCleaner
                 settling != null || pausedAt.HasValue || phase == Phase.Warping || SplashShowing)
                 return;
 
-            var account = GuestAuthentication.Instance;
+            var account = PlayGamesAuthentication.Instance;
             if (!account || !account.GoogleConnected || account.Busy ||
                 Application.internetReachability == NetworkReachability.NotReachable)
                 return;
@@ -129,13 +129,10 @@ namespace SpaceJunkCleaner
                 cloudSyncInProgress = false;
             }
         }
-        private async Task<(bool success, string message)> OpenPlayGamesAccount(bool interactive, bool transfer = false)
+        private async Task<(bool success, string message)> OpenPlayGamesAccount(bool interactive)
         {
             if (cloudSyncInProgress || autoBackupInProgress || settling != null || pausedAt.HasValue || phase == Phase.Warping)
                 return (false, "현재 작업이 끝난 뒤 다시 시도해 주세요.");
-
-            if (transfer && (saveSlots.ActivePlayer.Length != 0 || hud.IsAccountChoicePending))
-                return (false, "게스트 진행에서 연결을 시작해 주세요.");
 
             if (!hud.IsAccountChoicePending && !save.Write(run, grid, removed, cell, lastLocalSaveAt))
                 return (false, "현재 진행을 저장하지 못했어요.");
@@ -144,9 +141,9 @@ namespace SpaceJunkCleaner
             long checkpoint = lastLocalSaveAt;
             try
             {
-                bool success = await GuestAuthentication.Instance.WithPlayGamesAccount(interactive, async (player, previousPlayer) =>
+                bool success = await PlayGamesAuthentication.Instance.WithPlayGamesAccount(interactive, saveSlots.HasUnassignedLegacy, async (player, previousPlayer) =>
                 {
-                    if (!interactive && MatchesActiveSave(player))
+                    if (!interactive && !hud.IsAccountChoicePending && MatchesActiveSave(player))
                     {
                         verifiedPlayGamesAccount = true;
                         return true;
@@ -155,34 +152,15 @@ namespace SpaceJunkCleaner
                     var local = target.Load();
                     if (saveSlots.HasUnassignedLegacy && player == previousPlayer)
                         local ??= CleanupSave.Capture(run, grid, removed, cell, lastLocalSaveAt);
-                    CleanupSaveData selected;
-                    string fingerprint;
-                    if (transfer)
-                    {
-                        var (cloud, writeLock) = await CleanupCloudSave.ReadForTransfer(player);
-                        if (!this || pausedAt.HasValue || lastLocalSaveAt != checkpoint)
-                            return false;
-                        var google = cloud != null && CleanupCloudSave.PreferRemote(local, cloud) ? cloud : local;
-                        var guest = CleanupSave.Capture(run, grid, removed, cell, checkpoint);
-                        selected = await hud.ConfirmGuestTransfer(guest, google);
-                        if (selected == null || !this || pausedAt.HasValue || lastLocalSaveAt != checkpoint)
-                            return false;
-                        selected.savedAtUtcMs = UtcNow();
-                        fingerprint = await CleanupCloudSave.CommitTransfer(player, writeLock, selected);
-                    }
-                    else
-                    {
-                        var result = await CleanupCloudSave.Synchronize(local);
-                        selected = result.remote ?? local ?? NewAccountProgress();
-                        fingerprint = result.fingerprint;
-                    }
+                    var (remote, fingerprint) = await CleanupCloudSave.Synchronize(local);
+                    var selected = remote ?? local ?? NewAccountProgress();
                     if (!this || pausedAt.HasValue || settling != null || lastLocalSaveAt != checkpoint ||
                         !target.Write(selected))
                         return false;
 
                     if (fingerprint != null)
                         CleanupCloudSave.Acknowledge(player, fingerprint);
-                    CleanupSaveSlots.ActivateGoogle(player, retireGuest: transfer);
+                    CleanupSaveSlots.ActivateGoogle(player);
                     verifiedPlayGamesAccount = true;
                     startupAccountChecked = true;
                     save = target;
@@ -196,27 +174,6 @@ namespace SpaceJunkCleaner
             {
                 cloudSyncInProgress = false;
             }
-        }
-
-        private (bool success, string message) OpenGuestAccount()
-        {
-            if (cloudSyncInProgress || autoBackupInProgress || settling != null || pausedAt.HasValue || phase == Phase.Warping)
-                return (false, "현재 작업이 끝난 뒤 다시 시도해 주세요.");
-
-            if (!hud.IsAccountChoicePending && !save.Write(run, grid, removed, cell, lastLocalSaveAt))
-                return (false, "현재 진행을 저장하지 못했어요.");
-
-            var target = saveSlots.OpenGuest();
-            var progress = target.Load() ?? NewAccountProgress();
-            if (!target.Write(progress))
-                return (false, "게스트 진행을 열지 못했어요.");
-
-            GuestAuthentication.Instance.ActivateGuest();
-            CleanupSaveSlots.ActivateGuest();
-            verifiedPlayGamesAccount = false;
-            save = target;
-            LoadAccountProgress(progress);
-            return (true, "기기 게스트로 전환했어요.");
         }
 
         private CleanupSaveData NewAccountProgress()

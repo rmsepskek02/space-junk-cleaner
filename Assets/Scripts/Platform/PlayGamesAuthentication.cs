@@ -10,7 +10,7 @@ using UnityEngine;
 
 namespace SpaceJunkCleaner
 {
-    internal sealed class GuestAuthentication : MonoBehaviour
+    internal sealed class PlayGamesAuthentication : MonoBehaviour
     {
         private const float RetryInterval = 15f;
         private float nextAttempt;
@@ -18,13 +18,10 @@ namespace SpaceJunkCleaner
         private bool busy;
         private bool googleConnected;
         private bool needsIdentity;
-        private bool useGuestProfile;
-        private string feedback;
 
-        public static GuestAuthentication Instance { get; private set; }
+        public static PlayGamesAuthentication Instance { get; private set; }
         public bool GoogleConnected => googleConnected;
         public bool Busy => busy;
-        public string Feedback => feedback;
         public bool PlayGamesReady
         {
             get
@@ -40,7 +37,7 @@ namespace SpaceJunkCleaner
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-        private static void StartGuestSession()
+        private static void StartAuthentication()
         {
             Instance = null;
             if (Application.platform != RuntimePlatform.Android || string.IsNullOrEmpty(Application.cloudProjectId))
@@ -48,7 +45,7 @@ namespace SpaceJunkCleaner
 
             var host = new GameObject("Player authentication");
             DontDestroyOnLoad(host);
-            Instance = host.AddComponent<GuestAuthentication>();
+            Instance = host.AddComponent<PlayGamesAuthentication>();
         }
 
         public void EnableLocalSession()
@@ -72,17 +69,10 @@ namespace SpaceJunkCleaner
             {
                 await Initialize();
                 var auth = AuthenticationService.Instance;
-                if (useGuestProfile && auth.Profile != "guest")
+                if (!auth.IsAuthorized && auth.SessionTokenExists)
                 {
-                    auth.SignOut();
-                    auth.SwitchProfile("guest");
-                }
-                if (!auth.IsAuthorized)
-                {
-                    bool cached = auth.SessionTokenExists;
                     await auth.SignInAnonymouslyAsync();
-                    Debug.Log(cached ? "UGS guest session restored." : "UGS guest session created.");
-                    needsIdentity = cached;
+                    needsIdentity = true;
                 }
                 if (needsIdentity)
                 {
@@ -101,24 +91,8 @@ namespace SpaceJunkCleaner
             }
         }
 
-        public void ActivateGuest()
-        {
-            useGuestProfile = true;
-            localSessionEnabled = true;
-            if (UnityServices.State == ServicesInitializationState.Initialized)
-            {
-                var auth = AuthenticationService.Instance;
-                auth.SignOut();
-                if (auth.Profile != "guest")
-                    auth.SwitchProfile("guest");
-            }
-            googleConnected = false;
-            needsIdentity = false;
-            nextAttempt = 0f;
-        }
-
 #if UNITY_ANDROID
-        public async Task<bool> WithPlayGamesAccount(bool interactive, Func<string, string, Task<bool>> activate)
+        public async Task<bool> WithPlayGamesAccount(bool interactive, bool checkLegacyOwner, Func<string, string, Task<bool>> activate)
         {
             if (busy || !PlayGamesReady || Application.internetReachability == NetworkReachability.NotReachable)
                 return false;
@@ -155,7 +129,14 @@ namespace SpaceJunkCleaner
                     return false;
 
                 previousProfile = auth.Profile;
-                string previousPlayer = previousGoogle && auth.IsAuthorized ? auth.PlayerId : null;
+                string previousPlayer = null;
+                if (checkLegacyOwner && auth.SessionTokenExists)
+                {
+                    if (!auth.IsAuthorized)
+                        await auth.SignInAnonymouslyAsync();
+                    if (!string.IsNullOrEmpty((await auth.GetPlayerInfoAsync()).GetGooglePlayGamesId()))
+                        previousPlayer = auth.PlayerId;
+                }
                 string playId = platform.GetUserId();
                 if (string.IsNullOrWhiteSpace(playId))
                     return false;
@@ -170,7 +151,6 @@ namespace SpaceJunkCleaner
                 if (committed)
                 {
                     googleConnected = true;
-                    useGuestProfile = false;
                     localSessionEnabled = true;
                     needsIdentity = false;
                 }
@@ -203,7 +183,7 @@ namespace SpaceJunkCleaner
             }
         }
 #else
-        public Task<bool> WithPlayGamesAccount(bool interactive, Func<string, Task<bool>> activate) => Task.FromResult(false);
+        public Task<bool> WithPlayGamesAccount(bool interactive, bool checkLegacyOwner, Func<string, Task<bool>> activate) => Task.FromResult(false);
 #endif
 
         private static Task Initialize() => UnityServices.State == ServicesInitializationState.Initialized

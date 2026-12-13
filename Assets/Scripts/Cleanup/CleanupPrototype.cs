@@ -184,21 +184,13 @@ namespace SpaceJunkCleaner
             hud = new CleanupHud(transform, BuyUpgrade, EquipWeapon, DrawWeapon, ToggleAutoDraw, ToggleAutoMerge, MergeNow,
                 BuyResearch, RequestReturn, ConfirmReturn, ClaimMission);
             hud.ConfigureOfflineBonus(ClaimOfflineBonus);
-            hud.BuildAccountPanel(restored == null, splash, () =>
+            var authentication = PlayGamesAuthentication.Instance;
+            bool requiresLogin = authentication && (restored == null || saveSlots.ActivePlayer.Length == 0);
+            hud.BuildAccountPanel(requiresLogin, splash, () =>
             {
                 if (settling == null)
                     SaveProgress(UtcNow());
-            }, interactive => OpenPlayGamesAccount(interactive), SynchronizeAccountSave, OpenGuestAccount,
-                () => saveSlots.ActivePlayer.Length != 0, () => OpenPlayGamesAccount(true, transfer: true),
-                () => !saveSlots.HasUnassignedLegacy);
-            var authentication = GuestAuthentication.Instance;
-            if (authentication && restored != null && saveSlots.ActivePlayer.Length == 0)
-            {
-                if (saveSlots.HasUnassignedLegacy)
-                    authentication.EnableLocalSession();
-                else
-                    authentication.ActivateGuest();
-            }
+            }, OpenPlayGamesAccount, SynchronizeAccountSave, () => saveSlots.ActivePlayer.Length != 0);
             StartCoroutine(PlayUpdateCheck.Check(() => updateNoticePending = true));
             hud.RefreshAudioToggles();
             // 시작 화면은 HUD보다 먼저 떠 있다. 첫 프레임 전에 생기는 띠(예: "4-5 보스")도 막는다(AND-003).
@@ -208,7 +200,7 @@ namespace SpaceJunkCleaner
             // 시작 화면 동안에는 배경음악만 들린다. 사라지기 시작하면 게임 효과음이 함께 난다.
             if (CleanupAudio.Instance)
                 CleanupAudio.Instance.Muted = splash && splash.Covering;
-            if (restored != null)
+            if (restored != null && !requiresLogin)
                 ApplyOffline(restored.savedAtUtcMs, UtcNow());
             else
                 SaveProgress(UtcNow());
@@ -268,11 +260,9 @@ namespace SpaceJunkCleaner
             hud.Tick(delta);
             hud.RefreshAccountPanel();
             TryShowUpdateNotice();
+            CheckPlayGamesAccountOnStartup();
             if (!hud.IsAccountChoicePending)
-            {
-                CheckPlayGamesAccountOnStartup();
                 TryAutoBackup();
-            }
             if (hud.IsAccountChoicePending || cloudSyncInProgress)
                 return;
             if (phase == Phase.Warping)

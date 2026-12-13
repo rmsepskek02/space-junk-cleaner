@@ -33,12 +33,6 @@ namespace SpaceJunkCleaner
             return new CleanupSave(Path.Combine(root, "accounts", generation.Length == 0 ? "guest" : "guest-" + generation));
         }
 
-        public static void ActivateGuest()
-        {
-            PlayerPrefs.DeleteKey(ActivePlayerKey);
-            PlayerPrefs.Save();
-        }
-
         public CleanupSave OpenGoogle(string player) =>
             new CleanupSave(Path.Combine(root, "accounts", GoogleDirectoryName(player)));
 
@@ -51,14 +45,12 @@ namespace SpaceJunkCleaner
             return "google-" + BitConverter.ToString(digest).Replace("-", "").ToLowerInvariant();
         }
 
-        public static void ActivateGoogle(string player, bool retireGuest)
+        public static void ActivateGoogle(string player)
         {
             if (string.IsNullOrWhiteSpace(player))
                 throw new ArgumentException("A player ID is required.", nameof(player));
             PlayerPrefs.SetString(ActivePlayerKey, player);
             PlayerPrefs.SetInt("cleanup.save.scoped", 1);
-            if (retireGuest)
-                PlayerPrefs.SetString("cleanup.save.guest-generation", Guid.NewGuid().ToString("N"));
             PlayerPrefs.Save();
         }
     }

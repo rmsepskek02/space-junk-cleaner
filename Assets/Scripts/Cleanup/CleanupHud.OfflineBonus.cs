@@ -8,6 +8,11 @@ namespace SpaceJunkCleaner
     internal sealed partial class CleanupHud
     {
         private RectTransform returnSummaryFrame;
+        private RectTransform offlineRewardFlight;
+        private Vector2 rewardFlightFrom;
+        private float rewardFlightAge;
+        private double rewardInFlight;
+        private string rewardBossToAnnounce;
         private Button returnContinue;
         private Button rewardAd;
         private Button rewardPass;
@@ -64,6 +69,67 @@ namespace SpaceJunkCleaner
             rewardPass.interactable = enabled;
             returnContinue.interactable = !busy;
         }
+
+        public bool IsOfflineRewardDelivering => offlineRewardFlight;
+
+        public void DeliverOfflineReward(double amount)
+        {
+            Vector2 origin = ScreenCenter(returnScrap.rectTransform);
+            rewardBossToAnnounce = awayLastBoss;
+            ClearReturnSummary();
+            rewardInFlight = amount;
+            rewardFlightAge = 0f;
+            var flight = new GameObject("Offline reward flight", typeof(RectTransform));
+            offlineRewardFlight = (RectTransform)flight.transform;
+            offlineRewardFlight.SetParent(safeAreaRoot, false);
+            offlineRewardFlight.sizeDelta = new Vector2(150f, 64f);
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(safeAreaRoot, origin, null, out rewardFlightFrom);
+            offlineRewardFlight.localPosition = rewardFlightFrom;
+
+            RectTransform icon = AddIcon(offlineRewardFlight, UiArt.IconScrap,
+                new Vector2(0.5f, 0.5f), new Vector2(-34f, 0f));
+            if (icon)
+                icon.sizeDelta = new Vector2(38f, 38f);
+            var amountLabel = AddLabel(offlineRewardFlight, $"+{CleanupNumber.Format(amount)}", 26, Mint,
+                TextAlignmentOptions.Center, 0.5f, -28f, 28f, bold: true);
+            amountLabel.font = UiFonts.BoldOutline;
+            amountLabel.rectTransform.offsetMin = new Vector2(55f, amountLabel.rectTransform.offsetMin.y);
+        }
+
+        private void AnimateOfflineReward(float delta)
+        {
+            if (!offlineRewardFlight)
+                return;
+
+            rewardFlightAge += delta;
+            float progress = Mathf.Clamp01(rewardFlightAge / 0.7f);
+            float eased = progress * progress * (3f - 2f * progress);
+            var destination = scrapIcon ? scrapIcon : scrap.rectTransform;
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(safeAreaRoot, ScreenCenter(destination), null, out Vector2 target);
+            offlineRewardFlight.localPosition = Vector2.Lerp(rewardFlightFrom, target, eased) +
+                Vector2.left * (Mathf.Sin(eased * Mathf.PI) * 66f);
+            offlineRewardFlight.localScale = Vector3.one * Mathf.Lerp(1f, 0.42f, eased);
+
+            if (progress < 1f)
+                return;
+            string boss = rewardBossToAnnounce;
+            CancelOfflineRewardFlight();
+            if (lastRun != null)
+                Refresh(lastRun, lastStalled);
+            SummaryClosed?.Invoke(boss);
+        }
+
+        private void CancelOfflineRewardFlight()
+        {
+            if (offlineRewardFlight)
+                UnityEngine.Object.Destroy(offlineRewardFlight.gameObject);
+            offlineRewardFlight = null;
+            rewardInFlight = 0d;
+            rewardBossToAnnounce = null;
+        }
+
+        private static Vector2 ScreenCenter(RectTransform rect) =>
+            RectTransformUtility.WorldToScreenPoint(null, rect.TransformPoint(rect.rect.center));
 
         private void ClearReturnSummary()
         {

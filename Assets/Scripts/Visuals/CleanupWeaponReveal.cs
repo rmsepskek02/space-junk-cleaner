@@ -140,6 +140,11 @@ namespace SpaceJunkCleaner
                     Next();
                 return;
             }
+            if (Blocked?.Invoke() == true)
+            {
+                group.alpha = 0f;
+                return;
+            }
             float before = age;
             age += Time.deltaTime;
             if (before < PopTime + HoldTime && age >= PopTime + HoldTime)

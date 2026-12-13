@@ -32,7 +32,11 @@ namespace SpaceJunkCleaner
 
         public bool IsAccountChoicePending { get; private set; }
 
-        public void DiscardAccountReturnSummary() => ClearReturnSummary();
+        public void DiscardAccountReturnSummary()
+        {
+            CancelOfflineRewardFlight();
+            ClearReturnSummary();
+        }
 
         public void BuildAccountPanel(bool isFirstRun, CleanupSplash splash, UnityAction onFirstAccountChosen, Func<bool, Task<(bool success, string message)>> openGoogle,
             Func<Task<(bool success, string message)>> synchronize, Func<(bool success, string message)> openGuest,
@@ -167,50 +171,45 @@ namespace SpaceJunkCleaner
             var choice = new TaskCompletionSource<CleanupSaveData>();
             RectTransform overlay = Overlay("Guest transfer review", 0.9f);
             RectTransform frame = AddFrame("Guest transfer", overlay);
-            StretchRow(frame, 0.5f, -230f, 230f, 25f);
-            AddLabel(frame, "Google에 게스트 진행 연동", 23, Color.white, TextAlignmentOptions.Center,
-                1f, -54f, -10f, bold: true);
-            AddLabel(frame, "연동이 끝나면 기기 게스트 진행이 사라져요.", 16, Color.white,
-                TextAlignmentOptions.Center, 1f, -97f, -56f);
+            StretchRow(frame, 0.5f, -275f, 275f, 25f);
+            AddLabel(frame, "이어갈 진행 선택", 27, Color.white, TextAlignmentOptions.Center,
+                1f, -55f, -9f, bold: true);
+            AddLabel(frame, "연동이 끝나면 기기 게스트 기록은 사라져요.", 17, Muted,
+                TextAlignmentOptions.Center, 1f, -87f, -56f);
 
             CleanupSaveData selected = google == null ? guest : null;
-            AddLabel(frame, TransferSummary("기기 게스트", guest), 16, Color.white,
-                TextAlignmentOptions.TopLeft, 1f, -226f, -105f);
-            AddLabel(frame, google == null ? "Google 계정에 저장된 진행이 없어요." : TransferSummary("Google 계정", google),
-                16, Color.white, TextAlignmentOptions.TopLeft, 1f, -350f, -230f);
             (Button confirm, _) = AddButton(frame, "Confirm guest transfer", Mint, () => Finish(selected));
-            StretchRow((RectTransform)confirm.transform, 0f, 50f, 91f, 28f);
-            var confirmText = AddLabel(confirm.transform, "게스트 진행 연동", 19, Ink,
-                TextAlignmentOptions.Center, 0.5f, -19f, 19f, bold: true);
-            confirm.interactable = selected != null;
+            StretchRow((RectTransform)confirm.transform, 0f, 54f, 103f, 24f);
+            var confirmText = AddLabel(confirm.transform, "선택한 진행으로 연동", 19, Ink,
+                TextAlignmentOptions.Center, 0.5f, -20f, 20f, bold: true);
 
-            if (google != null)
-            {
-                AddChoice("게스트 기록 선택", guest, 0f, 0.5f);
-                AddChoice("Google 기록 선택", google, 0.5f, 1f);
-            }
+            (Image background, TextMeshProUGUI indicator) guestCard = default, googleCard = default;
+            guestCard = AddTransferCard(frame, "기기 게스트", guest, 0f, 0.5f, () => Select(guest));
+            googleCard = AddTransferCard(frame, "Google 계정", google, 0.5f, 1f, () => Select(google));
+            Select(selected);
 
             (Button cancel, _) = AddButton(frame, "Cancel guest transfer", Rail, () => Finish(null));
-            StretchRow((RectTransform)cancel.transform, 0f, 4f, 45f, 28f);
+            StretchRow((RectTransform)cancel.transform, 0f, 8f, 49f, 24f);
             AddLabel(cancel.transform, "취소", 19, Color.white, TextAlignmentOptions.Center,
                 0.5f, -19f, 19f, bold: true);
             return choice.Task;
 
-            void AddChoice(string text, CleanupSaveData progress, float left, float right)
+            void Select(CleanupSaveData progress)
             {
-                (Button button, _) = AddButton(frame, text, Rail, () =>
-                {
-                    selected = progress;
-                    confirm.interactable = true;
-                    confirmText.text = progress == guest ? "게스트 기록으로 연동" : "Google 기록으로 연동";
-                });
-                var row = (RectTransform)button.transform;
-                row.anchorMin = new Vector2(left, 0f);
-                row.anchorMax = new Vector2(right, 0f);
-                row.offsetMin = new Vector2(6f, 99f);
-                row.offsetMax = new Vector2(-6f, 141f);
-                AddLabel(button.transform, text, 16, Color.white, TextAlignmentOptions.Center,
-                    0.5f, -17f, 17f, bold: true);
+                selected = progress;
+                confirm.interactable = selected != null;
+                confirmText.text = selected == guest ? "게스트 기록으로 연동" :
+                    selected != null ? "Google 기록으로 연동" : "기록을 선택해 주세요";
+                Paint(guestCard, guest, Mint);
+                Paint(googleCard, google, Violet);
+            }
+
+            void Paint((Image background, TextMeshProUGUI indicator) card, CleanupSaveData progress, Color accent)
+            {
+                bool active = progress != null && progress == selected;
+                card.background.color = active ? Color.Lerp(Rail, accent, 0.30f) : Rail;
+                card.indicator.color = active ? accent : Muted;
+                card.indicator.text = active ? "선택됨" : progress == null ? "" : "선택하기";
             }
 
             void Finish(CleanupSaveData progress)
@@ -220,14 +219,67 @@ namespace SpaceJunkCleaner
             }
         }
 
-        private static string TransferSummary(string title, CleanupSaveData progress)
+        private static (Image background, TextMeshProUGUI indicator) AddTransferCard(RectTransform frame, string title,
+            CleanupSaveData progress, float left, float right, UnityAction select)
         {
+            (Button button, Image background) = AddButton(frame, title, Rail, select);
+            var panel = (RectTransform)button.transform;
+            panel.anchorMin = new Vector2(left, 0f);
+            panel.anchorMax = new Vector2(right, 1f);
+            panel.offsetMin = new Vector2(left == 0f ? 18f : 5f, 115f);
+            panel.offsetMax = new Vector2(right == 1f ? -18f : -5f, -95f);
+            AddLabel(panel, title, 19, Color.white, TextAlignmentOptions.Center, 1f, -39f, -9f, bold: true);
+            var indicator = AddLabel(panel, "", 17, Muted, TextAlignmentOptions.Center, 0f, 7f, 37f, bold: true);
+
+            if (progress == null)
+            {
+                button.interactable = false;
+                AddLabel(panel, "저장된 진행 없음", 17, Muted, TextAlignmentOptions.Center, 0.55f, -25f, 25f);
+                return (background, indicator);
+            }
+
             string current = new StageInfo(progress.stage).Name;
             string best = new StageInfo(progress.bestStage).Name;
-            string time = DateTimeOffset.FromUnixTimeMilliseconds(Math.Min(progress.savedAtUtcMs, 253402300799999L)).ToLocalTime().ToString("MM-dd HH:mm");
+            string time = DateTimeOffset.FromUnixTimeMilliseconds(Math.Min(progress.savedAtUtcMs, 253402300799999L))
+                .ToLocalTime().ToString("MM-dd HH:mm");
             int research = progress.research == null ? 0 : System.Linq.Enumerable.Sum(progress.research);
-            int weapons = progress.auxiliary == null ? 0 : Array.FindAll(progress.auxiliary, w => w != CleanupWeapon.Laser).Length;
-            return $"{title}\n현재 {current} · 최고 {best} · 저장 {time}\n보조 무기 {weapons}개 장착 · 연구 총 {research}레벨\n고철 {progress.scrapValue:G4} · 부품 {progress.parts} · 연구 칩 {progress.chips}";
+
+            AddLabel(panel, current, 32, Mint, TextAlignmentOptions.Center, 1f, -82f, -38f, bold: true);
+            AddLabel(panel, $"최고 {best}", 17, Color.white, TextAlignmentOptions.Center, 1f, -106f, -80f);
+            AddLabel(panel, $"연구 총 Lv.{research}", 16, Muted, TextAlignmentOptions.Center, 1f, -134f, -107f);
+            AddTransferResource(panel, UiArt.IconScrap, "고철", CleanupNumber.Format(progress.scrapValue), -151f);
+            AddTransferResource(panel, UiArt.IconParts, "부품", progress.parts.ToString(), -180f);
+            AddTransferResource(panel, UiArt.IconChip, "칩", progress.chips.ToString(), -209f);
+
+            if (progress.auxiliary != null)
+            {
+                float x = -16f;
+                foreach (CleanupWeapon weapon in progress.auxiliary)
+                {
+                    if (weapon == CleanupWeapon.Laser)
+                        continue;
+                    var icon = AddIcon(panel, UiArt.WeaponIcon(weapon), new Vector2(0.5f, 1f), new Vector2(x, -241f));
+                    if (icon)
+                        icon.sizeDelta = new Vector2(24f, 24f);
+                    x += 32f;
+                }
+            }
+            AddLabel(panel, $"저장 {time}", 14, Muted, TextAlignmentOptions.Center, 1f, -274f, -254f);
+            return (background, indicator);
+        }
+
+        private static void AddTransferResource(Transform parent, Sprite sprite, string label, string count, float y)
+        {
+            var icon = AddIcon(parent, sprite, new Vector2(0f, 1f), new Vector2(25f, y));
+            if (icon)
+                icon.sizeDelta = new Vector2(20f, 20f);
+
+            var caption = AddLabel(parent, label, 15, Muted, TextAlignmentOptions.Left, 1f, y - 13f, y + 13f);
+            caption.rectTransform.offsetMin = new Vector2(icon ? 43f : 16f, y - 13f);
+            caption.rectTransform.offsetMax = new Vector2(-72f, y + 13f);
+            var value = AddLabel(parent, count, 19, Color.white, TextAlignmentOptions.Right, 1f, y - 13f, y + 13f, bold: true);
+            value.rectTransform.offsetMin = new Vector2(74f, y - 13f);
+            value.rectTransform.offsetMax = new Vector2(-16f, y + 13f);
         }
 
         private void ChooseGuestOrClose()

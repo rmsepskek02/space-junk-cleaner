@@ -49,7 +49,12 @@ namespace SpaceJunkCleaner
             }
 
             if (offer.TryClaim(SaveOfflineBonus))
-                hud.SetOfflineBonusStatus($"추가 고철 +{CleanupNumber.Format(offer.Scrap)} 지급 완료");
+            {
+                offlineBonus = null;
+                earnedAdOffer = null;
+                hud.DeliverOfflineReward(offer.Scrap);
+                hud.Refresh(run);
+            }
             else
                 hud.SetOfflineBonusStatus("추가 보상을 저장하지 못했어요. 다시 시도해 주세요.");
         }
@@ -71,7 +76,6 @@ namespace SpaceJunkCleaner
 
             run.SetScrapAfterOfflineBonus(awarded);
             lastLocalSaveAt = now;
-            hud.Refresh(run);
             return true;
         }
     }

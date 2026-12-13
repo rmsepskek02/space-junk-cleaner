@@ -528,6 +528,7 @@ namespace SpaceJunkCleaner
         /// <summary>매 프레임 호출. 스테이지 완료 띠를 사라지게 한다.</summary>
         public void Tick(float delta)
         {
+            AnimateOfflineReward(Time.unscaledDeltaTime);
             AnimateBossBar(delta);
             if (chipGainTime >= 0f)
             {
@@ -677,7 +678,7 @@ namespace SpaceJunkCleaner
             stage.text = string.IsNullOrEmpty(info.ChapterName)
                 ? $"<size=16><color=#A8C7DE>챕터 {info.Chapter}</color></size>  {info.Name}"
                 : $"{info.Name} · {info.ChapterName}";
-            scrap.text = CleanupNumber.Format(run.Scrap);
+            scrap.text = CleanupNumber.Format(System.Math.Max(0d, run.Scrap - rewardInFlight));
             if (scrapIcon)
                 scrapIcon.anchoredPosition = new Vector2(-16f - scrap.preferredWidth - 6f, scrapIcon.anchoredPosition.y);
             parts.text = run.Parts.ToString();

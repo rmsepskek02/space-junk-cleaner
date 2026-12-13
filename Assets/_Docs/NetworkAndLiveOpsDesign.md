@@ -93,3 +93,9 @@ Android 정식 출시 요구사항이다. 서버는 Unity Gaming Services(UGS)�
 - Unity Player Settings에서 표시 버전(`bundleVersion`)과 Android 배포 번호(`AndroidBundleVersionCode`)를 관리한다. Google Play에 새 AAB를 제출할 때 버전 코드는 기존 제출본보다 높인다. 검토 중인 배포 기준은 0.1.0, 버전 코드 1이다.
 - 게임 시작 시 Play In-App Update API로 현재 사용자에게 업데이트가 제공되는지 한 번 확인한다. 시작 화면과 오프라인 요약이 끝나면 현재 표시 버전과 함께 안내한다. 업데이트 버튼은 앱의 Google Play 페이지를 열고, 나중에 버튼은 안내를 닫는다. 오프라인, 업데이트 없음, 조회 오류 또는 8초 시간 초과 시 플레이를 계속한다.
 - 두 Play 배포본으로 확인한다. 안내 기능이 포함된 낮은 버전을 설치하고 해당 테스터에게 높은 버전을 제공한다. 낮은 버전에서 안내 문구, 나중에, 스토어 이동을 확인한 뒤 높은 버전 설치 후 안내가 사라지는지 확인한다. 오프라인 실행과 기존 저장 유지도 확인한다. [Google Play 업데이트 테스트](https://developer.android.com/guide/playcore/in-app-updates/test)
+
+## Google 계정 저장 복원
+
+첫 Google 로그인과 계정 화면의 저장 동기화 버튼에서 UGS Cloud Save Player Data의 `cleanup_progress`를 확인한다. 현재의 진행 저장 포맷과 로컬 저장 검사를 사용한다. 기존 클라우드 저장을 갱신할 때 쓰기 잠금을 적용하고 잠금 충돌 시 다시 조회한다. 첫 기록 생성은 Cloud Save API의 생성 요청을 사용한다. 저장 시각은 현재 단계에서 기기 UTC를 사용하고 최고 기록과 시각이 같으면 클라우드 저장을 선택한다. 결제 영수증과 유료 혜택은 별도 서버 검증 대상으로 둔다.
+
+실기기에서는 A 기기의 Google 연결 계정에서 저장 동기화를 누르고 B 기기에서 동일 Google 계정으로 처음 로그인한다. 스테이지, 장착 무기, 연구 및 재화가 한 묶음으로 복원되는지 확인한다. 이후 두 기기의 오프라인 진행을 만들어 계정 화면에서 동기화하고 최고 도달 스테이지와 저장 시각 순으로 선택되는지 확인한다. [Cloud Save API](https://docs.unity.com/en-us/cloud-save/tutorials/rest-api)

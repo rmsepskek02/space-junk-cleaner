@@ -5,7 +5,7 @@ using UnityEngine.SceneManagement;
 
 namespace SpaceJunkCleaner
 {
-    internal sealed class CleanupPrototype : MonoBehaviour
+    internal sealed partial class CleanupPrototype : MonoBehaviour
     {
         private const float BeamDuration = 0.12f;
         private const float PulseDuration = 0.2f;
@@ -166,6 +166,7 @@ namespace SpaceJunkCleaner
             }
             save = new CleanupSave(Application.persistentDataPath);
             CleanupSaveData restored = save.Load();
+            lastLocalSaveAt = restored?.savedAtUtcMs ?? UtcNow();
             int stageIndex = restored?.stage ?? 1;
             grid = CleanupStage.Build(stageIndex, restored?.layoutVersion);
             run = new CleanupRun(restored, grid.Remaining);
@@ -181,7 +182,11 @@ namespace SpaceJunkCleaner
             new GameObject("Cleanup audio").AddComponent<CleanupAudio>().transform.SetParent(transform, false);
             hud = new CleanupHud(transform, BuyUpgrade, EquipWeapon, DrawWeapon, ToggleAutoDraw, ToggleAutoMerge, MergeNow,
                 BuyResearch, RequestReturn, ConfirmReturn, ClaimMission);
-            hud.BuildAccountPanel(restored == null, splash, () => SaveProgress(UtcNow()));
+            hud.BuildAccountPanel(restored == null, splash, () =>
+            {
+                if (settling == null)
+                    SaveProgress(UtcNow());
+            }, SynchronizeAccountSave);
             StartCoroutine(PlayUpdateCheck.Check(() => updateNoticePending = true));
             hud.RefreshAudioToggles();
             // 시작 화면은 HUD보다 먼저 떠 있다. 첫 프레임 전에 생기는 띠(예: "4-5 보스")도 막는다(AND-003).
@@ -250,7 +255,7 @@ namespace SpaceJunkCleaner
             hud.Tick(delta);
             hud.RefreshAccountPanel();
             TryShowUpdateNotice();
-            if (hud.IsAccountChoicePending)
+            if (hud.IsAccountChoicePending || cloudSyncInProgress)
                 return;
             if (phase == Phase.Warping)
             {
@@ -463,8 +468,8 @@ namespace SpaceJunkCleaner
 
         private void SaveProgress(long now)
         {
-            if (!hud.IsAccountChoicePending)
-                save.Write(run, grid, removed, cell, now);
+            if (!hud.IsAccountChoicePending && save.Write(run, grid, removed, cell, now))
+                lastLocalSaveAt = now;
         }
 
         /// <summary>시작 화면이 떠 있는가. 그동안은 복귀 요약·띠·새 무기 카드를 띄우지 않는다(AND-003).</summary>

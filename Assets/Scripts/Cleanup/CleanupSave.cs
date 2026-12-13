@@ -73,8 +73,13 @@ namespace SpaceJunkCleaner
 
         public bool Write(CleanupRun run, CleanupGrid grid, List<Vector2Int> removed, Vector2Int cell, long savedAt)
         {
+            return Write(Capture(run, grid, removed, cell, savedAt));
+        }
+
+        public static CleanupSaveData Capture(CleanupRun run, CleanupGrid grid, List<Vector2Int> removed, Vector2Int cell, long savedAt)
+        {
             bool restartBoss = run.InBossFight && grid.HasBoss;
-            var data = new CleanupSaveData
+            return new CleanupSaveData
             {
                 version = Version,
                 layoutVersion = run.LayoutVersion,
@@ -106,6 +111,10 @@ namespace SpaceJunkCleaner
                 runCleared = run.RunCleared
             };
 
+        }
+
+        public bool Write(CleanupSaveData data)
+        {
             string pending = path + ".tmp";
             try
             {
@@ -147,14 +156,7 @@ namespace SpaceJunkCleaner
 
             try
             {
-                CleanupSaveData data = JsonUtility.FromJson<CleanupSaveData>(File.ReadAllText(file));
-                if (data == null || data.version < 1 || data.version > Version || data.savedAtUtcMs <= 0)
-                    return null;
-
-                if (data.version < Version)
-                    Migrate(data);
-                PadResearch(data);
-                return IsValid(data) ? data : null;
+                return Decode(File.ReadAllText(file));
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException)
             {
@@ -162,6 +164,19 @@ namespace SpaceJunkCleaner
             }
 
             return null;
+        }
+
+        public static CleanupSaveData Decode(string json)
+        {
+            if (string.IsNullOrWhiteSpace(json))
+                return null;
+            CleanupSaveData data = JsonUtility.FromJson<CleanupSaveData>(json);
+            if (data == null || data.version < 1 || data.version > Version || data.savedAtUtcMs <= 0)
+                return null;
+            if (data.version < Version)
+                Migrate(data);
+            PadResearch(data);
+            return IsValid(data) ? data : null;
         }
 
         /// <summary>

@@ -1,3 +1,5 @@
+using System;
+using System.Threading.Tasks;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
@@ -16,12 +18,14 @@ namespace SpaceJunkCleaner
         private Button accountGoogle;
         private Button accountClose;
         private GuestAuthentication account;
+        private Func<bool, Task<string>> syncAccountSave;
+        private string syncStatus;
         private bool connectingAccount;
         private UnityAction firstAccountChosen;
 
         public bool IsAccountChoicePending { get; private set; }
 
-        public void BuildAccountPanel(bool isFirstRun, CleanupSplash splash, UnityAction onFirstAccountChosen)
+        public void BuildAccountPanel(bool isFirstRun, CleanupSplash splash, UnityAction onFirstAccountChosen, Func<bool, Task<string>> synchronize)
         {
             account = GuestAuthentication.Instance;
             if (!account)
@@ -29,6 +33,7 @@ namespace SpaceJunkCleaner
 
             IsAccountChoicePending = isFirstRun;
             firstAccountChosen = onFirstAccountChosen;
+            syncAccountSave = synchronize;
             if (!isFirstRun)
                 account.EnableLocalSession();
 
@@ -85,12 +90,12 @@ namespace SpaceJunkCleaner
             if (!accountOverlay || !accountOverlay.activeSelf)
                 return;
 
-            accountGoogle.gameObject.SetActive(!account.GoogleConnected);
+            accountGoogle.gameObject.SetActive(true);
             accountGoogle.interactable = !account.Busy && !connectingAccount;
             accountClose.interactable = !connectingAccount;
-            accountGoogleLabel.text = IsAccountChoicePending ? "Google Play Games로 로그인" : "Google 계정 연결";
+            accountGoogleLabel.text = account.GoogleConnected ? "저장 동기화" : IsAccountChoicePending ? "Google Play Games로 로그인" : "Google 계정 연결";
             accountCloseLabel.text = IsAccountChoicePending ? "게스트로 시작" : "닫기";
-            accountStatus.text = account.Feedback ?? (account.GoogleConnected
+            accountStatus.text = syncStatus ?? account.Feedback ?? (account.GoogleConnected
                 ? "Google 연결됨"
                 : "게스트 진행은 이 기기에 저장돼요.");
         }
@@ -98,8 +103,15 @@ namespace SpaceJunkCleaner
         private async void ConnectAccount()
         {
             connectingAccount = true;
+            syncStatus = null;
             RefreshAccountPanel();
-            bool connected = await account.ConnectPlayGames(!IsAccountChoicePending);
+            bool connected = account.GoogleConnected || await account.ConnectPlayGames(!IsAccountChoicePending);
+            if (connected)
+            {
+                syncStatus = "진행을 동기화하는 중…";
+                RefreshAccountPanel();
+                syncStatus = await syncAccountSave(IsAccountChoicePending);
+            }
             connectingAccount = false;
             if (connected && IsAccountChoicePending)
                 CloseAccount();

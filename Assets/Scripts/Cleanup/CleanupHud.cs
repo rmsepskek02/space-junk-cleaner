@@ -256,26 +256,15 @@ namespace SpaceJunkCleaner
             returnUpgrades = AddLabel(summary, "", 16, Muted, TextAlignmentOptions.Center, 1f, -188f, -164f);
             returnWeapons = AddLabel(summary, "", 15, Lilac, TextAlignmentOptions.Center, 1f, -212f, -190f);
             returnBoss = AddLabel(summary, "", 17, Gold, TextAlignmentOptions.Center, 1f, -240f, -214f, bold: true);
-            (Button continueButton, _) = AddButton(summary, "Continue", Mint, () =>
+            (returnContinue, _) = AddButton(summary, "Continue", Mint, () =>
             {
-                awayDebris = 0;
-                awayScrap = 0d;
-                awayDraws = 0;
-                awayMerges = 0;
-                awayUpgradeScrap = 0d;
-                awayWeapons = 0;
-                awayChips = 0;
-                awayParts = 0;
-                awayKills = 0;
-                awayFails = 0;
-                awayFrom = null;
                 string lastBoss = awayLastBoss;
-                awayLastBoss = null;
-                returnOverlay.SetActive(false);
+                ClearReturnSummary();
                 SummaryClosed?.Invoke(lastBoss);
             });
-            StretchRow((RectTransform)continueButton.transform, 0f, 15f, 71f, 20f);
-            AddLabel(continueButton.transform, "계속하기", 22, Ink, TextAlignmentOptions.Center, 0.5f, -24f, 24f, bold: true);
+            StretchRow((RectTransform)returnContinue.transform, 0f, 15f, 65f, 20f);
+            AddLabel(returnContinue.transform, "계속하기", 22, Ink, TextAlignmentOptions.Center, 0.5f, -24f, 24f, bold: true);
+            BuildOfflineBonus(summary);
             returnOverlay.SetActive(false);
 
             // 귀환 확인 창. 열려 있어도 청소는 계속되고, 받을 칩 수는 Refresh 때마다 갱신한다.

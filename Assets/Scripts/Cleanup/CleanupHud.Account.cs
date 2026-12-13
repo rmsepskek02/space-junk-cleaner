@@ -32,7 +32,7 @@ namespace SpaceJunkCleaner
 
         public bool IsAccountChoicePending { get; private set; }
 
-        public void DiscardAccountReturnSummary() => returnOverlay.SetActive(false);
+        public void DiscardAccountReturnSummary() => ClearReturnSummary();
 
         public void BuildAccountPanel(bool isFirstRun, CleanupSplash splash, UnityAction onFirstAccountChosen, Func<bool, Task<(bool success, string message)>> openGoogle,
             Func<Task<(bool success, string message)>> synchronize, Func<(bool success, string message)> openGuest,

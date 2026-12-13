@@ -305,6 +305,8 @@ namespace SpaceJunkCleaner
             return true;
         }
 
+        public void SetScrapAfterOfflineBonus(double savedScrap) => Scrap = savedScrap;
+
         public double CreditCleanup(double reward)
         {
             double gained = Math.Floor(reward * Upgrades.ScrapMultiplier * Research.ScrapMultiplier);

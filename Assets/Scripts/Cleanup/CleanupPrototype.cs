@@ -183,6 +183,7 @@ namespace SpaceJunkCleaner
             new GameObject("Cleanup audio").AddComponent<CleanupAudio>().transform.SetParent(transform, false);
             hud = new CleanupHud(transform, BuyUpgrade, EquipWeapon, DrawWeapon, ToggleAutoDraw, ToggleAutoMerge, MergeNow,
                 BuyResearch, RequestReturn, ConfirmReturn, ClaimMission);
+            hud.ConfigureOfflineBonus(ClaimOfflineBonus);
             hud.BuildAccountPanel(restored == null, splash, () =>
             {
                 if (settling == null)
@@ -230,6 +231,7 @@ namespace SpaceJunkCleaner
             // 오프라인에서 보스를 격파했으면 복귀 요약을 닫은 뒤 배너만 짧게 띄운다(F8).
             hud.SummaryClosed += lastBoss =>
             {
+                offlineBonus = null;
                 if (lastBoss != null)
                     celebration.Show($"보스 {lastBoss} 격파!", "자리를 비운 동안", 2f);
             };
@@ -351,7 +353,7 @@ namespace SpaceJunkCleaner
 
         private void OnApplicationPause(bool paused)
         {
-            if (run == null || hud.IsAccountChoicePending || cloudSyncInProgress)
+            if (run == null || hud.IsAccountChoicePending || cloudSyncInProgress || showingRewardAd)
                 return;
 
             if (paused)
@@ -475,7 +477,11 @@ namespace SpaceJunkCleaner
                 string from = settleFrom, to = run.Info.Name;
                 bool capped = settleCapped;
                 int capMinutes = (int)(run.Research.OfflineCapSeconds / 60d);
-                pendingSummary = () => hud.ShowReturnSummary(result, earned, upgradesAfter, levelsAfter, from, to, capped, capMinutes);
+                pendingSummary = () =>
+                {
+                    hud.ShowReturnSummary(result, earned, upgradesAfter, levelsAfter, from, to, capped, capMinutes);
+                    PresentOfflineBonus(System.Math.Max(0d, earned));
+                };
                 ShowPendingSummary();
             }
             if (result.BossFails > 0)

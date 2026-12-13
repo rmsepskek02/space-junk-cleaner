@@ -245,6 +245,7 @@ namespace SpaceJunkCleaner
             recentStages.Clear();
             stalledGlow = false;
             hud.CloseReturnConfirm();
+            offlineBonus = null;
             hud.DiscardAccountReturnSummary();
             ApplyOffline(progress.savedAtUtcMs, UtcNow());
             if (settling == null)

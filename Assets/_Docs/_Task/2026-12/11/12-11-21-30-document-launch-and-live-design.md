@@ -522,3 +522,13 @@ Unity Editor에서 지구 3-5 격파 → 달 4-1~4-5 → 채굴기 실패·재�
 - 원인 판단 — CLI 명령과 파일 형식은 문서와 일치한다. C# 모듈은 생성 시 바로 게시된다. CLI 공개 소스의 UploadFromFile에는 업로드 호출이 보이지 않아 성공 메시지와 원격 상태가 불일치하는 현상과 일치한다. 설치된 바이너리의 정확한 내부 동작까지 확인한 것은 아니다.
 - 권장 경로 — Unity 6000.3.10f1의 별도 배포 사본에서 Cloud Code 2.9.0과 호환 Deployment 패키지, 모듈 전용 .sln, .NET 10 Linux x64 게시 프로필, 해당 .sln을 가리키는 .ccmr을 준비한다. 확인한 Editor 패키지의 업로드 코드는 프로젝트 ID와 환경 ID를 포함해 CreateModuleAsync를 호출한다. 로컬 준비 및 게시 빌드를 확인하고 승인 후 Services → Deployment에서 development와 모듈 하나를 선택해 Deploy Selected를 실행한다. CLI 목록과 함수 명세로 확인한다.
 - 이번 회차에서는 원격 배포를 실행하지 않았다.
+
+#### 2026-12-13 KST — 승인된 Unity Editor 배포
+
+- 조직과 프로젝트 연결을 유지한 별도 Unity 사본에서 모듈 한 개만 development로 배포한다.
+- 원격 목록과 함수 명세가 일치하면 결과를 기록하고 Muse에게 전달한다.
+
+- 배포 결과 — 2026-12-13 23:20:45 KST에 Gorounity / Space Junk Cleaner의 development에 PlayPurchaseValidation을 등록했다. Unity 6000.3.10f1에서 Cloud Code 2.9.0과 Deployment 1.7.2를 사용하고 Deployment 창에서 모듈 하나의 Deploy Selected를 실행했다.
+- 처음에는 모듈 컴파일과 ZIP 생성이 성공한 뒤 업로드가 67%에서 Curl 오류 28과 상태 코드 0 0으로 중단됐다. 재시도에서 서버가 요청 읽기 시간 초과를 반환했다. 배포 전용 사본에서 모듈 multipart 전송을 .NET HTTP로 바꾸고 HTTPS와 승인된 프로젝트·환경 ID를 확인한 뒤 같은 Editor 배포를 다시 실행해 등록에 성공했다. 해당 전송 변경은 로컬 배포 사본에만 있다.
+- UGS CLI 2.0.0의 development 모듈 목록은 PlayPurchaseValidation 한 개를 반환했다. get-spec의 OpenAPI 1.0.0에서 GetTestCredits와 VerifyTestPurchase 두 POST 경로를 확인했다. production 목록은 읽기 전용 검증에서 0개였다.
+- Muse는 Dashboard의 development에서 모듈과 두 함수를 재확인한다. 실제 함수 호출과 구매 검증은 Alpha 배포 및 테스트 상품 활성화 뒤 허용된 라이선스 테스터로 진행한다. Secret과 Cloud Save 원장은 수정하지 않았다.

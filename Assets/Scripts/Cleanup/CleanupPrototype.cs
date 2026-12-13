@@ -255,6 +255,8 @@ namespace SpaceJunkCleaner
             hud.Tick(delta);
             hud.RefreshAccountPanel();
             TryShowUpdateNotice();
+            if (!hud.IsAccountChoicePending)
+                TryAutoBackup();
             if (hud.IsAccountChoicePending || cloudSyncInProgress)
                 return;
             if (phase == Phase.Warping)

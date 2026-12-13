@@ -85,6 +85,12 @@ namespace SpaceJunkCleaner
             RefreshAccountPanel();
         }
 
+        public void NotifyCloudBackupConflict()
+        {
+            syncStatus = "다른 저장을 확인했어요. 저장 동기화를 눌러 주세요.";
+            RefreshAccountPanel();
+        }
+
         public void RefreshAccountPanel()
         {
             if (!accountOverlay || !accountOverlay.activeSelf)

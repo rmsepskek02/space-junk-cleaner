@@ -1,4 +1,5 @@
 using System;
+using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
 using Unity.Services.Authentication;
@@ -33,11 +34,17 @@ namespace SpaceJunkCleaner
             return stageOrder > 0 || (stageOrder == 0 && remote.savedAtUtcMs >= local.savedAtUtcMs);
         }
 
-        internal static async Task<CleanupSaveData> Synchronize(CleanupSaveData local)
+        internal static bool CanAutoWrite(string confirmed, string remoteFingerprint) =>
+            string.Equals(confirmed, remoteFingerprint ?? "", StringComparison.Ordinal);
+
+        internal static async Task<(CleanupSaveData remote, string fingerprint)> Synchronize(CleanupSaveData local, bool automatic = false)
         {
             var auth = AuthenticationService.Instance;
             string player = auth.PlayerId;
             string url = $"https://cloud-save.services.api.unity.com/v1/data/projects/{Uri.EscapeDataString(Application.cloudProjectId)}/players/{Uri.EscapeDataString(player)}/items";
+            string localValue = local == null ? null : JsonUtility.ToJson(local);
+            string localFingerprint = localValue == null ? null : Fingerprint(localValue);
+            string confirmed = PlayerPrefs.GetString(BaselineKey(player), "");
             for (int attempt = 0; attempt < 2; attempt++)
             {
                 Item serverItem;
@@ -55,19 +62,26 @@ namespace SpaceJunkCleaner
                 {
                     var remote = CleanupSave.Decode(serverItem.value)
                         ?? throw new InvalidOperationException("The cloud save cannot be read by this version.");
-                    if (PreferRemote(local, remote))
-                        return local != null && JsonUtility.ToJson(local) == JsonUtility.ToJson(remote) ? null : remote;
+                    string remoteFingerprint = Fingerprint(serverItem.value);
+                    if (localFingerprint == remoteFingerprint)
+                    {
+                        Acknowledge(player, remoteFingerprint);
+                        return (null, remoteFingerprint);
+                    }
+                    if (PreferRemote(local, remote) || (automatic && !CanAutoWrite(confirmed, remoteFingerprint)))
+                        return (remote, remoteFingerprint);
                     if (string.IsNullOrEmpty(serverItem.writeLock))
                         throw new InvalidOperationException("Cloud Save did not return a write lock.");
                 }
                 if (local == null)
-                    return null;
+                    return (null, null);
+                if (automatic && serverItem == null && !CanAutoWrite(confirmed, null))
+                    return (null, null);
 
-                string value = JsonUtility.ToJson(local);
                 // Omit writeLock when creating the record. An existing record must use its current lock.
                 string body = serverItem == null
-                    ? JsonUtility.ToJson(new NewItem { value = value })
-                    : JsonUtility.ToJson(new Item { value = value, writeLock = serverItem.writeLock });
+                    ? JsonUtility.ToJson(new NewItem { value = localValue })
+                    : JsonUtility.ToJson(new Item { value = localValue, writeLock = serverItem.writeLock });
                 using var write = new UnityWebRequest(url, UnityWebRequest.kHttpVerbPOST)
                 {
                     uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(body)),
@@ -76,12 +90,32 @@ namespace SpaceJunkCleaner
                 write.SetRequestHeader("Content-Type", "application/json");
                 await Send(write, auth, player);
                 if (write.result == UnityWebRequest.Result.Success)
-                    return null;
+                {
+                    Acknowledge(player, localFingerprint);
+                    return (null, localFingerprint);
+                }
                 if (write.responseCode != 409)
                     throw new InvalidOperationException($"Cloud Save write failed ({write.responseCode}).");
             }
 
             throw new InvalidOperationException("Cloud Save changed while synchronizing.");
+        }
+
+        internal static void Acknowledge(string player, string fingerprint)
+        {
+            string key = BaselineKey(player);
+            if (PlayerPrefs.GetString(key, "") == fingerprint)
+                return;
+            PlayerPrefs.SetString(key, fingerprint);
+            PlayerPrefs.Save();
+        }
+
+        private static string BaselineKey(string player) => $"cleanup.cloud.baseline.{Application.cloudProjectId}.{player}";
+
+        private static string Fingerprint(string value)
+        {
+            using var sha = SHA256.Create();
+            return Convert.ToBase64String(sha.ComputeHash(Encoding.UTF8.GetBytes(value)));
         }
 
         [Serializable]

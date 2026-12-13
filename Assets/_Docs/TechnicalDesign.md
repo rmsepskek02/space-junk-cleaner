@@ -108,11 +108,11 @@ Seeking ─▶ Flying ─▶ Cleaning ─▶ Departing ─▶ Seeking …
   - 클라우드(Linux). `Tools/run-tests.sh [EditMode|PlayMode|All] [Unity 추가 인자]`. 예) `Tools/run-tests.sh`, `Tools/run-tests.sh EditMode -testFilter OfflineSettlementTests`. 결과 XML과 로그는 `SJC_TEST_OUT`(없으면 임시 폴더)에 쓰고, 통과·실패 수와 실패한 테스트 이름을 출력한다. 실패나 컴파일 오류가 있으면 0이 아닌 값으로 끝난다. 실행 뒤 남은 Unity 보조 프로세스, 폰트 에셋 변경, Test Framework가 `persistentDataPath`에 따로 쓰는 `TestResults.xml`을 정리한다. Unity가 이미 이 프로젝트를 열고 있으면 실행할 수 없다.
   - Windows(Unity Editor). Window → General → Test Runner를 열고 EditMode 또는 PlayMode 탭에서 Run All(또는 테스트를 골라 Run Selected)을 누른다. 명령줄로는 Editor를 닫은 뒤 `"<Unity 설치 경로>\Editor\Unity.exe" -batchmode -projectPath . -runTests -testPlatform EditMode -testResults results.xml -logFile log.txt`로 실행하고 `results.xml`을 확인한다.
 - 주요 검증.
-  - 1단계 스테이지·업그레이드·저장 이행·30분 상한([기록](_Task/11-28-20-24-implement-stage-progression-and-upgrades.md)).
-  - 2단계 칩 적립·귀환 중복 방지·관통·연구 효과([기록](_Task/11-28-20-59-implement-return-and-research.md)).
-  - 3단계 보스·파편·실패와 반복·오프라인 보스·첫 벽, F1 병합 뒤 재검증([기록](_Task/11-28-21-40-implement-boss-and-offline-progress.md)).
-  - 통합 흐름. 새 게임부터 보스, 귀환, 연구, 보스전 중 귀환, 반복 청소·보스전 중 일시 정지까지 한 판에서 돌리며 매 프레임 "청소 수 + 남은 잔해 = 스테이지 잔해 수", "잔해 화면 수 = 격자 잔해 수", "보스 화면은 보스전일 때만"을 확인했다. 위반 0([기록](_Task/11-28-23-14-verify-integrated-core-loop-flow.md)).
-  - 오프라인 정산 시간과 나눠 계산한 결과의 일치([기록](_Task/11-28-23-42-measure-offline-settlement-cost.md)).
+  - 1단계 스테이지·업그레이드·저장 이행·30분 상한([기록](_Task/2026-11/28/11-28-20-24-implement-stage-progression-and-upgrades.md)).
+  - 2단계 칩 적립·귀환 중복 방지·관통·연구 효과([기록](_Task/2026-11/28/11-28-20-59-implement-return-and-research.md)).
+  - 3단계 보스·파편·실패와 반복·오프라인 보스·첫 벽, F1 병합 뒤 재검증([기록](_Task/2026-11/28/11-28-21-40-implement-boss-and-offline-progress.md)).
+  - 통합 흐름. 새 게임부터 보스, 귀환, 연구, 보스전 중 귀환, 반복 청소·보스전 중 일시 정지까지 한 판에서 돌리며 매 프레임 "청소 수 + 남은 잔해 = 스테이지 잔해 수", "잔해 화면 수 = 격자 잔해 수", "보스 화면은 보스전일 때만"을 확인했다. 위반 0([기록](_Task/2026-11/28/11-28-23-14-verify-integrated-core-loop-flow.md)).
+  - 오프라인 정산 시간과 나눠 계산한 결과의 일치([기록](_Task/2026-11/28/11-28-23-42-measure-offline-settlement-cost.md)).
 
 
 ## 10. 정식 출시 기술 방향
@@ -147,7 +147,7 @@ Seeking ─▶ Flying ─▶ Cleaning ─▶ Departing ─▶ Seeking …
 
 ### 10.3. 출시 오프라인 정산
 
-- 상한은 기본 8시간, 연구로 최대 12시간, 기간권으로 최대 36시간이다([게임 기획서 11.4](GameDesign.md#114-출시-오프라인-보상)). 지금 방식은 Editor에서 1시간에 약 150ms가 들어 그대로는 36시간을 감당하기 어렵다([측정](_Task/11-28-23-42-measure-offline-settlement-cost.md)).
+- 상한은 기본 8시간, 연구로 최대 12시간, 기간권으로 최대 36시간이다([게임 기획서 11.4](GameDesign.md#114-출시-오프라인-보상)). 지금 방식은 Editor에서 1시간에 약 150ms가 들어 그대로는 36시간을 감당하기 어렵다([측정](_Task/2026-11/28/11-28-23-42-measure-offline-settlement-cost.md)).
 - 정밀 시뮬레이션을 유지하되 강화를 사지 않은 반복 바퀴를 건너뛴다. 측정에서 구매 없는 바퀴는 0.01초 단위까지 같은 길이로 반복됐고, 보스 재도전은 강화를 산 뒤에만 해서 그 바퀴에는 무작위 요소가 없다. 다음 구매가 가능해지는 바퀴 수까지 한 번에 곱하고, 상태가 바뀌면 다시 시뮬레이션한다.
 - 계정 로그인 확인 로딩 중에 나눠 계산한다. 완료 기준은 36시간 정산이 휴대폰에서 2초 이내이고 결과가 건너뛰지 않은 계산과 같은 것이다. 나눠 계산할 때 한 프레임 예산(8ms)을 넘는 단위도 함께 줄인다.
 - 시간 기준(서버 시간 → 부팅 후 경과 시간 → 기기 시간)은 [계정·네트워크·운영](NetworkAndLiveOpsDesign.md#오프라인-정산의-시간-기준)을 따른다.

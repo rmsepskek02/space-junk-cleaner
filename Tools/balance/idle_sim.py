@@ -1,5 +1,5 @@
 import math, sys
-# 프로토타입 밸런스 시뮬레이션 (Assets/_Docs/_Task/11-28-17-52-plan-core-loop-feature-roadmap.md F6 논의용)
+# 프로토타입 밸런스 시뮬레이션 (Assets/_Docs/_Task/2026-11/28/11-28-17-52-plan-core-loop-feature-roadmap.md F6 논의용)
 # 온라인 플레이를 가정하고, 고철이 생기면 가장 싼 업그레이드(공격력·공격 속도·고철 획득)를 산다.
 # 잔해 한 개 시간 = 이동 + 조준 + (발사 수 - 1) × 발사 간격 + 출발. 실제 게임 시간 상수를 쓴다.
 # 사용법: python3 Tools/balance/idle_sim.py

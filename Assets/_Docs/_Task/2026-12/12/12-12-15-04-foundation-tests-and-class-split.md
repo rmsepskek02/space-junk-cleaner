@@ -3,7 +3,7 @@
 - 작성. 2026-12-12 15:04 KST
 - 담당. Claude Code(클라우드, `claude/happy-darwin-gdkxis`)
 - 상태. 12-12 테스트 환경 구성(범위 1~5)과 에셋 작업 확인 완료. Windows Test Runner와 실기기 확인이 남았다. AND-008·클래스 분리·서비스 인터페이스는 보류.
-- 근거. [출시 로드맵](../ReleaseRoadmap.md#작업-순서-2026-12-12-합의) 1단계 "기반 정비". [기술서 10.3·10.4](../TechnicalDesign.md#104-서비스-경계와-작업-분담), [실기기 기록 AND-008 처리 결정](../AndroidTestLog.md#and-008-처리-결정-1201), AND-008 등록 기록은 [통합 흐름 검증](11-28-23-14-verify-integrated-core-loop-flow.md)에 있다.
+- 근거. [출시 로드맵](../../../ReleaseRoadmap.md#작업-순서-2026-12-12-합의) 1단계 "기반 정비". [기술서 10.3·10.4](../../../TechnicalDesign.md#104-서비스-경계와-작업-분담), [실기기 기록 AND-008 처리 결정](../../../AndroidTestLog.md#and-008-처리-결정-1201), AND-008 등록 기록은 [통합 흐름 검증](../../2026-11/28/11-28-23-14-verify-integrated-core-loop-flow.md)에 있다.
 
 ## 목표
 
@@ -117,8 +117,8 @@
    - `Tools/run-tests.sh [EditMode|PlayMode|All]`. xvfb-run + `-batchmode -runTests -testPlatform <모드> -testResults <xml> -logFile <log>`로 실행하고, 결과 XML의 통과·실패 수를 요약해 출력하며 실패가 있으면 0이 아닌 값으로 끝난다. Unity 경로는 `ProjectSettings/ProjectVersion.txt`에서 읽고, 결과는 저장소 밖 임시 폴더(지정 가능)에 쓴다. 끝나면 남은 `Unity.ILPP.Runner`·`UnityAutoQuitter` 프로세스를 정리하고 `Assets/Art/Fonts` 변경을 되돌린다.
    - Windows. Unity Editor의 Window → General → Test Runner에서 EditMode·PlayMode 탭으로 실행하는 방법을 문서에 적는다(명령줄 예시도 함께).
 5. 문서
-   - [기술서 9. 검증](../TechnicalDesign.md#9-검증)에 테스트 위치, asmdef 구성, 클라우드·Windows 실행 방법을 추가한다.
-   - [출시 로드맵 작업 방식](../ReleaseRoadmap.md#작업-방식-2026-12-12-합의)에 "패키지를 추가해 게임 코드에서 쓰면 `SpaceJunkCleaner.asmdef` 참조도 함께 고친다"를 추가한다.
+   - [기술서 9. 검증](../../../TechnicalDesign.md#9-검증)에 테스트 위치, asmdef 구성, 클라우드·Windows 실행 방법을 추가한다.
+   - [출시 로드맵 작업 방식](../../../ReleaseRoadmap.md#작업-방식-2026-12-12-합의)에 "패키지를 추가해 게임 코드에서 쓰면 `SpaceJunkCleaner.asmdef` 참조도 함께 고친다"를 추가한다.
 
 ### 제외
 
@@ -198,7 +198,7 @@
   - 정상. `Tools/run-tests.sh`로 EditMode 32/32(20초), PlayMode 2/2(32초), 스크립트 exit 0, 전체 약 55초. 실행 뒤 작업 트리와 저장 폴더가 그대로였다.
   - 실패. 달 에셋 테스트의 기대 값을 99로 바꾸고 `EditMode -testFilter StageLayoutTests`로 돌리자 27개 중 1개 실패, 실패 테스트 이름 출력, 스크립트 exit 1. 되돌렸다.
   - 컴파일 오류. 문법 오류 파일을 넣자 "결과 XML 없음", 오류 위치(`error CS1525`)와 "Scripts have compiler errors" 출력, exit 1. 파일을 지웠다.
-- 문서. [기술서 9. 검증](../TechnicalDesign.md#9-검증)에 asmdef 구성, 현재 테스트, 클라우드·Windows 실행 방법을 추가했다. [출시 로드맵 작업 방식](../ReleaseRoadmap.md#작업-방식-2026-12-12-합의)에 패키지 추가 시 게임 asmdef 참조를 함께 고친다는 규칙과 테스트 실행 방법 링크를 추가했다.
+- 문서. [기술서 9. 검증](../../../TechnicalDesign.md#9-검증)에 asmdef 구성, 현재 테스트, 클라우드·Windows 실행 방법을 추가했다. [출시 로드맵 작업 방식](../../../ReleaseRoadmap.md#작업-방식-2026-12-12-합의)에 패키지 추가 시 게임 asmdef 참조를 함께 고친다는 규칙과 테스트 실행 방법 링크를 추가했다.
 - 남은 항목.
   - Windows Test Runner 실행과 Windows Editor에서의 첫 컴파일(Codex 또는 사용자).
   - asmdef 도입 뒤 실기기 Build and Run 시작 확인(Codex QA).

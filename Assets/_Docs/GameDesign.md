@@ -4,7 +4,7 @@
 
 - 엔진과 기기. Unity 6000.3.10f1(Universal 2D), Android 세로 화면.
 - 레퍼런스. 총잡이 고양이([실기기 분석](../../_docs/2026-11-28_코어루프_실기기_분석.md), [레퍼런스 분석 PDF](총잡이_고양이_루프_분석과_Unity_개발_기획안.pdf)).
-- 함께 보는 문서. [기술서](TechnicalDesign.md) · [작업 이력](WorkHistory.md) · [무기 기능 기획서](FeatureDesign.md) · [코어 루프 로드맵과 논의 기록](_Task/11-28-17-52-plan-core-loop-feature-roadmap.md)
+- 함께 보는 문서. [기술서](TechnicalDesign.md) · [작업 이력](WorkHistory.md) · [무기 기능 기획서](FeatureDesign.md) · [코어 루프 로드맵과 논의 기록](_Task/2026-11/28/11-28-17-52-plan-core-loop-feature-roadmap.md)
 
 ## 1. 코어 루프
 

@@ -180,6 +180,7 @@ namespace SpaceJunkCleaner
             new GameObject("Cleanup audio").AddComponent<CleanupAudio>().transform.SetParent(transform, false);
             hud = new CleanupHud(transform, BuyUpgrade, EquipWeapon, DrawWeapon, ToggleAutoDraw, ToggleAutoMerge, MergeNow,
                 BuyResearch, RequestReturn, ConfirmReturn, ClaimMission);
+            hud.BuildAccountPanel(restored == null, splash, () => SaveProgress(UtcNow()));
             hud.RefreshAudioToggles();
             // 시작 화면은 HUD보다 먼저 떠 있다. 첫 프레임 전에 생기는 띠(예: "4-5 보스")도 막는다(AND-003).
             hud.QuietStrips = SplashShowing;
@@ -245,6 +246,9 @@ namespace SpaceJunkCleaner
 
             hud.UpdateSafeArea();
             hud.Tick(delta);
+            hud.RefreshAccountPanel();
+            if (hud.IsAccountChoicePending)
+                return;
             if (phase == Phase.Warping)
             {
                 Warp(delta);
@@ -323,7 +327,7 @@ namespace SpaceJunkCleaner
 
         private void OnApplicationPause(bool paused)
         {
-            if (run == null)
+            if (run == null || hud.IsAccountChoicePending)
                 return;
 
             if (paused)
@@ -454,7 +458,11 @@ namespace SpaceJunkCleaner
                 stalledGlow = true;
         }
 
-        private void SaveProgress(long now) => save.Write(run, grid, removed, cell, now);
+        private void SaveProgress(long now)
+        {
+            if (!hud.IsAccountChoicePending)
+                save.Write(run, grid, removed, cell, now);
+        }
 
         /// <summary>시작 화면이 떠 있는가. 그동안은 복귀 요약·띠·새 무기 카드를 띄우지 않는다(AND-003).</summary>
         private bool SplashShowing => splash && splash.IsShowing;

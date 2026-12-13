@@ -28,6 +28,9 @@ namespace SpaceJunkCleaner
         private float[] starPhase;
         private float age;
         private float fadeStart = -1f;
+        private bool waitingForAccount;
+
+        public Transform AccountChoiceRoot => group.transform;
 
         public bool IsShowing => group && group.gameObject.activeSelf;
         /// <summary>시작 화면이 아직 사라지기 전(완전히 덮고 있음). 사라지는 0.5초 동안은 false라 뒤 게임 화면이 함께 드러난다.</summary>
@@ -107,17 +110,29 @@ namespace SpaceJunkCleaner
                 return;
             // 시작 직후 불러오기·오프라인 정산으로 한 프레임이 길어도 바로 사라지지 않게, 프레임마다 최대 0.05초만 센다.
             age += Mathf.Min(Time.unscaledDeltaTime, 0.05f);
-            if (fadeStart < 0f && age >= HoldTime)
+            if (!waitingForAccount && fadeStart < 0f && age >= HoldTime)
                 fadeStart = age;
             Animate();
             if (fadeStart >= 0f && age - fadeStart >= FadeTime)
                 group.gameObject.SetActive(false);
         }
 
-        /// <summary>화면을 누르면 바로 사라지기 시작한다.</summary>
+        public void WaitForAccountChoice()
+        {
+            waitingForAccount = true;
+            hint.gameObject.SetActive(false);
+        }
+
+        public void CompleteAccountChoice()
+        {
+            waitingForAccount = false;
+            Skip();
+        }
+
+        /// <summary>계정 선택을 기다리는 동안에는 배경 탭과 자동 종료를 막는다.</summary>
         public void Skip()
         {
-            if (fadeStart < 0f)
+            if (!waitingForAccount && fadeStart < 0f)
                 fadeStart = age;
         }
 

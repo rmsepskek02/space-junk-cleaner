@@ -12,7 +12,7 @@ namespace SpaceJunkCleaner
     /// 같은 탭을 다시 누르면 패널이 접힌다. 상단 둘째 줄의 보라색 귀환 버튼은 확인 창을 거쳐 귀환한다(F2).
     /// 화면에 보이는 글자는 메이플스토리 TextMeshPro 폰트를 쓴다(AGENTS.md 5번).
     /// </summary>
-    internal sealed class CleanupHud
+    internal sealed partial class CleanupHud
     {
         private enum Tab { Upgrade, Weapon, Research }
 

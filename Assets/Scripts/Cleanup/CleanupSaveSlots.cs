@@ -15,14 +15,28 @@ namespace SpaceJunkCleaner
 
         public string ActivePlayer => PlayerPrefs.GetString(ActivePlayerKey, "");
 
+        public bool HasUnassignedLegacy => PlayerPrefs.GetInt("cleanup.save.scoped", 0) == 0 &&
+            new CleanupSave(root).HasFiles;
+
         public CleanupSave OpenActive()
         {
             string player = ActivePlayer;
             if (player.Length != 0)
                 return OpenGoogle(player);
 
-            var previous = new CleanupSave(root);
-            return previous.HasFiles ? previous : new CleanupSave(Path.Combine(root, "accounts", "guest"));
+            return HasUnassignedLegacy ? new CleanupSave(root) : OpenGuest();
+        }
+
+        public CleanupSave OpenGuest()
+        {
+            string generation = PlayerPrefs.GetString("cleanup.save.guest-generation", "");
+            return new CleanupSave(Path.Combine(root, "accounts", generation.Length == 0 ? "guest" : "guest-" + generation));
+        }
+
+        public static void ActivateGuest()
+        {
+            PlayerPrefs.DeleteKey(ActivePlayerKey);
+            PlayerPrefs.Save();
         }
 
         public CleanupSave OpenGoogle(string player) =>
@@ -37,11 +51,14 @@ namespace SpaceJunkCleaner
             return "google-" + BitConverter.ToString(digest).Replace("-", "").ToLowerInvariant();
         }
 
-        public static void ActivateGoogle(string player)
+        public static void ActivateGoogle(string player, bool retireGuest)
         {
             if (string.IsNullOrWhiteSpace(player))
                 throw new ArgumentException("A player ID is required.", nameof(player));
             PlayerPrefs.SetString(ActivePlayerKey, player);
+            PlayerPrefs.SetInt("cleanup.save.scoped", 1);
+            if (retireGuest)
+                PlayerPrefs.SetString("cleanup.save.guest-generation", Guid.NewGuid().ToString("N"));
             PlayerPrefs.Save();
         }
     }

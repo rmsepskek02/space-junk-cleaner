@@ -187,7 +187,17 @@ namespace SpaceJunkCleaner
             {
                 if (settling == null)
                     SaveProgress(UtcNow());
-            }, SynchronizeAccountSave);
+            }, interactive => OpenPlayGamesAccount(interactive), SynchronizeAccountSave, OpenGuestAccount,
+                () => saveSlots.ActivePlayer.Length != 0, () => OpenPlayGamesAccount(true, transfer: true),
+                () => !saveSlots.HasUnassignedLegacy);
+            var authentication = GuestAuthentication.Instance;
+            if (authentication && restored != null && saveSlots.ActivePlayer.Length == 0)
+            {
+                if (saveSlots.HasUnassignedLegacy)
+                    authentication.EnableLocalSession();
+                else
+                    authentication.ActivateGuest();
+            }
             StartCoroutine(PlayUpdateCheck.Check(() => updateNoticePending = true));
             hud.RefreshAudioToggles();
             // 시작 화면은 HUD보다 먼저 떠 있다. 첫 프레임 전에 생기는 띠(예: "4-5 보스")도 막는다(AND-003).
@@ -257,7 +267,10 @@ namespace SpaceJunkCleaner
             hud.RefreshAccountPanel();
             TryShowUpdateNotice();
             if (!hud.IsAccountChoicePending)
+            {
+                CheckPlayGamesAccountOnStartup();
                 TryAutoBackup();
+            }
             if (hud.IsAccountChoicePending || cloudSyncInProgress)
                 return;
             if (phase == Phase.Warping)
@@ -338,7 +351,7 @@ namespace SpaceJunkCleaner
 
         private void OnApplicationPause(bool paused)
         {
-            if (run == null || hud.IsAccountChoicePending)
+            if (run == null || hud.IsAccountChoicePending || cloudSyncInProgress)
                 return;
 
             if (paused)

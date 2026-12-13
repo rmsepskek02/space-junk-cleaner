@@ -41,7 +41,7 @@ namespace SpaceJunkCleaner
         {
             var auth = AuthenticationService.Instance;
             string player = auth.PlayerId;
-            string url = $"https://cloud-save.services.api.unity.com/v1/data/projects/{Uri.EscapeDataString(Application.cloudProjectId)}/players/{Uri.EscapeDataString(player)}/items";
+            string url = PlayerItemsUrl(player);
             string localValue = local == null ? null : JsonUtility.ToJson(local);
             string localFingerprint = localValue == null ? null : Fingerprint(localValue);
             string confirmed = PlayerPrefs.GetString(BaselineKey(player), "");
@@ -100,6 +100,47 @@ namespace SpaceJunkCleaner
 
             throw new InvalidOperationException("Cloud Save changed while synchronizing.");
         }
+
+        internal static async Task<(CleanupSaveData progress, string writeLock)> ReadForTransfer(string player)
+        {
+            var auth = AuthenticationService.Instance;
+            using var read = UnityWebRequest.Get(PlayerItemsUrl(player) + "?keys=" + Key);
+            await Send(read, auth, player);
+            if (read.result != UnityWebRequest.Result.Success)
+                throw new InvalidOperationException($"Cloud Save read failed ({read.responseCode}).");
+
+            var items = JsonUtility.FromJson<Items>(read.downloadHandler.text)?.results
+                ?? throw new InvalidOperationException("Cloud Save returned an invalid list.");
+            var item = Array.Find(items, candidate => candidate != null && candidate.key == Key);
+            if (item == null)
+                return (null, null);
+
+            var progress = CleanupSave.Decode(item.value)
+                ?? throw new InvalidOperationException("The cloud save cannot be read by this version.");
+            if (string.IsNullOrEmpty(item.writeLock))
+                throw new InvalidOperationException("Cloud Save did not return a write lock.");
+            return (progress, item.writeLock);
+        }
+
+        internal static async Task<string> CommitTransfer(string player, string writeLock, CleanupSaveData selected)
+        {
+            string value = JsonUtility.ToJson(selected);
+            string body = writeLock == null ? JsonUtility.ToJson(new NewItem { value = value }) :
+                JsonUtility.ToJson(new Item { value = value, writeLock = writeLock });
+            using var request = new UnityWebRequest(PlayerItemsUrl(player), UnityWebRequest.kHttpVerbPOST)
+            {
+                uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(body)),
+                downloadHandler = new DownloadHandlerBuffer()
+            };
+            request.SetRequestHeader("Content-Type", "application/json");
+            await Send(request, AuthenticationService.Instance, player);
+            if (request.result != UnityWebRequest.Result.Success)
+                throw new InvalidOperationException($"Cloud Save transfer failed ({request.responseCode}).");
+            return Fingerprint(value);
+        }
+
+        private static string PlayerItemsUrl(string player) =>
+            $"https://cloud-save.services.api.unity.com/v1/data/projects/{Uri.EscapeDataString(Application.cloudProjectId)}/players/{Uri.EscapeDataString(player)}/items";
 
         internal static void Acknowledge(string player, string fingerprint)
         {

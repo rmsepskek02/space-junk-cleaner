@@ -18,7 +18,7 @@ namespace SpaceJunkCleaner
         private bool busy;
         private bool googleConnected;
         private bool needsIdentity;
-        private bool clearSessionForNewGuest;
+        private bool useGuestProfile;
         private string feedback;
 
         public static GuestAuthentication Instance { get; private set; }
@@ -56,15 +56,6 @@ namespace SpaceJunkCleaner
             localSessionEnabled = true;
         }
 
-        public void UseNewGuestSession()
-        {
-            clearSessionForNewGuest = true;
-            googleConnected = false;
-            needsIdentity = false;
-            feedback = null;
-            nextAttempt = 0f;
-        }
-
         private void Update()
         {
             if (!localSessionEnabled || busy || Time.unscaledTime < nextAttempt)
@@ -81,10 +72,10 @@ namespace SpaceJunkCleaner
             {
                 await Initialize();
                 var auth = AuthenticationService.Instance;
-                if (clearSessionForNewGuest)
+                if (useGuestProfile && auth.Profile != "guest")
                 {
-                    auth.SignOut(clearCredentials: true);
-                    clearSessionForNewGuest = false;
+                    auth.SignOut();
+                    auth.SwitchProfile("guest");
                 }
                 if (!auth.IsAuthorized)
                 {
@@ -110,99 +101,109 @@ namespace SpaceJunkCleaner
             }
         }
 
-#if UNITY_ANDROID
-        public async Task<bool> ConnectPlayGames(bool linkExistingProgress)
+        public void ActivateGuest()
         {
-            if (busy)
-                return false;
-            if (!PlayGamesReady)
+            useGuestProfile = true;
+            localSessionEnabled = true;
+            if (UnityServices.State == ServicesInitializationState.Initialized)
             {
-                feedback = "Google Play Games 설정이 준비되지 않았어요.";
-                return false;
+                var auth = AuthenticationService.Instance;
+                auth.SignOut();
+                if (auth.Profile != "guest")
+                    auth.SwitchProfile("guest");
             }
-            if (Application.internetReachability == NetworkReachability.NotReachable)
-            {
-                feedback = "인터넷 연결을 확인하고 다시 시도해 주세요.";
+            googleConnected = false;
+            needsIdentity = false;
+            nextAttempt = 0f;
+        }
+
+#if UNITY_ANDROID
+        public async Task<bool> WithPlayGamesAccount(bool interactive, Func<string, string, Task<bool>> activate)
+        {
+            if (busy || !PlayGamesReady || Application.internetReachability == NetworkReachability.NotReachable)
                 return false;
-            }
 
             busy = true;
-            feedback = "Google Play Games에 연결 중…";
+            string previousProfile = null;
+            bool previousGoogle = googleConnected;
+            bool switched = false;
+            bool committed = false;
             try
             {
                 await Initialize();
                 var auth = AuthenticationService.Instance;
-                if (linkExistingProgress)
-                {
-                    if (!auth.IsAuthorized)
-                        await auth.SignInAnonymouslyAsync();
-                    if (!string.IsNullOrEmpty((await auth.GetPlayerInfoAsync()).GetGooglePlayGamesId()))
-                    {
-                        googleConnected = true;
-                        feedback = null;
-                        return true;
-                    }
-                }
-                else if (auth.IsSignedIn)
-                {
-                    // An authorized session must never be replaced by the first-run flow.
-                    feedback = "현재 계정으로 계속하거나 게임 안에서 계정을 연결해 주세요.";
-                    return false;
-                }
-
                 var platform = PlayGamesPlatform.Instance;
                 if (!platform.IsAuthenticated())
                 {
                     var result = new TaskCompletionSource<SignInStatus>();
-                    platform.ManuallyAuthenticate(value => result.TrySetResult(value));
-                    SignInStatus status = await result.Task;
-                    if (status != SignInStatus.Success)
-                    {
-                        feedback = status == SignInStatus.Canceled
-                            ? "로그인을 취소했어요."
-                            : "Play Games에 로그인하지 못했어요. 다시 시도해 주세요.";
+                    if (interactive)
+                        platform.ManuallyAuthenticate(value => result.TrySetResult(value));
+                    else
+                        platform.Authenticate(value => result.TrySetResult(value));
+
+                    if (await Task.WhenAny(result.Task, Task.Delay(30000)) != result.Task ||
+                        await result.Task != SignInStatus.Success)
                         return false;
-                    }
                 }
 
                 var authorization = new TaskCompletionSource<string>();
                 platform.RequestServerSideAccess(false, code => authorization.TrySetResult(code));
+                if (await Task.WhenAny(authorization.Task, Task.Delay(30000)) != authorization.Task)
+                    return false;
                 string authCode = await authorization.Task;
                 if (string.IsNullOrEmpty(authCode))
-                {
-                    feedback = "Play Games 인증을 확인하지 못했어요. 다시 시도해 주세요.";
                     return false;
-                }
-                if (linkExistingProgress)
-                    await auth.LinkWithGooglePlayGamesAsync(authCode);
-                else
-                    await auth.SignInWithGooglePlayGamesAsync(authCode);
 
-                googleConnected = true;
-                localSessionEnabled = true;
-                feedback = null;
-                return true;
-            }
-            catch (AuthenticationException error) when (error.ErrorCode == AuthenticationErrorCodes.AccountAlreadyLinked)
-            {
-                feedback = "이 Google 계정은 이미 다른 게임 계정에 연결되어 있어요.";
-                return false;
+                previousProfile = auth.Profile;
+                string previousPlayer = previousGoogle && auth.IsAuthorized ? auth.PlayerId : null;
+                string playId = platform.GetUserId();
+                if (string.IsNullOrWhiteSpace(playId))
+                    return false;
+                string profile = CleanupSaveSlots.GoogleDirectoryName(playId).Substring(0, 25);
+                auth.SignOut();
+                switched = true;
+                if (auth.Profile != profile)
+                    auth.SwitchProfile(profile);
+                await auth.SignInWithGooglePlayGamesAsync(authCode);
+
+                committed = await activate(auth.PlayerId, previousPlayer);
+                if (committed)
+                {
+                    googleConnected = true;
+                    useGuestProfile = false;
+                    localSessionEnabled = true;
+                    needsIdentity = false;
+                }
+                return committed;
             }
             catch (Exception error)
             {
-                Debug.LogWarning($"Play Games authentication failed ({error.GetType().Name}).");
-                feedback = "Google 연결에 실패했어요. 잠시 후 다시 시도해 주세요.";
+                Debug.LogWarning($"Play Games account could not be activated ({error.GetType().Name}).");
                 return false;
             }
             finally
             {
-                nextAttempt = Time.unscaledTime + RetryInterval;
-                busy = false;
+                try
+                {
+                    if (switched && !committed)
+                    {
+                        var auth = AuthenticationService.Instance;
+                        auth.SignOut();
+                        if (auth.Profile != previousProfile)
+                            auth.SwitchProfile(previousProfile);
+                        googleConnected = previousGoogle;
+                        needsIdentity = previousGoogle;
+                        nextAttempt = 0f;
+                    }
+                }
+                finally
+                {
+                    busy = false;
+                }
             }
         }
-
 #else
-        public Task<bool> ConnectPlayGames(bool linkExistingProgress) => Task.FromResult(false);
+        public Task<bool> WithPlayGamesAccount(bool interactive, Func<string, Task<bool>> activate) => Task.FromResult(false);
 #endif
 
         private static Task Initialize() => UnityServices.State == ServicesInitializationState.Initialized

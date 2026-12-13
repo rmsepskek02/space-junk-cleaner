@@ -346,6 +346,6 @@ Unity Editor에서 지구 3-5 격파 → 달 4-1~4-5 → 채굴기 실패·재�
 
 #### Play Games 계정 기준 확정
 
-- 기존 Play Games 인증으로 Google 계정을 식별한다. 게임 설정의 Google 계정 변경은 Android Play Games의 게임별 로그인 설정 경로를 안내한다. 계정을 바꾼 뒤 게임 시작 시 새 Play Games 인증을 확인한 후 해당 UGS 계정과 저장을 연다.
+- 기존 Play Games 인증으로 Google 계정을 식별한다. 게임의 로그인 진입점에서 Play Games가 인증한 계정을 확인하고 해당 UGS 계정과 저장을 연다. 별도 계정 변경 안내 UI는 두지 않는다.
 - 이전 Play Games 세션이 남아 있거나 대상 저장 확인에 실패했을 때 활성 게임 계정을 바꾸지 않는다. 기기 게스트로 전환하는 기능과 명시적인 게스트 승계는 기존 기획대로 별도 처리한다.
 - 이어서 구현할 범위 — 전환 전 현재 진행 저장, Play Games 계정 재확인, 대상 UGS 계정의 저장 열기, 실패 시 기존 진행 유지. Android에서 A → B → A 순서로 인증 계정과 저장이 함께 바뀌는지 검증한다. [Play Games 프로필 전환](https://support.google.com/googleplay/answer/14754238)

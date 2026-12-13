@@ -511,3 +511,4 @@ Unity Editor에서 지구 3-5 격파 → 달 4-1~4-5 → 채굴기 실패·재�
 - 복구한 서버 모듈은 .NET 10 Linux x64 ReadyToRun으로 패키징했다. 사용자 승인에 따라 development만 대상으로 배포했다. UGS CLI 2.0.0은 Created 또는 Up to date를 반환했으나 실제 모듈 목록은 비어 있고 함수 명세는 오류 9006으로 반환됐다. 공식 CLI 공개 소스에도 UploadFromFile에서 실제 업로드 요청이 빠져 있다. Secret과 원장은 수정하지 않았다.
 - 실기기 검증은 등록된 Alpha 빌드와 상품, 배포된 모듈이 준비되면 승인 1크레딧, 취소·실패 미지급, 미처리 주문 복구, 중복 지급 방지 순서로 진행한다.
 - 복구한 서버 단위 테스트 11건이 통과했다. Android AAB는 기존 검증을 마친 동일 바이너리를 사용한다.
+- 복구한 AAB를 기존 업로드 키로 다시 서명했다. jarsigner와 bundletool 검증이 통과했다. 버전 0.1.0, 코드 2, BILLING 권한, 기존 버전 코드 1 AAB와 업로드 인증서 일치를 확인했다. Play Console 업로드는 Muse 인계 단계다.

@@ -386,6 +386,7 @@ namespace SpaceJunkCleaner
 
             pausedAt = null;
             ApplyOffline(since, UtcNow());
+            RequestCloudCheck();
             if (settling == null)
                 ResumeAfterOffline();
         }

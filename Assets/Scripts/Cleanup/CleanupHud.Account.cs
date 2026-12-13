@@ -13,7 +13,6 @@ namespace SpaceJunkCleaner
         private RectTransform accountPanel;
         private CleanupSplash startupSplash;
         private TextMeshProUGUI accountStatus;
-        private TextMeshProUGUI accountGoogleLabel;
         private Button accountGoogle;
         private Button accountClose;
         private PlayGamesAuthentication account;
@@ -22,6 +21,9 @@ namespace SpaceJunkCleaner
         private Func<bool> usingGoogleSave;
         private Button accountSync;
         private string syncStatus;
+        private string loginNotice;
+        private bool cloudSaveFailed;
+        private bool loginFailed;
         private bool connectingAccount;
         private UnityAction firstAccountChosen;
 
@@ -65,18 +67,20 @@ namespace SpaceJunkCleaner
             StretchRow(panel, 0.5f, -150f, 150f, 30f);
             AddLabel(panel, "계정", 27, Color.white, TextAlignmentOptions.Center, 1f, -58f, -14f, bold: true);
             accountStatus = AddLabel(panel, "", 18, Color.white, TextAlignmentOptions.Center, 1f, -132f, -66f);
+            accountStatus.richText = false;
+            accountStatus.overflowMode = TextOverflowModes.Ellipsis;
             (accountGoogle, _) = AddButton(panel, "Google Play Games", Mint, ConnectAccount);
             StretchRow((RectTransform)accountGoogle.transform, 0f, 73f, 118f, 28f);
-            accountGoogleLabel = AddLabel(accountGoogle.transform, "", 20, Ink, TextAlignmentOptions.Center,
+            AddLabel(accountGoogle.transform, "로그인 다시 시도", 20, Ink, TextAlignmentOptions.Center,
                 0.5f, -20f, 20f, bold: true);
             (accountClose, _) = AddButton(panel, "Close account", Rail, CloseAccount);
             StretchRow((RectTransform)accountClose.transform, 0f, 20f, 65f, 28f);
             AddLabel(accountClose.transform, "닫기", 20, Color.white, TextAlignmentOptions.Center,
                 0.5f, -20f, 20f, bold: true);
 
-            (accountSync, _) = AddButton(panel, "Sync account", Rail, () => RunAccountAction(syncAccountSave));
-            StretchRow((RectTransform)accountSync.transform, 0f, 126f, 171f, 28f);
-            AddLabel(accountSync.transform, "저장 동기화", 19, Color.white, TextAlignmentOptions.Center,
+            (accountSync, _) = AddButton(panel, "Sync account", Rail, RetryAccountSave);
+            StretchRow((RectTransform)accountSync.transform, 0f, 73f, 118f, 28f);
+            AddLabel(accountSync.transform, "다시 시도", 19, Color.white, TextAlignmentOptions.Center,
                 0.5f, -20f, 20f, bold: true);
             if (isFirstRun && splash)
             {
@@ -99,9 +103,10 @@ namespace SpaceJunkCleaner
             RefreshAccountPanel();
         }
 
-        public void NotifyCloudBackupConflict()
+        public void ShowCloudSaveStatus(string message, bool failed = false)
         {
-            syncStatus = "다른 저장을 확인했어요. 저장 동기화를 눌러 주세요.";
+            syncStatus = message;
+            cloudSaveFailed = failed;
             RefreshAccountPanel();
         }
 
@@ -110,36 +115,57 @@ namespace SpaceJunkCleaner
             if (!accountOverlay || !accountOverlay.activeSelf)
                 return;
 
+            bool online = Application.internetReachability != NetworkReachability.NotReachable;
             bool google = usingGoogleSave();
-            accountSync.gameObject.SetActive(!IsAccountChoicePending && google);
-            accountSync.interactable = !account.Busy && !connectingAccount;
-            accountGoogle.gameObject.SetActive(true);
-            accountGoogle.interactable = !account.Busy && !connectingAccount;
+            accountGoogle.gameObject.SetActive(online && loginFailed && !connectingAccount);
+            accountGoogle.interactable = !account.Busy;
+            accountSync.gameObject.SetActive(online && !IsAccountChoicePending && google && cloudSaveFailed && !loginFailed && !connectingAccount);
+            accountSync.interactable = !account.Busy;
             accountClose.gameObject.SetActive(!IsAccountChoicePending);
             accountClose.interactable = !connectingAccount;
-            accountGoogleLabel.text = "Play Games로 로그인";
-            accountStatus.text = syncStatus ?? (google
-                ? "Play Games 계정으로 플레이 중"
-                : Application.internetReachability == NetworkReachability.NotReachable
-                    ? "첫 로그인에는 인터넷 연결이 필요해요."
-                    : "Play Games에 로그인하면 진행을 이어갈 수 있어요.");
+
+            string state = !online ? (IsAccountChoicePending ? "첫 로그인에는 인터넷 연결이 필요해요." : "오프라인 · 기기 저장 사용 중") :
+                connectingAccount || loginFailed ? loginNotice : syncStatus ?? "계정 확인 중…";
+            string profile = string.IsNullOrWhiteSpace(account.PlayProfileName) ? "Play Games 계정" :
+                account.PlayProfileName.Replace('\r', ' ').Replace('\n', ' ');
+            accountStatus.text = google && !IsAccountChoicePending ? $"{profile}\n{state}" : state;
         }
 
         private void ConnectAccount() => StartPlayGamesSignIn(interactive: true);
 
-        public void StartPlayGamesSignIn(bool interactive) => RunAccountAction(() => openGoogleAccount(interactive));
-
-        private async void RunAccountAction(Func<Task<(bool success, string message)>> action)
+        public async void StartPlayGamesSignIn(bool interactive)
         {
+            if (connectingAccount)
+                return;
             connectingAccount = true;
-            syncStatus = "계정 진행을 확인하는 중…";
+            loginNotice = "Play Games 계정을 확인하는 중…";
             RefreshAccountPanel();
             try
             {
-                var (completed, message) = await action();
-                syncStatus = message;
+                var (completed, message) = await openGoogleAccount(interactive);
+                loginFailed = !completed;
+                loginNotice = message;
                 if (completed && IsAccountChoicePending)
                     CloseAccount();
+            }
+            finally
+            {
+                connectingAccount = false;
+                RefreshAccountPanel();
+            }
+        }
+
+        private async void RetryAccountSave()
+        {
+            if (connectingAccount)
+                return;
+            connectingAccount = true;
+            loginNotice = "저장 확인 중…";
+            RefreshAccountPanel();
+            try
+            {
+                var (completed, message) = await syncAccountSave();
+                ShowCloudSaveStatus(message, failed: !completed);
             }
             finally
             {

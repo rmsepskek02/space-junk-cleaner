@@ -22,6 +22,7 @@ namespace SpaceJunkCleaner
         public static PlayGamesAuthentication Instance { get; private set; }
         public bool GoogleConnected => googleConnected;
         public bool Busy => busy;
+        public string PlayProfileName { get; private set; }
         public bool PlayGamesReady
         {
             get
@@ -138,6 +139,7 @@ namespace SpaceJunkCleaner
                         previousPlayer = auth.PlayerId;
                 }
                 string playId = platform.GetUserId();
+                string displayName = platform.GetUserDisplayName();
                 if (string.IsNullOrWhiteSpace(playId))
                     return false;
                 string profile = CleanupSaveSlots.GoogleDirectoryName(playId).Substring(0, 25);
@@ -151,6 +153,7 @@ namespace SpaceJunkCleaner
                 if (committed)
                 {
                     googleConnected = true;
+                    PlayProfileName = displayName;
                     localSessionEnabled = true;
                     needsIdentity = false;
                 }

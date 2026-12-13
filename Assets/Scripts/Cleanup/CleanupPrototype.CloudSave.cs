@@ -16,9 +16,19 @@ namespace SpaceJunkCleaner
         private bool autoBackupNeedsSync;
         private bool startupAccountChecked;
         private bool verifiedPlayGamesAccount;
+        private bool cloudCheckRequested;
+        private bool wasNetworkReachable;
+
+        private void RequestCloudCheck()
+        {
+            cloudCheckRequested = true;
+            nextCloudBackup = 0f;
+        }
 
         private void CheckPlayGamesAccountOnStartup()
         {
+            if (Application.internetReachability == NetworkReachability.NotReachable && !verifiedPlayGamesAccount && !cloudSyncInProgress)
+                startupAccountChecked = false;
             var account = PlayGamesAuthentication.Instance;
             if (startupAccountChecked || !account || account.Busy ||
                 (SplashShowing && !hud.IsAccountChoicePending) || cloudSyncInProgress || settling != null || pausedAt.HasValue ||
@@ -31,45 +41,72 @@ namespace SpaceJunkCleaner
 
         private async void TryAutoBackup()
         {
-            if (!verifiedPlayGamesAccount || cloudSyncInProgress || autoBackupInProgress || autoBackupNeedsSync ||
-                lastLocalSaveAt == lastAutoBackupAt || Time.realtimeSinceStartup < nextCloudBackup ||
+            bool online = Application.internetReachability != NetworkReachability.NotReachable;
+            if (online && !wasNetworkReachable)
+                RequestCloudCheck();
+            wasNetworkReachable = online;
+
+            if (!online || !verifiedPlayGamesAccount || cloudSyncInProgress || autoBackupInProgress ||
+                (!cloudCheckRequested && !autoBackupNeedsSync && lastLocalSaveAt == lastAutoBackupAt) ||
+                Time.realtimeSinceStartup < nextCloudBackup ||
                 settling != null || pausedAt.HasValue || phase == Phase.Warping || SplashShowing)
                 return;
 
             var account = PlayGamesAuthentication.Instance;
-            if (!account || !account.GoogleConnected || account.Busy ||
-                Application.internetReachability == NetworkReachability.NotReachable)
+            if (!account || !account.GoogleConnected || account.Busy)
                 return;
 
-            nextCloudBackup = Time.realtimeSinceStartup + 60f;
             var auth = AuthenticationService.Instance;
             if (!auth.IsAuthorized || !MatchesActiveSave(auth.PlayerId))
                 return;
 
+            if (autoBackupNeedsSync)
+            {
+                if (hud.IsReturnSummaryOpen || hud.IsOfflineRewardDelivering || showingRewardAd || pendingSummary != null)
+                    return;
+                nextCloudBackup = Time.realtimeSinceStartup + 60f;
+                await SynchronizeAccountSave();
+                return;
+            }
+
+            nextCloudBackup = Time.realtimeSinceStartup + 60f;
             long checkpoint = lastLocalSaveAt;
             var local = save.Load();
             if (local == null || local.savedAtUtcMs != checkpoint)
                 return;
 
             autoBackupInProgress = true;
+            cloudCheckRequested = false;
+            hud.ShowCloudSaveStatus("저장 확인 중…");
             try
             {
                 var (remote, fingerprint) = await CleanupCloudSave.Synchronize(local, automatic: true);
                 if (!this)
                     return;
-                if (remote != null || fingerprint == null)
+                if (remote != null)
                 {
                     autoBackupNeedsSync = true;
-                    hud.NotifyCloudBackupConflict();
+                    nextCloudBackup = 0f;
+                }
+                else if (fingerprint == null)
+                {
+                    cloudCheckRequested = true;
+                    hud.ShowCloudSaveStatus("계정 저장을 확인하지 못했어요.", failed: true);
                 }
                 else
                 {
                     lastAutoBackupAt = checkpoint;
+                    hud.ShowCloudSaveStatus("저장 완료");
                 }
             }
             catch (Exception error)
             {
                 Debug.LogWarning($"Automatic cloud backup failed ({error.GetType().Name}).");
+                if (this)
+                {
+                    cloudCheckRequested = true;
+                    hud.ShowCloudSaveStatus("저장 동기화에 실패했어요.", failed: true);
+                }
             }
             finally
             {
@@ -85,44 +122,56 @@ namespace SpaceJunkCleaner
 
         private async Task<(bool success, string message)> SynchronizeAccountSave()
         {
-            if (settling != null || pausedAt.HasValue || phase == Phase.Warping)
-                return (false, "정산이나 이동이 끝난 뒤 다시 시도해 주세요.");
+            if (cloudSyncInProgress || settling != null || pausedAt.HasValue || phase == Phase.Warping ||
+                hud.IsReturnSummaryOpen || hud.IsOfflineRewardDelivering || showingRewardAd)
+                return (false, "현재 작업이 끝난 뒤 다시 시도해 주세요.");
 
             if (autoBackupInProgress)
                 return (false, "자동 백업이 끝난 뒤 다시 시도해 주세요.");
 
             cloudSyncInProgress = true;
             long comparedLocalAt = lastLocalSaveAt;
+            hud.ShowCloudSaveStatus("저장 확인 중…");
             try
             {
                 string player = AuthenticationService.Instance.PlayerId;
                 if (!verifiedPlayGamesAccount || !MatchesActiveSave(player))
                     return (false, "현재 저장의 Google 계정으로 다시 연결해 주세요.");
                 var local = CleanupSave.Capture(run, grid, removed, cell, lastLocalSaveAt);
-                var (remote, fingerprint) = await CleanupCloudSave.Synchronize(local);
+                var (remote, fingerprint) = await CleanupCloudSave.Synchronize(local, automatic: true, compareChangedRecord: true);
                 if (!this || pausedAt.HasValue || settling != null || lastLocalSaveAt != comparedLocalAt)
                     return (false, "게임 화면에서 다시 동기화해 주세요.");
                 if (remote == null)
                 {
                     autoBackupNeedsSync = false;
-                    if (fingerprint != null)
-                        lastAutoBackupAt = comparedLocalAt;
-                    return (true, "진행을 동기화했어요.");
+                    if (fingerprint == null)
+                    {
+                        cloudCheckRequested = true;
+                        hud.ShowCloudSaveStatus("계정 저장을 확인하지 못했어요.", failed: true);
+                        return (false, "계정 저장을 확인하지 못했어요.");
+                    }
+                    lastAutoBackupAt = comparedLocalAt;
+                    cloudCheckRequested = false;
+                    hud.ShowCloudSaveStatus("저장 완료");
+                    return (true, "저장 완료");
                 }
                 if (!save.Write(remote))
-                    return (false, "기기에 진행을 저장하지 못했어요.");
+                    throw new InvalidOperationException("Could not persist the selected account save.");
 
                 if (fingerprint != null)
                     CleanupCloudSave.Acknowledge(player, fingerprint);
                 autoBackupNeedsSync = false;
                 lastAutoBackupAt = remote.savedAtUtcMs;
                 LoadAccountProgress(remote);
-                return (true, "계정에 저장된 진행을 불러왔어요.");
+                hud.ShowCloudSaveStatus("저장 완료");
+                return (true, "저장 완료");
             }
             catch (Exception error)
             {
                 Debug.LogWarning($"Cloud save synchronization failed ({error.GetType().Name}).");
-                return (false, "저장 동기화에 실패했어요. 계정 화면에서 다시 시도해 주세요.");
+                if (this)
+                    hud.ShowCloudSaveStatus("저장 동기화에 실패했어요.", failed: true);
+                return (false, "저장 동기화에 실패했어요.");
             }
             finally
             {
@@ -146,13 +195,16 @@ namespace SpaceJunkCleaner
                     if (!interactive && !hud.IsAccountChoicePending && MatchesActiveSave(player))
                     {
                         verifiedPlayGamesAccount = true;
+                        RequestCloudCheck();
                         return true;
                     }
                     var target = saveSlots.OpenGoogle(player);
                     var local = target.Load();
                     if (saveSlots.HasUnassignedLegacy && player == previousPlayer)
                         local ??= CleanupSave.Capture(run, grid, removed, cell, lastLocalSaveAt);
-                    var (remote, fingerprint) = await CleanupCloudSave.Synchronize(local);
+                    var (remote, fingerprint) = await CleanupCloudSave.Synchronize(local, automatic: true, compareChangedRecord: true);
+                    if (local != null && remote == null && fingerprint == null)
+                        return false;
                     var selected = remote ?? local ?? NewAccountProgress();
                     if (!this || pausedAt.HasValue || settling != null || lastLocalSaveAt != checkpoint ||
                         !target.Write(selected))
@@ -165,6 +217,7 @@ namespace SpaceJunkCleaner
                     startupAccountChecked = true;
                     save = target;
                     LoadAccountProgress(selected);
+                    RequestCloudCheck();
                     return true;
                 });
                 return success ? (true, "계정 진행을 불러왔어요.") :

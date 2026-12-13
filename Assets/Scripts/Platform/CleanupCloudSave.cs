@@ -37,7 +37,7 @@ namespace SpaceJunkCleaner
         internal static bool CanAutoWrite(string confirmed, string remoteFingerprint) =>
             string.Equals(confirmed, remoteFingerprint ?? "", StringComparison.Ordinal);
 
-        internal static async Task<(CleanupSaveData remote, string fingerprint)> Synchronize(CleanupSaveData local, bool automatic = false)
+        internal static async Task<(CleanupSaveData remote, string fingerprint)> Synchronize(CleanupSaveData local, bool automatic = false, bool compareChangedRecord = false)
         {
             var auth = AuthenticationService.Instance;
             string player = auth.PlayerId;
@@ -68,7 +68,7 @@ namespace SpaceJunkCleaner
                         Acknowledge(player, remoteFingerprint);
                         return (null, remoteFingerprint);
                     }
-                    if (PreferRemote(local, remote) || (automatic && !CanAutoWrite(confirmed, remoteFingerprint)))
+                    if (PreferRemote(local, remote) || (automatic && !compareChangedRecord && !CanAutoWrite(confirmed, remoteFingerprint)))
                         return (remote, remoteFingerprint);
                     if (string.IsNullOrEmpty(serverItem.writeLock))
                         throw new InvalidOperationException("Cloud Save did not return a write lock.");

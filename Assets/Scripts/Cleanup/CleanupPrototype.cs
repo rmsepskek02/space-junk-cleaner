@@ -184,6 +184,8 @@ namespace SpaceJunkCleaner
             hud = new CleanupHud(transform, BuyUpgrade, EquipWeapon, DrawWeapon, ToggleAutoDraw, ToggleAutoMerge, MergeNow,
                 BuyResearch, RequestReturn, ConfirmReturn, ClaimMission);
             hud.ConfigureOfflineBonus(ClaimOfflineBonus);
+            if (TestPurchaseCloudCode.Enabled)
+                hud.BuildTestPurchase(BuyTestCredit, RetryTestPurchase);
             var authentication = PlayGamesAuthentication.Instance;
             bool requiresLogin = authentication && (restored == null || saveSlots.ActivePlayer.Length == 0);
             hud.BuildAccountPanel(requiresLogin, splash, () =>
@@ -261,6 +263,7 @@ namespace SpaceJunkCleaner
             hud.RefreshAccountPanel();
             TryShowUpdateNotice();
             CheckPlayGamesAccountOnStartup();
+            TickTestPurchase();
             if (!hud.IsAccountChoicePending)
                 TryAutoBackup();
             if (hud.IsAccountChoicePending || cloudSyncInProgress)
@@ -1416,6 +1419,7 @@ namespace SpaceJunkCleaner
 
         private void OnDestroy()
         {
+            testPurchase?.Dispose();
             ReleaseSprite(pixel);
             ReleaseSprite(debrisSprite);
             ReleaseSprite(hullSprite);

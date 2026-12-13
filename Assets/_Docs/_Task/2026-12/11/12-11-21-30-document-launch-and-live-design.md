@@ -343,3 +343,9 @@ Unity Editor에서 지구 3-5 격파 → 달 4-1~4-5 → 채굴기 실패·재�
 - 신규 게스트와 Google 계정별 로컬 경로를 분리했다. 첫 Google 로그인에서 해당 계정의 로컬 사본과 클라우드 진행을 확인한 뒤 저장 경로를 활성화한다. 기존 단일 저장은 원래 경로를 유지한다. 이름이 지정된 Google 슬롯과 인증 세션의 Player ID가 다르면 클라우드 동기화를 막는다.
 - Android·에디터 C# 컴파일과 로컬 슬롯 경로 4가지 확인을 마쳤다. 연결된 Android 기기는 확인했으며 신규 빌드의 실기기 로그인과 전환은 미검증이다.
 - 현재 프로젝트의 Play Games 플러그인은 이미 인증된 세션에서 수동 인증을 호출해도 같은 세션을 반환한다. Google이 안내하는 Android Play Games 설정의 프로필 변경 경로를 확인했다. 게임 설정 안에서 Google A/B 선택 완료가 필수라면 인증 흐름을 별도로 설계해야 하며, 이 결정 이후 전환 버튼과 게스트 진행 비교·승계를 연결한다. [Play Games 프로필 전환](https://support.google.com/googleplay/answer/14754238)
+
+#### Play Games 계정 기준 확정
+
+- 기존 Play Games 인증으로 Google 계정을 식별한다. 게임 설정의 Google 계정 변경은 Android Play Games의 게임별 로그인 설정 경로를 안내한다. 계정을 바꾼 뒤 게임 시작 시 새 Play Games 인증을 확인한 후 해당 UGS 계정과 저장을 연다.
+- 이전 Play Games 세션이 남아 있거나 대상 저장 확인에 실패했을 때 활성 게임 계정을 바꾸지 않는다. 기기 게스트로 전환하는 기능과 명시적인 게스트 승계는 기존 기획대로 별도 처리한다.
+- 이어서 구현할 범위 — 전환 전 현재 진행 저장, Play Games 계정 재확인, 대상 UGS 계정의 저장 열기, 실패 시 기존 진행 유지. Android에서 A → B → A 순서로 인증 계정과 저장이 함께 바뀌는지 검증한다. [Play Games 프로필 전환](https://support.google.com/googleplay/answer/14754238)

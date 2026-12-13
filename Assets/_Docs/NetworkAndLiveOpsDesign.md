@@ -87,3 +87,9 @@ Android 정식 출시 요구사항이다. 서버는 Unity Gaming Services(UGS)�
 - [Play Games 서비스 설정](https://play.google.com/console/u/0/developers/5744649632015288087/app/4972629348728338589/games/configuration-summary)은 사용자 늘리기 → Play Games 서비스 → 설정 및 관리 → 설정에 있다. Google Cloud 프로젝트는 space-junk-cleaner이며 게임 서비스 App ID는 500180724101이다.
 - Android Debug OAuth와 웹 게임 서버 OAuth를 연결했다. 같은 웹 Client ID를 Gorounity의 Space Junk Cleaner → Player Authentication → Identity Providers에 사용한다. OAuth 시크릿은 Unity Dashboard에서 관리한다.
 - 로컬 계정 작업 브랜치에서 Android Setup과 Build and Run 성공을 확인했다. 사용자가 실기기에서 Google Play Games 계정 연결에 성공했다. 신규 저장의 독립 로그인, 재실행 후 연결 유지 및 Play 배포 서명은 후속 검증이다. [계정 작업 Plan](_Task/12-11-21-30-document-launch-and-live-design.md)과 [Android 실기기 기록](AndroidTestLog.md)에 세부 이력이 있다.
+
+## Android 버전 관리와 업데이트 안내
+
+- Unity Player Settings에서 표시 버전(`bundleVersion`)과 Android 배포 번호(`AndroidBundleVersionCode`)를 관리한다. Google Play에 새 AAB를 제출할 때 버전 코드는 기존 제출본보다 높인다. 검토 중인 배포 기준은 0.1.0, 버전 코드 1이다.
+- 게임 시작 시 Play In-App Update API로 현재 사용자에게 업데이트가 제공되는지 한 번 확인한다. 시작 화면과 오프라인 요약이 끝나면 현재 표시 버전과 함께 안내한다. 업데이트 버튼은 앱의 Google Play 페이지를 열고, 나중에 버튼은 안내를 닫는다. 오프라인, 업데이트 없음, 조회 오류 또는 8초 시간 초과 시 플레이를 계속한다.
+- 두 Play 배포본으로 확인한다. 안내 기능이 포함된 낮은 버전을 설치하고 해당 테스터에게 높은 버전을 제공한다. 낮은 버전에서 안내 문구, 나중에, 스토어 이동을 확인한 뒤 높은 버전 설치 후 안내가 사라지는지 확인한다. 오프라인 실행과 기존 저장 유지도 확인한다. [Google Play 업데이트 테스트](https://developer.android.com/guide/playcore/in-app-updates/test)

@@ -104,12 +104,19 @@ namespace SpaceJunkCleaner
             var shopRect = (RectTransform)shop.transform;
             shopRect.anchorMin = shopRect.anchorMax = shopRect.pivot = new Vector2(0f, 0f);
             shopRect.anchoredPosition = new Vector2(16f, 4f);
-            shopRect.sizeDelta = new Vector2(156f, 46f);
+            shopRect.sizeDelta = new Vector2(90f, 46f);
+            // 업적으로 연 칭호를 고른다(12-15 5단계).
+            (Button title, _) = AddButton(content, "Wardrobe title", Gold, OpenTitles);
+            var titleRect = (RectTransform)title.transform;
+            titleRect.anchorMin = titleRect.anchorMax = titleRect.pivot = new Vector2(0f, 0f);
+            titleRect.anchoredPosition = new Vector2(110f, 4f);
+            titleRect.sizeDelta = new Vector2(62f, 46f);
+            AddLabel(titleRect, "칭호", 17, Ink, TextAlignmentOptions.Center, 0.5f, -23f, 23f, bold: true);
             RectTransform shopIcon = AddIcon(shopRect, UiArt.IconShop, new Vector2(0f, 0.5f), new Vector2(14f, 0f));
             if (shopIcon)
-                shopIcon.sizeDelta = new Vector2(28f, 28f);
+                shopIcon.sizeDelta = new Vector2(24f, 24f);
             TextMeshProUGUI shopLabel = AddLabel(shopRect, "상점", 19, Ink, TextAlignmentOptions.Center, 0.5f, -23f, 23f, bold: true);
-            shopLabel.rectTransform.offsetMin = new Vector2(shopIcon ? 34f : 0f, -23f);
+            shopLabel.rectTransform.offsetMin = new Vector2(shopIcon ? 30f : 0f, -23f);
 
             // 오른쪽: 종류 버튼과 칸 목록.
             RectTransform right = MakeRect("Wardrobe list", content);

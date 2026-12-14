@@ -58,6 +58,9 @@ namespace SpaceJunkCleaner
         /// <summary>광고 패스 보유(Codex 결제 연결 지점). 있으면 일일 추가 보상을 영상 없이 받는다.</summary>
         public static Func<bool> HasAdPass = () => false;
 
+        /// <summary>오늘 처음 100점을 채웠다(업적 누적 기록).</summary>
+        public Action FullDayReached;
+
         public static readonly DailyTask[] FixedTasks =
         {
             new("접속하기", DailyStat.Login, 1, 10),
@@ -281,6 +284,7 @@ namespace SpaceJunkCleaner
                 return;
             FullCounted = true;
             weeklyStats[(int)DailyStat.FullDays]++;
+            FullDayReached?.Invoke();
         }
 
         public bool DailyDone(int index)

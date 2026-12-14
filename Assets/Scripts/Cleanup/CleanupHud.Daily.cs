@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 namespace SpaceJunkCleaner
 {
-    internal enum MissionTab { Daily, Weekly, Growth }
+    internal enum MissionTab { Daily, Weekly, Growth, Achievement }
 
     /// <summary>
     /// 임무 창의 일일·주간 탭(12-14 2단계). 위쪽에 활동 점수와 단계 상자 5개, 그 아래 일일 추가 보상(광고) 줄 또는 주간 프리미엄 줄,
@@ -44,7 +44,7 @@ namespace SpaceJunkCleaner
 
         private readonly DailyPage dailyPage = new();
         private readonly DailyPage weeklyPage = new();
-        private readonly (Button Button, TextMeshProUGUI Label)[] missionTabs = new (Button, TextMeshProUGUI)[3];
+        private readonly (Button Button, TextMeshProUGUI Label)[] missionTabs = new (Button, TextMeshProUGUI)[4];
         private MissionTab missionTab;
         private (int Version, int Wallet, int Minute, MissionTab Tab, int Stage) dailyDrawn;
 
@@ -61,22 +61,22 @@ namespace SpaceJunkCleaner
                 dailyBadgeVersion = lastRun.Daily.Version;
                 RefreshMissions(lastRun);
             }
-            else if (IsMissionOpen && missionTab != MissionTab.Growth)
+            else if (IsMissionOpen && missionTab is MissionTab.Daily or MissionTab.Weekly)
                 RefreshDaily(lastRun);
         }
 
         private void BuildMissionTabs(RectTransform window)
         {
-            string[] names = { "일일", "주간", "성장" };
+            string[] names = { "일일", "주간", "성장", "업적" };
             for (int i = 0; i < missionTabs.Length; i++)
             {
                 var tab = (MissionTab)i;
                 (Button button, _) = AddButton(window, "Mission tab " + i, Rail, () => SelectMissionTab(tab));
                 var rect = (RectTransform)button.transform;
-                rect.anchorMin = new Vector2(i / 3f, 1f);
-                rect.anchorMax = new Vector2((i + 1) / 3f, 1f);
+                rect.anchorMin = new Vector2(i / 4f, 1f);
+                rect.anchorMax = new Vector2((i + 1) / 4f, 1f);
                 rect.offsetMin = new Vector2(i == 0 ? 16f : 3f, -102f);
-                rect.offsetMax = new Vector2(i == 2 ? -16f : -3f, -64f);
+                rect.offsetMax = new Vector2(i == missionTabs.Length - 1 ? -16f : -3f, -64f);
                 TextMeshProUGUI label = AddLabel(rect, names[i], 17, Muted, TextAlignmentOptions.Center, 0.5f, -15f, 15f, bold: true);
                 label.rectTransform.offsetMin = new Vector2(0f, -15f);
                 label.rectTransform.offsetMax = new Vector2(0f, 15f);
@@ -199,7 +199,7 @@ namespace SpaceJunkCleaner
         {
             missionTab = tab;
             dailyDrawn = default;
-            missionList.gameObject.SetActive(tab == MissionTab.Growth);
+            missionList.gameObject.SetActive(tab is MissionTab.Growth or MissionTab.Achievement);
             dailyPage.List.gameObject.SetActive(tab == MissionTab.Daily);
             weeklyPage.List.gameObject.SetActive(tab == MissionTab.Weekly);
             missionScroll.content = tab switch
@@ -220,9 +220,10 @@ namespace SpaceJunkCleaner
             {
                 run.Daily.ClaimableCount(false),
                 run.Daily.ClaimableCount(true),
-                run.Missions.ClaimableCount(run)
+                run.Missions.ClaimableCount(run),
+                run.Achievements.ClaimableCount(run)
             };
-            string[] names = { "일일", "주간", "성장" };
+            string[] names = { "일일", "주간", "성장", "업적" };
             for (int i = 0; i < missionTabs.Length; i++)
             {
                 bool selected = i == (int)missionTab;

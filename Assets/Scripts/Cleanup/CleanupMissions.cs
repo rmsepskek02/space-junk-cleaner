@@ -4,7 +4,12 @@ using System.Collections.Generic;
 namespace SpaceJunkCleaner
 {
     /// <summary>임무 진행에 쓰는 누적 기록. 회차와 관계없이 쌓이고 저장된다. 저장 배열 순서이므로 뒤에만 붙인다.</summary>
-    internal enum MissionStat { Upgrades, BossKills, SatelliteKills, StationKills, CargoKills, Merges, Debris, Explosions, Crates, PatrolBossKills }
+    internal enum MissionStat
+    {
+        Upgrades, BossKills, SatelliteKills, StationKills, CargoKills, Merges, Debris, Explosions, Crates, PatrolBossKills,
+        // 12-15 업적. 일일 100점을 채운 날 수, 보조 무기별 청소 수(무기 번호 순서).
+        DailyFull, PulseDebris, FocusedDebris, ChainDebris, TwinDebris, CutterDebris, MissileDebris, RailgunDebris, DroneDebris, PlasmaDebris
+    }
 
     internal enum MissionReward { Chips, Parts }
 

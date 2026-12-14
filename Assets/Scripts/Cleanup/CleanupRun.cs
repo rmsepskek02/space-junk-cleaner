@@ -59,6 +59,8 @@ namespace SpaceJunkCleaner
             Hints = new CleanupHints(saved?.hintsSeen ?? 0);
             Wardrobe = new CleanupWardrobe(saved?.cosmetics, saved?.devCosmetics, saved?.boughtCosmetics);
             Daily.Restore(saved);
+            Daily.FullDayReached = () => Missions.Add(MissionStat.DailyFull);
+            Achievements.Restore(saved);
             CrateCharge = Math.Clamp(saved?.crateCharge ?? 0, 0, RepeatChargeSteps - 1);
             ChipCharge = Math.Clamp(saved?.chipCharge ?? 0, 0, RepeatChargeSteps - 1);
             Wallet = new CleanupWallet(saved?.energyCells ?? 0, saved?.cosmeticFragments ?? 0);
@@ -85,6 +87,15 @@ namespace SpaceJunkCleaner
         public CleanupMissions Missions { get; } = new();
         /// <summary>일일·주간 임무(12-14). 기록은 <see cref="Online"/>일 때만 쌓인다.</summary>
         public CleanupDaily Daily { get; } = new();
+        /// <summary>업적·무기 숙련과 칭호(12-15).</summary>
+        public CleanupAchievements Achievements { get; } = new();
+
+        /// <summary>보조 무기가 잔해를 치웠다(무기 숙련 기록, 오프라인도 센다).</summary>
+        public void NoteWeaponClear(CleanupWeapon weapon)
+        {
+            if (weapon != CleanupWeapon.Laser)
+                Missions.Add(CleanupAchievements.WeaponStat(weapon));
+        }
         /// <summary>앱을 켜 두고 플레이 중인가. 오프라인 정산 중에는 false라 일일·주간 임무를 세지 않는다.</summary>
         public bool Online { get; set; }
         /// <summary>튜토리얼 말풍선에서 본 안내(저장 형식 11).</summary>

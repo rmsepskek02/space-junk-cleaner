@@ -496,6 +496,7 @@ namespace SpaceJunkCleaner
                 return false;
 
             removed.Add(origin);
+            run.NoteWeaponClear(weapon);
             if (special is DebrisSpecial.Crate or DebrisSpecial.DataChip)
             {
                 // 보급 상자(부품)·데이터 칩 보관함(적립 칩). 처음 깨는 스테이지면 바로 받고,

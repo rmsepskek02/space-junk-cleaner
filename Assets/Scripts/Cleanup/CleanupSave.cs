@@ -52,6 +52,9 @@ namespace SpaceJunkCleaner
         public int dailyAds;
         public bool dailyFullCounted;
         // 반복 청소 상자·보관함 게이지(0~3, 12-14 3단계).
+        // 업적(12-15). 받은 업적 이름, 단 칭호 업적 이름(없으면 빈 값).
+        public string[] achievements;
+        public string title;
         public int crateCharge;
         public int chipCharge;
         public int energyCells;
@@ -129,6 +132,8 @@ namespace SpaceJunkCleaner
                 cosmetics = run.Wardrobe.EquippedIds(),
                 devCosmetics = run.Wardrobe.DevOwnedIds(),
                 boughtCosmetics = run.Wardrobe.BoughtIds(),
+                achievements = run.Achievements.ClaimedIds(),
+                title = run.Achievements.Title ?? "",
                 crateCharge = run.CrateCharge,
                 chipCharge = run.ChipCharge,
                 energyCells = run.Wallet.Cells,

@@ -189,6 +189,7 @@ namespace SpaceJunkCleaner
             hud.ConfigureOfflineBonus(ClaimOfflineBonus);
             hud.CosmeticEquipped += EquipCosmetic;
             hud.ShopBought += BuyShopOffer;
+            HookDaily();
             hud.ConfigureQa(QaJump, QaStrengthen, QaResources, QaRewind, QaResetHints);
             var authentication = PlayGamesAuthentication.Instance;
             bool requiresLogin = authentication && (restored == null || saveSlots.ActivePlayer.Length == 0);
@@ -254,6 +255,7 @@ namespace SpaceJunkCleaner
             TickTravelMap();
             TickHints();
             TickCosmetics(delta);
+            TickDaily(delta);
             // 출격 부스터는 실제 시각으로 줄어든다. 정산 중에는 정산 계산이 줄인다.
             if (settling == null)
                 run.ConsumeBoost(delta);

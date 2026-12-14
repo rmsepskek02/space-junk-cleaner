@@ -41,6 +41,7 @@ namespace SpaceJunkCleaner
             Missions.Restore(saved?.missionStats, saved?.missionClaimed ?? 0, saved?.missionTiers);
             Hints = new CleanupHints(saved?.hintsSeen ?? 0);
             Wardrobe = new CleanupWardrobe(saved?.cosmetics, saved?.devCosmetics, saved?.boughtCosmetics);
+            Daily.Restore(saved);
             Wallet = new CleanupWallet(saved?.energyCells ?? 0, saved?.cosmeticFragments ?? 0);
             BoostSeconds = Math.Clamp(saved?.boostSeconds ?? 0d, 0d, CleanupPrices.BoosterMaxSeconds);
             Chips = Math.Max(0, saved?.chips ?? 0);
@@ -63,6 +64,10 @@ namespace SpaceJunkCleaner
         public CleanupUpgrades Upgrades { get; } = new();
         /// <summary>임무 누적 기록과 받은 상태(회차와 관계없이 유지).</summary>
         public CleanupMissions Missions { get; } = new();
+        /// <summary>일일·주간 임무(12-14). 기록은 <see cref="Online"/>일 때만 쌓인다.</summary>
+        public CleanupDaily Daily { get; } = new();
+        /// <summary>앱을 켜 두고 플레이 중인가. 오프라인 정산 중에는 false라 일일·주간 임무를 세지 않는다.</summary>
+        public bool Online { get; set; }
         /// <summary>튜토리얼 말풍선에서 본 안내(저장 형식 11).</summary>
         public CleanupHints Hints { get; }
         /// <summary>외형 장착과 개발용 해금(12-14). 능력치에는 영향이 없다.</summary>
@@ -112,6 +117,20 @@ namespace SpaceJunkCleaner
                 Scrap += amount;
         }
 
+        /// <summary>이번 회차 적립 칩을 더한다(일일·주간 상자, 추가 보상). 귀환할 때 연구 칩으로 받는다.</summary>
+        public void GrantRunChips(int amount)
+        {
+            if (amount > 0)
+                RunChips = (int)Math.Min(int.MaxValue, (long)RunChips + amount);
+        }
+
+        /// <summary>온라인일 때만 일일·주간 기록을 더한다.</summary>
+        private void NoteDaily(DailyStat stat, int amount = 1)
+        {
+            if (Online)
+                Daily.Add(stat, amount);
+        }
+
         /// <summary>임무 보상을 더한다(임무 창에서 받을 때만).</summary>
         public void GrantMissionReward(MissionReward reward, int amount)
         {
@@ -124,7 +143,11 @@ namespace SpaceJunkCleaner
         }
 
         /// <summary>연료통이 터졌다(임무 기록).</summary>
-        public void NoteExplosion() => Missions.Add(MissionStat.Explosions);
+        public void NoteExplosion()
+        {
+            Missions.Add(MissionStat.Explosions);
+            NoteDaily(DailyStat.Explosions);
+        }
         private readonly CleanupWeapon[] auxiliary = new CleanupWeapon[CleanupCombat.SlotCount - 1];
         public int OwnedWeapons { get; private set; }
         public bool AutoDraw { get; private set; }
@@ -356,6 +379,7 @@ namespace SpaceJunkCleaner
         public bool OpenCrate()
         {
             Missions.Add(MissionStat.Crates);
+            NoteDaily(DailyStat.Crates);
             if (Farming || Stage <= RunCleared)
                 return false;
             Parts++;
@@ -371,6 +395,7 @@ namespace SpaceJunkCleaner
                 (Boosted ? CleanupPrices.BoosterScrap : 1d));
             ClearedDebris++;
             Missions.Add(MissionStat.Debris);
+            NoteDaily(DailyStat.Debris);
             Scrap += gained;
             return gained;
         }
@@ -382,6 +407,7 @@ namespace SpaceJunkCleaner
             {
                 // 보스 스테이지를 깼다 = 보스 격파(임무 기록, 보스 종류별).
                 Missions.Add(MissionStat.BossKills);
+                NoteDaily(DailyStat.BossKills);
                 if (CleanupJourney.IsPatrol(Stage))
                     Missions.Add(MissionStat.PatrolBossKills);
                 if (Info.Boss == null)
@@ -401,6 +427,7 @@ namespace SpaceJunkCleaner
                 Parts += chips;
                 RunCleared = Stage;
             }
+            NoteDaily(DailyStat.Stages);
             Farming = false;
             EnterStage(Stage + 1);
             int bestBefore = BestStage;
@@ -515,6 +542,7 @@ namespace SpaceJunkCleaner
             Scrap -= cost;
             Upgrades.Add(kind, count);
             Missions.Add(MissionStat.Upgrades, count);
+            NoteDaily(DailyStat.Upgrades, count);
             if (Farming)
                 UpgradedSinceFail = true;
             return count;
@@ -533,6 +561,7 @@ namespace SpaceJunkCleaner
             foreach (int level in Upgrades.Levels)
                 levelsAfter += level;
             Missions.Add(MissionStat.Upgrades, levelsAfter - levelsBefore);
+            NoteDaily(DailyStat.Upgrades, levelsAfter - levelsBefore);
             if (bought && Farming)
                 UpgradedSinceFail = true;
             return bought;

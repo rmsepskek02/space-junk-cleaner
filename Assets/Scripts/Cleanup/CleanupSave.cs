@@ -38,6 +38,19 @@ namespace SpaceJunkCleaner
         public string[] devCosmetics;
         // 형식 11(12-14 재화). 에너지 셀·외형 조각 잔액, 셀·조각으로 산 외형 이름, 출격 부스터 남은 시간(초).
         // 빠지면 0이라 형식 번호를 올리지 않는다. 결제로 산 셀의 서버 기록은 Codex의 결제 작업에서 맞춘다.
+        // 일일·주간 임무(12-14 2단계). 날(UTC 일수)·주 번호, 기록, 무작위 임무, 연 상자(비트), 프리미엄, 교체·추가 보상 횟수.
+        public int dailyDay;
+        public int weeklyWeek;
+        public int[] dailyStats;
+        public int[] weeklyStats;
+        public int[] dailyPicks;
+        public int dailyChests;
+        public int weeklyChests;
+        public int premiumChests;
+        public bool weeklyPremium;
+        public int dailyRerolls;
+        public int dailyAds;
+        public bool dailyFullCounted;
         public int energyCells;
         public int cosmeticFragments;
         public string[] boughtCosmetics;
@@ -93,7 +106,7 @@ namespace SpaceJunkCleaner
         public static CleanupSaveData Capture(CleanupRun run, CleanupGrid grid, List<Vector2Int> removed, Vector2Int cell, long savedAt)
         {
             bool restartBoss = run.InBossFight && grid.HasBoss;
-            return new CleanupSaveData
+            var data = new CleanupSaveData
             {
                 version = Version,
                 layoutVersion = run.LayoutVersion,
@@ -131,7 +144,8 @@ namespace SpaceJunkCleaner
                 upgradedSinceFail = run.UpgradedSinceFail,
                 runCleared = run.RunCleared
             };
-
+            run.Daily.Capture(data);
+            return data;
         }
 
         public bool Write(CleanupSaveData data)

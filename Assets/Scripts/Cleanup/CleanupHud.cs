@@ -551,6 +551,7 @@ namespace SpaceJunkCleaner
             AnimateGuide(delta);
             AnimateWeaponArrival(delta);
             AnimateMissions(delta);
+            TickDaily();
             if (stripTime <= 0f)
                 return;
             stripTime -= delta;
@@ -1585,11 +1586,13 @@ namespace SpaceJunkCleaner
             closeRect.anchoredPosition = new Vector2(-16f, -14f);
             AddLabel(closeRect, "닫기", 17, Muted, TextAlignmentOptions.Center, 0.5f, -18f, 18f, bold: true);
 
+            // 일일 | 주간 | 성장(안내·반복) 탭(12-14 2단계).
+            BuildMissionTabs(window);
             RectTransform viewport = MakeRect("Mission viewport", window);
             viewport.anchorMin = Vector2.zero;
             viewport.anchorMax = Vector2.one;
             viewport.offsetMin = new Vector2(0f, 14f);
-            viewport.offsetMax = new Vector2(0f, -62f);
+            viewport.offsetMax = new Vector2(0f, -108f);
             viewport.gameObject.AddComponent<RectMask2D>();
             viewport.gameObject.AddComponent<Image>().color = Color.clear;
             missionList = MakeRect("Mission list", viewport);
@@ -1603,6 +1606,7 @@ namespace SpaceJunkCleaner
             missionScroll.horizontal = false;
             missionScroll.movementType = ScrollRect.MovementType.Elastic;
             missionScroll.scrollSensitivity = 20f;
+            BuildDailyPages(viewport);
 
             // 받기 때 떠오르는 "+N 칩/부품".
             missionFloat = MakeRect("Mission reward float", window);
@@ -1676,8 +1680,11 @@ namespace SpaceJunkCleaner
             if (!missionOverlay || lastRun == null)
                 return;
             missionOverlay.SetActive(true);
-            missionScroll.verticalNormalizedPosition = 1f;
-            RefreshMissions(lastRun);
+            // 받을 것이 있는 탭을 먼저(일일 → 주간 → 성장), 없으면 일일.
+            CleanupRun run = lastRun;
+            SelectMissionTab(run.Daily.ClaimableCount(false) > 0 ? MissionTab.Daily
+                : run.Daily.ClaimableCount(true) > 0 ? MissionTab.Weekly
+                : run.Missions.ClaimableCount(run) > 0 ? MissionTab.Growth : MissionTab.Daily);
         }
 
         public void CloseMissions()
@@ -1704,7 +1711,7 @@ namespace SpaceJunkCleaner
         /// <summary>아이콘의 받을 수 있는 임무 수를 바꾸고, 창이 열려 있으면 목록을 다시 그린다.</summary>
         private void RefreshMissions(CleanupRun run)
         {
-            int claimable = run.Missions.ClaimableCount(run);
+            int claimable = run.Missions.ClaimableCount(run) + run.Daily.ClaimableCount(false) + run.Daily.ClaimableCount(true);
             if (claimable > missionClaimable)
                 missionPulse = 0f;
             missionClaimable = claimable;
@@ -1712,6 +1719,12 @@ namespace SpaceJunkCleaner
             missionBadgeLabel.text = claimable.ToString();
             if (!IsMissionOpen)
                 return;
+            if (missionTab != MissionTab.Growth)
+            {
+                RefreshDaily(run);
+                return;
+            }
+            PaintMissionTabs(run);
 
             missionViews.Clear();
             missionViews.AddRange(run.Missions.Build(run));

@@ -2,6 +2,23 @@ using System;
 
 namespace SpaceJunkCleaner
 {
+    /// <summary>상자·보관함을 연 결과. 반복 청소에서 게이지만 찼으면 Parts·Chips가 0이고 Charge가 1~3.</summary>
+    internal readonly struct SpecialPayout
+    {
+        public SpecialPayout(bool firstClear, int parts, int chips, int charge)
+        {
+            FirstClear = firstClear;
+            Parts = parts;
+            Chips = chips;
+            Charge = charge;
+        }
+
+        public bool FirstClear { get; }
+        public int Parts { get; }
+        public int Chips { get; }
+        public int Charge { get; }
+    }
+
     /// <summary>
     /// 진행 상태. 회차 상태(스테이지와 청소 수, 고철, 회차 업그레이드, 적립 칩)와
     /// 귀환해도 남는 상태(연구 칩, 연구, 무기 해금·장착, 최고 스테이지, 귀환 횟수)를 가진다.
@@ -42,6 +59,8 @@ namespace SpaceJunkCleaner
             Hints = new CleanupHints(saved?.hintsSeen ?? 0);
             Wardrobe = new CleanupWardrobe(saved?.cosmetics, saved?.devCosmetics, saved?.boughtCosmetics);
             Daily.Restore(saved);
+            CrateCharge = Math.Clamp(saved?.crateCharge ?? 0, 0, RepeatChargeSteps - 1);
+            ChipCharge = Math.Clamp(saved?.chipCharge ?? 0, 0, RepeatChargeSteps - 1);
             Wallet = new CleanupWallet(saved?.energyCells ?? 0, saved?.cosmeticFragments ?? 0);
             BoostSeconds = Math.Clamp(saved?.boostSeconds ?? 0d, 0d, CleanupPrices.BoosterMaxSeconds);
             Chips = Math.Max(0, saved?.chips ?? 0);
@@ -374,17 +393,54 @@ namespace SpaceJunkCleaner
         /// <summary>잔해 하나의 보상을 고철 획득 배율과 함께 지급하고, 실제로 받은 고철을 돌려준다.</summary>
         /// <summary>이번 실행에서 보급 상자로 얻은 부품 수(저장하지 않는다). 오프라인 복귀 요약에 더한다.</summary>
         public int CrateParts { get; private set; }
+        /// <summary>이번 실행에서 데이터 칩 보관함으로 얻은 적립 칩(저장하지 않는다). 오프라인 복귀 요약에 더한다.</summary>
+        public int CrateChips { get; private set; }
+        /// <summary>반복 청소에서 연 상자·보관함 게이지(0~3). 4번이면 부품 1개·칩을 준다. 저장한다.</summary>
+        public int CrateCharge { get; private set; }
+        public int ChipCharge { get; private set; }
+        /// <summary>반복 청소 게이지가 차는 횟수(임시 값, 밸런싱).</summary>
+        public const int RepeatChargeSteps = 4;
 
         /// <summary>보급 상자를 열었다. 그 회차에서 처음 깨는 스테이지면 부품 +1(true), 다시 깨는 스테이지면 false.</summary>
-        public bool OpenCrate()
+        public bool OpenCrate() => OpenSpecial(DebrisSpecial.Crate).FirstClear;
+
+        /// <summary>
+        /// 보급 상자(부품)나 데이터 칩 보관함(적립 칩, 지금 챕터 칩 수)을 열었다. 처음 깨는 스테이지면 바로 준다.
+        /// 반복 청소면 게이지가 1/4씩 차고 다 차면 같은 양을 준다(12-14). 운이 없어 온라인·오프라인 결과가 같다.
+        /// </summary>
+        public SpecialPayout OpenSpecial(DebrisSpecial special)
         {
             Missions.Add(MissionStat.Crates);
             NoteDaily(DailyStat.Crates);
-            if (Farming || Stage <= RunCleared)
-                return false;
+            bool chip = special == DebrisSpecial.DataChip;
+            bool first = !Farming && Stage > RunCleared;
+            int charge = 0;
+            if (!first)
+            {
+                if (chip)
+                    charge = ChipCharge = (ChipCharge + 1) % RepeatChargeSteps;
+                else
+                    charge = CrateCharge = (CrateCharge + 1) % RepeatChargeSteps;
+                if (charge != 0)
+                    return new SpecialPayout(false, 0, 0, charge);
+            }
+            if (chip)
+            {
+                int chips = Math.Max(1, Info.Chapter);
+                GrantRunChips(chips);
+                CrateChips += chips;
+                return new SpecialPayout(first, 0, chips, 0);
+            }
             Parts++;
             CrateParts++;
-            return true;
+            return new SpecialPayout(first, 1, 0, 0);
+        }
+
+        /// <summary>오프라인 2배로 부품을 더 준다.</summary>
+        public void GrantParts(int amount)
+        {
+            if (amount > 0)
+                Parts = (int)Math.Min(int.MaxValue, (long)Parts + amount);
         }
 
         public void SetScrapAfterOfflineBonus(double savedScrap) => Scrap = savedScrap;

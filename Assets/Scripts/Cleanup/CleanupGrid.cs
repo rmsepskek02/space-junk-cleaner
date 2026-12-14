@@ -4,7 +4,7 @@ using UnityEngine;
 namespace SpaceJunkCleaner
 {
     /// <summary>특수 잔해. 연료통은 부서지면 주변 8칸에 폭발 피해, 보급 상자는 부품(처음 깨는 스테이지) 또는 고철을 준다.</summary>
-    internal enum DebrisSpecial { None, Fuel, Crate }
+    internal enum DebrisSpecial { None, Fuel, Crate, DataChip }
 
     /// <summary>
     /// 스테이지 격자. 칸마다 잔해 하나를 가리키며, 보스는 3×3칸 9칸이 같은 잔해 하나를 가리킨다(F6).

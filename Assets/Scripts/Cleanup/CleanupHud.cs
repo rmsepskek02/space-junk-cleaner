@@ -399,7 +399,7 @@ namespace SpaceJunkCleaner
             awayDraws += result.Draws;
             awayMerges += result.Merges;
             awayUpgradeScrap += result.UpgradeScrap;
-            awayChips += result.Chips;
+            awayChips += result.Chips + result.CrateChips;
             awayParts += result.Chips + result.CrateParts;
             awayWeapons |= result.AcquiredWeapons;
             awayKills += result.BossKills;

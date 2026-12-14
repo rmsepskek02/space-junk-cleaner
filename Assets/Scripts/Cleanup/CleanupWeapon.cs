@@ -486,13 +486,14 @@ namespace SpaceJunkCleaner
                 return false;
 
             removed.Add(origin);
-            if (special == DebrisSpecial.Crate)
+            if (special is DebrisSpecial.Crate or DebrisSpecial.DataChip)
             {
-                // 보급 상자. 처음 깨는 스테이지면 부품 +1, 다시 깨는 스테이지면 부품 대신 큰 고철(대형 잔해 보상 ×2).
-                bool parts = run.OpenCrate();
-                if (!parts)
+                // 보급 상자(부품)·데이터 칩 보관함(적립 칩). 처음 깨는 스테이지면 바로 받고,
+                // 다시 깨는 스테이지면 큰 고철(대형 잔해 보상 ×2)과 함께 게이지가 1/4씩 차 4번째에 받는다.
+                SpecialPayout payout = run.OpenSpecial(special);
+                if (!payout.FirstClear)
                     reward = CleanupStage.Stats(CleanupBalance.DebrisKind.Heavy, run.Info).Reward * 2d;
-                CrateOpened?.Invoke(origin, parts);
+                CrateOpened?.Invoke(origin, special, payout);
             }
             double credited = run.CreditCleanup(reward);
             onCleared?.Invoke(origin, kind, credited);
@@ -518,7 +519,7 @@ namespace SpaceJunkCleaner
         /// 온라인 사격 동안에만 설정하고 오프라인 정산에서는 비워 둔다(규칙에는 관여하지 않는다).
         /// </summary>
         public static Action<Vector2Int> Exploded;
-        public static Action<Vector2Int, bool> CrateOpened;
+        public static Action<Vector2Int, DebrisSpecial, SpecialPayout> CrateOpened;
     }
 
     internal sealed class CleanupShots

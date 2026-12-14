@@ -32,6 +32,7 @@ namespace SpaceJunkCleaner
         private static readonly Color Lilac = new(0.75f, 0.66f, 1f);
         private static readonly Color FuelBlast = new(1f, 0.55f, 0.22f);
         private static readonly Color CratePartsColor = new(1f, 0.72f, 0.36f);
+        private static readonly Color DataChipColor = new(0.66f, 0.55f, 1f);
         private static readonly Color Amber = new(1f, 0.74f, 0.38f);
         private Vector2Int cell;
         private Vector2Int target;
@@ -493,7 +494,7 @@ namespace SpaceJunkCleaner
                 pendingSummary = () =>
                 {
                     hud.ShowReturnSummary(result, earned, upgradesAfter, levelsAfter, from, to, capped, capMinutes);
-                    PresentOfflineBonus(System.Math.Max(0d, earned));
+                    PresentOfflineBonus(System.Math.Max(0d, earned), result.Chips + result.CrateParts, result.Chips + result.CrateChips);
                 };
                 ShowPendingSummary();
             }
@@ -799,12 +800,15 @@ namespace SpaceJunkCleaner
             shakeTime = Mathf.Max(shakeTime, 0.18f);
         }
 
-        // 보급 상자: 부품을 얻으면 "+1 부품", 다시 깨는 스테이지면 상자 소리만.
-        private void ShowCrate(Vector2Int coordinate, bool parts)
+        // 보급 상자 "+1 부품", 데이터 칩 보관함 "+N 칩". 반복 청소에서 게이지만 찼으면 "부품 2/4"처럼 보여 준다.
+        private void ShowCrate(Vector2Int coordinate, DebrisSpecial special, SpecialPayout payout)
         {
             CleanupAudio.Play(Sfx.CrateOpen);
-            if (parts)
-                effects.PlayLabel(ToWorld(coordinate) + Vector3.up * 0.4f, "+1 부품", CratePartsColor);
+            bool chip = special == DebrisSpecial.DataChip;
+            string label = payout.Parts > 0 ? $"+{payout.Parts} 부품"
+                : payout.Chips > 0 ? $"+{payout.Chips} 칩"
+                : $"{(chip ? "칩" : "부품")} {payout.Charge}/{CleanupRun.RepeatChargeSteps}";
+            effects.PlayLabel(ToWorld(coordinate) + Vector3.up * 0.4f, label, chip ? DataChipColor : CratePartsColor);
         }
 
         private void RemoveDebrisView(Vector2Int coordinate)
@@ -1332,6 +1336,7 @@ namespace SpaceJunkCleaner
             {
                 DebrisSpecial.Fuel when CleanupArt.DebrisFuel => CleanupArt.DebrisFuel,
                 DebrisSpecial.Crate when CleanupArt.DebrisCrate => CleanupArt.DebrisCrate,
+                DebrisSpecial.DataChip when CleanupArt.DebrisDataChip => CleanupArt.DebrisDataChip,
                 _ when debris.IsDrone => CleanupArt.BossDrone,
                 _ when debris.IsFragment => run.Info.Boss?.fragment,
                 _ when debris.Kind == CleanupBalance.DebrisKind.Heavy => run.Info.Definition?.heavyDebris,

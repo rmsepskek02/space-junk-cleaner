@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- 특수 잔해: 데이터 칩 보관함(12-14). 1칸 = 256px, 피벗 중앙. 보라 금속 보관함, 하늘색 모서리, 가운데 연구 칩 표시. 부수면 적립 칩을 준다. -->
+  <ellipse cx="128" cy="214" rx="78" ry="16" fill="#1b2430" opacity="0.35"/>
+  <rect x="44" y="60" width="168" height="148" rx="14" fill="#4a3a8c" stroke="#111a24" stroke-width="10"/>
+  <rect x="54" y="70" width="148" height="128" rx="8" fill="#6c57c4"/>
+  <rect x="54" y="70" width="148" height="36" rx="8" fill="#9a86ee"/>
+  <g fill="#6fe3ff" stroke="#111a24" stroke-width="6">
+    <rect x="40" y="56" width="36" height="30" rx="6"/><rect x="180" y="56" width="36" height="30" rx="6"/>
+    <rect x="40" y="182" width="36" height="30" rx="6"/><rect x="180" y="182" width="36" height="30" rx="6"/>
+  </g>
+  <rect x="44" y="104" width="168" height="10" fill="#33276a"/>
+  <!-- 연구 칩 표시 -->
+  <g transform="translate(128 154)" stroke="#111a24" stroke-linejoin="round">
+    <g fill="#c8f6ff" stroke-width="5">
+      <rect x="-30" y="-40" width="8" height="14" rx="2"/><rect x="-4" y="-40" width="8" height="14" rx="2"/><rect x="22" y="-40" width="8" height="14" rx="2"/>
+      <rect x="-30" y="26" width="8" height="14" rx="2"/><rect x="-4" y="26" width="8" height="14" rx="2"/><rect x="22" y="26" width="8" height="14" rx="2"/>
+      <rect x="-44" y="-12" width="14" height="8" rx="2"/><rect x="30" y="-12" width="14" height="8" rx="2"/>
+      <rect x="-44" y="6" width="14" height="8" rx="2"/><rect x="30" y="6" width="14" height="8" rx="2"/>
+    </g>
+    <rect x="-32" y="-30" width="64" height="58" rx="10" fill="#ffd27a" stroke-width="7"/>
+    <rect x="-16" y="-15" width="32" height="28" rx="5" fill="#6c57c4" stroke-width="5"/>
+  </g>
+</svg>

@@ -153,7 +153,7 @@ namespace SpaceJunkCleaner
 
         /// <summary>
         /// 특수 잔해. 스테이지 번호로 정한 난수로 잔해의 약 5%(2~4개)를 고른다. 온라인·오프라인·다시 불러오기에서 같은 칸이다.
-        /// 1-2부터 연료통, 1-3부터 보급 상자가 섞인다(둘 다 나오는 스테이지는 번갈아).
+        /// 1-2부터 연료통, 1-3부터 보급 상자가 섞인다(둘 다 나오는 스테이지는 번갈아). 상자가 둘이면 하나는 데이터 칩 보관함이다.
         /// </summary>
         private static void AddSpecials(CleanupGrid grid, StageInfo stage, int index)
         {
@@ -167,6 +167,8 @@ namespace SpaceJunkCleaner
             int count = Mathf.Min(cells.Count, 2 + random.Next(0, 3));
             DebrisLayout layout = stage.Definition?.debris;
             int pairSize = layout != null && layout.adjacentFuel ? PlaceFuelPair(grid, stage, cells, random) : 0;
+            int crates = 0;
+            Vector2Int lastCrate = default;
             for (int i = pairSize; i < count; i++)
             {
                 int pick = random.Next(i, cells.Count);
@@ -175,6 +177,17 @@ namespace SpaceJunkCleaner
                 int offset = i - pairSize + (crateFirst ? 1 : 0);
                 bool crate = index >= CrateFromStage && offset % 2 == 1;
                 PlaceSpecial(grid, stage, cells[i], crate);
+                if (crate)
+                {
+                    crates++;
+                    lastCrate = cells[i];
+                }
+            }
+            // 보급 상자가 둘이면 마지막 하나는 데이터 칩 보관함(적립 칩, 12-14). 칸·체력·고철은 상자와 같다.
+            if (crates >= 2)
+            {
+                (double metalHealth, double metalReward) = Stats(CleanupBalance.DebrisKind.Metal, stage);
+                grid.MakeSpecial(lastCrate, DebrisSpecial.DataChip, System.Math.Ceiling(metalHealth * 1.5d), metalReward);
             }
         }
 

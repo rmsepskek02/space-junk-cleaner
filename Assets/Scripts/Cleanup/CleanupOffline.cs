@@ -25,6 +25,8 @@ namespace SpaceJunkCleaner
             public int Chips;
             /// <summary>보급 상자로 얻은 부품(적립 칩과 같은 수인 스테이지 부품과 따로 센다).</summary>
             public int CrateParts;
+            /// <summary>데이터 칩 보관함으로 얻은 적립 칩(스테이지 칩 Chips와 따로 센다).</summary>
+            public int CrateChips;
             public double UpgradeScrap;
             public int BossKills;
             public int BossFails;
@@ -61,6 +63,7 @@ namespace SpaceJunkCleaner
             private readonly System.Diagnostics.Stopwatch watch = new();
             private Result result;
             private int crateStart;
+            private int crateChipStart;
             private double elapsed;
             // 보스 도전을 시작한 시각(처음 보스를 조준한 때). 도전 전이면 음수.
             private double bossStart = -1d;
@@ -87,6 +90,7 @@ namespace SpaceJunkCleaner
                 this.seconds = seconds;
                 result = new Result { UpgradesBefore = run.Upgrades.Levels, LevelsBefore = Levels(run) };
                 crateStart = run.CrateParts;
+                crateChipStart = run.CrateChips;
                 ownedAtStart = run.OwnedWeapons;
                 random = new System.Random(run.Stage * 7349 + 101);
                 // 보스 실패 뒤 반복 청소 중에 앱을 껐으면 재도전 준비이므로 강화를 먼저 한다(F1·F4 합의).
@@ -107,6 +111,7 @@ namespace SpaceJunkCleaner
                     Result value = result;
                     value.AcquiredWeapons = run.OwnedWeapons & ~ownedAtStart;
                     value.CrateParts = run.CrateParts - crateStart;
+                    value.CrateChips = run.CrateChips - crateChipStart;
                     return value;
                 }
             }

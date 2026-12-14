@@ -51,6 +51,9 @@ namespace SpaceJunkCleaner
         public int dailyRerolls;
         public int dailyAds;
         public bool dailyFullCounted;
+        // 반복 청소 상자·보관함 게이지(0~3, 12-14 3단계).
+        public int crateCharge;
+        public int chipCharge;
         public int energyCells;
         public int cosmeticFragments;
         public string[] boughtCosmetics;
@@ -126,6 +129,8 @@ namespace SpaceJunkCleaner
                 cosmetics = run.Wardrobe.EquippedIds(),
                 devCosmetics = run.Wardrobe.DevOwnedIds(),
                 boughtCosmetics = run.Wardrobe.BoughtIds(),
+                crateCharge = run.CrateCharge,
+                chipCharge = run.ChipCharge,
                 energyCells = run.Wallet.Cells,
                 cosmeticFragments = run.Wallet.Fragments,
                 boostSeconds = run.BoostSeconds,

@@ -8,10 +8,9 @@ namespace SpaceJunkCleaner
         private bool showingRewardAd;
         private OfflineBonusOffer earnedAdOffer;
 
-        private void PresentOfflineBonus(double earned)
+        private void PresentOfflineBonus(double earned, int parts, int chips)
         {
-            double unclaimed = offlineBonus?.CanClaim == true ? offlineBonus.Scrap : 0d;
-            offlineBonus = new OfflineBonusOffer(unclaimed + earned);
+            offlineBonus = OfflineBonusOffer.Merge(offlineBonus, earned, parts, chips);
             hud.ShowOfflineBonus(offlineBonus);
         }
 
@@ -59,22 +58,27 @@ namespace SpaceJunkCleaner
                 hud.SetOfflineBonusStatus("추가 보상을 저장하지 못했어요. 다시 시도해 주세요.");
         }
 
-        private bool SaveOfflineBonus(double amount)
+        private bool SaveOfflineBonus(OfflineBonusOffer offer)
         {
+            double amount = offer.Scrap;
             if (settling != null || hud.IsAccountChoicePending || cloudSyncInProgress || pausedAt.HasValue)
                 return false;
 
             long now = UtcNow();
             var checkpoint = CleanupSave.Capture(run, grid, removed, cell, now);
             double awarded = checkpoint.scrapValue + amount;
-            if (double.IsInfinity(awarded) || awarded <= checkpoint.scrapValue)
+            if (double.IsInfinity(awarded) || awarded < checkpoint.scrapValue)
                 return false;
 
             checkpoint.scrapValue = awarded;
+            checkpoint.parts = (int)System.Math.Min(int.MaxValue, (long)checkpoint.parts + offer.Parts);
+            checkpoint.runChips = (int)System.Math.Min(int.MaxValue, (long)checkpoint.runChips + offer.Chips);
             if (!save.Write(checkpoint))
                 return false;
 
             run.SetScrapAfterOfflineBonus(awarded);
+            run.GrantParts(offer.Parts);
+            run.GrantRunChips(offer.Chips);
             lastLocalSaveAt = now;
             return true;
         }

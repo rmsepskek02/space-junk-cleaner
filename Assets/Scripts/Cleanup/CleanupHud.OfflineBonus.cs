@@ -58,7 +58,17 @@ namespace SpaceJunkCleaner
             rewardStatus.gameObject.SetActive(visible);
             float halfHeight = visible ? 205f : 168f;
             StretchRow(returnSummaryFrame, 0.5f, -halfHeight, halfHeight, 28f);
-            SetOfflineBonusStatus(visible ? $"고철 +{CleanupNumber.Format(offer.Scrap)} 추가 받기" : "");
+            SetOfflineBonusStatus(visible ? OfflineBonusText(offer) : "");
+        }
+
+        private static string OfflineBonusText(OfflineBonusOffer offer)
+        {
+            string text = $"고철 +{CleanupNumber.Format(offer.Scrap)}";
+            if (offer.Parts > 0)
+                text += $" · 부품 +{offer.Parts}";
+            if (offer.Chips > 0)
+                text += $" · 적립 칩 +{offer.Chips}";
+            return text + " 추가 받기";
         }
 
         public void SetOfflineBonusStatus(string message, bool busy = false)

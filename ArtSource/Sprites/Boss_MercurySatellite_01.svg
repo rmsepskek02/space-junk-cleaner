@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="768" height="768" viewBox="0 0 768 768">
+<!-- 보스 06: 폭주 관측 위성. 3×3칸, 피벗 중앙. 위쪽 큰 반사 접시, 금박 몸체, 양옆 전지판, 가운데 렌즈(코어 자리). 코어 빛과 균열은 코드에서 겹친다. -->
+<defs><linearGradient id="dish" x2="0" y2="1"><stop stop-color="#e8f3fa"/><stop offset="1" stop-color="#8fb3c9"/></linearGradient><linearGradient id="foil" x2="1" y2="1"><stop stop-color="#f6d27a"/><stop offset="1" stop-color="#b98232"/></linearGradient></defs>
+<g stroke="#111a24" stroke-width="12" stroke-linejoin="round">
+<path d="M130 120 Q384 300 638 120 L600 70 Q384 220 168 70Z" fill="url(#dish)"/>
+<path d="M384 196 V250" fill="none"/>
+<rect x="54" y="340" width="140" height="90" fill="#6f8aa3"/><rect x="574" y="340" width="140" height="90" fill="#6f8aa3"/>
+<path d="M194 385 H250 M518 385 H574" fill="none"/>
+<path d="M250 250 H518 L560 330 V520 L500 600 H268 L208 520 V330Z" fill="url(#foil)"/>
+<path d="M268 600 L250 690 M500 600 L518 690 M384 600 V700" fill="none"/>
+<circle cx="384" cy="384" r="70" fill="#5a6d80"/><circle cx="384" cy="384" r="40" fill="#2a3a4c"/>
+</g>
+<path d="M120 366 H200 M568 366 H648 M120 404 H200 M568 404 H648" stroke="#24364f" stroke-width="7"/>
+<path d="M190 110 Q300 180 384 186" stroke="#ffffff" stroke-width="10" fill="none" stroke-linecap="round" opacity=".85"/>
+<path d="M240 300 L280 270 M488 520 l30 -40" stroke="#fff2c4" stroke-width="9" stroke-linecap="round"/>
+<path d="M230 470 H290 M478 470 H538" stroke="#3e3c43" stroke-width="11" stroke-dasharray="15 10"/>
+</svg>

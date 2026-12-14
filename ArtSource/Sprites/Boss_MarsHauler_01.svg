@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="768" height="768" viewBox="0 0 768 768">
+<!-- 보스 07: 화성 수송선 잔해. 3×3칸, 피벗 중앙. 길쭉한 선체, 양옆 화물 포드, 아래 엔진 두 개, 부서진 오른쪽 앞부분. 수리 드론과 코어 빛은 코드에서 그린다. -->
+<defs><linearGradient id="h" x2="0" y2="1"><stop stop-color="#d7dde3"/><stop offset="1" stop-color="#8d98a4"/></linearGradient></defs>
+<g stroke="#111a24" stroke-width="12" stroke-linejoin="round">
+<rect x="90" y="560" width="110" height="120" rx="12" fill="#55606e"/><rect x="568" y="560" width="110" height="120" rx="12" fill="#55606e"/>
+<path d="M210 120 L384 50 L558 120 L600 560 H168Z" fill="url(#h)"/>
+<rect x="60" y="250" width="120" height="200" rx="10" fill="#d0703a"/><rect x="588" y="250" width="120" height="200" rx="10" fill="#d0703a"/>
+<path d="M180 300 H210 M180 400 H210 M558 300 H588 M558 400 H588" fill="none"/>
+<path d="M300 150 L384 110 L468 150 L440 200 H328Z" fill="#41566b"/>
+<circle cx="384" cy="384" r="70" fill="#5a6d80"/><circle cx="384" cy="384" r="40" fill="#2a3a4c"/>
+<path d="M558 120 L610 60 L640 110 L600 150" fill="#8d98a4"/>
+</g>
+<path d="M88 300 H152 M88 340 H152 M88 380 H152 M616 300 H680 M616 340 H680 M616 380 H680" stroke="#7c3416" stroke-width="7"/>
+<circle cx="145" cy="690" r="22" fill="#ff9a4a" opacity=".85"/><circle cx="623" cy="690" r="22" fill="#ff9a4a" opacity=".85"/>
+<path d="M240 520 H310 M458 520 H528" stroke="#3e3c43" stroke-width="11" stroke-dasharray="15 10"/>
+<path d="M250 160 L270 470" stroke="#ffffff" stroke-width="10" stroke-linecap="round" opacity=".7"/>
+</svg>

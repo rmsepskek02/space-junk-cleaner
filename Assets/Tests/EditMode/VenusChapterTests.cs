@@ -139,7 +139,7 @@ namespace SpaceJunkCleaner.Tests
             Assert.AreEqual(0, session.Result.BossFails, "강한 저장인데 실패했다.");
             Assert.AreEqual(1, session.Result.BossKills);
             Assert.AreEqual("5-5", session.Result.LastBoss);
-            Assert.AreEqual(0, run.LayoutVersion, "6챕터는 아직 공통 생성기다.");
+            Assert.AreEqual(CleanupChapter.LatestLayout(6), run.LayoutVersion, "6챕터는 최신 배치로 들어간다.");
         }
     }
 }

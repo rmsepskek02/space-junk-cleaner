@@ -1,0 +1,77 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e32ad118349e4d7f8f7fc258af451af4, type: 3}
+  m_Name: AsteroidBelt
+  m_EditorClassIdentifier:
+  chapter: 8
+  layoutVersion: 1
+  displayName: 소행성대
+  stages:
+  - backdrop: {fileID: 21300000, guid: 97e5b519580e404192c75d065a7d37d0, type: 3}
+    backdropHeight: 0.5
+    backdropOffset: {x: 0.19, y: 0.11}
+    heavyDebris: {fileID: 0}
+    debris:
+      weights: {x: 5, y: 4, z: 1}
+      firstRow: 2
+      rowSpacing: 6
+      adjacentFuel: 0
+      startWithCrate: 0
+  - backdrop: {fileID: 21300000, guid: 97e5b519580e404192c75d065a7d37d0, type: 3}
+    backdropHeight: 0.8
+    backdropOffset: {x: -0.15, y: 0.05}
+    heavyDebris: {fileID: 0}
+    debris:
+      weights: {x: 3, y: 5, z: 2}
+      firstRow: 3
+      rowSpacing: 5
+      adjacentFuel: 0
+      startWithCrate: 0
+  - backdrop: {fileID: 21300000, guid: b642b9732d614a6c96043677473a39be, type: 3}
+    backdropHeight: 1.23
+    backdropOffset: {x: -0.02, y: -0.03}
+    heavyDebris: {fileID: 21300000, guid: ae6b95e66f6d4624bd0960bec135907a, type: 3}
+    debris:
+      weights: {x: 2, y: 4, z: 4}
+      firstRow: 3
+      rowSpacing: 5
+      adjacentFuel: 1
+      startWithCrate: 0
+  - backdrop: {fileID: 21300000, guid: 85f9f056e2b5434684d0e5d25fe93a90, type: 3}
+    backdropHeight: 1.2
+    backdropOffset: {x: 0.0, y: -0.035}
+    heavyDebris: {fileID: 21300000, guid: f4a85b5666cc454cad0b7acde6d4d00a, type: 3}
+    debris:
+      weights: {x: 1, y: 5, z: 4}
+      firstRow: 4
+      rowSpacing: 4
+      adjacentFuel: 1
+      startWithCrate: 0
+  - backdrop: {fileID: 21300000, guid: 85f9f056e2b5434684d0e5d25fe93a90, type: 3}
+    backdropHeight: 1.41
+    backdropOffset: {x: 0.03, y: 0.025}
+    heavyDebris: {fileID: 21300000, guid: f4a85b5666cc454cad0b7acde6d4d00a, type: 3}
+    debris:
+      weights: {x: 1, y: 4, z: 5}
+      firstRow: 4
+      rowSpacing: 4
+      adjacentFuel: 1
+      startWithCrate: 0
+    boss:
+      displayName: 폐선별기 모듈
+      pattern: 1
+      body: {fileID: 21300000, guid: 96a63d67557f432ca796f8d059880e82, type: 3}
+      drill: {fileID: 0}
+      fragment: {fileID: 0}
+      minimumFragments: 0
+      maximumFragments: 0
+      fragmentKind: 0

@@ -1,0 +1,77 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e32ad118349e4d7f8f7fc258af451af4, type: 3}
+  m_Name: Mercury
+  m_EditorClassIdentifier:
+  chapter: 6
+  layoutVersion: 1
+  displayName: 수성
+  stages:
+  - backdrop: {fileID: 21300000, guid: e575ca4537e041d58f2589c19550dfb9, type: 3}
+    backdropHeight: 0.46
+    backdropOffset: {x: 0.19, y: 0.11}
+    heavyDebris: {fileID: 0}
+    debris:
+      weights: {x: 4, y: 5, z: 1}
+      firstRow: 2
+      rowSpacing: 6
+      adjacentFuel: 0
+      startWithCrate: 0
+  - backdrop: {fileID: 21300000, guid: e575ca4537e041d58f2589c19550dfb9, type: 3}
+    backdropHeight: 0.72
+    backdropOffset: {x: -0.17, y: 0.05}
+    heavyDebris: {fileID: 0}
+    debris:
+      weights: {x: 2, y: 7, z: 1}
+      firstRow: 3
+      rowSpacing: 5
+      adjacentFuel: 0
+      startWithCrate: 0
+  - backdrop: {fileID: 21300000, guid: f33fcf73155842caab2dd197da94d0ba, type: 3}
+    backdropHeight: 1.23
+    backdropOffset: {x: -0.02, y: -0.03}
+    heavyDebris: {fileID: 21300000, guid: 7734935e8c3e45d1a93f623dabdcd16a, type: 3}
+    debris:
+      weights: {x: 2, y: 5, z: 3}
+      firstRow: 3
+      rowSpacing: 5
+      adjacentFuel: 0
+      startWithCrate: 0
+  - backdrop: {fileID: 21300000, guid: 0861831a9bc649d5a9496537c93808dc, type: 3}
+    backdropHeight: 1.2
+    backdropOffset: {x: 0.0, y: -0.035}
+    heavyDebris: {fileID: 21300000, guid: 11317e4002424f2e871f080e9316c16f, type: 3}
+    debris:
+      weights: {x: 1, y: 5, z: 4}
+      firstRow: 4
+      rowSpacing: 5
+      adjacentFuel: 0
+      startWithCrate: 1
+  - backdrop: {fileID: 21300000, guid: 0861831a9bc649d5a9496537c93808dc, type: 3}
+    backdropHeight: 1.41
+    backdropOffset: {x: 0.05, y: 0.025}
+    heavyDebris: {fileID: 21300000, guid: 11317e4002424f2e871f080e9316c16f, type: 3}
+    debris:
+      weights: {x: 2, y: 4, z: 4}
+      firstRow: 4
+      rowSpacing: 5
+      adjacentFuel: 0
+      startWithCrate: 0
+    boss:
+      displayName: 폭주 관측 위성
+      pattern: 0
+      body: {fileID: 21300000, guid: 8c980247236e4a2b9a15d56c5785efec, type: 3}
+      drill: {fileID: 0}
+      fragment: {fileID: 21300000, guid: 6b2f72610a62412986781b60ffaaec34, type: 3}
+      minimumFragments: 2
+      maximumFragments: 3
+      fragmentKind: 0

@@ -102,6 +102,21 @@ namespace SpaceJunkCleaner.Tests
             ["23v0"] = "4c7766ecbbbf3d5e",
             ["24v0"] = "1c2d3babcf4f750c",
             ["25v0"] = "4c0883e11e7aae21",
+            ["26v0"] = "fea8e2ce3db23e6c",
+            ["27v0"] = "0fa45dd04e8cb561",
+            ["28v0"] = "8c190972325c0322",
+            ["29v0"] = "31fe5e8b5596506a",
+            ["30v0"] = "85fe417ddc88e542",
+            ["31v0"] = "61414767cc534e13",
+            ["32v0"] = "ed5e765038c0bd4b",
+            ["33v0"] = "344c90ede67f86ab",
+            ["34v0"] = "6df4f6bbc9e25008",
+            ["35v0"] = "7b8fb601cfa12cd5",
+            ["36v0"] = "d3c25645f55ef08b",
+            ["37v0"] = "38dc79d160917f68",
+            ["38v0"] = "09b341131990fad3",
+            ["39v0"] = "38b95810df8491bf",
+            ["40v0"] = "6d82287b789dfe03",
             ["16v1"] = "c21744ed3a394f95",
             ["17v1"] = "8dfae08d4aceff7a",
             ["18v1"] = "9a5639e30bf9b135",
@@ -112,13 +127,28 @@ namespace SpaceJunkCleaner.Tests
             ["23v1"] = "6df2695998dca804",
             ["24v1"] = "84ec044e302c1adc",
             ["25v1"] = "10db04f3b9dd87a1",
+            ["26v1"] = "7039f27359e78fcf",
+            ["27v1"] = "3d42afaa6bf822af",
+            ["28v1"] = "6da0593677c4f5d5",
+            ["29v1"] = "7fe99d764556943d",
+            ["30v1"] = "ffecfd7fd307a335",
+            ["31v1"] = "0467bbe8fdd5879e",
+            ["32v1"] = "9cb681f3993ec97e",
+            ["33v1"] = "2366cb0765b2d39b",
+            ["34v1"] = "8ae4da79bd7f8e17",
+            ["35v1"] = "0f95adeefd2b7f95",
+            ["36v1"] = "576a66b347e20c77",
+            ["37v1"] = "d62cf62b6a776e56",
+            ["38v1"] = "a11d4c8234a65f73",
+            ["39v1"] = "1be2e26fcf612f33",
+            ["40v1"] = "10de87b52dcc4e97",
         };
 
         [Test]
         public void LayoutFingerprintsArePinned()
         {
-            var keys = Enumerable.Range(1, 25).Select(stage => (stage, 0))
-                .Concat(Enumerable.Range(16, 10).Select(stage => (stage, 1)));
+            var keys = Enumerable.Range(1, 40).Select(stage => (stage, 0))
+                .Concat(Enumerable.Range(16, 25).Select(stage => (stage, 1)));
             var actual = new StringBuilder();
             var mismatches = new List<string>();
             foreach ((int stage, int version) in keys)

@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="224" height="224" viewBox="0 0 224 224">
+<!-- 소행성대 대형 잔해 1: 부러진 채굴 드릴 머리. -->
+<g stroke="#283349" stroke-width="9" stroke-linejoin="round"><path d="M30 110L110 64 132 104 52 150Z" fill="#f2c14b"/><path d="M110 64L196 104 132 104Z" fill="#9aa4b0"/><path d="M132 104L196 104 150 150Z" fill="#6f7a86"/><circle cx="56" cy="160" r="20" fill="#55606e"/></g><path d="M150 96l20 0M140 116l20 10" stroke="#e3e8ee" stroke-width="5" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="768" height="768" viewBox="0 0 768 768">
+<!-- 보스 08: 폐선별기 모듈. 3×3칸, 피벗 중앙. 위 투입구, 노란 몸체와 가운데 선별 드럼(코어 자리), 양옆 컨베이어 팔, 아래 배출구. -->
+<defs><linearGradient id="b" x2="0" y2="1"><stop stop-color="#f2c14b"/><stop offset="1" stop-color="#b8802a"/></linearGradient></defs>
+<g stroke="#111a24" stroke-width="12" stroke-linejoin="round">
+<path d="M220 60 H548 L480 200 H288Z" fill="#7d8794"/>
+<rect x="40" y="420" width="190" height="60" fill="#55606e" transform="rotate(12 135 450)"/><rect x="538" y="420" width="190" height="60" fill="#55606e" transform="rotate(-12 633 450)"/>
+<rect x="170" y="200" width="428" height="380" rx="20" fill="url(#b)"/>
+<rect x="250" y="580" width="268" height="110" fill="#55606e"/>
+<circle cx="384" cy="384" r="110" fill="#6f7d8c"/>
+<circle cx="384" cy="384" r="70" fill="#5a6d80"/><circle cx="384" cy="384" r="40" fill="#2a3a4c"/>
+</g>
+<path d="M60 430 L200 460 M568 460 L708 430" stroke="#2a2522" stroke-width="5" stroke-dasharray="12 10"/>
+<path d="M190 540 L250 480 M520 540 L580 480" stroke="#111a24" stroke-width="14" stroke-dasharray="20 16"/>
+<path d="M268 620 H500 M268 650 H500" stroke="#3a4350" stroke-width="7"/>
+<circle cx="230" cy="250" r="14" fill="#ff7a4a"/><circle cx="538" cy="250" r="14" fill="#ff7a4a"/>
+<path d="M250 100 H330" stroke="#c4ccd6" stroke-width="9" stroke-linecap="round"/>
+</svg>

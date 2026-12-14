@@ -188,6 +188,7 @@ namespace SpaceJunkCleaner
             hud.ConfigureOfflineBonus(ClaimOfflineBonus);
             hud.CosmeticEquipped += EquipCosmetic;
             hud.CosmeticsBought += BuyCosmetics;
+            hud.ConfigureQa(QaJump, QaStrengthen, QaResources, QaRewind, QaResetHints);
             var authentication = PlayGamesAuthentication.Instance;
             bool requiresLogin = authentication && (restored == null || saveSlots.ActivePlayer.Length == 0);
             hud.BuildAccountPanel(requiresLogin, splash, () =>

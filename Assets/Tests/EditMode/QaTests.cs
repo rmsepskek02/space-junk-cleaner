@@ -1,0 +1,77 @@
+using NUnit.Framework;
+
+namespace SpaceJunkCleaner.Tests
+{
+    /// <summary>개발 빌드 QA 패널의 저장 데이터 고치기(12-14).</summary>
+    internal sealed class QaTests
+    {
+        [Test]
+        public void DestinationsCoverJourneyAndTwoPatrolLaps()
+        {
+            int[] stops = CleanupQa.Destinations();
+            Assert.AreEqual(13, stops.Length);
+            Assert.AreEqual(1, stops[0]);
+            Assert.AreEqual(16, stops[1], "달 4-1");
+            Assert.AreEqual(61, stops[10], "해왕성 13-1");
+            Assert.AreEqual(66, stops[11]);
+            Assert.AreEqual(116, stops[12]);
+            Assert.AreEqual("지구 주변", CleanupQa.DestinationName(1));
+            Assert.AreEqual("달", CleanupQa.DestinationName(16));
+            Assert.AreEqual("해왕성", CleanupQa.DestinationName(61));
+            Assert.AreEqual("순찰 2바퀴", CleanupQa.DestinationName(116));
+            Assert.AreEqual(20, CleanupQa.BossOf(17));
+        }
+
+        [Test]
+        public void JumpStartsStageFreshAndKeepsBest()
+        {
+            CleanupSaveData data = TestRuns.Save(30);
+            data.farming = true;
+            CleanupQa.JumpTo(data, 61);
+            var run = new CleanupRun(data, 10);
+            Assert.AreEqual(61, run.Stage);
+            Assert.AreEqual(61, run.BestStage);
+            Assert.IsFalse(run.Farming);
+            Assert.AreEqual(new StageInfo(61, data.layoutVersion).StartCell, data.cell);
+
+            CleanupQa.JumpTo(data, 5);
+            Assert.AreEqual(5, new CleanupRun(data, 10).Stage);
+            Assert.AreEqual(61, data.bestStage, "뒤로 가도 최고 기록은 남는다.");
+            CleanupQa.JumpTo(data, 0);
+            Assert.AreEqual(1, data.stage);
+        }
+
+        [Test]
+        public void StrengthenKillsChapterBossInAboutTwentyLaserShots()
+        {
+            foreach (int stage in new[] { 3, 33, 63, 120 })
+            {
+                CleanupSaveData data = TestRuns.Save(stage);
+                CleanupQa.Strengthen(data);
+                var run = new CleanupRun(data, 10);
+                double health = CleanupStage.BossStats(new StageInfo(CleanupQa.BossOf(stage))).Health;
+                double shots = health / run.DamageFor(CleanupWeapon.Laser);
+                Assert.LessOrEqual(shots, 20.5d, $"스테이지 {stage}");
+                Assert.GreaterOrEqual(run.Upgrades.Level(UpgradeKind.AttackSpeed), 30);
+                CleanupQa.Strengthen(data);
+                Assert.AreEqual(run.Upgrades.Level(UpgradeKind.Attack), new CleanupRun(data, 10).Upgrades.Level(UpgradeKind.Attack),
+                    "두 번 눌러도 더 오르지 않는다.");
+            }
+        }
+
+        [Test]
+        public void ResourcesRewindAndHints()
+        {
+            CleanupSaveData data = TestRuns.Save(3);
+            data.hintsSeen = 7;
+            CleanupQa.AddResources(data, 10d, 1000, 1000);
+            Assert.AreEqual(10000d, data.scrapValue);
+            Assert.AreEqual(1000, data.parts);
+            Assert.AreEqual(1000, data.chips);
+            CleanupQa.Rewind(data, 10_000_000_000L, 8d);
+            Assert.AreEqual(10_000_000_000L - 8L * 3_600_000L, data.savedAtUtcMs);
+            CleanupQa.ResetHints(data);
+            Assert.AreEqual(0, new CleanupRun(data, 10).Hints.Seen);
+        }
+    }
+}

@@ -1076,8 +1076,10 @@ namespace SpaceJunkCleaner
             if (!run.CanReturn || phase is Phase.Warping or Phase.Stalled)
                 return;
 
-            CleanupGrid first = CleanupStage.Build(1);
-            warpChips = run.Return(first.Remaining);
+            // 워프 좌표(12-15): 확인 창에서 고른 챕터 1스테이지에서 출발한다.
+            int chapter = Mathf.Clamp(hud.SelectedWarpChapter, 1, run.MaxWarpChapter);
+            CleanupGrid first = CleanupStage.Build(CleanupWarp.StartStage(chapter));
+            warpChips = run.Return(first.Remaining, chapter);
             grid = first;
             removed.Clear();
             cell = run.Info.StartCell;

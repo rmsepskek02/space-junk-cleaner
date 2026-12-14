@@ -74,7 +74,28 @@ namespace SpaceJunkCleaner
             UpgradedSinceFail = saved?.upgradedSinceFail ?? false;
             // 형식 5 초기 저장에는 칸이 없다. 지금 스테이지 앞까지는 이미 깬 것으로 본다.
             RunCleared = Math.Max(saved?.runCleared ?? 0, Farming ? Stage : Stage - 1);
+            WarpChapter = Math.Clamp(saved?.warpChapter ?? 0, 0, CleanupJourney.FinalChapter);
         }
+
+        /// <summary>마지막으로 고른 워프 출발 챕터. 0이면 아직 고르지 않았다(12-15).</summary>
+        public int WarpChapter { get; private set; }
+
+        /// <summary>귀환 뒤 고를 수 있는 가장 먼 출발 챕터(워프 연구가 없으면 1).</summary>
+        public int MaxWarpChapter => CleanupWarp.MaxChapter(Research, BestStage);
+
+        /// <summary>귀환 확인 창의 기본 출발 챕터. 마지막에 고른 값, 처음이거나 넘으면 가장 먼 곳.</summary>
+        public int DefaultWarpChapter => WarpChapter <= 0 ? MaxWarpChapter : Math.Min(WarpChapter, MaxWarpChapter);
+
+        /// <summary>chapter에서 출발할 때 건너뛰는 칩과 돌려받는 칩.</summary>
+        public (int Missed, int Recovered) WarpChips(int chapter)
+        {
+            int missed = CleanupWarp.MissedChips(chapter);
+            return (missed, CleanupWarp.Recovered(missed, Research.WarpRecovery));
+        }
+
+        /// <summary>chapter에서 출발할 때 받는 시작 고철(출격 준비 포함). 고철 분석 연구 배율을 적용한다.</summary>
+        public double WarpStartScrap(int chapter) =>
+            Research.StartScrap + CleanupWarp.StartScrap(chapter, Research.ScrapMultiplier);
 
         public int Stage { get; private set; }
         public int LayoutVersion { get; private set; }
@@ -351,7 +372,8 @@ namespace SpaceJunkCleaner
             ResearchKind.ChipAmplifier => Returns > 0,
             ResearchKind.SpecialDebris => BestStage >= CleanupStage.CrateFromStage,
             ResearchKind.Thruster => BestStage > CleanupStage.StagesPerChapter,
-            ResearchKind.Critical => CleanupStage.ChapterOf(BestStage) >= CleanupJourney.FirstDestinationChapter,
+            ResearchKind.Critical or ResearchKind.Warp => CleanupStage.ChapterOf(BestStage) >= CleanupJourney.FirstDestinationChapter,
+            ResearchKind.WarpRecord => Research.Level(ResearchKind.Warp) > 0,
             _ => true
         };
 
@@ -572,22 +594,34 @@ namespace SpaceJunkCleaner
         /// 기지 귀환. 적립 칩을 지급하고 스테이지·고철·회차 업그레이드를 초기화한다.
         /// 연구 칩, 연구, 무기, 최고 스테이지는 남는다. 받은 칩 수를 돌려준다.
         /// </summary>
-        public int Return(int firstStageDebris)
+        public int Return(int firstStageDebris, int chapter = 1)
         {
             if (!CanReturn)
                 return 0;
+            // 워프(12-15): 고른 챕터 1스테이지에서 출발한다. 건너뛴 스테이지는 임무·업적·기록에 세지 않고,
+            // 칩·부품은 좌표 기록 장치 비율만큼만 이번 회차에 넣는다. 출발 고철은 건너뛴 스테이지 고철의 80%.
+            chapter = Math.Clamp(chapter, 1, MaxWarpChapter);
+            double startScrap = WarpStartScrap(chapter);
             int gained = (int)Math.Min(int.MaxValue, Math.Floor(RunChips * Research.ReturnMultiplier));
-            Chips += gained;
+            Chips = (int)Math.Min(int.MaxValue, (long)Chips + gained);
             RunChips = 0;
             Returns++;
-            EnterStage(1);
+            int start = CleanupWarp.StartStage(chapter);
+            EnterStage(start);
             TotalDebris = firstStageDebris;
             ClearedDebris = 0;
-            Scrap = Research.StartScrap;
+            Scrap = startScrap;
             Upgrades.Restore(null);
             Farming = false;
             UpgradedSinceFail = false;
-            RunCleared = 0;
+            RunCleared = start - 1;
+            if (chapter > 1)
+            {
+                GrantRunChips(WarpChips(chapter).Recovered);
+                GrantParts(CleanupWarp.Recovered(CleanupWarp.MissedParts(chapter, Research.PartsMultiplier), Research.WarpRecovery));
+            }
+            if (Research.Level(ResearchKind.Warp) > 0)
+                WarpChapter = chapter;
             return gained;
         }
 

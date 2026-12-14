@@ -72,6 +72,8 @@ namespace SpaceJunkCleaner
         public bool autoUpgradeOn;
         public int bestStage;
         public int returns;
+        // 형식 11(12-15). 마지막으로 고른 워프 출발 챕터(0 = 아직 없음).
+        public int warpChapter;
         // 보스 전환과 반복 청소 상태.
         public bool farming;
         public bool upgradedSinceFail;
@@ -150,6 +152,7 @@ namespace SpaceJunkCleaner
                 autoUpgradeOn = run.AutoUpgradeOn,
                 bestStage = run.BestStage,
                 returns = run.Returns,
+                warpChapter = run.WarpChapter,
                 farming = run.Farming,
                 upgradedSinceFail = run.UpgradedSinceFail,
                 runCleared = run.RunCleared

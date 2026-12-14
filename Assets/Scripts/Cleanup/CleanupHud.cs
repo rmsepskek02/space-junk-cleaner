@@ -275,6 +275,7 @@ namespace SpaceJunkCleaner
             confirmOverlay = confirmDim.gameObject;
             RectTransform confirm = AddFrame("Return confirm", confirmDim);
             StretchRow(confirm, 0.5f, -180f, 180f, 28f);
+            confirmFrame = confirm;
             AddLabel(confirm, "기지 귀환", 23, Color.white, TextAlignmentOptions.Center, 1f, -56f, -15f, bold: true);
             RectTransform confirmIcon = AddIcon(confirm, UiArt.IconChip, new Vector2(0.5f, 1f), new Vector2(-96f, -88f));
             if (confirmIcon)
@@ -282,8 +283,9 @@ namespace SpaceJunkCleaner
             confirmChips = AddLabel(confirm, "", 30, Violet, TextAlignmentOptions.Center, 1f, -110f, -66f, bold: true);
             confirmChips.font = UiFonts.BoldOutline;
             confirmBest = AddLabel(confirm, "", 15, Muted, TextAlignmentOptions.Center, 1f, -140f, -114f);
-            AddInfoBox(confirm, "초기화", "스테이지 1-1부터\n고철 · 강화 레벨", Short, 0);
-            AddInfoBox(confirm, "유지", "연구 · 연구 칩\n무기 · 최고 기록", Mint, 1);
+            (confirmResetBox, confirmResetBody) = AddInfoBox(confirm, "초기화", "스테이지 1-1부터\n고철 · 강화 레벨", Short, 0);
+            (confirmKeepBox, _) = AddInfoBox(confirm, "유지", "연구 · 연구 칩\n무기 · 최고 기록", Mint, 1);
+            BuildWarpSelector(confirm);
             (Button cancel, _) = AddButton(confirm, "Cancel", Rail, () => confirmOverlay.SetActive(false));
             PlaceHalf((RectTransform)cancel.transform, 0);
             AddLabel(cancel.transform, "취소", 21, Muted, TextAlignmentOptions.Center, 0.5f, -24f, 24f, bold: true);
@@ -338,6 +340,7 @@ namespace SpaceJunkCleaner
         {
             confirmChips.text = $"연구 칩 +{run.RunChips}";
             confirmBest.text = ConfirmBestText(run);
+            OpenWarpSelector(run);
             confirmOverlay.SetActive(true);
         }
 
@@ -755,6 +758,7 @@ namespace SpaceJunkCleaner
             {
                 confirmChips.text = $"연구 칩 +{run.RunChips}";
                 confirmBest.text = ConfirmBestText(run);
+                RefreshWarpSelector(run);
             }
 
             researchChips.text = $"연구 칩 {run.Chips}";
@@ -1138,7 +1142,7 @@ namespace SpaceJunkCleaner
             return overlay;
         }
 
-        private static void AddInfoBox(Transform parent, string title, string body, Color accent, int column)
+        private static (RectTransform, TextMeshProUGUI) AddInfoBox(Transform parent, string title, string body, Color accent, int column)
         {
             RectTransform box = AddPanel(title, parent, Rail, UiArt.Button);
             box.anchorMin = new Vector2(column * 0.5f, 1f);
@@ -1148,6 +1152,7 @@ namespace SpaceJunkCleaner
             AddLabel(box, title, 18, accent, TextAlignmentOptions.Center, 1f, -38f, -10f, bold: true);
             TextMeshProUGUI text = AddLabel(box, body, 15, Color.white, TextAlignmentOptions.Center, 1f, -96f, -40f);
             text.textWrappingMode = TextWrappingModes.Normal;
+            return (box, text);
         }
 
         private static void PlaceHalf(RectTransform rect, int column)

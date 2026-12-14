@@ -13,7 +13,9 @@ namespace SpaceJunkCleaner
         PartsWorkshop = 19, ChipAmplifier = 20, SpecialDebris = 21, Thruster = 22, Critical = 23,
         // 12-15 무기 고유 특성 연구(무기 번호 + 23). Lv.9 무기의 특성 4·5단계.
         PulseTrait = 24, FocusedTrait = 25, ChainTrait = 26, TwinTrait = 27, CutterTrait = 28,
-        MissileTrait = 29, RailgunTrait = 30, DroneTrait = 31, PlasmaTrait = 32
+        MissileTrait = 29, RailgunTrait = 30, DroneTrait = 31, PlasmaTrait = 32,
+        // 12-15 워프 좌표(귀환 뒤 출발 챕터)와 좌표 기록 장치(건너뛴 스테이지 칩·부품 회수).
+        Warp = 33, WarpRecord = 34
     }
 
     /// <summary>
@@ -23,13 +25,19 @@ namespace SpaceJunkCleaner
     /// </summary>
     internal sealed class CleanupResearch
     {
-        public const int Count = 33;
+        public const int Count = 35;
         /// <summary>무기 특화 연구가 시작하는 번호(보조 무기 번호를 더한다).</summary>
         public const int MasteryOffset = 9;
         /// <summary>무기 고유 특성 연구가 시작하는 번호(보조 무기 번호를 더한다).</summary>
         public const int TraitOffset = 23;
         /// <summary>특성 연구 단계별 가격(12-15 임시 값, 밸런싱에서 정한다). 단계 수 = 레벨 상한(4·5단계).</summary>
         private static readonly int[] TraitCosts = { 40, 120 };
+        /// <summary>워프 좌표 단계별 가격(12-15 임시 값). 단계 수 = 레벨 상한(12, 13챕터 출발).</summary>
+        private static readonly int[] WarpCosts = { 20, 40, 70, 110, 160, 230, 320, 440, 600, 800, 1050, 1350 };
+        /// <summary>좌표 기록 장치 단계별 가격(12-15 임시 값). 뒤 단계일수록 비싸다.</summary>
+        private static readonly int[] WarpRecordCosts = { 30, 60, 100, 150, 220, 300, 400, 550, 750, 1000 };
+        /// <summary>좌표 기록 장치 한 단계마다 돌려받는 비율.</summary>
+        public const double WarpRecordPerLevel = 0.1d;
         // 12-14 4단계 임시 값. 밸런싱에서 정한다.
         public const double MasteryPerLevel = 1.2d;
         public const double WorkshopPerLevel = 0.25d;
@@ -66,7 +74,7 @@ namespace SpaceJunkCleaner
             ResearchKind.CutterMastery, ResearchKind.CutterTrait, ResearchKind.MissileMastery, ResearchKind.MissileTrait,
             ResearchKind.RailgunMastery, ResearchKind.RailgunTrait, ResearchKind.DroneMastery, ResearchKind.DroneTrait,
             ResearchKind.PlasmaMastery, ResearchKind.PlasmaTrait,
-            ResearchKind.Analysis, ResearchKind.Launch, ResearchKind.PartsWorkshop, ResearchKind.ChipAmplifier,
+            ResearchKind.Analysis, ResearchKind.Launch, ResearchKind.Warp, ResearchKind.WarpRecord, ResearchKind.PartsWorkshop, ResearchKind.ChipAmplifier,
             ResearchKind.SpecialDebris,
             ResearchKind.BossTime, ResearchKind.ShieldBreak, ResearchKind.DroneJam, ResearchKind.FragmentGuard,
             ResearchKind.AutoUpgrade, ResearchKind.LongSettle, ResearchKind.Thruster
@@ -93,6 +101,8 @@ namespace SpaceJunkCleaner
             ResearchKind.SpecialDebris => "특수 잔해 연구",
             ResearchKind.Thruster => "추진기 개량",
             ResearchKind.Critical => "치명타",
+            ResearchKind.Warp => "워프 좌표",
+            ResearchKind.WarpRecord => "좌표 기록 장치",
             ResearchKind.Pierce => "관통 레이저",
             ResearchKind.Power => "영구 공격력",
             ResearchKind.Analysis => "고철 분석",
@@ -126,6 +136,8 @@ namespace SpaceJunkCleaner
             ResearchKind.SpecialDebris => SpecialDebrisCosts.Length,
             ResearchKind.Critical => CriticalCosts.Length,
             _ when IsTrait(kind) => TraitCosts.Length,
+            ResearchKind.Warp => WarpCosts.Length,
+            ResearchKind.WarpRecord => WarpRecordCosts.Length,
             _ => int.MaxValue
         };
 
@@ -164,6 +176,8 @@ namespace SpaceJunkCleaner
                 ResearchKind.SpecialDebris => SpecialDebrisCosts[next - 1],
                 ResearchKind.Critical => CriticalCosts[next - 1],
                 _ when IsTrait(kind) => TraitCosts[next - 1],
+                ResearchKind.Warp => WarpCosts[next - 1],
+                ResearchKind.WarpRecord => WarpRecordCosts[next - 1],
                 _ => AutoUpgradeCost
             };
         }
@@ -199,6 +213,10 @@ namespace SpaceJunkCleaner
         /// <summary>이동 속도 배율(추진기 개량).</summary>
         public double MoveMultiplier => 1d + ThrusterPerLevel * levels[(int)ResearchKind.Thruster];
         /// <summary>치명타 확률(0~1). 피해는 CriticalMultiplier배.</summary>
+        /// <summary>귀환 뒤 고를 수 있는 가장 먼 출발 챕터(최고 기록 제한 전). 1레벨마다 한 챕터.</summary>
+        public int WarpChapters => 1 + levels[(int)ResearchKind.Warp];
+        /// <summary>워프로 건너뛴 스테이지의 칩·부품을 돌려받는 비율.</summary>
+        public double WarpRecovery => WarpRecordPerLevel * levels[(int)ResearchKind.WarpRecord];
         public double CriticalChance => CriticalChancePerLevel * levels[(int)ResearchKind.Critical];
 
         /// <summary>오프라인 정산 상한(초). 기본 8시간 + 장기 정산 한 레벨당 1시간(최대 12시간).</summary>
@@ -225,6 +243,10 @@ namespace SpaceJunkCleaner
                     $"귀환 칩 ×{ReturnMultiplier:0.#} → ×{ReturnMultiplier + AmplifierPerLevel:0.#}",
                 ResearchKind.SpecialDebris => maxed ? $"연료통 폭발 ×{FuelBlastMultiplier:0.##}, 반복 상자 {RepeatChargeSteps}번에 1개(최대)" :
                     $"연료통 폭발 ×{FuelBlastMultiplier:0.##} → ×{FuelBlastMultiplier + FuelBlastPerLevel:0.##}, 반복 상자 {RepeatChargeSteps} → {RepeatChargeSteps - 1}번에 1개",
+                ResearchKind.Warp => maxed ? $"귀환 뒤 {WarpChapters}챕터까지 골라 출발(최대)" :
+                    $"귀환 뒤 출발 {WarpChapters}챕터 → {WarpChapters + 1}챕터까지",
+                ResearchKind.WarpRecord => maxed ? $"건너뛴 스테이지 칩·부품 {Percent(WarpRecovery)} 회수(최대)" :
+                    $"건너뛴 스테이지 칩·부품 회수 {Percent(WarpRecovery)} → {Percent(WarpRecovery + WarpRecordPerLevel)}",
                 ResearchKind.Thruster => $"이동 속도 ×{MoveMultiplier:0.##} → ×{MoveMultiplier + ThrusterPerLevel:0.##}",
                 ResearchKind.Critical => maxed ? $"치명타 {Percent(CriticalChance)}(피해 ×{CriticalMultiplier:0})(최대)" :
                     $"치명타 {Percent(CriticalChance)} → {Percent(CriticalChance + CriticalChancePerLevel)}(피해 ×{CriticalMultiplier:0})",

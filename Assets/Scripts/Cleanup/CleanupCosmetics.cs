@@ -5,7 +5,8 @@ namespace SpaceJunkCleaner
 {
     internal enum CosmeticKind { Color, Emblem, Pattern, Aura }
 
-    internal enum CosmeticSource { Base, Journey, Paid }
+    // Fragment: 외형 조각으로만 바꾸는 외형(12-14). Paid 외형은 에너지 셀로 사거나 많은 조각으로 바꾼다.
+    internal enum CosmeticSource { Base, Journey, Paid, Fragment }
 
     /// <summary>외형 부품 하나. Index는 종류 안의 순서이며 CleanupArt의 그림 배열 순서와 같다.</summary>
     internal sealed class CosmeticItem
@@ -123,6 +124,18 @@ namespace SpaceJunkCleaner
             AddSet("set.mecha", "메카 구조대", "color.mecha", "emblem.gear", "pattern.hazard", "aura.mecha");
             AddSet("set.stealth", "군용 스텔스", "color.stealth", "emblem.chevron", "pattern.camo", "aura.stealth");
             AddSet("set.cat", "별빛 고양이", "color.cat", "emblem.paw", "pattern.stars", "aura.starlight");
+
+            // 조각 전용(12-14). 종류마다 끝에 붙여 그림 배열 순서를 지킨다. 일일·주간 임무로 모은 외형 조각으로만 바꾼다.
+            Add(CosmeticKind.Color, "color.worker", "작업복 주황", CosmeticSource.Fragment);
+            Add(CosmeticKind.Color, "color.veteran", "훈장 남색", CosmeticSource.Fragment);
+            Add(CosmeticKind.Emblem, "emblem.wrench", "렌치", CosmeticSource.Fragment);
+            Add(CosmeticKind.Emblem, "emblem.medal", "훈장", CosmeticSource.Fragment);
+            Add(CosmeticKind.Pattern, "pattern.grease", "기름 얼룩", CosmeticSource.Fragment);
+            Add(CosmeticKind.Pattern, "pattern.stripes", "복무 띠", CosmeticSource.Fragment);
+            Add(CosmeticKind.Aura, "aura.dust", "먼지 바람", CosmeticSource.Fragment);
+            Add(CosmeticKind.Aura, "aura.halo", "개선 광륜", CosmeticSource.Fragment);
+            AddSet("set.worker", "성실한 청소부", "color.worker", "emblem.wrench", "pattern.grease", "aura.dust");
+            AddSet("set.veteran", "베테랑 순찰대", "color.veteran", "emblem.medal", "pattern.stripes", "aura.halo");
         }
 
         private static void Add(CosmeticKind kind, string id, string name, CosmeticSource source, int chapter = 0, int laps = 0)
@@ -164,6 +177,25 @@ namespace SpaceJunkCleaner
             return bestStage > item.BossChapter * CleanupStage.StagesPerChapter;
         }
 
+        /// <summary>에너지 셀 가격. 셀로 살 수 없으면 0(기본·여정·조각 전용).</summary>
+        public static int CellPrice(CosmeticItem item) => item.Source == CosmeticSource.Paid ? CleanupPrices.PaidItemCells : 0;
+
+        public static int CellPrice(CosmeticSet set)
+        {
+            foreach (CosmeticItem item in set.Items)
+                if (item.Source != CosmeticSource.Paid)
+                    return 0;
+            return CleanupPrices.PaidSetCells;
+        }
+
+        /// <summary>외형 조각 교환 가격. 바꿀 수 없으면 0(기본·여정).</summary>
+        public static int FragmentPrice(CosmeticItem item) => item.Source switch
+        {
+            CosmeticSource.Fragment => CleanupPrices.FragmentItemFragments,
+            CosmeticSource.Paid => CleanupPrices.PaidItemFragments,
+            _ => 0
+        };
+
         /// <summary>얻는 방법 안내(잠긴 칸에 보여 준다).</summary>
         public static string HowToGet(CosmeticItem item)
         {
@@ -176,6 +208,8 @@ namespace SpaceJunkCleaner
                 case CosmeticSource.Journey:
                     string place = new StageInfo(item.BossChapter * CleanupStage.StagesPerChapter).ChapterName ?? $"챕터 {item.BossChapter}";
                     return $"{place} 보스 첫 격파";
+                case CosmeticSource.Fragment:
+                    return item.Set >= 0 ? $"조각 교환 · {sets[item.Set].Name} 세트" : "조각 교환";
                 default:
                     return item.Set >= 0 ? $"상점 · {sets[item.Set].Name} 세트" : "상점";
             }
@@ -195,12 +229,18 @@ namespace SpaceJunkCleaner
     {
         private readonly CosmeticItem[] equipped = new CosmeticItem[CleanupCosmetics.KindCount];
         private readonly HashSet<string> devOwned = new();
+        // 에너지 셀·외형 조각으로 산 외형(12-14). 출시 빌드에서도 유효하다.
+        private readonly HashSet<string> bought = new();
 
         /// <summary>장착이나 해금이 바뀔 때마다 오른다. 화면이 다시 그릴지 고를 때 쓴다.</summary>
         public int Version { get; private set; }
 
-        public CleanupWardrobe(string[] equippedIds, string[] devOwnedIds)
+        public CleanupWardrobe(string[] equippedIds, string[] devOwnedIds, string[] boughtIds = null)
         {
+            if (boughtIds != null)
+                foreach (string id in boughtIds)
+                    if (CleanupCosmetics.Find(id) is { Source: CosmeticSource.Paid or CosmeticSource.Fragment })
+                        bought.Add(id);
             if (devOwnedIds != null)
                 foreach (string id in devOwnedIds)
                     if (CleanupCosmetics.Find(id) is { Source: CosmeticSource.Paid })
@@ -216,8 +256,51 @@ namespace SpaceJunkCleaner
         {
             CosmeticSource.Base => true,
             CosmeticSource.Journey => CleanupCosmetics.JourneyEarned(item, bestStage),
-            _ => CleanupCosmetics.DevPurchase && devOwned.Contains(item.Id)
+            CosmeticSource.Fragment => bought.Contains(item.Id),
+            _ => bought.Contains(item.Id) || (CleanupCosmetics.DevPurchase && devOwned.Contains(item.Id))
         };
+
+        /// <summary>
+        /// 에너지 셀로 산다(낱개 또는 세트). 이미 가진 것은 빼지 않고 값은 그대로 받는다(세트는 한 벌 값).
+        /// 셀로 살 수 없거나 모두 가졌거나 셀이 모자라면 false.
+        /// </summary>
+        public bool BuyWithCells(CosmeticItem[] items, int price, CleanupWallet wallet, int bestStage)
+        {
+            if (items == null || items.Length == 0 || price <= 0)
+                return false;
+            bool missing = false;
+            foreach (CosmeticItem item in items)
+            {
+                if (item.Source != CosmeticSource.Paid)
+                    return false;
+                missing |= !Owns(item, bestStage);
+            }
+            if (!missing || !wallet.TrySpendCells(price))
+                return false;
+            foreach (CosmeticItem item in items)
+                bought.Add(item.Id);
+            Version++;
+            return true;
+        }
+
+        /// <summary>외형 조각으로 바꾼다. 바꿀 수 없거나 이미 가졌거나 조각이 모자라면 false.</summary>
+        public bool Exchange(CosmeticItem item, CleanupWallet wallet, int bestStage)
+        {
+            int price = item == null ? 0 : CleanupCosmetics.FragmentPrice(item);
+            if (price <= 0 || Owns(item, bestStage) || !wallet.TrySpendFragments(price))
+                return false;
+            bought.Add(item.Id);
+            Version++;
+            return true;
+        }
+
+        public string[] BoughtIds()
+        {
+            var ids = new string[bought.Count];
+            bought.CopyTo(ids);
+            System.Array.Sort(ids, System.StringComparer.Ordinal);
+            return ids;
+        }
 
         /// <summary>장착 중인 외형. 가지고 있지 않으면(예. 출시 빌드의 개발용 해금) 기본 외형을 쓴다.</summary>
         public CosmeticItem Worn(CosmeticKind kind, int bestStage)

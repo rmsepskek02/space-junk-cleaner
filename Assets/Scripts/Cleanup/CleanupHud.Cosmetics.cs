@@ -8,8 +8,7 @@ namespace SpaceJunkCleaner
 {
     /// <summary>
     /// 외형 탭과 상점 창(12-14). 외형 탭은 큰 미리보기, 종류(색상·문양·무늬·오라) 버튼, 칸 목록으로 가진 외형을 고른다.
-    /// 상점은 임무 버튼 아래 버튼(또는 외형 탭의 "상점")으로 열고, 테마 세트 · 낱개 외형 · 혜택 상품 자리를 보여 준다.
-    /// 상점에서는 잠긴 상품도 입어 볼 수 있다. 결제 연결 전에는 출시 빌드에서 "준비 중", 개발 빌드에서는 바로 받는다.
+    /// 상점 창은 CleanupHud.Shop.cs에 있다(12-14 재화 단계에서 4탭으로 나눔).
     /// </summary>
     internal sealed partial class CleanupHud
     {
@@ -20,8 +19,6 @@ namespace SpaceJunkCleaner
 
         /// <summary>외형 탭에서 가진 외형을 골랐다.</summary>
         public event System.Action<CosmeticItem> CosmeticEquipped;
-        /// <summary>상점에서 받기를 눌렀다(낱개는 1개, 세트는 4개).</summary>
-        public event System.Action<CosmeticItem[]> CosmeticsBought;
 
         private sealed class CosmeticCell
         {
@@ -40,6 +37,8 @@ namespace SpaceJunkCleaner
         private CleanupRobotPreview wardrobePreview;
         private TextMeshProUGUI wardrobeName;
         private TextMeshProUGUI wardrobeHow;
+        private TextMeshProUGUI wardrobeWallet;
+        private int wardrobeWalletDrawn = -1;
         private ScrollRect wardrobeScroll;
         private readonly RectTransform[] wardrobeGrids = new RectTransform[CleanupCosmetics.KindCount];
         private readonly (Button Button, TextMeshProUGUI Label)[] wardrobeKinds = new (Button, TextMeshProUGUI)[CleanupCosmetics.KindCount];
@@ -67,6 +66,7 @@ namespace SpaceJunkCleaner
         {
             wardrobeNew = false;
             wardrobeDrawn = (-1, 0, 0, null);
+            wardrobeWalletDrawn = -1;
             if (lastRun != null)
                 RefreshWardrobe(lastRun);
         }
@@ -92,7 +92,15 @@ namespace SpaceJunkCleaner
             wardrobeHow.textWrappingMode = TextWrappingModes.Normal;
             LeftColumn(wardrobeHow.rectTransform);
 
-            (Button shop, _) = AddButton(content, "Wardrobe shop", Violet, OpenShop);
+            // 재화는 상점·외형 탭에서만 보여 준다(12-14 재화 단계 합의).
+            wardrobeWallet = AddLabel(content, "", 13, Gold, TextAlignmentOptions.Center, 0f, 52f, 72f, bold: true);
+            LeftColumn(wardrobeWallet.rectTransform);
+            wardrobeWallet.enableAutoSizing = true;
+            wardrobeWallet.fontSizeMin = 10;
+            wardrobeWallet.fontSizeMax = 13;
+            // 고른 외형이 조각 전용이면 조각 교환 탭을 연다.
+            (Button shop, _) = AddButton(content, "Wardrobe shop", Violet,
+                () => OpenShop(wardrobeSelected?.Source == CosmeticSource.Fragment ? ShopTab.Fragments : ShopTab.Cosmetics));
             var shopRect = (RectTransform)shop.transform;
             shopRect.anchorMin = shopRect.anchorMax = shopRect.pivot = new Vector2(0f, 0f);
             shopRect.anchoredPosition = new Vector2(16f, 4f);
@@ -281,6 +289,11 @@ namespace SpaceJunkCleaner
         {
             if (wardrobePreview == null || !IsWardrobeOpen)
                 return;
+            if (wardrobeWalletDrawn != run.Wallet.Version)
+            {
+                wardrobeWalletDrawn = run.Wallet.Version;
+                wardrobeWallet.text = $"에너지 셀 {run.Wallet.Cells:N0} · 외형 조각 {run.Wallet.Fragments:N0}";
+            }
             CleanupWardrobe wardrobe = run.Wardrobe;
             int best = run.BestStage;
             var drawn = (wardrobe.Version, best, wardrobeKind, wardrobeSelected);
@@ -321,354 +334,6 @@ namespace SpaceJunkCleaner
                 wardrobePreview?.Animate(wardrobeAge);
             if (IsShopOpen)
                 shopPreview?.Animate(wardrobeAge);
-        }
-
-        // ---------- 상점 ----------
-        private enum ShopEntry { None, Set, Item, Benefit }
-
-        private GameObject shopOverlay;
-        private CleanupRobotPreview shopPreview;
-        private TextMeshProUGUI shopName;
-        private TextMeshProUGUI shopDetail;
-        private Button shopBuy;
-        private TextMeshProUGUI shopBuyLabel;
-        private ScrollRect shopScroll;
-        private ShopEntry shopEntry;
-        private int shopIndex;
-        private readonly List<CosmeticCell> shopCells = new();
-        private readonly List<(Image Back, Outline Outline, TextMeshProUGUI Price)> shopSetRows = new();
-        private readonly List<(Image Back, Outline Outline)> shopBenefitRows = new();
-        private static readonly List<CosmeticItem> PaidItems = new();
-
-        public bool IsShopOpen => shopOverlay && shopOverlay.activeSelf;
-
-        private void BuildShopButton()
-        {
-            (Button button, _) = AddButton(safeAreaRoot, "Shop button", Rail, OpenShop);
-            var rect = (RectTransform)button.transform;
-            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(1f, 1f);
-            rect.sizeDelta = new Vector2(54f, 54f);
-            // 임무 버튼(-120) 바로 아래.
-            rect.anchoredPosition = new Vector2(-14f, -180f);
-            RectTransform icon = MakeRect("Shop icon", rect);
-            icon.anchorMin = icon.anchorMax = new Vector2(0.5f, 0.5f);
-            icon.sizeDelta = new Vector2(40f, 40f);
-            Image iconImage = icon.gameObject.AddComponent<Image>();
-            iconImage.sprite = UiArt.IconShop;
-            iconImage.preserveAspect = true;
-            iconImage.raycastTarget = false;
-            iconImage.enabled = UiArt.IconShop;
-            if (!UiArt.IconShop)
-                AddLabel(rect, "상점", 15, Color.white, TextAlignmentOptions.Center, 0.5f, -12f, 12f, bold: true);
-        }
-
-        private void BuildShopWindow()
-        {
-            if (PaidItems.Count == 0)
-                foreach (CosmeticItem item in CleanupCosmetics.All)
-                    if (item.Source == CosmeticSource.Paid)
-                        PaidItems.Add(item);
-
-            RectTransform dim = Overlay("Shop overlay", 0.6f);
-            shopOverlay = dim.gameObject;
-            Button outside = dim.gameObject.AddComponent<Button>();
-            outside.transition = Selectable.Transition.None;
-            outside.onClick.AddListener(CloseShop);
-
-            RectTransform window = AddFrame("Shop window", dim);
-            StretchRow(window, 0.5f, -330f, 320f, 16f);
-            window.GetComponent<Image>().raycastTarget = true;
-            AddLabel(window, "상점", 23, Color.white, TextAlignmentOptions.Left, 1f, -54f, -14f, bold: true).font = UiFonts.BoldOutline;
-            (Button close, _) = AddButton(window, "Close shop", Rail, CloseShop);
-            var closeRect = (RectTransform)close.transform;
-            closeRect.anchorMin = closeRect.anchorMax = closeRect.pivot = new Vector2(1f, 1f);
-            closeRect.sizeDelta = new Vector2(70f, 36f);
-            closeRect.anchoredPosition = new Vector2(-16f, -14f);
-            AddLabel(closeRect, "닫기", 17, Muted, TextAlignmentOptions.Center, 0.5f, -18f, 18f, bold: true);
-
-            // 위쪽: 입어 보기 미리보기와 고른 상품 정보, 받기 버튼.
-            RectTransform frame = AddPanel("Shop preview frame", window, new Color(0.03f, 0.06f, 0.1f, 0.9f), UiArt.Button);
-            frame.anchorMin = frame.anchorMax = frame.pivot = new Vector2(0f, 1f);
-            frame.anchoredPosition = new Vector2(18f, -62f);
-            frame.sizeDelta = new Vector2(170f, 170f);
-            frame.gameObject.AddComponent<RectMask2D>();
-            shopPreview = new CleanupRobotPreview(frame, 104f);
-            shopPreview.Root.anchorMin = shopPreview.Root.anchorMax = new Vector2(0.5f, 0.5f);
-
-            shopName = AddLabel(window, "", 20, Color.white, TextAlignmentOptions.Left, 1f, -96f, -66f, bold: true);
-            shopName.rectTransform.offsetMin = new Vector2(202f, shopName.rectTransform.offsetMin.y);
-            shopDetail = AddLabel(window, "", 15, Muted, TextAlignmentOptions.TopLeft, 1f, -168f, -100f);
-            shopDetail.textWrappingMode = TextWrappingModes.Normal;
-            shopDetail.rectTransform.offsetMin = new Vector2(202f, shopDetail.rectTransform.offsetMin.y);
-            (shopBuy, _) = AddButton(window, "Shop buy", Mint, BuyShopSelection);
-            var buyRect = (RectTransform)shopBuy.transform;
-            buyRect.anchorMin = new Vector2(0f, 1f);
-            buyRect.anchorMax = Vector2.one;
-            buyRect.offsetMin = new Vector2(202f, -230f);
-            buyRect.offsetMax = new Vector2(-18f, -180f);
-            shopBuyLabel = AddLabel(buyRect, "", 18, Ink, TextAlignmentOptions.Center, 0.5f, -25f, 25f, bold: true);
-            shopBuyLabel.rectTransform.offsetMin = new Vector2(0f, -25f);
-            shopBuyLabel.rectTransform.offsetMax = new Vector2(0f, 25f);
-
-            // 아래쪽: 테마 세트, 낱개 외형, 혜택 상품 목록.
-            RectTransform viewport = MakeRect("Shop viewport", window);
-            viewport.anchorMin = Vector2.zero;
-            viewport.anchorMax = Vector2.one;
-            viewport.offsetMin = new Vector2(0f, 14f);
-            viewport.offsetMax = new Vector2(0f, -244f);
-            viewport.gameObject.AddComponent<RectMask2D>();
-            viewport.gameObject.AddComponent<Image>().color = Color.clear;
-            RectTransform list = MakeRect("Shop list", viewport);
-            list.anchorMin = new Vector2(0f, 1f);
-            list.anchorMax = Vector2.one;
-            list.pivot = new Vector2(0.5f, 1f);
-            list.anchoredPosition = Vector2.zero;
-            shopScroll = viewport.gameObject.AddComponent<ScrollRect>();
-            shopScroll.viewport = viewport;
-            shopScroll.content = list;
-            shopScroll.horizontal = false;
-            shopScroll.movementType = ScrollRect.MovementType.Elastic;
-            shopScroll.scrollSensitivity = 20f;
-
-            float y = 0f;
-            y = ShopSection(list, "테마 세트", y);
-            for (int i = 0; i < CleanupCosmetics.Sets.Count; i++)
-            {
-                int index = i;
-                shopSetRows.Add(ShopSetRow(list, CleanupCosmetics.Sets[i], y, () => SelectShop(ShopEntry.Set, index)));
-                y -= ShopRowHeight;
-            }
-            y = ShopSection(list, "외형", y - 6f);
-            RectTransform grid = MakeRect("Shop items", list);
-            grid.anchorMin = new Vector2(0f, 1f);
-            grid.anchorMax = Vector2.one;
-            grid.pivot = new Vector2(0.5f, 1f);
-            grid.offsetMin = new Vector2(14f, 0f);
-            grid.offsetMax = new Vector2(-14f, 0f);
-            grid.anchoredPosition = new Vector2(0f, y);
-            const int columns = 6;
-            int rows = (PaidItems.Count + columns - 1) / columns;
-            grid.sizeDelta = new Vector2(grid.sizeDelta.x, rows * 70f);
-            for (int i = 0; i < PaidItems.Count; i++)
-            {
-                int index = i;
-                shopCells.Add(AddCosmeticCell(grid, PaidItems[i], i % columns, columns, i / columns, 70f,
-                    () => SelectShop(ShopEntry.Item, index)));
-            }
-            y -= rows * 70f + 6f;
-            y = ShopSection(list, "혜택", y);
-            for (int i = 0; i < CleanupCosmetics.Benefits.Length; i++)
-            {
-                int index = i;
-                shopBenefitRows.Add(ShopBenefitRow(list, CleanupCosmetics.Benefits[i], y, () => SelectShop(ShopEntry.Benefit, index)));
-                y -= ShopRowHeight;
-            }
-            AddLabel(list, "가격과 결제는 출시 전에 열려요.", 13, Muted, TextAlignmentOptions.Center, 1f, y - 30f, y - 6f);
-            list.sizeDelta = new Vector2(0f, -y + 40f);
-            shopOverlay.SetActive(false);
-        }
-
-        private static float ShopSection(RectTransform list, string title, float y)
-        {
-            TextMeshProUGUI label = AddLabel(list, title, 17, Gold, TextAlignmentOptions.Left, 1f, y - 30f, y - 4f, bold: true);
-            label.rectTransform.offsetMin = new Vector2(20f, y - 30f);
-            return y - 34f;
-        }
-
-        private (Image, Outline, TextMeshProUGUI) ShopSetRow(RectTransform list, CosmeticSet set, float y, UnityAction onTap)
-        {
-            (Button button, Image back) = AddButton(list, set.Id, Rail, onTap);
-            var rect = (RectTransform)button.transform;
-            StretchRow(rect, 1f, y - ShopRowHeight + 4f, y, 14f);
-            Outline outline = back.gameObject.AddComponent<Outline>();
-            outline.effectColor = Gold;
-            outline.effectDistance = new Vector2(2.5f, -2.5f);
-            outline.enabled = false;
-            TextMeshProUGUI name = AddLabel(rect, set.Name, 17, Color.white, TextAlignmentOptions.Left, 0.5f, -12f, 12f, bold: true);
-            name.rectTransform.offsetMin = new Vector2(14f, -12f);
-            for (int i = 0; i < set.Items.Length; i++)
-            {
-                RectTransform slot = MakeRect("Set icon", rect);
-                slot.anchorMin = slot.anchorMax = new Vector2(0f, 0.5f);
-                slot.sizeDelta = new Vector2(48f, 48f);
-                slot.anchoredPosition = new Vector2(150f + i * 52f, 0f);
-                slot.gameObject.AddComponent<RectMask2D>();
-                BuildCosmeticIcon(slot, set.Items[i], 48f);
-            }
-            TextMeshProUGUI price = AddLabel(rect, "", 15, Muted, TextAlignmentOptions.Right, 0.5f, -12f, 12f, bold: true);
-            price.rectTransform.offsetMax = new Vector2(-14f, 12f);
-            return (back, outline, price);
-        }
-
-        private (Image, Outline) ShopBenefitRow(RectTransform list, ShopBenefit benefit, float y, UnityAction onTap)
-        {
-            (Button button, Image back) = AddButton(list, benefit.Name, Rail, onTap);
-            var rect = (RectTransform)button.transform;
-            StretchRow(rect, 1f, y - ShopRowHeight + 4f, y, 14f);
-            Outline outline = back.gameObject.AddComponent<Outline>();
-            outline.effectColor = Gold;
-            outline.effectDistance = new Vector2(2.5f, -2.5f);
-            outline.enabled = false;
-            TextMeshProUGUI name = AddLabel(rect, benefit.Name, 17, Color.white, TextAlignmentOptions.Left, 1f, -32f, -8f, bold: true);
-            name.rectTransform.offsetMin = new Vector2(14f, -32f);
-            TextMeshProUGUI detail = AddLabel(rect, benefit.Detail, 13, Muted, TextAlignmentOptions.Left, 1f, -54f, -34f);
-            detail.rectTransform.offsetMin = new Vector2(14f, -54f);
-            detail.rectTransform.offsetMax = new Vector2(-96f, -34f);
-            TextMeshProUGUI price = AddLabel(rect, "준비 중", 15, Muted, TextAlignmentOptions.Right, 0.5f, -12f, 12f, bold: true);
-            price.rectTransform.offsetMax = new Vector2(-14f, 12f);
-            return (back, outline);
-        }
-
-        public void OpenShop()
-        {
-            if (!shopOverlay || lastRun == null)
-                return;
-            if (IsHintOpen)
-                HideHint();
-            shopEntry = ShopEntry.None;
-            shopDrawn = (-1, 0, ShopEntry.None, 0);
-            shopOverlay.SetActive(true);
-            shopScroll.verticalNormalizedPosition = 1f;
-            RefreshShop(lastRun);
-        }
-
-        public void CloseShop()
-        {
-            if (shopOverlay)
-                shopOverlay.SetActive(false);
-        }
-
-        /// <summary>검증용. 상점에서 n번째 세트를 고른다.</summary>
-        public void SelectShopSet(int index) => SelectShop(ShopEntry.Set, index);
-
-        /// <summary>검증용. 상점 낱개 외형 중 이 외형을 고른다.</summary>
-        public void SelectShopItem(CosmeticItem item) => SelectShop(ShopEntry.Item, PaidItems.IndexOf(item));
-
-        public string ShopBuyText => shopBuyLabel ? shopBuyLabel.text : null;
-        public bool ShopBuyEnabled => shopBuy && shopBuy.interactable;
-
-        private void SelectShop(ShopEntry entry, int index)
-        {
-            shopEntry = index < 0 ? ShopEntry.None : entry;
-            shopIndex = index;
-            if (lastRun != null)
-                RefreshShop(lastRun);
-        }
-
-        private CosmeticItem[] ShopItems() => shopEntry switch
-        {
-            ShopEntry.Set => CleanupCosmetics.Sets[shopIndex].Items,
-            ShopEntry.Item => new[] { PaidItems[shopIndex] },
-            _ => System.Array.Empty<CosmeticItem>()
-        };
-
-        private void BuyShopSelection()
-        {
-            if (lastRun == null || shopEntry is ShopEntry.None or ShopEntry.Benefit)
-                return;
-            CosmeticItem[] items = ShopItems();
-            if (OwnsAll(lastRun, items))
-            {
-                foreach (CosmeticItem item in items)
-                    CosmeticEquipped?.Invoke(item);
-            }
-            else if (CleanupCosmetics.DevPurchase)
-            {
-                CosmeticsBought?.Invoke(items);
-            }
-            RefreshShop(lastRun);
-        }
-
-        private static bool OwnsAll(CleanupRun run, CosmeticItem[] items)
-        {
-            foreach (CosmeticItem item in items)
-                if (!run.Wardrobe.Owns(item, run.BestStage))
-                    return false;
-            return true;
-        }
-
-        private static bool WearsAll(CleanupRun run, CosmeticItem[] items)
-        {
-            foreach (CosmeticItem item in items)
-                if (run.Wardrobe.Worn(item.Kind, run.BestStage) != item)
-                    return false;
-            return true;
-        }
-
-        private (int Version, int Best, ShopEntry Entry, int Index) shopDrawn = (-1, 0, ShopEntry.None, 0);
-
-        private void RefreshShop(CleanupRun run)
-        {
-            if (!IsShopOpen)
-                return;
-            var drawn = (run.Wardrobe.Version, run.BestStage, shopEntry, shopIndex);
-            if (drawn == shopDrawn)
-                return;
-            shopDrawn = drawn;
-            CleanupWardrobe wardrobe = run.Wardrobe;
-            int best = run.BestStage;
-            // 입어 보기: 지금 입은 외형 위에 고른 상품만 바꿔 입힌다.
-            shopPreview.Dress(wardrobe, best);
-            CosmeticItem[] items = ShopItems();
-            foreach (CosmeticItem item in items)
-                shopPreview.Wear(item);
-
-            for (int i = 0; i < shopSetRows.Count; i++)
-            {
-                bool owned = OwnsAll(run, CleanupCosmetics.Sets[i].Items);
-                var row = shopSetRows[i];
-                row.Outline.enabled = shopEntry == ShopEntry.Set && shopIndex == i;
-                row.Back.color = owned ? new Color(0.2f, 0.42f, 0.4f) : Rail;
-                row.Price.text = owned ? "보유" : "준비 중";
-                row.Price.color = owned ? Mint : Muted;
-            }
-            for (int i = 0; i < shopCells.Count; i++)
-            {
-                CosmeticCell cell = shopCells[i];
-                bool owned = wardrobe.Owns(cell.Item, best);
-                PaintCell(cell, true, false, shopEntry == ShopEntry.Item && shopIndex == i, owned ? "보유" : "");
-                if (owned)
-                    cell.Back.color = new Color(0.2f, 0.42f, 0.4f);
-            }
-            for (int i = 0; i < shopBenefitRows.Count; i++)
-                shopBenefitRows[i].Outline.enabled = shopEntry == ShopEntry.Benefit && shopIndex == i;
-
-            switch (shopEntry)
-            {
-                case ShopEntry.None:
-                    shopName.text = "입어 보기";
-                    shopDetail.text = "상품을 누르면 로봇에 입혀 볼 수 있어요.";
-                    shopBuy.gameObject.SetActive(false);
-                    return;
-                case ShopEntry.Benefit:
-                    shopName.text = CleanupCosmetics.Benefits[shopIndex].Name;
-                    shopDetail.text = CleanupCosmetics.Benefits[shopIndex].Detail;
-                    SetBuy("준비 중", false);
-                    return;
-            }
-            CosmeticSet set = shopEntry == ShopEntry.Set ? CleanupCosmetics.Sets[shopIndex] : null;
-            CosmeticItem single = set == null ? items[0] : null;
-            shopName.text = set != null ? $"{set.Name} 세트" : single.Name;
-            shopDetail.text = set != null
-                ? "색상 · 문양 · 무늬 · 오라 한 벌"
-                : single.Set >= 0
-                    ? $"{CleanupCosmetics.KindNames[(int)single.Kind]} · {CleanupCosmetics.Sets[single.Set].Name}"
-                    : $"{CleanupCosmetics.KindNames[(int)single.Kind]} · 낱개 상품";
-            if (OwnsAll(run, items))
-                SetBuy(WearsAll(run, items) ? "착용 중" : "입기", !WearsAll(run, items));
-            else if (CleanupCosmetics.DevPurchase)
-                SetBuy("받기 (개발용)", true);
-            else
-                SetBuy("준비 중", false);
-        }
-
-        private void SetBuy(string text, bool enabled)
-        {
-            shopBuy.gameObject.SetActive(true);
-            shopBuy.interactable = enabled;
-            ((Image)shopBuy.targetGraphic).color = enabled ? Mint : Rail;
-            shopBuyLabel.text = text;
-            shopBuyLabel.color = enabled ? Ink : Muted;
         }
     }
 }

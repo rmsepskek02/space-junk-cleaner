@@ -24,6 +24,7 @@
 | 규칙 | [CleanupUpgrades](../Scripts/Cleanup/CleanupUpgrades.cs) · [CleanupResearch](../Scripts/Cleanup/CleanupResearch.cs) | 회차 업그레이드와 영구 연구의 효과·비용 |
 | 규칙 | [CleanupMissions](../Scripts/Cleanup/CleanupMissions.cs) | 임무 정의(안내 12, 반복 5), 누적 기록(강화 구매, 보스 격파·종류별, 합성, 잔해, 폭발, 상자), 진행·정렬·받기. 기록은 `CleanupRun`이 올려 오프라인에서도 쌓인다 |
 | 규칙 | [CleanupOffline](../Scripts/Cleanup/CleanupOffline.cs) | 오프라인 정산 세션 |
+| 규칙 | [CleanupWallet](../Scripts/Cleanup/CleanupWallet.cs) · [CleanupShop](../Scripts/Cleanup/CleanupShop.cs) | 에너지 셀·외형 조각 지갑과 임시 가격(`CleanupPrices`), 상점 탭별 상품·가격·구매 규칙(12-14). 화면은 `CleanupHud.Shop`. 출격 부스터 시간은 `CleanupRun.BoostSeconds`가 갖고 온라인은 프레임마다, 오프라인은 정산 세션이 진행한 시간만큼(상한 너머 시간은 정산 끝에) 줄인다. |
 | 저장 | [CleanupSave](../Scripts/Cleanup/CleanupSave.cs) | JSON 저장, 이전 형식 이행, 검증, 백업 |
 | 화면 | [CleanupHud](../Scripts/Cleanup/CleanupHud.cs) | 상단 HUD, 하단 탭, 띠·확인 창·복귀 요약·칩 지급·정산 중 창, 강조 맥동 |
 | 화면 | [CleanupEffects](../Scripts/Visuals/CleanupEffects.cs) · [CleanupBossView](../Scripts/Visuals/CleanupBossView.cs) · [CleanupCelebration](../Scripts/Visuals/CleanupCelebration.cs) · [CleanupWeaponReveal](../Scripts/Visuals/CleanupWeaponReveal.cs) · [CleanupSplash](../Scripts/Visuals/CleanupSplash.cs) · [CleanupBackdrop](../Scripts/Visuals/CleanupBackdrop.cs) | 빔·번개·톱날·충격파·파괴·고철 숫자, 보스 화면, 축하 배너, 새 무기·레벨 상승 카드(대기열, 무기 탭으로 날아감), 시작 제목 화면, 배경 |
@@ -89,7 +90,7 @@ Seeking ─▶ Flying ─▶ Cleaning ─▶ Departing ─▶ Seeking …
 | 9 | 무기 영구 레벨제. 보유 수 배열을 무기 5 × 레벨 30으로 | 형식 8까지의 D/C/B/A/S 보유 수를 Lv.1~5 보유 수로 그대로 옮긴다 |
 | 8 (연구 칸) | 연구가 5종에서 10종으로 늘었다(11-29). 형식 번호는 그대로 두고 불러올 때 연구 배열이 짧으면 새 칸을 0으로 채운다. | 새 연구 0 |
 | 10 | 입장한 스테이지의 배치 버전을 저장한다. | 형식 9는 보상과 제거 좌표를 보존하고 구배치 버전 0으로 읽는다. |
-| 11 | 튜토리얼 말풍선에서 본 안내(`hintsSeen`, 비트), 장착한 외형 이름 4개(`cosmetics`, 색상·문양·무늬·오라 순서), 개발 빌드에서 얻은 유료 외형(`devCosmetics`)을 저장한다(12-14). 외형 이름은 바꾸지 않는 고정 문자열이고, 모르는 이름·종류가 맞지 않는 이름은 기본 외형으로 읽는다. 여정 외형 소유는 최고 스테이지로 계산해 저장하지 않는다. | 형식 10은 진행 상태(최고 스테이지, 강화, 뽑기, 귀환, 임무)로 이미 지난 안내를 본 것으로 채운다. 배치 버전은 그대로다. 형식 11 클라우드 저장은 이전 앱이 읽지 못한다. 보조 무기가 9종으로 늘어(12-14) 무기 레벨 보유 수 배열(`weaponCopies`)은 9 × 30이다. 형식 11이 출시 전이라 번호는 올리지 않고, 읽을 때 길이가 30의 배수이고 짧으면 뒤(새 무기 칸)를 0으로 채운다(`PadWeapons`). 형식 8 이하 등급 배열 이행은 옛 무기 수 5로 계산한다. |
+| 11 | 튜토리얼 말풍선에서 본 안내(`hintsSeen`, 비트), 장착한 외형 이름 4개(`cosmetics`, 색상·문양·무늬·오라 순서), 개발 빌드에서 얻은 유료 외형(`devCosmetics`)을 저장한다(12-14). 외형 이름은 바꾸지 않는 고정 문자열이고, 모르는 이름·종류가 맞지 않는 이름은 기본 외형으로 읽는다. 여정 외형 소유는 최고 스테이지로 계산해 저장하지 않는다. | 형식 10은 진행 상태(최고 스테이지, 강화, 뽑기, 귀환, 임무)로 이미 지난 안내를 본 것으로 채운다. 배치 버전은 그대로다. 형식 11 클라우드 저장은 이전 앱이 읽지 못한다. 보조 무기가 9종으로 늘어(12-14) 무기 레벨 보유 수 배열(`weaponCopies`)은 9 × 30이다. 형식 11이 출시 전이라 번호는 올리지 않고, 읽을 때 길이가 30의 배수이고 짧으면 뒤(새 무기 칸)를 0으로 채운다(`PadWeapons`). 형식 8 이하 등급 배열 이행은 옛 무기 수 5로 계산한다. 12-14 재화 단계에서 에너지 셀(`energyCells`), 외형 조각(`cosmeticFragments`), 셀·조각으로 산 외형 이름(`boughtCosmetics`), 출격 부스터 남은 초(`boostSeconds`)를 덧붙였다. 형식 11이 출시 전이라 번호는 그대로이고 빠지면 0·없음이다. 음수나 NaN이면 저장을 버린다. |
 
 ## 8. 그림과 연출
 

@@ -24,8 +24,8 @@ namespace SpaceJunkCleaner.Tests
         [Test]
         public void CatalogMatchesAgreedCounts()
         {
-            Assert.AreEqual(40, CleanupCosmetics.All.Count);
-            int[] totals = { 12, 10, 9, 9 };
+            Assert.AreEqual(48, CleanupCosmetics.All.Count);
+            int[] totals = { 14, 12, 11, 11 };
             int[] journey = { 4, 3, 2, 2 };
             int[] paid = { 7, 6, 6, 6 };
             for (int kind = 0; kind < CleanupCosmetics.KindCount; kind++)
@@ -35,9 +35,10 @@ namespace SpaceJunkCleaner.Tests
                 Assert.AreEqual(1, Count(k, CosmeticSource.Base), k.ToString());
                 Assert.AreEqual(journey[kind], Count(k, CosmeticSource.Journey), k.ToString());
                 Assert.AreEqual(paid[kind], Count(k, CosmeticSource.Paid), k.ToString());
+                Assert.AreEqual(2, Count(k, CosmeticSource.Fragment), k.ToString());
                 Assert.AreEqual(CosmeticSource.Base, CleanupCosmetics.Default(k).Source);
             }
-            Assert.AreEqual(40, CleanupCosmetics.All.Select(item => item.Id).Distinct().Count(), "저장 이름은 겹치지 않는다.");
+            Assert.AreEqual(48, CleanupCosmetics.All.Select(item => item.Id).Distinct().Count(), "저장 이름은 겹치지 않는다.");
         }
 
         [Test]
@@ -52,13 +53,16 @@ namespace SpaceJunkCleaner.Tests
         [Test]
         public void SixFullThemeSetsDoNotOverlapJourney()
         {
-            Assert.AreEqual(6, CleanupCosmetics.Sets.Count);
+            Assert.AreEqual(8, CleanupCosmetics.Sets.Count);
             foreach (CosmeticSet set in CleanupCosmetics.Sets)
             {
                 CollectionAssert.AreEquivalent(new[] { CosmeticKind.Color, CosmeticKind.Emblem, CosmeticKind.Pattern, CosmeticKind.Aura },
                     set.Items.Select(item => item.Kind), set.Name);
-                Assert.IsTrue(set.Items.All(item => item.Source == CosmeticSource.Paid), set.Name);
+                CosmeticSource source = set.Items[0].Source;
+                Assert.IsTrue(source is CosmeticSource.Paid or CosmeticSource.Fragment, set.Name);
+                Assert.IsTrue(set.Items.All(item => item.Source == source), set.Name);
             }
+            Assert.AreEqual(6, CleanupCosmetics.Sets.Count(set => set.Items[0].Source == CosmeticSource.Paid));
             var single = CleanupCosmetics.All.Where(item => item.Source == CosmeticSource.Paid && item.Set < 0).ToArray();
             Assert.AreEqual(1, single.Length);
             Assert.AreEqual("color.sky", single[0].Id);

@@ -36,6 +36,12 @@ namespace SpaceJunkCleaner
         // 비어 있으면 기본 외형이다. 유료 소유권은 결제 연결 때 서버 기록으로 옮기고 개발용 목록은 버린다.
         public string[] cosmetics;
         public string[] devCosmetics;
+        // 형식 11(12-14 재화). 에너지 셀·외형 조각 잔액, 셀·조각으로 산 외형 이름, 출격 부스터 남은 시간(초).
+        // 빠지면 0이라 형식 번호를 올리지 않는다. 결제로 산 셀의 서버 기록은 Codex의 결제 작업에서 맞춘다.
+        public int energyCells;
+        public int cosmeticFragments;
+        public string[] boughtCosmetics;
+        public double boostSeconds;
         // 형식 4. 스테이지 진행과 상한 없는 업그레이드, 큰 수 고철.
         public int stage;
         public double scrapValue;
@@ -106,6 +112,10 @@ namespace SpaceJunkCleaner
                 hintsSeen = run.Hints.Seen,
                 cosmetics = run.Wardrobe.EquippedIds(),
                 devCosmetics = run.Wardrobe.DevOwnedIds(),
+                boughtCosmetics = run.Wardrobe.BoughtIds(),
+                energyCells = run.Wallet.Cells,
+                cosmeticFragments = run.Wallet.Fragments,
+                boostSeconds = run.BoostSeconds,
                 autoMerge = run.AutoMerge,
                 drawCount = run.DrawCount,
                 stage = run.Stage,
@@ -342,7 +352,8 @@ namespace SpaceJunkCleaner
                     return false;
 
             if (data.weaponCopies == null || data.weaponCopies.Length != CleanupCombat.AuxiliaryCount * CleanupCombat.LevelCount ||
-                data.parts < 0 || data.drawCount < 0)
+                data.parts < 0 || data.drawCount < 0 || data.energyCells < 0 || data.cosmeticFragments < 0 ||
+                double.IsNaN(data.boostSeconds) || data.boostSeconds < 0d)
                 return false;
             foreach (int count in data.weaponCopies)
                 if (count < 0)

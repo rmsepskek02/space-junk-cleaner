@@ -67,6 +67,8 @@ namespace SpaceJunkCleaner
             private int volley = 1;
             // 드론 회복을 마지막으로 반영한 시각.
             private double healClock;
+            // 출격 부스터를 마지막으로 줄인 시각. 정산한 시간만큼 부스터도 함께 줄어든다.
+            private double boostClock;
 
             /// <summary>healClock부터 to까지 남은 드론 수만큼 보스를 회복시킨다.</summary>
             private void Heal(CleanupGrid grid, double to)
@@ -124,7 +126,10 @@ namespace SpaceJunkCleaner
             private bool Advance()
             {
                 if (elapsed >= seconds)
+                {
+                    ConsumeBoost(seconds);
                     return false;
+                }
                 CleanupGrid grid = Grid;
                 Vector2Int cell = Cell;
                 try
@@ -135,7 +140,15 @@ namespace SpaceJunkCleaner
                 {
                     Grid = grid;
                     Cell = cell;
+                    ConsumeBoost(System.Math.Min(elapsed, seconds));
                 }
+            }
+
+            private void ConsumeBoost(double to)
+            {
+                if (to > boostClock)
+                    run.ConsumeBoost(to - boostClock);
+                boostClock = System.Math.Max(boostClock, to);
             }
 
             private bool AdvanceOne(ref CleanupGrid grid, ref Vector2Int cell)

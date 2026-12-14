@@ -40,7 +40,9 @@ namespace SpaceJunkCleaner
             Research.Restore(saved?.research);
             Missions.Restore(saved?.missionStats, saved?.missionClaimed ?? 0, saved?.missionTiers);
             Hints = new CleanupHints(saved?.hintsSeen ?? 0);
-            Wardrobe = new CleanupWardrobe(saved?.cosmetics, saved?.devCosmetics);
+            Wardrobe = new CleanupWardrobe(saved?.cosmetics, saved?.devCosmetics, saved?.boughtCosmetics);
+            Wallet = new CleanupWallet(saved?.energyCells ?? 0, saved?.cosmeticFragments ?? 0);
+            BoostSeconds = Math.Clamp(saved?.boostSeconds ?? 0d, 0d, CleanupPrices.BoosterMaxSeconds);
             Chips = Math.Max(0, saved?.chips ?? 0);
             RunChips = Math.Max(0, saved?.runChips ?? 0);
             AutoUpgradeOn = saved?.autoUpgradeOn ?? false;
@@ -65,6 +67,50 @@ namespace SpaceJunkCleaner
         public CleanupHints Hints { get; }
         /// <summary>외형 장착과 개발용 해금(12-14). 능력치에는 영향이 없다.</summary>
         public CleanupWardrobe Wardrobe { get; }
+        /// <summary>에너지 셀과 외형 조각(12-14).</summary>
+        public CleanupWallet Wallet { get; }
+
+        /// <summary>
+        /// 출격 부스터 남은 시간(초). 남아 있으면 고철 ×CleanupPrices.BoosterScrap.
+        /// 온라인은 프레임마다, 오프라인 정산은 계산한 시간만큼 줄인다(같은 실제 시간 기준).
+        /// </summary>
+        public double BoostSeconds { get; private set; }
+        public bool Boosted => BoostSeconds > 0d;
+
+        public void ConsumeBoost(double seconds)
+        {
+            if (seconds > 0d && BoostSeconds > 0d)
+                BoostSeconds = Math.Max(0d, BoostSeconds - seconds);
+        }
+
+        /// <summary>부스터 시간을 더한다. 상한을 넘으면 false(아무것도 바꾸지 않음).</summary>
+        public bool AddBoost(double seconds)
+        {
+            if (seconds <= 0d || BoostSeconds + seconds > CleanupPrices.BoosterMaxSeconds + 1e-6)
+                return false;
+            BoostSeconds += seconds;
+            return true;
+        }
+
+        /// <summary>
+        /// "고철 N분치". 지금 스테이지 잔해를 모두 치운 고철(일반 잔해 기준, 고철 배율 포함)을
+        /// 한 스테이지 예상 시간(CleanupPrices.StageSecondsEstimate)으로 나눠 분 단위로 환산한다. 일일 상자·편의 상품이 쓴다.
+        /// </summary>
+        public double ScrapForMinutes(double minutes)
+        {
+            if (minutes <= 0d)
+                return 0d;
+            double stageScrap = Math.Max(1, TotalDebris) * CleanupStage.Stats(CleanupBalance.DebrisKind.Metal, Info).Reward *
+                Upgrades.ScrapMultiplier * Research.ScrapMultiplier;
+            return Math.Floor(stageScrap * minutes * 60d / CleanupPrices.StageSecondsEstimate);
+        }
+
+        /// <summary>보상으로 고철을 더한다(청소 수·임무 기록에는 넣지 않는다).</summary>
+        public void GrantScrap(double amount)
+        {
+            if (amount > 0d && !double.IsInfinity(amount))
+                Scrap += amount;
+        }
 
         /// <summary>임무 보상을 더한다(임무 창에서 받을 때만).</summary>
         public void GrantMissionReward(MissionReward reward, int amount)
@@ -321,7 +367,8 @@ namespace SpaceJunkCleaner
 
         public double CreditCleanup(double reward)
         {
-            double gained = Math.Floor(reward * Upgrades.ScrapMultiplier * Research.ScrapMultiplier);
+            double gained = Math.Floor(reward * Upgrades.ScrapMultiplier * Research.ScrapMultiplier *
+                (Boosted ? CleanupPrices.BoosterScrap : 1d));
             ClearedDebris++;
             Missions.Add(MissionStat.Debris);
             Scrap += gained;

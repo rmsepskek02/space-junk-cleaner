@@ -69,6 +69,8 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 8d0f30a9185b44cc951bb5c89b0968fc, type: 3}
   - {fileID: 21300000, guid: d95ab912303b472d9130c1de94ac0126, type: 3}
   - {fileID: 21300000, guid: 1639a779f1064277aac1b6e6870cf511, type: 3}
+  - {fileID: 21300000, guid: cea82b7d0d244fadbe3423523351227d, type: 3}
+  - {fileID: 21300000, guid: 5d3c43f566a048b9b32eb9223c0206df, type: 3}
   cosmeticEmblems:
   - {fileID: 0}
   - {fileID: 21300000, guid: 0de2dc499d7043ee9f653861ffc39468, type: 3}
@@ -80,6 +82,8 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 5d8e476608474c3292461a257219ea41, type: 3}
   - {fileID: 21300000, guid: 8ff410a1857d432a816bb635c07a5a2f, type: 3}
   - {fileID: 21300000, guid: 829119c3d8be430291068a797965720d, type: 3}
+  - {fileID: 21300000, guid: fa5a1127fd1b4a69aefc9296ada7a028, type: 3}
+  - {fileID: 21300000, guid: 4acc9b67791a42d0a4bc3fa1efe6a515, type: 3}
   cosmeticPatterns:
   - {fileID: 0}
   - {fileID: 21300000, guid: 046d03e22bc64de7a278e7b6172a4312, type: 3}
@@ -90,6 +94,8 @@ MonoBehaviour:
   - {fileID: 21300000, guid: e9d7e05953e64dc4b7094829f757532d, type: 3}
   - {fileID: 21300000, guid: b274a0d419754d5b8f93338403cde1f0, type: 3}
   - {fileID: 21300000, guid: 0303bd46c1ac436fa8b6d5469c6bf4f5, type: 3}
+  - {fileID: 21300000, guid: d567379020f848b294f3ea8872ee85fb, type: 3}
+  - {fileID: 21300000, guid: 0c8e2c6708bd448792810757ccd704ad, type: 3}
   cosmeticAuras:
   - {fileID: 0}
   - {fileID: 21300000, guid: ebeabcbb1b38441bb6a94eab4eb13d9b, type: 3}
@@ -100,3 +106,5 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 209a3d8587bf405da40ac240e32c16c9, type: 3}
   - {fileID: 21300000, guid: 07902c02e41543db933dc7774358db51, type: 3}
   - {fileID: 21300000, guid: 9852317ee1a140a1a2824e611f817e31, type: 3}
+  - {fileID: 21300000, guid: 52249a928985496f94efe168711e7ca6, type: 3}
+  - {fileID: 21300000, guid: 520f20b99943465085bf17f91b9dd39d, type: 3}

@@ -78,16 +78,14 @@ namespace SpaceJunkCleaner
             hud.Refresh(run);
         }
 
-        /// <summary>상점 구매. 결제 연결 전에는 개발 빌드에서만 바로 얻고 곧바로 입는다.</summary>
-        private void BuyCosmetics(CosmeticItem[] items)
+        /// <summary>상점 구매. 셀·조각을 쓰고 효과를 준 뒤, 새로 산 외형은 곧바로 입는다. 현금 상품은 결제 연결 전까지 사지 못한다.</summary>
+        private void BuyShopOffer(ShopOffer offer)
         {
-            bool any = false;
-            foreach (CosmeticItem item in items)
-                any |= run.Wardrobe.DevUnlock(item);
-            if (!any)
+            if (!CleanupShop.Buy(offer, run))
                 return;
-            foreach (CosmeticItem item in items)
-                run.Wardrobe.Equip(item, run.BestStage);
+            if (offer.Kind is ShopOfferKind.CosmeticCells or ShopOfferKind.CosmeticFragments)
+                foreach (CosmeticItem item in offer.Items)
+                    run.Wardrobe.Equip(item, run.BestStage);
             ApplyCosmetics();
             SaveProgress(UtcNow());
             hud.Refresh(run);

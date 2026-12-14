@@ -67,6 +67,7 @@ namespace SpaceJunkCleaner
         private string settleFrom;
         private double settleScrap;
         private bool settleCapped;
+        private double settleBoostOverflow;
         // 한 프레임에 정산에 쓰는 시간(밀리초). 60fps 한 프레임(약 16ms)의 절반이다.
         private const double SettleBudgetMs = 8d;
         private double combatTime;
@@ -187,7 +188,7 @@ namespace SpaceJunkCleaner
                 BuyResearch, RequestReturn, ConfirmReturn, ClaimMission);
             hud.ConfigureOfflineBonus(ClaimOfflineBonus);
             hud.CosmeticEquipped += EquipCosmetic;
-            hud.CosmeticsBought += BuyCosmetics;
+            hud.ShopBought += BuyShopOffer;
             hud.ConfigureQa(QaJump, QaStrengthen, QaResources, QaRewind, QaResetHints);
             var authentication = PlayGamesAuthentication.Instance;
             bool requiresLogin = authentication && (restored == null || saveSlots.ActivePlayer.Length == 0);
@@ -253,6 +254,9 @@ namespace SpaceJunkCleaner
             TickTravelMap();
             TickHints();
             TickCosmetics(delta);
+            // 출격 부스터는 실제 시각으로 줄어든다. 정산 중에는 정산 계산이 줄인다.
+            if (settling == null)
+                run.ConsumeBoost(delta);
             if (beam.enabled && (beamTime -= delta) <= 0f)
                 beam.enabled = false;
             if (pulseFlash.enabled)
@@ -446,6 +450,8 @@ namespace SpaceJunkCleaner
             settleCapped = elapsed > run.Research.OfflineCapSeconds;
             settling = new CleanupOffline.Session(grid, run, removed, cell,
                 System.Math.Min(elapsed, run.Research.OfflineCapSeconds));
+            // 정산 상한을 넘은 시간도 출격 부스터는 실제 시각대로 줄어든다(정산 끝에 함께 반영).
+            settleBoostOverflow = System.Math.Max(0d, elapsed - run.Research.OfflineCapSeconds);
             // 대부분은 첫 프레임 안에 끝난다. 끝나지 않으면 Update에서 프레임마다 이어 계산하고 "정산 중"을 보여 준다.
             if (settling.Step(SettleBudgetMs))
                 FinishOffline();
@@ -467,6 +473,8 @@ namespace SpaceJunkCleaner
             if (run.InBossFight && grid.HasBoss && (grid.Remaining != CleanupStage.Build(run.Stage, run.LayoutVersion).Remaining || removed.Count > 0))
                 RestartStage();
 
+            run.ConsumeBoost(settleBoostOverflow);
+            settleBoostOverflow = 0d;
             SaveProgress(settleNow);
             NoteJourney(settleBest);
             NoteCosmetics(settleBest);

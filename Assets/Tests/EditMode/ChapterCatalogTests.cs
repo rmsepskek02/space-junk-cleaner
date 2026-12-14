@@ -21,6 +21,8 @@ namespace SpaceJunkCleaner.Tests
             (9, "목성", BossKind.Satellite, "목성 관측선"),
             (10, "토성 고리", BossKind.Satellite, "폐채굴선"),
             (11, "토성 관측 구역", BossKind.Station, "폐관측소 모듈"),
+            (12, "천왕성", BossKind.Station, "천왕성 중계 모듈"),
+            (13, "해왕성", BossKind.Cargo, "외곽 관측 기지 코어"),
         };
 
         private static IEnumerable<int> Chapters => Destinations.Select(d => d.Chapter);
@@ -104,9 +106,9 @@ namespace SpaceJunkCleaner.Tests
         public void StrongSaveClearsBossOffline([ValueSource(nameof(Chapters))] int chapter)
         {
             int start = BossStage(chapter) - 1;
-            int attack = (int)System.Math.Round(new StageInfo(BossStage(chapter)).HealthMultiplier * 3d);
+            (int attack, int[] research) = TestRuns.Damage(new StageInfo(BossStage(chapter)).HealthMultiplier * 3d);
             CleanupGrid grid = CleanupStage.Build(start);
-            var run = new CleanupRun(TestRuns.Save(start, upgrades: new[] { attack, 20, 10, 5 }), grid.Remaining);
+            var run = new CleanupRun(TestRuns.Save(start, upgrades: new[] { attack, 20, 10, 5 }, research: research), grid.Remaining);
             var session = new CleanupOffline.Session(grid, run, new List<Vector2Int>(), run.Info.StartCell, 30d * 60d);
             for (int guard = 0; guard < 50_000_000 && run.Stage <= BossStage(chapter); guard++)
                 if (session.Step(0.02d))
@@ -140,6 +142,7 @@ namespace SpaceJunkCleaner.Tests
         [TestCase(32)]
         [TestCase(34)]
         [TestCase(54)]
+        [TestCase(64)]
         public void StagesStartWithSupplyCrates(int stage)
         {
             CleanupGrid grid = CleanupStage.Build(stage);
@@ -158,6 +161,22 @@ namespace SpaceJunkCleaner.Tests
             var fuel = grid.DebrisCells.Where(e => grid.SpecialAt(e.Key) == DebrisSpecial.Fuel).Select(e => e.Key).ToList();
             Assert.IsTrue(fuel.Any(a => fuel.Contains(a + Vector2Int.right) || fuel.Contains(a + Vector2Int.up)),
                 $"{new StageInfo(stage).Name}에 맞닿은 연료통이 없다.");
+        }
+
+        /// <summary>천왕성 12-2~12-5는 행 간격 4로 무리 줄이 맞닿아 가로로 긴 띠가 층층이 쌓인다.</summary>
+        [TestCase(57)]
+        [TestCase(58)]
+        [TestCase(59)]
+        [TestCase(60)]
+        public void UranusDebrisFormsLongBands(int stage)
+        {
+            CleanupGrid grid = CleanupStage.Build(stage);
+            var rows = grid.DebrisCells.Where(e => !e.Value.IsBoss).GroupBy(e => e.Key.y)
+                .ToDictionary(g => g.Key, g => g.Max(e => e.Key.x) - g.Min(e => e.Key.x));
+            var ys = rows.Keys.OrderBy(y => y).ToList();
+            for (int i = 1; i < ys.Count; i++)
+                Assert.LessOrEqual(ys[i] - ys[i - 1] - 1, 2, $"{new StageInfo(stage).Name}: 띠 사이가 {ys[i] - ys[i - 1] - 1}줄 비었다.");
+            Assert.GreaterOrEqual(rows.Values.Count(width => width >= 10), 3, $"{new StageInfo(stage).Name}: 가로로 긴 띠가 없다.");
         }
     }
 }

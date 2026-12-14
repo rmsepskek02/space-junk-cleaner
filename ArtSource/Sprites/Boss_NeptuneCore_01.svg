@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="768" height="768" viewBox="0 0 768 768">
+<!-- 보스 13: 외곽 관측 기지 코어. 3×3칸, 피벗 중앙. 푸른 유리 돔, 노란 불빛이 박힌 육각 몸체, 양옆 도킹 날개, 아래 다리 세 개. 수리 드론과 코어 빛은 코드에서 그린다. -->
+<defs><linearGradient id="b" x2="0" y2="1"><stop stop-color="#d9e4f2"/><stop offset="1" stop-color="#7f8fa8"/></linearGradient><linearGradient id="d" x2="0" y2="1"><stop stop-color="#bcd4ff"/><stop offset="1" stop-color="#3d6ad6"/></linearGradient></defs>
+<g stroke="#111a24" stroke-width="12" stroke-linejoin="round">
+<path d="M60 300 L180 260 V500 L60 460Z" fill="#55606e"/><path d="M708 300 L588 260 V500 L708 460Z" fill="#55606e"/>
+<path d="M250 170 Q384 40 518 170Z" fill="url(#d)"/>
+<path d="M200 170 H568 L620 250 V520 L540 620 H228 L148 520 V250Z" fill="url(#b)"/>
+<path d="M260 620 L230 700 M508 620 L538 700 M384 620 V710" fill="none"/>
+<circle cx="384" cy="384" r="90" fill="#3d6ad6"/>
+<circle cx="384" cy="384" r="70" fill="#5a6d80"/><circle cx="384" cy="384" r="40" fill="#2a3a4c"/>
+</g>
+<circle cx="120" cy="300" r="12" fill="#ffd36a"/><circle cx="120" cy="460" r="12" fill="#ffd36a"/><circle cx="648" cy="300" r="12" fill="#ffd36a"/><circle cx="648" cy="460" r="12" fill="#ffd36a"/>
+<circle cx="230" cy="220" r="10" fill="#ffd36a"/><circle cx="538" cy="220" r="10" fill="#ffd36a"/><circle cx="230" cy="560" r="10" fill="#ffd36a"/><circle cx="538" cy="560" r="10" fill="#ffd36a"/>
+<path d="M300 130 Q340 96 390 90" stroke="#ffffff" stroke-width="10" fill="none" stroke-linecap="round" opacity=".85"/>
+<path d="M190 280 L206 500" stroke="#ffffff" stroke-width="10" stroke-linecap="round" opacity=".6"/>
+</svg>

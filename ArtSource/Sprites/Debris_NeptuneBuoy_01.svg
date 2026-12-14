@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="224" height="224" viewBox="0 0 224 224">
+<!-- 해왕성 대형 잔해 1: 탐사 부표. -->
+<g stroke="#283349" stroke-width="9" stroke-linejoin="round"><path d="M112 30V70" fill="none"/><path d="M60 80Q112 50 164 80V150Q112 180 60 150Z" fill="#e4ebf5"/><path d="M60 112H164" stroke="#3d6ad6" stroke-width="14" fill="none"/><path d="M80 160L64 196M144 160L160 196" fill="none"/></g><circle cx="112" cy="26" r="10" fill="#ffd36a"/>
+</svg>

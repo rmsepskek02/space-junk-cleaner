@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="640" viewBox="0 0 1024 640">
+<!-- 천왕성 근경(12-3). 거의 무늬 없는 옅은 청록 구름층. -->
+<defs><linearGradient id="t" x2="0" y2="1"><stop stop-color="#d6f6f5"/><stop offset="1" stop-color="#5f9ea6"/></linearGradient><linearGradient id="h" x2="0" y2="1"><stop stop-color="#ffffff" stop-opacity=".18"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient></defs><path d="M0 300 Q256 284 512 300 T1024 300 V640 H0Z" fill="url(#t)"/><path d="M0 300 Q256 284 512 300 T1024 300 V380 Q512 360 0 380Z" fill="url(#h)"/><path d="M0 300 Q256 284 512 300 T1024 300" stroke="#f2ffff" stroke-width="6" fill="none" opacity=".7"/><ellipse cx="300" cy="470" rx="260" ry="26" fill="#ffffff" opacity=".08"/><ellipse cx="760" cy="560" rx="300" ry="30" fill="#2e6470" opacity=".12"/>
+</svg>

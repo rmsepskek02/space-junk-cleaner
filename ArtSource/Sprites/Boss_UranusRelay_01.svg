@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="768" height="768" viewBox="0 0 768 768">
+<!-- 보스 12: 천왕성 중계 모듈. 3×3칸, 피벗 중앙. 양옆으로 길게 뻗은 중계 팔, 위쪽 안테나, 청록 띠의 몸체. 보호막 고리와 코어 빛은 코드에서 그린다. -->
+<defs><linearGradient id="b" x2="0" y2="1"><stop stop-color="#e8f6f7"/><stop offset="1" stop-color="#8fb2b8"/></linearGradient></defs>
+<g stroke="#111a24" stroke-width="12" stroke-linejoin="round">
+<rect x="40" y="326" width="160" height="28" fill="#8fb2b8"/><rect x="568" y="326" width="160" height="28" fill="#8fb2b8"/><rect x="40" y="416" width="160" height="28" fill="#8fb2b8"/><rect x="568" y="416" width="160" height="28" fill="#8fb2b8"/>
+<rect x="20" y="320" width="40" height="130" rx="8" fill="#4fd2d8"/><rect x="708" y="320" width="40" height="130" rx="8" fill="#4fd2d8"/>
+<path d="M384 40 V170 M330 90 H438" fill="none"/>
+<path d="M230 170 H538 L590 260 V510 L538 600 H230 L178 510 V260Z" fill="url(#b)"/>
+<rect x="280" y="600" width="208" height="70" rx="10" fill="#55606e"/>
+<circle cx="384" cy="384" r="70" fill="#5a6d80"/><circle cx="384" cy="384" r="40" fill="#2a3a4c"/>
+</g>
+<path d="M80 340 H200 M80 430 H200 M568 340 H688 M568 430 H688" stroke="#9ff7ff" stroke-width="5" stroke-dasharray="12 10"/>
+<circle cx="384" cy="36" r="14" fill="#9ff7ff"/><circle cx="330" cy="90" r="9" fill="#9ff7ff"/><circle cx="438" cy="90" r="9" fill="#9ff7ff"/>
+<path d="M220 230 H548" stroke="#4fd2d8" stroke-width="12"/>
+<path d="M230 280 L246 500" stroke="#ffffff" stroke-width="10" stroke-linecap="round" opacity=".6"/>
+<path d="M300 640 H468" stroke="#3a4350" stroke-width="7"/>
+</svg>

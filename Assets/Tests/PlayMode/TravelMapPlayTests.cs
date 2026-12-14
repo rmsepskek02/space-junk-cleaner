@@ -1,0 +1,143 @@
+using System.Collections;
+using System.Reflection;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using UnityEngine.UI;
+
+namespace SpaceJunkCleaner.Tests
+{
+    /// <summary>
+    /// 해왕성 외곽 관측 기지(13-5)를 처음 넘으면 여행 지도가 한 번 열리고 "계속 청소"로 닫힌다.
+    /// 오프라인 정산으로 넘었으면 복귀 요약을 닫은 뒤에 열린다.
+    /// </summary>
+    internal sealed class TravelMapPlayTests
+    {
+        private const BindingFlags Instance = BindingFlags.NonPublic | BindingFlags.Instance;
+        private SaveSandbox sandbox;
+
+        [SetUp]
+        public void MoveSaveAside() => sandbox = SaveSandbox.Enter();
+
+        [TearDown]
+        public void RestoreSave()
+        {
+            Time.timeScale = 1f;
+            sandbox.Exit();
+        }
+
+        private static CleanupSaveData StrongSave(int stage, long savedAt)
+        {
+            // 공격력 레벨은 int라 13-5 체력의 3배를 담지 못한다. 넘는 만큼은 영구 공격력 연구(1.25배씩)로 채운다.
+            double damage = new StageInfo(stage).HealthMultiplier * 3d;
+            int power = 0;
+            while (damage / System.Math.Pow(1.25d, power) > 1e9d)
+                power++;
+            int attack = (int)System.Math.Round(damage / System.Math.Pow(1.25d, power));
+            var research = new int[CleanupResearch.Count];
+            research[(int)ResearchKind.Power] = power;
+            var data = new CleanupSaveData
+            {
+                version = CleanupSave.Version, layoutVersion = CleanupChapter.LatestLayout(CleanupStage.ChapterOf(stage)),
+                stage = stage, bestStage = stage, runCleared = stage - 1, drawSeed = 7, autoDraw = true, autoMerge = true,
+                removed = new Vector2Int[0], upgrades = new[] { attack, 20, 30, 5 }, research = research,
+                savedAtUtcMs = savedAt,
+                auxiliary = new[] { CleanupWeapon.Laser, CleanupWeapon.Laser },
+                weaponCopies = new int[CleanupCombat.AuxiliaryCount * CleanupCombat.LevelCount],
+            };
+            data.cell = new StageInfo(stage).StartCell;
+            return data;
+        }
+
+        private static void Start(CleanupSaveData data)
+        {
+            Assert.IsTrue(new CleanupSaveSlots(Application.persistentDataPath).OpenActive().Write(data), "저장을 쓰지 못했다.");
+            SceneManager.LoadScene("Assets/Scenes/Main.unity");
+        }
+
+        private static IEnumerator Boot(System.Action<CleanupPrototype, CleanupHud> found)
+        {
+            yield return null;
+            typeof(CleanupPrototype).GetMethod("InitializeMainScene", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, null);
+            yield return null;
+            var prototype = Object.FindFirstObjectByType<CleanupPrototype>();
+            Assert.IsNotNull(prototype);
+            found(prototype, (CleanupHud)typeof(CleanupPrototype).GetField("hud", Instance).GetValue(prototype));
+        }
+
+        private static CleanupRun Run(CleanupPrototype prototype) => (CleanupRun)typeof(CleanupPrototype).GetField("run", Instance).GetValue(prototype);
+
+        private static void Press(string name)
+        {
+            GameObject button = GameObject.Find(name);
+            Assert.IsNotNull(button, $"{name} 버튼이 없다.");
+            button.GetComponent<Button>().onClick.Invoke();
+        }
+
+        [UnityTest]
+        public IEnumerator OnlineFinalBossClearOpensMapOnce()
+        {
+            long now = System.DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            // 시작하는 동안 흐른 시간으로 오프라인 정산과 복귀 요약이 생기지 않게 저장 시각을 조금 뒤로 둔다.
+            Start(StrongSave(CleanupJourney.FinalStage, now + 60_000L));
+            CleanupPrototype prototype = null;
+            CleanupHud hud = null;
+            yield return Boot((p, h) => (prototype, hud) = (p, h));
+
+            Time.timeScale = 4f;
+            float deadline = Time.realtimeSinceStartup + 120f;
+            while (!hud.IsTravelMapOpen && Time.realtimeSinceStartup < deadline)
+            {
+                Assert.IsFalse(hud.IsReturnSummaryOpen, "오프라인 정산이 돌았다(저장 시각 설정 확인).");
+                yield return null;
+            }
+            Time.timeScale = 1f;
+            Assert.AreEqual(CleanupJourney.FinalStage + 1, Run(prototype).BestStage, "13-5를 넘지 못했다.");
+            Assert.IsTrue(hud.IsTravelMapOpen, "여행 지도가 열리지 않았다.");
+            Assert.IsNotNull(GameObject.Find("카이퍼대 · 준비 중"), "다음 목적지 예고가 없다.");
+            Assert.IsNotNull(GameObject.Find("해왕성"));
+            Assert.IsNotNull(GameObject.Find("지구 주변"));
+
+            Press("Close travel map");
+            yield return null;
+            Assert.IsFalse(hud.IsTravelMapOpen, "계속 청소로 닫히지 않았다.");
+            for (int i = 0; i < 120; i++)
+                yield return null;
+            Assert.IsFalse(hud.IsTravelMapOpen, "닫은 뒤 다시 열렸다.");
+        }
+
+        [UnityTest]
+        public IEnumerator OfflineFinalBossClearOpensMapAfterSummary()
+        {
+            long now = System.DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            Start(StrongSave(CleanupJourney.FinalStage, now - 3600L * 1000L));
+            CleanupPrototype prototype = null;
+            CleanupHud hud = null;
+            yield return Boot((p, h) => (prototype, hud) = (p, h));
+
+            float deadline = Time.realtimeSinceStartup + 120f;
+            while (!hud.IsReturnSummaryOpen && Time.realtimeSinceStartup < deadline)
+            {
+                Assert.IsFalse(hud.IsTravelMapOpen, "복귀 요약보다 지도가 먼저 열렸다.");
+                yield return null;
+            }
+            Assert.IsTrue(hud.IsReturnSummaryOpen, "복귀 요약이 열리지 않았다.");
+            Assert.Greater(Run(prototype).BestStage, CleanupJourney.FinalStage, "오프라인에서 13-5를 넘지 못했다.");
+            for (int i = 0; i < 30; i++)
+            {
+                Assert.IsFalse(hud.IsTravelMapOpen, "복귀 요약이 열려 있는데 지도가 열렸다.");
+                yield return null;
+            }
+
+            Press("Continue");
+            deadline = Time.realtimeSinceStartup + 20f;
+            while (!hud.IsTravelMapOpen && Time.realtimeSinceStartup < deadline)
+                yield return null;
+            Assert.IsTrue(hud.IsTravelMapOpen, "복귀 요약을 닫은 뒤 지도가 열리지 않았다.");
+            Press("Close travel map");
+            yield return null;
+            Assert.IsFalse(hud.IsTravelMapOpen);
+        }
+    }
+}

@@ -33,6 +33,20 @@ namespace SpaceJunkCleaner.Tests
         public static CleanupRun Run(int stage, int[] upgrades = null, int[] research = null, int runCleared = -1, int debris = 10) =>
             new(Save(stage, upgrades, research, runCleared), debris);
 
+        /// <summary>
+        /// 피해 배율 damage를 내는 공격력 레벨과 연구. 공격력 레벨(피해 = 1 + 레벨)은 int라 12챕터부터 넘치므로
+        /// 넘는 만큼은 영구 공격력 연구(1.25배씩)로 채운다.
+        /// </summary>
+        public static (int Attack, int[] Research) Damage(double damage)
+        {
+            int power = 0;
+            while (damage / System.Math.Pow(1.25d, power) > 1e9d)
+                power++;
+            var research = new int[CleanupResearch.Count];
+            research[(int)ResearchKind.Power] = power;
+            return ((int)System.Math.Round(damage / System.Math.Pow(1.25d, power)), research);
+        }
+
         /// <summary>레이저 한 발을 쏘고 지급 내역(기준 칸, 받은 고철)을 돌려준다.</summary>
         public static List<(Vector2Int Origin, double Credited)> Fire(CleanupGrid grid, CleanupRun run, List<Vector2Int> removed,
             Vector2Int from, Vector2Int target, CleanupWeapon weapon = CleanupWeapon.Laser)

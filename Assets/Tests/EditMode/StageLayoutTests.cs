@@ -132,6 +132,16 @@ namespace SpaceJunkCleaner.Tests
             ["53v0"] = "2b8369adf1f03feb",
             ["54v0"] = "27cd1ec2b3aa8ae3",
             ["55v0"] = "133c0aaff79fc66b",
+            ["56v0"] = "c3b7ed20c88acfd5",
+            ["57v0"] = "b7dd96df77887ee2",
+            ["58v0"] = "70eb181a0b129c73",
+            ["59v0"] = "0ef9555564429048",
+            ["60v0"] = "3b880bdd1c5d293f",
+            ["61v0"] = "3ed86fac25902c5b",
+            ["62v0"] = "d3b1984c8e2ce785",
+            ["63v0"] = "7f6ef188a1feaaf0",
+            ["64v0"] = "621e743932229f76",
+            ["65v0"] = "063d8049a525ebeb",
             ["16v1"] = "c21744ed3a394f95",
             ["17v1"] = "8dfae08d4aceff7a",
             ["18v1"] = "9a5639e30bf9b135",
@@ -172,13 +182,23 @@ namespace SpaceJunkCleaner.Tests
             ["53v1"] = "3a844fa6c36bd8ce",
             ["54v1"] = "ff1ba460c50ada33",
             ["55v1"] = "03db4748e1a7e5c4",
+            ["56v1"] = "7636cf9bee840efb",
+            ["57v1"] = "04fe0cdeb3c9dc38",
+            ["58v1"] = "e11c276e89f66f76",
+            ["59v1"] = "5f0a71d6a15e0c0e",
+            ["60v1"] = "417289d421ee103e",
+            ["61v1"] = "a35f9459550e2c56",
+            ["62v1"] = "99b999d3b3277162",
+            ["63v1"] = "1b0c46f043c1d849",
+            ["64v1"] = "447255d6ef95181a",
+            ["65v1"] = "cc75f68be1753bba",
         };
 
         [Test]
         public void LayoutFingerprintsArePinned()
         {
-            var keys = Enumerable.Range(1, 55).Select(stage => (stage, 0))
-                .Concat(Enumerable.Range(16, 40).Select(stage => (stage, 1)));
+            var keys = Enumerable.Range(1, 65).Select(stage => (stage, 0))
+                .Concat(Enumerable.Range(16, 50).Select(stage => (stage, 1)));
             var actual = new StringBuilder();
             var mismatches = new List<string>();
             foreach ((int stage, int version) in keys)

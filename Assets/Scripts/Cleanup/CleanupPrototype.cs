@@ -219,7 +219,8 @@ namespace SpaceJunkCleaner
             reveal.Target = hud.WeaponTabScreenPoint;
             reveal.GradeColor = CleanupHud.GradeColor;
             reveal.Arrived += hud.WeaponArrived;
-            reveal.Blocked = () => celebration.IsShowing || SplashShowing || hud.IsReturnSummaryOpen || hud.IsOfflineRewardDelivering;
+            reveal.Blocked = () => celebration.IsShowing || SplashShowing || hud.IsReturnSummaryOpen || hud.IsOfflineRewardDelivering ||
+                travelMapPending || hud.IsTravelMapOpen;
             // 오프라인에서 보스를 격파했으면 복귀 요약을 닫은 뒤 배너만 짧게 띄운다(F8).
             hud.SummaryClosed += lastBoss =>
             {
@@ -244,6 +245,7 @@ namespace SpaceJunkCleaner
             if (CleanupAudio.Instance)
                 CleanupAudio.Instance.Muted = splash && splash.Covering;
             ShowPendingSummary();
+            TickTravelMap();
             if (beam.enabled && (beamTime -= delta) <= 0f)
                 beam.enabled = false;
             if (pulseFlash.enabled)
@@ -432,6 +434,7 @@ namespace SpaceJunkCleaner
 
             settleFrom = run.Info.Name;
             settleScrap = run.Scrap;
+            settleBest = run.BestStage;
             settleNow = now;
             settleCapped = elapsed > run.Research.OfflineCapSeconds;
             settling = new CleanupOffline.Session(grid, run, removed, cell,
@@ -458,6 +461,7 @@ namespace SpaceJunkCleaner
                 RestartStage();
 
             SaveProgress(settleNow);
+            NoteJourney(settleBest);
             bool spent = result.AcquiredWeapons != 0 || result.UpgradeScrap > 0d || result.Draws > 0 || result.Merges > 0;
             if (result.Debris > 0 || result.StagesCleared > 0 || result.BossFails > 0 || spent)
             {
@@ -1099,7 +1103,9 @@ namespace SpaceJunkCleaner
                         stalledGlow = false;
                     }
                     grid = CleanupStage.Build(run.Stage + 1);
+                    int bestBefore = run.BestStage;
                     run.AdvanceStage(grid.Remaining);
+                    NoteJourney(bestBefore);
                     break;
             }
             transition = Transition.Next;

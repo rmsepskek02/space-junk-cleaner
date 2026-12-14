@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Linq;
+using System.Security.Cryptography;
 using System.Globalization;
 using System.Text;
 using NUnit.Framework;
@@ -56,6 +58,68 @@ namespace SpaceJunkCleaner.Tests
                 if (Describe(CleanupStage.Build(stage, 0)) != Describe(CleanupStage.Build(stage, 1)))
                     changed++;
             Assert.Greater(changed, 0);
+        }
+
+        /// <summary>
+        /// 배치만의 지문(좌표, 종류, 특수 잔해, 보스). 체력·보상은 밸런싱으로 바뀌므로 넣지 않는다.
+        /// 의도하지 않은 배치 변경을 잡는다. 배치를 일부러 바꿨다면 새 배치 버전을 만들고 이 표에 줄을 더한다.
+        /// </summary>
+        private static string Fingerprint(int stage, int layoutVersion)
+        {
+            CleanupGrid grid = CleanupStage.Build(stage, layoutVersion);
+            var text = new StringBuilder($"{grid.Width}x{grid.Height} boss={grid.HasBoss}@{grid.BossCenter}\n");
+            foreach (var (cell, debris) in grid.DebrisCells.OrderBy(e => e.Key.y).ThenBy(e => e.Key.x))
+                text.Append($"{cell.x},{cell.y} {debris.Kind} {debris.Special} {debris.IsBoss}\n");
+            using var sha = SHA256.Create();
+            byte[] hash = sha.ComputeHash(Encoding.UTF8.GetBytes(text.ToString()));
+            return string.Concat(hash.Take(8).Select(b => b.ToString("x2")));
+        }
+
+        private static readonly Dictionary<string, string> Pinned = new()
+        {
+            ["1v0"] = "00210385e545124f",
+            ["2v0"] = "0c23c5b72f2e9b73",
+            ["3v0"] = "c0781327d48d0156",
+            ["4v0"] = "575cbb9d966e78c7",
+            ["5v0"] = "f335e16ef4688ab1",
+            ["6v0"] = "55439a06cacd887e",
+            ["7v0"] = "a798f5af5f12d46c",
+            ["8v0"] = "44a3b8b6b07c8def",
+            ["9v0"] = "3726ad83ea0f3498",
+            ["10v0"] = "2e720691b8b4065d",
+            ["11v0"] = "1035aa6341470b51",
+            ["12v0"] = "fdad0baed834495e",
+            ["13v0"] = "8bd590c0ea39cc2b",
+            ["14v0"] = "e04f5659bca84cc3",
+            ["15v0"] = "f0152552ee1db3af",
+            ["16v0"] = "b6407bacd48160fa",
+            ["17v0"] = "189cf6b71817677d",
+            ["18v0"] = "cf7605b766dbc21c",
+            ["19v0"] = "18dd592346658b80",
+            ["20v0"] = "27efbc8e0bece51e",
+            ["16v1"] = "c21744ed3a394f95",
+            ["17v1"] = "8dfae08d4aceff7a",
+            ["18v1"] = "9a5639e30bf9b135",
+            ["19v1"] = "f4b75bd255a75b53",
+            ["20v1"] = "5eb75e4468979c34",
+        };
+
+        [Test]
+        public void LayoutFingerprintsArePinned()
+        {
+            var keys = Enumerable.Range(1, 20).Select(stage => (stage, 0))
+                .Concat(Enumerable.Range(16, 5).Select(stage => (stage, 1)));
+            var actual = new StringBuilder();
+            var mismatches = new List<string>();
+            foreach ((int stage, int version) in keys)
+            {
+                string key = $"{stage}v{version}";
+                string value = Fingerprint(stage, version);
+                actual.Append($"            [\"{key}\"] = \"{value}\",\n");
+                if (!Pinned.TryGetValue(key, out string expected) || expected != value)
+                    mismatches.Add(key);
+            }
+            Assert.IsEmpty(mismatches, "배치 지문이 고정값과 다르다. 현재 값:\n" + actual);
         }
     }
 }

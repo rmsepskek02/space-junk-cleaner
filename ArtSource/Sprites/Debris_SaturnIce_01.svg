@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="224" height="224" viewBox="0 0 224 224">
+<!-- 토성 고리 대형 잔해 1: 암석이 박힌 큰 얼음 덩어리. -->
+<g stroke="#283349" stroke-width="9" stroke-linejoin="round"><path d="M30 120L60 50 140 30 196 84 186 160 120 196 50 180Z" fill="#b8d6ea"/><path d="M60 50L110 110 196 84M110 110L120 196M110 110L50 180" fill="none" stroke="#7d9fb8" stroke-width="6"/><path d="M140 140L168 120 176 150Z" fill="#8c8276"/></g><path d="M70 80l30 -24M80 100l14 -10" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
+</svg>

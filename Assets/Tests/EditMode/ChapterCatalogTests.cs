@@ -18,6 +18,9 @@ namespace SpaceJunkCleaner.Tests
             (6, "수성", BossKind.Satellite, "폭주 관측 위성"),
             (7, "화성", BossKind.Cargo, "화성 수송선 잔해"),
             (8, "소행성대", BossKind.Station, "폐선별기 모듈"),
+            (9, "목성", BossKind.Satellite, "목성 관측선"),
+            (10, "토성 고리", BossKind.Satellite, "폐채굴선"),
+            (11, "토성 관측 구역", BossKind.Station, "폐관측소 모듈"),
         };
 
         private static IEnumerable<int> Chapters => Destinations.Select(d => d.Chapter);
@@ -113,20 +116,22 @@ namespace SpaceJunkCleaner.Tests
             Assert.AreEqual(1, session.Result.BossKills);
         }
 
-        // ---- 묶음 1 목적지별 특징 ----
+        // ---- 목적지별 특징 ----
 
-        [Test]
-        public void MercurySatelliteDropsReflectorShards()
+        [TestCase(30, CleanupBalance.DebrisKind.Light, TestName = "MercurySatelliteDropsReflectorShards")]
+        [TestCase(45, CleanupBalance.DebrisKind.Metal, TestName = "JupiterProbeDropsHullPlates")]
+        [TestCase(50, CleanupBalance.DebrisKind.Light, TestName = "SaturnMinerDropsIceShards")]
+        public void SatelliteBossDropsChapterFragments(int stage, CleanupBalance.DebrisKind kind)
         {
-            var info = new StageInfo(30);
-            Assert.AreEqual(CleanupBalance.DebrisKind.Light, info.Boss.fragmentKind);
+            var info = new StageInfo(stage);
+            Assert.AreEqual(kind, info.Boss.fragmentKind);
             var counts = new HashSet<int>();
             for (int seed = 0; seed < 100; seed++)
             {
-                CleanupGrid grid = CleanupStage.Build(30);
+                CleanupGrid grid = CleanupStage.Build(stage);
                 var picks = CleanupBoss.PickVolley(info, grid, new HashSet<Vector2Int>(), new System.Random(seed));
                 counts.Add(picks.Count);
-                Assert.IsTrue(picks.All(p => p.Kind == CleanupBalance.DebrisKind.Light));
+                Assert.IsTrue(picks.All(p => p.Kind == kind));
             }
             CollectionAssert.AreEquivalent(new[] { 2, 3 }, counts);
         }
@@ -134,7 +139,8 @@ namespace SpaceJunkCleaner.Tests
         [TestCase(31)]
         [TestCase(32)]
         [TestCase(34)]
-        public void MarsRouteStartsWithSupplyCrates(int stage)
+        [TestCase(54)]
+        public void StagesStartWithSupplyCrates(int stage)
         {
             CleanupGrid grid = CleanupStage.Build(stage);
             Assert.IsTrue(grid.DebrisCells.Any(e => grid.SpecialAt(e.Key) == DebrisSpecial.Crate), $"{new StageInfo(stage).Name}에 보급 상자가 없다.");
@@ -143,7 +149,10 @@ namespace SpaceJunkCleaner.Tests
         [TestCase(38)]
         [TestCase(39)]
         [TestCase(40)]
-        public void AsteroidMineHasAdjacentFuel(int stage)
+        [TestCase(48)]
+        [TestCase(49)]
+        [TestCase(50)]
+        public void StagesHaveAdjacentFuel(int stage)
         {
             CleanupGrid grid = CleanupStage.Build(stage);
             var fuel = grid.DebrisCells.Where(e => grid.SpecialAt(e.Key) == DebrisSpecial.Fuel).Select(e => e.Key).ToList();

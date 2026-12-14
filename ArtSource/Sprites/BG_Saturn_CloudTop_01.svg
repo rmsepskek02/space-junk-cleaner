@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="640" viewBox="0 0 1024 640">
+<!-- 토성 구름 꼭대기(11-4·11-5). 둥글게 솟은 연노란 구름 꼭대기. -->
+<defs><linearGradient id="t" x2="0" y2="1"><stop stop-color="#fbf0d6"/><stop offset="1" stop-color="#bfa070"/></linearGradient></defs><path d="M0 350 Q70 316 150 340 Q240 300 330 334 Q430 298 520 336 Q620 302 720 338 Q820 306 920 340 Q980 324 1024 344 V640 H0Z" fill="url(#t)"/><path d="M0 350 Q70 316 150 340 Q240 300 330 334 Q430 298 520 336 Q620 302 720 338 Q820 306 920 340 Q980 324 1024 344" stroke="#ffffff" stroke-width="7" fill="none" opacity=".8"/><path d="M120 450 Q380 420 640 460 Q380 476 120 450Z M360 548 Q640 516 960 560 Q640 584 360 548Z" fill="#d9bd8a" opacity=".75"/><path d="M0 520 Q300 490 600 530 T1024 520 V640 H0Z" fill="#a88a5c" opacity=".55"/>
+</svg>

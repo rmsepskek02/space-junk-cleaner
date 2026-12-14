@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="224" height="224" viewBox="0 0 224 224">
+<!-- 목성 대형 잔해 2: 둥근 창이 달린 관측 캡슐. -->
+<g stroke="#283349" stroke-width="9" stroke-linejoin="round"><path d="M50 70Q112 20 174 70V150Q112 200 50 150Z" fill="#f2a15a"/><circle cx="112" cy="102" r="30" fill="#2c4a66"/><path d="M50 150H174" fill="none"/></g><path d="M96 90l18 -10" stroke="#bfe6ff" stroke-width="7" stroke-linecap="round"/><path d="M70 172l-10 20M154 172l10 20" stroke="#283349" stroke-width="8"/>
+</svg>

@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="224" height="224" viewBox="0 0 224 224">
+<!-- 목성 대형 잔해 1: 휘어진 대형 안테나 접시. -->
+<g stroke="#283349" stroke-width="9" stroke-linejoin="round"><path d="M30 120Q70 30 180 50Q140 90 150 180Q70 170 30 120Z" fill="#e4e9ee"/><path d="M100 110L170 170" fill="none"/><circle cx="100" cy="110" r="12" fill="#f2a15a"/></g><path d="M60 100Q90 60 150 60" stroke="#ffffff" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M160 60l14 -20" stroke="#283349" stroke-width="7"/>
+</svg>

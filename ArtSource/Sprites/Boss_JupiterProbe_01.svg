@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="768" height="768" viewBox="0 0 768 768">
+<!-- 보스 09: 목성 관측선. 3×3칸, 피벗 중앙. 위쪽 넓은 수신 접시, 흰 팔각 몸체와 주황 띠, 양옆 관측 날개, 아래 주황 추진 모듈. 가운데는 코어 자리. -->
+<defs><linearGradient id="h" x2="0" y2="1"><stop stop-color="#f1f3f5"/><stop offset="1" stop-color="#a4adb8"/></linearGradient><linearGradient id="o" x2="0" y2="1"><stop stop-color="#f2a15a"/><stop offset="1" stop-color="#b8602a"/></linearGradient></defs>
+<g stroke="#111a24" stroke-width="12" stroke-linejoin="round">
+<path d="M180 160 Q384 20 588 160 Q384 110 180 160Z" fill="#dfe6ec"/>
+<path d="M384 120 V200" fill="none"/>
+<path d="M40 360 L170 330 V440 L40 410Z" fill="#6f8aa3"/><path d="M728 360 L598 330 V440 L728 410Z" fill="#6f8aa3"/>
+<path d="M240 200 H528 L600 300 V500 L528 600 H240 L168 500 V300Z" fill="url(#h)"/>
+<rect x="300" y="600" width="168" height="90" rx="12" fill="url(#o)"/>
+<path d="M168 300 L110 250 M600 300 L658 250" fill="none"/>
+<circle cx="110" cy="244" r="18" fill="#f2a15a"/><circle cx="658" cy="244" r="18" fill="#f2a15a"/>
+<circle cx="384" cy="384" r="70" fill="#5a6d80"/><circle cx="384" cy="384" r="40" fill="#2a3a4c"/>
+</g>
+<path d="M70 370 H150 M70 400 H150 M618 370 H698 M618 400 H698" stroke="#24364f" stroke-width="7"/>
+<path d="M220 160 Q300 120 384 118" stroke="#ffffff" stroke-width="10" fill="none" stroke-linecap="round" opacity=".85"/>
+<path d="M200 300 H568 M200 500 H568" stroke="#c98a52" stroke-width="10"/>
+<path d="M230 260 L270 470" stroke="#ffffff" stroke-width="10" stroke-linecap="round" opacity=".6"/>
+<path d="M320 640 H448" stroke="#7a3a18" stroke-width="8" stroke-dasharray="14 10"/>
+</svg>

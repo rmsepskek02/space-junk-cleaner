@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="768" height="768" viewBox="0 0 768 768">
+<!-- 보스 11: 토성 폐관측소 모듈. 3×3칸, 피벗 중앙. 위쪽 유리 돔과 안테나 마스트, 흰 원통 몸체와 금색 띠, 양옆 전지판, 아래 착륙 다리. 보호막 고리와 코어 빛은 코드에서 그린다. -->
+<defs><linearGradient id="b" x2="0" y2="1"><stop stop-color="#eef1f4"/><stop offset="1" stop-color="#9aa5b2"/></linearGradient><linearGradient id="d" x2="0" y2="1"><stop stop-color="#cfeaff"/><stop offset="1" stop-color="#6e9cc0"/></linearGradient></defs>
+<g stroke="#111a24" stroke-width="12" stroke-linejoin="round">
+<path d="M384 40 V140" fill="none"/><circle cx="384" cy="40" r="16" fill="#ffcf6a"/>
+<path d="M270 200 Q384 80 498 200Z" fill="url(#d)"/>
+<rect x="30" y="300" width="150" height="130" fill="#6f8aa3"/><rect x="588" y="300" width="150" height="130" fill="#6f8aa3"/>
+<path d="M180 365 H220 M548 365 H588" fill="none"/>
+<path d="M220 200 H548 V560 Q384 640 220 560Z" fill="url(#b)"/>
+<path d="M290 600 L250 700 M478 600 L518 700" fill="none"/>
+<rect x="200" y="690" width="100" height="24" rx="8" fill="#55606e"/><rect x="468" y="690" width="100" height="24" rx="8" fill="#55606e"/>
+<circle cx="384" cy="384" r="70" fill="#5a6d80"/><circle cx="384" cy="384" r="40" fill="#2a3a4c"/>
+</g>
+<path d="M60 340 H150 M60 380 H150 M618 340 H708 M618 380 H708 M105 310 V420 M663 310 V420" stroke="#24364f" stroke-width="7"/>
+<path d="M310 170 Q350 130 400 122" stroke="#ffffff" stroke-width="10" fill="none" stroke-linecap="round" opacity=".85"/>
+<path d="M240 260 H528" stroke="#d9b45a" stroke-width="12"/>
+<path d="M250 300 L262 520" stroke="#ffffff" stroke-width="10" stroke-linecap="round" opacity=".6"/>
+<path d="M260 540 H330 M438 540 H508" stroke="#3e3c43" stroke-width="11" stroke-dasharray="15 10"/>
+</svg>

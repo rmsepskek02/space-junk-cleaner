@@ -1,0 +1,77 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e32ad118349e4d7f8f7fc258af451af4, type: 3}
+  m_Name: SaturnClouds
+  m_EditorClassIdentifier:
+  chapter: 11
+  layoutVersion: 1
+  displayName: 토성 관측 구역
+  stages:
+  - backdrop: {fileID: 21300000, guid: cc3aa05bca94479c8a9c62021cfbd2fa, type: 3}
+    backdropHeight: 1.1
+    backdropOffset: {x: 0.05, y: 0.08}
+    heavyDebris: {fileID: 0}
+    debris:
+      weights: {x: 4, y: 5, z: 1}
+      firstRow: 2
+      rowSpacing: 6
+      adjacentFuel: 0
+      startWithCrate: 0
+  - backdrop: {fileID: 21300000, guid: a28bded120154140b5beafadd3e134b7, type: 3}
+    backdropHeight: 1.2
+    backdropOffset: {x: 0.0, y: -0.03}
+    heavyDebris: {fileID: 0}
+    debris:
+      weights: {x: 3, y: 5, z: 2}
+      firstRow: 3
+      rowSpacing: 6
+      adjacentFuel: 0
+      startWithCrate: 0
+  - backdrop: {fileID: 21300000, guid: a28bded120154140b5beafadd3e134b7, type: 3}
+    backdropHeight: 1.35
+    backdropOffset: {x: -0.04, y: -0.03}
+    heavyDebris: {fileID: 21300000, guid: 2d1ce5c387b74e6ba11326eeb3442199, type: 3}
+    debris:
+      weights: {x: 2, y: 5, z: 3}
+      firstRow: 3
+      rowSpacing: 6
+      adjacentFuel: 0
+      startWithCrate: 0
+  - backdrop: {fileID: 21300000, guid: 33d7bcfcfe3644b2b414097c04bfe336, type: 3}
+    backdropHeight: 1.2
+    backdropOffset: {x: 0.0, y: -0.035}
+    heavyDebris: {fileID: 21300000, guid: c7dcba0978de42f0aeb45a66c151464d, type: 3}
+    debris:
+      weights: {x: 1, y: 5, z: 4}
+      firstRow: 4
+      rowSpacing: 5
+      adjacentFuel: 0
+      startWithCrate: 1
+  - backdrop: {fileID: 21300000, guid: 33d7bcfcfe3644b2b414097c04bfe336, type: 3}
+    backdropHeight: 1.41
+    backdropOffset: {x: 0.03, y: 0.025}
+    heavyDebris: {fileID: 21300000, guid: 2d1ce5c387b74e6ba11326eeb3442199, type: 3}
+    debris:
+      weights: {x: 1, y: 4, z: 5}
+      firstRow: 4
+      rowSpacing: 5
+      adjacentFuel: 0
+      startWithCrate: 0
+    boss:
+      displayName: 폐관측소 모듈
+      pattern: 1
+      body: {fileID: 21300000, guid: ed083f0e47b24b0c9ae3cca9ed00a727, type: 3}
+      drill: {fileID: 0}
+      fragment: {fileID: 0}
+      minimumFragments: 0
+      maximumFragments: 0
+      fragmentKind: 0

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="768" height="768" viewBox="0 0 768 768">
+<!-- 보스 10: 폐채굴선. 3×3칸, 피벗 중앙. 앞쪽 노란 집게 팔 두 개, 얼음이 담긴 투입구, 회색 선체, 아래 엔진 두 개. 가운데는 코어 자리. -->
+<defs><linearGradient id="h" x2="0" y2="1"><stop stop-color="#c9d2da"/><stop offset="1" stop-color="#7d8896"/></linearGradient></defs>
+<g stroke="#111a24" stroke-width="12" stroke-linejoin="round">
+<path d="M150 70 L250 190 L210 220 L110 110Z" fill="#f2c14b"/><path d="M618 70 L518 190 L558 220 L658 110Z" fill="#f2c14b"/>
+<path d="M90 60 L150 70 L110 110Z M678 60 L618 70 L658 110Z" fill="#55606e"/>
+<path d="M200 200 H568 L640 320 V520 L560 620 H208 L128 520 V320Z" fill="url(#h)"/>
+<path d="M260 200 Q384 120 508 200Z" fill="#9fd4f0"/>
+<rect x="250" y="620" width="90" height="80" rx="10" fill="#55606e"/><rect x="428" y="620" width="90" height="80" rx="10" fill="#55606e"/>
+<circle cx="384" cy="384" r="70" fill="#5a6d80"/><circle cx="384" cy="384" r="40" fill="#2a3a4c"/>
+</g>
+<path d="M290 170 l20 -16 M350 150 l24 -6 M430 156 l20 8" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
+<path d="M160 340 H230 M160 380 H230 M538 340 H608 M538 380 H608" stroke="#3a4350" stroke-width="8"/>
+<path d="M200 520 H300 M468 520 H568" stroke="#3e3c43" stroke-width="11" stroke-dasharray="15 10"/>
+<circle cx="295" cy="702" r="20" fill="#7fd0ff" opacity=".85"/><circle cx="473" cy="702" r="20" fill="#7fd0ff" opacity=".85"/>
+<path d="M230 260 L250 470" stroke="#ffffff" stroke-width="10" stroke-linecap="round" opacity=".6"/>
+</svg>

@@ -227,5 +227,24 @@ namespace SpaceJunkCleaner.Tests
             Assert.IsTrue(run.Daily.Roll(Monday));
             Assert.AreEqual(CleanupDaily.RandomCount, run.Daily.Picks.Distinct().Count());
         }
-    }
+
+        [Test]
+        public void TaskCompletedFiresOnceWhenTargetIsCrossed()
+        {
+            CleanupRun run = OnlineRun();
+            var events = new List<(bool Weekly, string Title)>();
+            run.Daily.TaskCompleted = (weekly, title) => events.Add((weekly, title));
+
+            run.Daily.Add(DailyStat.Debris, 299);
+            Assert.IsFalse(events.Contains((false, "잔해 300개 청소")));
+            run.Daily.Add(DailyStat.Debris, 1);
+            Assert.AreEqual(1, events.Count(e => e == (false, "잔해 300개 청소")), "목표를 넘는 순간 한 번");
+            run.Daily.Add(DailyStat.Debris, 50);
+            Assert.AreEqual(1, events.Count(e => e == (false, "잔해 300개 청소")), "이미 채운 임무는 다시 알리지 않는다.");
+
+            run.Daily.Add(DailyStat.Debris, 5_000);
+            Assert.AreEqual(1, events.Count(e => e == (true, "잔해 5,000개 청소")), "주간 임무도 한 번");
+            Assert.IsTrue(events.All(e => !e.Weekly || e.Title != "일일 100점 5일"));
+        }
+}
 }

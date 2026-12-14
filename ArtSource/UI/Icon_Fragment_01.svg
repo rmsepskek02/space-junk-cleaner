@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- 외형 조각 아이콘 01: 금빛 결정 조각 세 개. 원색으로 쓴다. 캔버스를 거의 채운다. -->
+  <path d="M10 44 L18 26 L27 40 L22 58 Z" fill="#e09a3c" stroke="#111a24" stroke-width="3.4" stroke-linejoin="round"/>
+  <path d="M18 26 L27 40 L22 58" fill="none" stroke="#f7c56e" stroke-width="1.6"/>
+  <path d="M38 40 L47 24 L57 38 L50 58 Z" fill="#e09a3c" stroke="#111a24" stroke-width="3.4" stroke-linejoin="round"/>
+  <path d="M22 30 L32 4 L44 30 L33 52 Z" fill="#ffd66b" stroke="#111a24" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M32 4 L33 52 M22 30 L44 30" fill="none" stroke="#b9792c" stroke-width="1.8"/>
+  <path d="M25 29 L31 12 L31 29 Z" fill="#fff4c4"/>
+  <circle cx="50" cy="14" r="3" fill="#fff4c4"/>
+  <circle cx="13" cy="20" r="2" fill="#fff4c4"/>
+</svg>

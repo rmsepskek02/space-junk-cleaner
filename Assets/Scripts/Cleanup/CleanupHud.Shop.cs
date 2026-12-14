@@ -63,6 +63,41 @@ namespace SpaceJunkCleaner
             iconImage.enabled = UiArt.IconShop;
             if (!UiArt.IconShop)
                 AddLabel(rect, "상점", 15, Color.white, TextAlignmentOptions.Center, 0.5f, -12f, 12f, bold: true);
+
+            // 출격 부스터가 남아 있으면 상점 버튼 아래에 남은 시간(12-15 다듬기).
+            RectTransform boost = AddPanel("Booster tag", rect, new Color(0.35f, 0.27f, 0.06f, 0.92f), UiArt.Button);
+            boost.anchorMin = boost.anchorMax = new Vector2(0.5f, 0f);
+            boost.pivot = new Vector2(0.5f, 1f);
+            boost.sizeDelta = new Vector2(66f, 34f);
+            boost.anchoredPosition = new Vector2(0f, -4f);
+            boost.GetComponent<Image>().raycastTarget = false;
+            boosterTime = AddLabel(boost, "", 12, Gold, TextAlignmentOptions.Center, 0.5f, -16f, 16f, bold: true);
+            boosterTime.rectTransform.offsetMin = new Vector2(2f, -16f);
+            boosterTime.rectTransform.offsetMax = new Vector2(-2f, 16f);
+            boosterTag = boost.gameObject;
+            boosterTag.SetActive(false);
+        }
+
+        private GameObject boosterTag;
+        private TextMeshProUGUI boosterTime;
+        private int boosterShown = -1;
+
+        public bool BoosterTagShowing => boosterTag && boosterTag.activeSelf;
+
+        /// <summary>부스터 남은 시간 표시. 초가 바뀔 때만 다시 쓴다.</summary>
+        private void TickBooster()
+        {
+            if (!boosterTag || lastRun == null)
+                return;
+            int seconds = lastRun.Boosted ? Mathf.CeilToInt((float)lastRun.BoostSeconds) : 0;
+            if (seconds == boosterShown)
+                return;
+            boosterShown = seconds;
+            boosterTag.SetActive(seconds > 0);
+            if (seconds > 0)
+                boosterTime.text = seconds >= 3600
+                    ? $"부스터\n{seconds / 3600}:{seconds / 60 % 60:00}:{seconds % 60:00}"
+                    : $"부스터\n{seconds / 60}:{seconds % 60:00}";
         }
 
         private void BuildShopWindow()

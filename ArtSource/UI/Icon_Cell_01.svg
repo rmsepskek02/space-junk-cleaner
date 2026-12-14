@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- 에너지 셀 아이콘 01: 번개가 든 청록색 원통형 전지. 원색으로 쓴다. 캔버스를 거의 채운다. -->
+  <rect x="24" y="3" width="16" height="9" rx="3" fill="#bdfcef" stroke="#111a24" stroke-width="3"/>
+  <rect x="13" y="9" width="38" height="52" rx="10" fill="#1fb89a" stroke="#111a24" stroke-width="4"/>
+  <rect x="15" y="11" width="16" height="48" rx="8" fill="#4fe3c3"/>
+  <rect x="13" y="9" width="38" height="52" rx="10" fill="none" stroke="#111a24" stroke-width="4"/>
+  <path d="M35 17 L22 37 H31 L28 53 L42 31 H33 Z" fill="#fff3a6" stroke="#111a24" stroke-width="2.6" stroke-linejoin="round"/>
+  <circle cx="20" cy="17" r="2.2" fill="#e8fff9"/>
+</svg>

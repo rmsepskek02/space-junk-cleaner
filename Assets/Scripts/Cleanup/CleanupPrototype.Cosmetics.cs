@@ -14,7 +14,8 @@ namespace SpaceJunkCleaner
         private SpriteRenderer robotEmblem;
         private SpriteRenderer robotAura;
         private float auraAge;
-        private readonly Queue<CosmeticItem> cosmeticNews = new();
+        /// <summary>띠 알림 차례(새 외형, 임무 완료, 업적, 칭호). 다른 연출이 끝난 뒤 하나씩 보여 준다.</summary>
+        private readonly Queue<(string Text, Color Color)> notices = new();
 
         /// <summary>몸체 위 겹침(무늬·문양)과 로봇 뒤 오라를 만들고 장착한 외형을 입힌다.</summary>
         private void CreateCosmeticParts(SpriteRenderer body)
@@ -49,11 +50,11 @@ namespace SpaceJunkCleaner
                 robotAura.transform.localScale = Vector3.one * (1f + 0.05f * Mathf.Sin(auraAge * 2.2f));
                 robotAura.transform.rotation = Quaternion.Euler(0f, 0f, auraAge * 8f);
             }
-            if (cosmeticNews.Count == 0 || SplashShowing || pendingSummary != null || settling != null ||
-                (celebration && celebration.IsShowing) || hud.StripShowing)
+            if (notices.Count == 0 || SplashShowing || pendingSummary != null || settling != null ||
+                (celebration && celebration.IsShowing) || hud.StripShowing || hud.IsMissionOpen)
                 return;
-            CosmeticItem item = cosmeticNews.Dequeue();
-            hud.ShowStrip($"새 외형 · {item.Name}", new Color(1f, 0.84f, 0.42f));
+            (string text, Color color) = notices.Dequeue();
+            hud.ShowStrip(text, color);
         }
 
         /// <summary>최고 기록이 올라 새로 얻은 여정 외형을 알린다(온라인 격파와 오프라인 정산 모두).</summary>
@@ -62,7 +63,7 @@ namespace SpaceJunkCleaner
             bool any = false;
             foreach (CosmeticItem item in CleanupCosmetics.NewlyEarned(bestBefore, run.BestStage))
             {
-                cosmeticNews.Enqueue(item);
+                notices.Enqueue(($"새 외형 · {item.Name}", new Color(1f, 0.84f, 0.42f)));
                 any = true;
             }
             if (any)

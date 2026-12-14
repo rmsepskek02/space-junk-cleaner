@@ -25,6 +25,9 @@ namespace SpaceJunkCleaner
         [SerializeField] private Sprite iconMusic;
         [SerializeField] private Sprite iconMission;
         [SerializeField] private Sprite iconShop;
+        // 에너지 셀·외형 조각(12-15 다듬기).
+        [SerializeField] private Sprite iconCell;
+        [SerializeField] private Sprite iconFragment;
         // 보조 무기 아이콘. CleanupWeapon 순서(펄스, 집중, 연쇄, 쌍발, 커터, 미사일, 레일건, 드론, 플라스마)이며 기본 레이저는 iconLaser를 쓴다.
         [SerializeField] private Sprite[] weaponIcons;
 
@@ -44,6 +47,8 @@ namespace SpaceJunkCleaner
         public static Sprite IconMusic => Instance ? Instance.iconMusic : null;
         public static Sprite IconMission => Instance ? Instance.iconMission : null;
         public static Sprite IconShop => Instance ? Instance.iconShop : null;
+        public static Sprite IconCell => Instance ? Instance.iconCell : null;
+        public static Sprite IconFragment => Instance ? Instance.iconFragment : null;
 
         public static Sprite WeaponIcon(CleanupWeapon weapon)
         {

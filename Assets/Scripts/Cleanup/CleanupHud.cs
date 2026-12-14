@@ -541,6 +541,7 @@ namespace SpaceJunkCleaner
         {
             AnimateHint(delta);
             AnimateWardrobe(delta);
+            TickBooster();
             AnimateOfflineReward(Time.unscaledDeltaTime);
             AnimateBossBar(delta);
             if (chipGainTime >= 0f)
@@ -1633,7 +1634,7 @@ namespace SpaceJunkCleaner
             // 받기 때 떠오르는 "+N 칩/부품".
             missionFloat = MakeRect("Mission reward float", window);
             missionFloat.anchorMin = missionFloat.anchorMax = new Vector2(0.5f, 0.5f);
-            missionFloat.sizeDelta = new Vector2(220f, 40f);
+            missionFloat.sizeDelta = new Vector2(260f, 40f);
             missionFloatLabel = missionFloat.gameObject.AddComponent<TextMeshProUGUI>();
             missionFloatLabel.font = UiFonts.BoldOutline;
             missionFloatLabel.fontSize = 26;
@@ -1728,10 +1729,17 @@ namespace SpaceJunkCleaner
             MissionView view = missionViews[index];
             claimMission?.Invoke(view.Repeat, view.Index);
             // 받은 줄 위에서 "+N 칩/부품"이 떠오른다.
-            Vector3 world = missionRows[index].Claim.transform.position;
+            ShowMissionFloat(missionRows[index].Claim.transform.position,
+                view.Reward == MissionReward.Chips ? $"+{view.Amount} 칩" : $"+{view.Amount} 부품",
+                view.Reward == MissionReward.Chips ? Violet : PartsColor);
+        }
+
+        /// <summary>임무 창에서 받은 보상 글을 받은 자리 위에 띄운다(여러 줄 가능).</summary>
+        private void ShowMissionFloat(Vector3 world, string text, Color color)
+        {
             missionFloat.position = world;
-            missionFloatLabel.text = view.Reward == MissionReward.Chips ? $"+{view.Amount} 칩" : $"+{view.Amount} 부품";
-            missionFloatLabel.color = view.Reward == MissionReward.Chips ? Violet : PartsColor;
+            missionFloatLabel.text = text;
+            missionFloatLabel.color = color;
             missionFloatAge = 0f;
             missionFloat.gameObject.SetActive(true);
         }

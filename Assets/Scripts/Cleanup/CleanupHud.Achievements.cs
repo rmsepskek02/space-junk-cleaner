@@ -46,13 +46,19 @@ namespace SpaceJunkCleaner
                 row.Title.text = $"<size=12><color=#A8C7DE>{achievement.Group}</color></size>  {achievement.Title}";
                 row.Title.color = done ? Muted : Color.white;
                 long progress = System.Math.Min(achievement.Progress(run), achievement.Target);
-                string reward = CleanupAchievements.RewardText(achievement);
-                row.Progress.text = done ? $"완료 · {reward}"
-                    : $"{CleanupNumber.Format(progress)} / {CleanupNumber.Format(achievement.Target)} · <color=#FFD66B>{reward}</color>";
+                // 보상 자리에는 셀(없으면 조각) 아이콘과 수, 나머지 보상은 진행 줄에 적는다(12-15 다듬기).
+                bool cellsFirst = achievement.Cells > 0;
+                string reward = CleanupAchievements.RewardText(achievement, skipCells: cellsFirst, skipFragments: !cellsFirst);
+                string count = $"{CleanupNumber.Format(progress)} / {CleanupNumber.Format(achievement.Target)}";
+                string extra = reward.Length > 0 ? $" · <color=#FFD66B>+ {reward}</color>" : "";
+                row.Progress.text = done ? "완료" + extra : count + extra;
                 row.Fill.anchorMax = new Vector2(Mathf.Clamp01(progress / (float)achievement.Target), 1f);
                 row.Fill.GetComponent<Image>().color = ready ? Gold : Mint;
-                row.RewardIcon.enabled = false;
-                row.Reward.text = "";
+                row.RewardIcon.sprite = cellsFirst ? UiArt.IconCell : UiArt.IconFragment;
+                row.RewardIcon.enabled = row.RewardIcon.sprite;
+                int amount = cellsFirst ? achievement.Cells : achievement.Fragments;
+                row.Reward.text = row.RewardIcon.enabled ? $"{amount}" : (cellsFirst ? $"셀{amount}" : $"조각{amount}");
+                row.Reward.color = cellsFirst ? Mint : Gold;
                 row.Claim.interactable = ready;
                 ((Image)row.Claim.targetGraphic).color = ready ? Mint : Rail;
                 row.ClaimLabel.text = ready ? "받기" : done ? "완료" : "진행 중";
@@ -72,13 +78,14 @@ namespace SpaceJunkCleaner
             if (lastRun.Achievements.State(lastRun, achievement) != MissionState.Claimable)
                 return;
             AchievementClaimed?.Invoke(achievement.Id);
-            Vector3 world = missionRows[index].Claim.transform.position;
-            missionFloat.position = world;
-            missionFloatLabel.text = achievement.Honor != null ? $"칭호 「{achievement.Honor}」"
-                : achievement.Cells > 0 ? $"+{achievement.Cells} 셀" : $"+{achievement.Fragments} 조각";
-            missionFloatLabel.color = Gold;
-            missionFloatAge = 0f;
-            missionFloat.gameObject.SetActive(true);
+            var lines = new List<string>();
+            if (achievement.Cells > 0)
+                lines.Add($"+{achievement.Cells} 셀");
+            if (achievement.Fragments > 0)
+                lines.Add($"+{achievement.Fragments} 조각");
+            if (achievement.Honor != null)
+                lines.Add($"칭호 「{achievement.Honor}」");
+            ShowMissionFloat(missionRows[index].Claim.transform.position, string.Join("\n", lines), Gold);
         }
 
         /// <summary>테스트용: 업적 탭 줄의 받기 버튼을 누른다.</summary>

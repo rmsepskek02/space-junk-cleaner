@@ -261,12 +261,12 @@ namespace SpaceJunkCleaner
             return ready;
         }
 
-        public static string RewardText(Achievement achievement)
+        public static string RewardText(Achievement achievement, bool skipCells = false, bool skipFragments = false)
         {
             var parts = new List<string>();
-            if (achievement.Cells > 0)
+            if (achievement.Cells > 0 && !skipCells)
                 parts.Add($"셀 {achievement.Cells}");
-            if (achievement.Fragments > 0)
+            if (achievement.Fragments > 0 && !skipFragments)
                 parts.Add($"조각 {achievement.Fragments}");
             if (achievement.Honor != null)
                 parts.Add($"칭호 「{achievement.Honor}」");

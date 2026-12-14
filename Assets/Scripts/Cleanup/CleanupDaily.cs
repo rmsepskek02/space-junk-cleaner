@@ -60,6 +60,8 @@ namespace SpaceJunkCleaner
 
         /// <summary>오늘 처음 100점을 채웠다(업적 누적 기록).</summary>
         public Action FullDayReached;
+        /// <summary>일일(false)·주간(true) 임무 하나를 막 채웠다(임무 이름). 화면의 띠 알림용.</summary>
+        public Action<bool, string> TaskCompleted;
 
         public static readonly DailyTask[] FixedTasks =
         {
@@ -257,8 +259,11 @@ namespace SpaceJunkCleaner
         {
             if (Day < 0 || amount <= 0)
                 return;
+            int dailyBefore = dailyStats[(int)stat];
+            int weeklyBefore = weeklyStats[(int)stat];
             dailyStats[(int)stat] = (int)Math.Min(int.MaxValue, (long)dailyStats[(int)stat] + amount);
             weeklyStats[(int)stat] = (int)Math.Min(int.MaxValue, (long)weeklyStats[(int)stat] + amount);
+            AnnounceDone(stat, dailyBefore, weeklyBefore);
             NoteFullDay();
             Version++;
         }
@@ -278,12 +283,30 @@ namespace SpaceJunkCleaner
             Add(DailyStat.OnlineSeconds, whole);
         }
 
+        private void AnnounceDone(DailyStat stat, int dailyBefore, int weeklyBefore)
+        {
+            if (TaskCompleted == null)
+                return;
+            int value = dailyStats[(int)stat];
+            for (int i = 0; i < DailyTaskCount; i++)
+            {
+                DailyTask task = DailyTask(i);
+                if (task.Stat == stat && dailyBefore < task.Target && value >= task.Target)
+                    TaskCompleted(false, task.Title);
+            }
+            value = weeklyStats[(int)stat];
+            foreach (DailyTask task in WeeklyTasks)
+                if (task.Stat == stat && weeklyBefore < task.Target && value >= task.Target)
+                    TaskCompleted(true, task.Title);
+        }
+
         private void NoteFullDay()
         {
             if (FullCounted || DailyPoints < ChestCount * ChestStep)
                 return;
             FullCounted = true;
-            weeklyStats[(int)DailyStat.FullDays]++;
+            int before = weeklyStats[(int)DailyStat.FullDays]++;
+            AnnounceDone(DailyStat.FullDays, int.MaxValue, before);
             FullDayReached?.Invoke();
         }
 

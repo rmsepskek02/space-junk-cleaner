@@ -113,7 +113,7 @@ namespace SpaceJunkCleaner
             for (int chest = 0; chest < CleanupDaily.ChestCount; chest++)
             {
                 int index = chest;
-                (Button button, _) = AddButton(list, "Chest " + chest, Rail, () => DailyChestClaimed?.Invoke(weekly, index));
+                (Button button, _) = AddButton(list, "Chest " + chest, Rail, () => ClaimChestButton(weekly, index));
                 var rect = (RectTransform)button.transform;
                 rect.anchorMin = new Vector2(chest / 5f, 1f);
                 rect.anchorMax = new Vector2((chest + 1) / 5f, 1f);
@@ -193,6 +193,29 @@ namespace SpaceJunkCleaner
             label.fontSizeMin = 10;
             label.fontSizeMax = 14;
             return (button, label);
+        }
+
+        /// <summary>상자를 받고 상자 위에 받은 보상 글을 띄운다(12-15 다듬기).</summary>
+        private void ClaimChestButton(bool weekly, int chest)
+        {
+            CleanupRun run = lastRun;
+            if (run == null)
+                return;
+            bool ready = run.Daily.ChestReady(weekly, chest);
+            bool premium = weekly && run.Daily.PremiumReady(chest);
+            if (!ready && !premium)
+                return;
+            // 받기 전에 글을 만든다(적립 칩 단위는 지금 챕터라 받은 뒤에도 같지만 순서를 고정한다).
+            var lines = new System.Collections.Generic.List<string>();
+            if (ready)
+                foreach (DailyReward reward in (weekly ? CleanupDaily.WeeklyChests : CleanupDaily.DailyChests)[chest])
+                    lines.Add("+" + CleanupDaily.Text(run, reward));
+            if (premium)
+                foreach (DailyReward reward in CleanupDaily.PremiumChests[chest])
+                    lines.Add("프리미엄 +" + CleanupDaily.Text(run, reward));
+            DailyChestClaimed?.Invoke(weekly, chest);
+            DailyPage page = weekly ? weeklyPage : dailyPage;
+            ShowMissionFloat(page.Chests[chest].Button.transform.position, string.Join("\n", lines), Gold);
         }
 
         public void SelectMissionTab(MissionTab tab)

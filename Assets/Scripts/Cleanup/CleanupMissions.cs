@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace SpaceJunkCleaner
 {
     /// <summary>임무 진행에 쓰는 누적 기록. 회차와 관계없이 쌓이고 저장된다. 저장 배열 순서이므로 뒤에만 붙인다.</summary>
-    internal enum MissionStat { Upgrades, BossKills, SatelliteKills, StationKills, CargoKills, Merges, Debris, Explosions, Crates }
+    internal enum MissionStat { Upgrades, BossKills, SatelliteKills, StationKills, CargoKills, Merges, Debris, Explosions, Crates, PatrolBossKills }
 
     internal enum MissionReward { Chips, Parts }
 
@@ -37,14 +37,19 @@ namespace SpaceJunkCleaner
     }
 
     /// <summary>
-    /// 임무. 안내 임무 12개(한 번씩)와 반복 임무 5종류(받으면 다음 단계로 목표가 커진다).
+    /// 임무. 안내 임무 22개(한 번씩, 뒤 10개는 달~해왕성 목적지 보스 첫 격파)와 반복 임무 6종류(받으면 다음 단계로 목표가 커진다).
+    /// 목적지 보스 안내 임무는 받을 수 있거나 받았거나 다음 목적지인 것만 보인다. 순찰 보스 반복 임무는 해왕성을 넘어야 보인다.
     /// 진행은 누적 기록과 기존 값(뽑기 수, 귀환 수, 최고 스테이지, 연구 레벨, 무기 레벨)으로 정한다.
     /// 기록은 규칙(<see cref="CleanupRun"/>)이 올려 오프라인 정산에서도 쌓이고, 보상은 임무 창에서 받을 때만 더한다.
     /// </summary>
     internal sealed class CleanupMissions
     {
         public static readonly int StatCount = Enum.GetValues(typeof(MissionStat)).Length;
-        public const int RepeatCount = 5;
+        public const int RepeatCount = 6;
+        /// <summary>순찰 보스 격파 반복 임무 번호.</summary>
+        public const int PatrolRepeat = 5;
+        /// <summary>목적지 보스 안내 임무가 시작하는 번호.</summary>
+        public static int FirstDestinationGuide => BaseGuides.Length;
 
         private readonly int[] stats = new int[StatCount];
         private readonly int[] tiers = new int[RepeatCount];
@@ -71,7 +76,10 @@ namespace SpaceJunkCleaner
             public Func<CleanupRun, long, string> Text { get; }
         }
 
-        private static readonly Guide[] Guides =
+        private static Guide[] guides;
+        private static Guide[] Guides => guides ??= BuildGuides();
+
+        private static readonly Guide[] BaseGuides =
         {
             new("강화 구매하기", run => run.Missions.Stat(MissionStat.Upgrades), 1, MissionReward.Parts, 2),
             new("무기 뽑기", run => run.DrawCount, 1, MissionReward.Parts, 2),
@@ -88,7 +96,37 @@ namespace SpaceJunkCleaner
             new("화물선 잔해 격파", run => run.Missions.Stat(MissionStat.CargoKills), 1, MissionReward.Chips, 6),
         };
 
+        /// <summary>기본 안내 임무 뒤에 목적지(달~해왕성) 보스 첫 격파 임무를 붙인다. 보상은 칩, 챕터 번호 × 2.</summary>
+        private static Guide[] BuildGuides()
+        {
+            var list = new List<Guide>(BaseGuides);
+            for (int chapter = CleanupJourney.FirstDestinationChapter; chapter <= CleanupJourney.FinalChapter; chapter++)
+            {
+                int bossStage = chapter * CleanupStage.StagesPerChapter;
+                var info = new StageInfo(bossStage);
+                string boss = info.Boss?.displayName ?? info.ChapterName;
+                list.Add(new Guide($"{boss} 격파 ({info.Name})", run => run.BestStage > bossStage ? 1 : 0, 1,
+                    MissionReward.Chips, chapter * 2));
+            }
+            return list.ToArray();
+        }
+
         public static int GuideCount => Guides.Length;
+
+        /// <summary>목적지 보스 안내 임무는 다음 목적지(아직 못 깬 첫 목적지)까지만 보인다. 받을 수 있거나 받은 것은 늘 보인다.</summary>
+        private bool GuideVisible(CleanupRun run, int index)
+        {
+            if (index < FirstDestinationGuide)
+                return true;
+            if (GuideClaimed(index) || GuideView(run, index).State == MissionState.Claimable)
+                return true;
+            int chapter = CleanupJourney.FirstDestinationChapter + index - FirstDestinationGuide;
+            return CleanupStage.ChapterOf(run.BestStage) >= chapter;
+        }
+
+        /// <summary>순찰 보스 반복 임무는 해왕성을 넘은 뒤에만 보인다.</summary>
+        private static bool RepeatVisible(CleanupRun run, int kind) =>
+            kind != PatrolRepeat || CleanupJourney.IsPatrol(run.BestStage);
 
         public int Stat(MissionStat stat) => stats[(int)stat];
         public void Add(MissionStat stat, int amount = 1)
@@ -118,9 +156,11 @@ namespace SpaceJunkCleaner
         {
             var list = new List<MissionView>(Guides.Length + RepeatCount);
             for (int i = 0; i < Guides.Length; i++)
-                list.Add(GuideView(run, i));
+                if (GuideVisible(run, i))
+                    list.Add(GuideView(run, i));
             for (int i = 0; i < RepeatCount; i++)
-                list.Add(RepeatView(run, i));
+                if (RepeatVisible(run, i))
+                    list.Add(RepeatView(run, i));
             // 같은 상태 안에서는 정의 순서를 지킨다(안정 정렬).
             var ordered = new List<MissionView>(list.Count);
             foreach (MissionState state in new[] { MissionState.Claimable, MissionState.InProgress, MissionState.Done })
@@ -137,7 +177,7 @@ namespace SpaceJunkCleaner
                 if (GuideView(run, i).State == MissionState.Claimable)
                     count++;
             for (int i = 0; i < RepeatCount; i++)
-                if (RepeatView(run, i).State == MissionState.Claimable)
+                if (RepeatVisible(run, i) && RepeatView(run, i).State == MissionState.Claimable)
                     count++;
             return count;
         }
@@ -145,6 +185,13 @@ namespace SpaceJunkCleaner
         /// <summary>달성한 임무의 보상을 받는다. 받았으면 true와 보상 종류·수.</summary>
         public bool TryClaim(CleanupRun run, bool repeat, int index, out MissionReward reward, out int amount)
         {
+            if ((repeat && (index < 0 || index >= RepeatCount || !RepeatVisible(run, index))) ||
+                (!repeat && (index < 0 || index >= Guides.Length)))
+            {
+                reward = MissionReward.Chips;
+                amount = 0;
+                return false;
+            }
             MissionView view = repeat ? RepeatView(run, index) : GuideView(run, index);
             reward = view.Reward;
             amount = view.Amount;
@@ -209,6 +256,13 @@ namespace SpaceJunkCleaner
                     reward = MissionReward.Parts;
                     amount = 5 + step * 2;
                     text = $"Lv.{Math.Min(value, target)} / Lv.{target}";
+                    break;
+                case PatrolRepeat:
+                    target = tier < 3 ? new[] { 5L, 10L, 20L }[tier] : 20L + 10L * (tier - 2);
+                    value = Stat(MissionStat.PatrolBossKills);
+                    title = $"순찰 보스 {target}회 격파";
+                    reward = MissionReward.Parts;
+                    amount = 5 + step * 2;
                     break;
                 default:
                     target = 2L + 2L * tier;

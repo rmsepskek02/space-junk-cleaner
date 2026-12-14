@@ -323,6 +323,8 @@ namespace SpaceJunkCleaner
             {
                 // 보스 스테이지를 깼다 = 보스 격파(임무 기록, 보스 종류별).
                 Missions.Add(MissionStat.BossKills);
+                if (CleanupJourney.IsPatrol(Stage))
+                    Missions.Add(MissionStat.PatrolBossKills);
                 if (Info.Boss == null)
                     Missions.Add(CleanupBoss.Kind(Info) switch
                     {

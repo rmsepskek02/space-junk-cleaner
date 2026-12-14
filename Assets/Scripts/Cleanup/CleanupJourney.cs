@@ -3,17 +3,39 @@ using System.Collections.Generic;
 namespace SpaceJunkCleaner
 {
     /// <summary>
-    /// 출시 여정(지구 주변 → 해왕성). 해왕성 외곽 관측 기지(13-5)를 처음 넘으면 여행 지도를 한 번 보여 주고 카이퍼대를 예고한다.
-    /// 저장 형식은 바꾸지 않는다. 최고 스테이지가 마지막 보스 스테이지를 넘는 순간으로 판단한다.
+    /// 출시 여정(지구 주변 → 해왕성)과 그 뒤의 태양계 순찰. 해왕성 외곽 관측 기지(13-5)를 처음 넘으면 여행 지도를 한 번 보여 주고
+    /// 카이퍼대를 예고한다. 그다음 스테이지부터는 달~해왕성 챕터 데이터를 차례로 다시 쓰는 태양계 순찰이다(한 바퀴 50스테이지).
+    /// 저장 형식은 바꾸지 않는다. 지도는 최고 스테이지가 마지막 보스 스테이지를 넘는 순간으로, 순찰 단계는 스테이지 번호로 계산한다.
     /// </summary>
     internal static class CleanupJourney
     {
         public const int FinalChapter = 13;
+        /// <summary>챕터 데이터가 있는 첫 목적지(달). 순찰은 여기부터 FinalChapter까지 돈다.</summary>
+        public const int FirstDestinationChapter = 4;
+        public const int PatrolChapters = FinalChapter - FirstDestinationChapter + 1;
         public const string HomeName = "지구 주변";
         public const string NextDestination = "카이퍼대";
 
         /// <summary>여정의 마지막 보스 스테이지(13-5).</summary>
         public static int FinalStage => FinalChapter * CleanupStage.StagesPerChapter;
+
+        public static int PatrolLapStages => PatrolChapters * CleanupStage.StagesPerChapter;
+
+        public static bool IsPatrol(int stage) => stage > FinalStage;
+
+        /// <summary>순찰 단계(해왕성 다음 스테이지가 1). 순찰이 아니면 0.</summary>
+        public static int PatrolStep(int stage) => IsPatrol(stage) ? stage - FinalStage : 0;
+
+        /// <summary>순찰 몇 바퀴째인가(1부터). 순찰이 아니면 0.</summary>
+        public static int PatrolLap(int stage) => IsPatrol(stage) ? (PatrolStep(stage) - 1) / PatrolLapStages + 1 : 0;
+
+        /// <summary>바퀴의 첫 스테이지(순찰 달 구역 1번)인가.</summary>
+        public static bool StartsLap(int stage) => IsPatrol(stage) && (PatrolStep(stage) - 1) % PatrolLapStages == 0;
+
+        /// <summary>챕터 데이터를 찾을 챕터. 순찰 챕터는 달~해왕성을 차례로 빌려 쓰고, 나머지는 그대로다.</summary>
+        public static int SourceChapter(int chapter) => chapter <= FinalChapter
+            ? chapter
+            : FirstDestinationChapter + (chapter - FinalChapter - 1) % PatrolChapters;
 
         /// <summary>이번 진행으로 최고 스테이지가 마지막 보스 스테이지를 처음 넘었는가.</summary>
         public static bool Completed(int bestBefore, int bestAfter) => bestBefore <= FinalStage && bestAfter > FinalStage;

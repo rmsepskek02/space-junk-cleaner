@@ -1,10 +1,14 @@
 namespace SpaceJunkCleaner
 {
-    /// <summary>해왕성 외곽 관측 기지를 처음 넘으면 여행 지도를 띄운다(온라인 격파와 오프라인 정산 모두).</summary>
+    /// <summary>
+    /// 해왕성 외곽 관측 기지를 처음 넘으면 여행 지도를 띄운다(온라인 격파와 오프라인 정산 모두).
+    /// 태양계 순찰 두 번째 바퀴부터는 바퀴 첫 스테이지에 처음 들어갈 때 바퀴 배너를 띄운다(첫 바퀴는 여행 지도가 대신한다).
+    /// </summary>
     internal sealed partial class CleanupPrototype
     {
         private bool travelMapPending;
         private int settleBest;
+        private int lapBannerPending;
 
         /// <summary>진행 전 최고 스테이지와 비교해 여정을 처음 마쳤으면 지도를 예약한다.</summary>
         private void NoteJourney(int bestBefore)
@@ -13,9 +17,25 @@ namespace SpaceJunkCleaner
                 travelMapPending = true;
         }
 
+        /// <summary>새 최고 스테이지가 순찰 두 번째 바퀴 이후의 첫 스테이지면 바퀴 배너를 예약한다.</summary>
+        private void NoteLap(int bestBefore)
+        {
+            if (run.BestStage > bestBefore && run.Stage == run.BestStage && CleanupJourney.StartsLap(run.Stage) &&
+                CleanupJourney.PatrolLap(run.Stage) >= 2)
+                lapBannerPending = CleanupJourney.PatrolLap(run.Stage);
+        }
+
+        public static string LapHeading(int lap) => $"태양계 순찰 {lap}바퀴";
+
         /// <summary>보스 격파 배너, 복귀 요약, 시작 화면, 정산 중 화면이 모두 끝난 뒤 지도를 연다.</summary>
         private void TickTravelMap()
         {
+            if (lapBannerPending > 0 && !SplashShowing && pendingSummary == null && settling == null && celebration &&
+                !celebration.IsShowing)
+            {
+                celebration.Show(LapHeading(lapBannerPending), $"{run.Info.ChapterName}부터 다시 돌아요", 1.6f);
+                lapBannerPending = 0;
+            }
             if (!travelMapPending || SplashShowing || pendingSummary != null || settling != null ||
                 (celebration && celebration.IsShowing) || !hud.CanShowTravelMap)
                 return;

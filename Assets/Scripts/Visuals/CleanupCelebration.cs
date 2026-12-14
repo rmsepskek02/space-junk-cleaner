@@ -26,6 +26,8 @@ namespace SpaceJunkCleaner
         private float holdTime = DefaultHold;
 
         public bool IsShowing => age >= 0f;
+        /// <summary>지금(또는 마지막으로) 보여 준 배너 제목.</summary>
+        public string Heading => title ? title.text : "";
 
         public void Play(int cleared, int total, int scrap) =>
             Show("구역 청소 완료!", $"잔해 {cleared} / {total}   ·   고철 {scrap}", DefaultHold);

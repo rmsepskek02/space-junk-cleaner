@@ -18,8 +18,10 @@ namespace SpaceJunkCleaner
         public ChapterStage StageAt(int sub) =>
             stages != null && sub > 0 && sub <= stages.Length ? stages[sub - 1] : null;
 
+        /// <summary>그 챕터의 최신 배치 버전. 태양계 순찰 챕터는 빌려 쓰는 원본 챕터의 버전이다.</summary>
         public static int LatestLayout(int chapter)
         {
+            chapter = CleanupJourney.SourceChapter(chapter);
             int version = 0;
             foreach (CleanupChapter entry in Catalog)
                 if (entry.chapter == chapter)
@@ -31,6 +33,7 @@ namespace SpaceJunkCleaner
         {
             if (version == 0)
                 return null;
+            chapter = CleanupJourney.SourceChapter(chapter);
             foreach (CleanupChapter entry in Catalog)
                 if (entry.chapter == chapter && entry.layoutVersion == version)
                     return entry;

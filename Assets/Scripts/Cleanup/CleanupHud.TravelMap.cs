@@ -51,7 +51,7 @@ namespace SpaceJunkCleaner
             }
 
             float noteTop = -MapTop - rows * MapRowHeight - 6f;
-            AddLabel(panel, $"다음 목적지 {next}는 준비 중이에요.\n그동안 지금 구역 청소는 계속돼요.", 15, Muted,
+            AddLabel(panel, $"다음 목적지 {next}는 준비 중이에요.\n그동안 태양계 순찰로 청소를 이어가요.", 15, Muted,
                 TextAlignmentOptions.Center, 1f, noteTop - 44f, noteTop);
 
             (Button close, _) = AddButton(panel, "Close travel map", Mint, () =>
@@ -60,7 +60,7 @@ namespace SpaceJunkCleaner
                 travelMap = null;
             });
             StretchRow((RectTransform)close.transform, 0f, 15f, 65f, 20f);
-            AddLabel(close.transform, "계속 청소", 22, Ink, TextAlignmentOptions.Center, 0.5f, -24f, 24f, bold: true);
+            AddLabel(close.transform, "순찰 시작", 22, Ink, TextAlignmentOptions.Center, 0.5f, -24f, 24f, bold: true);
         }
 
         private static void AddMapStop(RectTransform panel, int row, string name, Color text, Color dot, bool bold)

@@ -543,7 +543,7 @@ namespace SpaceJunkCleaner
                     else
                     {
                         transition = run.UpgradedSinceFail ? Transition.RetryBoss : Transition.RepeatFarm;
-                        hud.ShowStrip(run.UpgradedSinceFail ? "보스 재도전!" : $"강화 부족 · {run.Info.Chapter}-1부터 다시 청소",
+                        hud.ShowStrip(run.UpgradedSinceFail ? "보스 재도전!" : $"강화 부족 · {run.Info.ChapterStartName}부터 다시 청소",
                             run.UpgradedSinceFail ? Gold : Danger);
                     }
                     CleanupAudio.Play(Sfx.StageClear);
@@ -932,7 +932,7 @@ namespace SpaceJunkCleaner
             timer = CleanupBalance.StageClearPause;
             transition = Transition.Fail;
             engine.color = mint;
-            hud.ShowStrip($"보스 도전 실패 · {run.Info.Chapter}-1부터 다시 청소", Danger);
+            hud.ShowStrip($"보스 도전 실패 · {run.Info.ChapterStartName}부터 다시 청소", Danger);
             CleanupAudio.Play(Sfx.BossFail);
             stalledGlow = true;
             hud.SetReturnGlow(run.CanReturn);
@@ -1106,6 +1106,7 @@ namespace SpaceJunkCleaner
                     int bestBefore = run.BestStage;
                     run.AdvanceStage(grid.Remaining);
                     NoteJourney(bestBefore);
+                    NoteLap(bestBefore);
                     break;
             }
             transition = Transition.Next;

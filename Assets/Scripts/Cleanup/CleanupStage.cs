@@ -53,7 +53,12 @@ namespace SpaceJunkCleaner
         /// <summary>보스 가운데 칸. 보스 스테이지에서만 쓴다.</summary>
         public Vector2Int BossCenter { get; }
         public bool IsBossStage => Sub == CleanupStage.StagesPerChapter;
-        public string Name => $"{Chapter}-{Sub}";
+        /// <summary>HUD 스테이지 이름. 태양계 순찰은 해왕성 이후 누적 단계로 센다(예. 순찰 37).</summary>
+        public string Name => CleanupJourney.IsPatrol(Index) ? $"순찰 {CleanupJourney.PatrolStep(Index)}" : $"{Chapter}-{Sub}";
+        /// <summary>이 챕터 첫 스테이지의 이름(보스 실패 뒤 되돌아가는 곳).</summary>
+        public string ChapterStartName => CleanupJourney.IsPatrol(Index)
+            ? $"순찰 {CleanupJourney.PatrolStep(Index) - Sub + 1}"
+            : $"{Chapter}-1";
         public Vector2Int StartCell => new(Width / 2, 1);
     }
 

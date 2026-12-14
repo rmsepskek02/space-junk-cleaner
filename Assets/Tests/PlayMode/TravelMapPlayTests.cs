@@ -9,8 +9,8 @@ using UnityEngine.UI;
 namespace SpaceJunkCleaner.Tests
 {
     /// <summary>
-    /// 해왕성 외곽 관측 기지(13-5)를 처음 넘으면 여행 지도가 한 번 열리고 "계속 청소"로 닫힌다.
-    /// 오프라인 정산으로 넘었으면 복귀 요약을 닫은 뒤에 열린다.
+    /// 해왕성 외곽 관측 기지(13-5)를 처음 넘으면 여행 지도가 한 번 열리고 "순찰 시작"으로 닫힌 뒤 태양계 순찰 1(달)이 이어진다.
+    /// 오프라인 정산으로 넘었으면 복귀 요약을 닫은 뒤에 열린다. 순찰 첫 바퀴의 해왕성을 넘으면 "태양계 순찰 2바퀴" 배너가 뜬다.
     /// </summary>
     internal sealed class TravelMapPlayTests
     {
@@ -101,7 +101,9 @@ namespace SpaceJunkCleaner.Tests
 
             Press("Close travel map");
             yield return null;
-            Assert.IsFalse(hud.IsTravelMapOpen, "계속 청소로 닫히지 않았다.");
+            Assert.IsFalse(hud.IsTravelMapOpen, "순찰 시작으로 닫히지 않았다.");
+            Assert.AreEqual("순찰 1", Run(prototype).Info.Name);
+            Assert.AreEqual("달", Run(prototype).Info.ChapterName);
             for (int i = 0; i < 120; i++)
                 yield return null;
             Assert.IsFalse(hud.IsTravelMapOpen, "닫은 뒤 다시 열렸다.");
@@ -138,6 +140,33 @@ namespace SpaceJunkCleaner.Tests
             Press("Close travel map");
             yield return null;
             Assert.IsFalse(hud.IsTravelMapOpen);
+        }
+
+        [UnityTest]
+        public IEnumerator OnlinePatrolLapEndShowsLapBanner()
+        {
+            long now = System.DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            int lapEnd = CleanupJourney.FinalStage + CleanupJourney.PatrolLapStages;
+            Start(StrongSave(lapEnd, now + 60_000L));
+            CleanupPrototype prototype = null;
+            CleanupHud hud = null;
+            yield return Boot((p, h) => (prototype, hud) = (p, h));
+            var celebration = (CleanupCelebration)typeof(CleanupPrototype).GetField("celebration", Instance).GetValue(prototype);
+            Assert.AreEqual("순찰 50", Run(prototype).Info.Name);
+
+            Time.timeScale = 4f;
+            string banner = CleanupPrototype.LapHeading(2);
+            float deadline = Time.realtimeSinceStartup + 120f;
+            while (!(celebration.IsShowing && celebration.Heading == banner) && Time.realtimeSinceStartup < deadline)
+            {
+                Assert.IsFalse(hud.IsTravelMapOpen, "여행 지도가 다시 열렸다.");
+                yield return null;
+            }
+            Time.timeScale = 1f;
+            Assert.AreEqual(banner, celebration.Heading, "2바퀴 배너가 뜨지 않았다.");
+            Assert.AreEqual(lapEnd + 1, Run(prototype).BestStage);
+            Assert.AreEqual("순찰 51", Run(prototype).Info.Name);
+            Assert.AreEqual("달", Run(prototype).Info.ChapterName);
         }
     }
 }

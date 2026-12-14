@@ -12,6 +12,7 @@ namespace SpaceJunkCleaner.Tests
     /// 챕터별 첫 도달 시간과 그때의 성장 상태를 표로 남긴다. 시간이 오래 걸려 평소 실행에서는 빠진다.
     /// 실행: Tools/run-tests.sh EditMode -buildTarget Android -testFilter ProgressionSimulationTests
     /// 결과 표는 테스트 출력(결과 XML)과 로그의 [SIM] 줄에 남는다.
+    /// SimulateSolarPatrol은 해왕성 뒤 태양계 순찰 두 바퀴까지 이어 돌린다(순찰 챕터는 "순찰 바퀴·구역"으로 적는다).
     /// </summary>
     [Explicit("시뮬레이션")]
     internal sealed class ProgressionSimulationTests
@@ -44,7 +45,10 @@ namespace SpaceJunkCleaner.Tests
             public string StopReason;
         }
 
-        internal static Report Simulate(double hoursLimit)
+        internal static Report Simulate(double hoursLimit) => Simulate(hoursLimit, CleanupJourney.FinalStage, "해왕성 격파");
+
+        /// <summary>최고 스테이지가 stopAfter를 넘거나 시간 상한에 닿을 때까지 돌린다.</summary>
+        internal static Report Simulate(double hoursLimit, int stopAfter, string stopReason)
         {
             var report = new Report();
             var seed = new CleanupSaveData
@@ -83,7 +87,7 @@ namespace SpaceJunkCleaner.Tests
             Note();
             while (true)
             {
-                if (run.BestStage > CleanupJourney.FinalStage) { report.StopReason = "해왕성 격파"; break; }
+                if (run.BestStage > stopAfter) { report.StopReason = stopReason; break; }
                 if (elapsed >= hoursLimit * 3600d) { report.StopReason = $"플레이 시간 상한 {hoursLimit}시간"; break; }
                 if (clock.Elapsed.TotalSeconds > WallLimitSeconds) { report.StopReason = "계산 시간 상한"; break; }
 
@@ -145,10 +149,29 @@ namespace SpaceJunkCleaner.Tests
             text.AppendLine("| 챕터 | 첫 도달(시간) | 귀환 | 공격력 Lv | 영구 공격력 | 고철 분석 | 무기 최고 Lv | 누적 보스 실패 | 레이저 피해 log10 | 챕터 보스 체력 log10 |");
             text.AppendLine("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |");
             foreach (Arrival a in report.Arrivals)
-                text.AppendLine($"| {a.Chapter} | {a.Hours:0.0} | {a.Returns} | {a.Attack} | {a.Power} | {a.Analysis} | {a.Weapon} | {a.BossFails} | {a.DamageLog10:0.0} | {a.BossHealthLog10:0.0} |");
+                text.AppendLine($"| {ChapterLabel(a.Chapter)} | {a.Hours:0.0} | {a.Returns} | {a.Attack} | {a.Power} | {a.Analysis} | {a.Weapon} | {a.BossFails} | {a.DamageLog10:0.0} | {a.BossHealthLog10:0.0} |");
             text.AppendLine($"끝. 최고 {new StageInfo(System.Math.Min(report.BestStage, 9999)).Name} (스테이지 {report.BestStage}), " +
                 $"{report.Hours:0.0}시간, 귀환 {report.Returns}, 보스 실패 {report.BossFails}, 공격력 최고 Lv {report.MaxAttack}, 멈춘 이유: {report.StopReason}");
             return text.ToString();
+        }
+
+        private static string ChapterLabel(int chapter)
+        {
+            int first = (chapter - 1) * CleanupStage.StagesPerChapter + 1;
+            return CleanupJourney.IsPatrol(first)
+                ? $"{chapter} (순찰 {CleanupJourney.PatrolLap(first)}바퀴 {new StageInfo(first).ChapterName})"
+                : chapter.ToString();
+        }
+
+        [Test]
+        public void SimulateSolarPatrol([Values(600d)] double hours)
+        {
+            var clock = Stopwatch.StartNew();
+            int stop = CleanupJourney.FinalStage + 2 * CleanupJourney.PatrolLapStages;
+            Report report = Simulate(hours, stop, "순찰 2바퀴 완료");
+            string table = Format(report);
+            TestContext.WriteLine(table);
+            UnityEngine.Debug.Log($"[SIM-PATROL] 계산 {clock.Elapsed.TotalSeconds:0}초\n{table}");
         }
 
         [Test]

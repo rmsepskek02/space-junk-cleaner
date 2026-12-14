@@ -27,13 +27,18 @@ namespace SpaceJunkCleaner
 
         public static string LapHeading(int lap) => $"태양계 순찰 {lap}바퀴";
 
+        /// <summary>바퀴 배너 둘째 줄. 3바퀴부터는 앞 바퀴 완주 보상(칩·부품)을 적는다.</summary>
+        public static string LapLine(int lap, string zone) => lap >= 3
+            ? $"{lap - 1}바퀴 완주 · 칩 +{CleanupJourney.LapBonusChips} · 부품 +{CleanupJourney.LapBonusParts}"
+            : $"1바퀴 완주 · {zone}부터 다시 돌아요";
+
         /// <summary>보스 격파 배너, 복귀 요약, 시작 화면, 정산 중 화면이 모두 끝난 뒤 지도를 연다.</summary>
         private void TickTravelMap()
         {
             if (lapBannerPending > 0 && !SplashShowing && pendingSummary == null && settling == null && celebration &&
                 !celebration.IsShowing)
             {
-                celebration.Show(LapHeading(lapBannerPending), $"{run.Info.ChapterName}부터 다시 돌아요", 1.6f);
+                celebration.Show(LapHeading(lapBannerPending), LapLine(lapBannerPending, run.Info.ChapterName), 2.4f);
                 lapBannerPending = 0;
             }
             if (!travelMapPending || SplashShowing || pendingSummary != null || settling != null ||

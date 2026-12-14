@@ -32,6 +32,43 @@ namespace SpaceJunkCleaner
         /// <summary>바퀴의 첫 스테이지(순찰 달 구역 1번)인가.</summary>
         public static bool StartsLap(int stage) => IsPatrol(stage) && (PatrolStep(stage) - 1) % PatrolLapStages == 0;
 
+        /// <summary>순찰 바퀴를 처음 완주할 때 2바퀴 완주부터 주는 칩·부품(1바퀴 완주는 오라 외형).</summary>
+        public const int LapBonusChips = 100;
+        public const int LapBonusParts = 100;
+        /// <summary>바퀴마다 보스 배정이 밀리는 구역 수. 10과 서로소라 10바퀴 동안 같은 배정이 다시 나오지 않는다.</summary>
+        public const int BossRotationStep = 3;
+
+        /// <summary>이 스테이지에 오기 전까지 완주한 바퀴 수.</summary>
+        public static int CompletedLaps(int stage) => IsPatrol(stage) ? (PatrolStep(stage) - 1) / PatrolLapStages : 0;
+
+        /// <summary>최고 스테이지가 bestBefore에서 bestAfter로 오를 때 새로 완주한 바퀴(작은 것부터).</summary>
+        public static IEnumerable<int> LapsCompleted(int bestBefore, int bestAfter)
+        {
+            for (int lap = CompletedLaps(bestBefore) + 1; lap <= CompletedLaps(bestAfter); lap++)
+                yield return lap;
+        }
+
+        /// <summary>순찰 구역 번호(0 = 달 ~ 9 = 해왕성).</summary>
+        public static int PatrolZone(int stage) => ((PatrolStep(stage) - 1) % PatrolLapStages) / CleanupStage.StagesPerChapter;
+
+        /// <summary>보스가 회전하는 스테이지인가(순찰 2바퀴부터의 보스 스테이지).</summary>
+        public static bool RotatesBoss(int stage) => PatrolLap(stage) >= 2 && stage % CleanupStage.StagesPerChapter == 0;
+
+        /// <summary>보스를 빌려 오는 목적지 챕터. 회전하지 않으면 그 구역의 원본 챕터.</summary>
+        public static int BossChapter(int stage)
+        {
+            if (!IsPatrol(stage))
+                return CleanupStage.ChapterOf(stage);
+            int zone = PatrolZone(stage);
+            if (RotatesBoss(stage))
+                zone = (zone + (PatrolLap(stage) - 1) * BossRotationStep) % PatrolChapters;
+            return FirstDestinationChapter + zone;
+        }
+
+        /// <summary>기록 표시 이름. 순찰이면 "순찰 37 (2바퀴)".</summary>
+        public static string RecordName(int best) =>
+            IsPatrol(best) ? $"순찰 {PatrolStep(best)} ({PatrolLap(best)}바퀴)" : new StageInfo(best).Name;
+
         /// <summary>챕터 데이터를 찾을 챕터. 순찰 챕터는 달~해왕성을 차례로 빌려 쓰고, 나머지는 그대로다.</summary>
         public static int SourceChapter(int chapter) => chapter <= FinalChapter
             ? chapter

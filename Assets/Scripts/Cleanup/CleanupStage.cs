@@ -19,6 +19,15 @@ namespace SpaceJunkCleaner
             ChapterName = chapter ? chapter.DisplayName : null;
             ChapterStage definition = chapter ? chapter.StageAt(Sub) : null;
             Definition = definition;
+            // 태양계 순찰 2바퀴부터는 보스만 정해진 회전으로 다른 목적지 보스가 나온다(배경·배치는 구역 그대로).
+            ChapterBoss bossData = definition?.boss;
+            if (definition != null && CleanupJourney.RotatesBoss(Index))
+            {
+                int source = CleanupJourney.BossChapter(Index);
+                CleanupChapter other = CleanupChapter.Find(source, CleanupChapter.LatestLayout(source));
+                bossData = other ? other.StageAt(CleanupStage.StagesPerChapter)?.boss ?? bossData : bossData;
+            }
+            bossDefinition = bossData;
             int firstRow = Mathf.Max(2, definition?.debris?.firstRow ?? CleanupStage.FirstRowY);
             int rowSpacing = Mathf.Max(4, definition?.debris?.rowSpacing ?? CleanupStage.RowSpacing);
             bool boss = Sub == CleanupStage.StagesPerChapter;
@@ -40,8 +49,9 @@ namespace SpaceJunkCleaner
         private DebrisLayout Layout => Definition?.debris;
         public int FirstRow => Layout == null ? CleanupStage.FirstRowY : Mathf.Max(2, Layout.firstRow);
         public int RowSpacing => Layout == null ? CleanupStage.RowSpacing : Mathf.Max(4, Layout.rowSpacing);
+        private readonly ChapterBoss bossDefinition;
         public ChapterBoss Boss =>
-            IsBossStage && !string.IsNullOrEmpty(Definition?.boss?.displayName) ? Definition.boss : null;
+            IsBossStage && !string.IsNullOrEmpty(bossDefinition?.displayName) ? bossDefinition : null;
         public int Chapter { get; }
         public int Sub { get; }
         public int Clusters { get; }

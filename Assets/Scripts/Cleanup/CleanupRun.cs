@@ -344,7 +344,16 @@ namespace SpaceJunkCleaner
             }
             Farming = false;
             EnterStage(Stage + 1);
+            int bestBefore = BestStage;
             BestStage = Math.Max(BestStage, Stage);
+            // 순찰 바퀴를 처음 완주하면 2바퀴 완주부터 칩(이번 회차)·부품을 더 준다. 1바퀴 완주 보상은 오라 외형이다.
+            foreach (int lap in CleanupJourney.LapsCompleted(bestBefore, BestStage))
+                if (lap >= 2)
+                {
+                    RunChips += CleanupJourney.LapBonusChips;
+                    Parts += CleanupJourney.LapBonusParts;
+                    chips += CleanupJourney.LapBonusChips;
+                }
             TotalDebris = stageDebris;
             ClearedDebris = 0;
             return chips;

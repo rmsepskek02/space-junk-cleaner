@@ -72,7 +72,94 @@ namespace SpaceJunkCleaner.Tests
             Assert.AreEqual("고장 난 달 채굴기", new StageInfo(Final + 5).Boss.displayName);
             Assert.AreEqual("외곽 관측 기지 코어", new StageInfo(Final + Lap).Boss.displayName);
             Assert.AreEqual(BossKind.Cargo, CleanupBoss.Kind(new StageInfo(Final + Lap)));
-            Assert.AreEqual("고장 난 달 채굴기", new StageInfo(Final + Lap + 5).Boss.displayName);
+            // 2바퀴부터는 보스가 3구역씩 밀려 나온다(2바퀴 달 구역 = 화성 보스).
+            Assert.AreEqual("화성 수송선 잔해", new StageInfo(Final + Lap + 5).Boss.displayName);
+        }
+
+        [Test]
+        public void FirstLapKeepsZoneBosses()
+        {
+            for (int stage = Final + 5; stage <= Final + Lap; stage += 5)
+            {
+                Assert.IsFalse(CleanupJourney.RotatesBoss(stage));
+                Assert.AreSame(new StageInfo(stage).Definition.boss, new StageInfo(stage).Boss);
+            }
+        }
+
+        [TestCase(2)]
+        [TestCase(3)]
+        [TestCase(11)]
+        public void LaterLapsRotateBossesThroughEveryDestination(int lap)
+        {
+            var names = new System.Collections.Generic.HashSet<string>();
+            int lapStart = Final + (lap - 1) * Lap;
+            for (int zone = 0; zone < 10; zone++)
+            {
+                int stage = lapStart + zone * 5 + 5;
+                var info = new StageInfo(stage);
+                Assert.AreEqual(zone, CleanupJourney.PatrolZone(stage));
+                Assert.IsTrue(CleanupJourney.RotatesBoss(stage));
+                Assert.IsNotNull(info.Boss, $"{stage}");
+                int expected = CleanupJourney.FirstDestinationChapter + (zone + (lap - 1) * 3) % 10;
+                Assert.AreSame(new StageInfo(expected * 5).Boss, info.Boss, $"{lap}바퀴 구역 {zone}");
+                Assert.AreNotEqual(info.Boss.body, info.Definition.backdrop, "배경에 보스 몸체가 겹친다.");
+                Assert.AreEqual(info.Boss.pattern, CleanupBoss.Kind(info));
+                names.Add(info.Boss.displayName);
+            }
+            Assert.AreEqual(10, names.Count, "한 바퀴 안에 모든 목적지 보스가 한 번씩 나와야 한다.");
+        }
+
+        [Test]
+        public void FirstLapCompletionGivesNoChipBonus()
+        {
+            CleanupRun run = TestRuns.Run(Final + Lap, runCleared: Final + Lap - 1);
+            int chips = run.AdvanceStage(10);
+            Assert.AreEqual(CleanupResearch.ChipsFor(new StageInfo(Final + Lap)), chips, "1바퀴 완주 보상은 오라 외형이다.");
+        }
+
+        [Test]
+        public void SecondLapCompletionPaysBonusOnce()
+        {
+            int end = Final + 2 * Lap;
+            CleanupRun run = TestRuns.Run(end, runCleared: end - 1);
+            int parts = run.Parts, runChips = run.RunChips;
+            int stageChips = CleanupResearch.ChipsFor(new StageInfo(end));
+            int chips = run.AdvanceStage(10);
+            Assert.AreEqual(stageChips + 100, chips);
+            Assert.AreEqual(runChips + stageChips + 100, run.RunChips, "칩은 이번 회차 칩으로 받는다.");
+            Assert.AreEqual(parts + stageChips + 100, run.Parts, "부품은 바로 들어온다.");
+
+            // 이미 더 멀리 간 적이 있으면(귀환 뒤 다시 깸) 보너스는 없다.
+            CleanupSaveData again = TestRuns.Save(end, runCleared: end - 1);
+            again.bestStage = end + 20;
+            var second = new CleanupRun(again, 10);
+            Assert.AreEqual(stageChips, second.AdvanceStage(10));
+        }
+
+        [Test]
+        public void RecordNamesShowPatrolLap()
+        {
+            Assert.AreEqual("13-5", CleanupJourney.RecordName(Final));
+            Assert.AreEqual("순찰 1 (1바퀴)", CleanupJourney.RecordName(Final + 1));
+            Assert.AreEqual("순찰 87 (2바퀴)", CleanupJourney.RecordName(Final + 87));
+            CollectionAssert.AreEqual(new[] { 1, 2 }, CleanupJourney.LapsCompleted(Final + 10, Final + Lap * 2 + 1));
+            CollectionAssert.IsEmpty(CleanupJourney.LapsCompleted(Final + Lap + 1, Final + Lap * 2));
+        }
+
+        [Test]
+        public void StrongSaveGetsLapBonusOffline()
+        {
+            int boss = Final + 2 * Lap;
+            (int attack, int[] research) = TestRuns.Damage(new StageInfo(boss).HealthMultiplier * 3d);
+            CleanupGrid grid = CleanupStage.Build(boss - 1);
+            var run = new CleanupRun(TestRuns.Save(boss - 1, upgrades: new[] { attack, 20, 10, 5 }, research: research), grid.Remaining);
+            var session = new CleanupOffline.Session(grid, run, new List<Vector2Int>(), run.Info.StartCell, 30d * 60d);
+            for (int guard = 0; guard < 50_000_000 && run.Stage <= boss; guard++)
+                if (session.Step(0.02d))
+                    break;
+            Assert.AreEqual(boss + 1, run.Stage);
+            int expected = CleanupResearch.ChipsFor(new StageInfo(boss - 1)) + CleanupResearch.ChipsFor(new StageInfo(boss)) + 100;
+            Assert.AreEqual(expected, session.Result.Chips, "오프라인 정산에도 바퀴 완주 칩이 들어간다.");
         }
 
         [Test]

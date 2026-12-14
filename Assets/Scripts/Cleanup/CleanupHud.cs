@@ -331,9 +331,14 @@ namespace SpaceJunkCleaner
         public void ShowReturnConfirm(CleanupRun run)
         {
             confirmChips.text = $"연구 칩 +{run.RunChips}";
-            confirmBest.text = $"이번 회차 최고 스테이지  {run.Info.Name}";
+            confirmBest.text = ConfirmBestText(run);
             confirmOverlay.SetActive(true);
         }
+
+        /// <summary>귀환 확인 창 기록 줄. 순찰에 들어선 적이 있으면 같은 줄에 역대 최고 순찰을 더한다.</summary>
+        private static string ConfirmBestText(CleanupRun run) => CleanupJourney.IsPatrol(run.BestStage)
+            ? $"이번 회차 최고 {run.Info.Name} · 역대 최고 {CleanupJourney.RecordName(run.BestStage)}"
+            : $"이번 회차 최고 스테이지  {run.Info.Name}";
 
         public void CloseReturnConfirm() => confirmOverlay.SetActive(false);
 
@@ -677,7 +682,9 @@ namespace SpaceJunkCleaner
             StageInfo info = run.Info;
             stage.text = string.IsNullOrEmpty(info.ChapterName)
                 ? $"<size=16><color=#A8C7DE>챕터 {info.Chapter}</color></size>  {info.Name}"
-                : $"{info.Name} · {info.ChapterName}";
+                : CleanupJourney.IsPatrol(info.Index)
+                    ? $"{info.Name} · {info.ChapterName} · <size=18>{CleanupJourney.PatrolLap(info.Index)}바퀴</size>"
+                    : $"{info.Name} · {info.ChapterName}";
             scrap.text = CleanupNumber.Format(System.Math.Max(0d, run.Scrap - rewardInFlight));
             if (scrapIcon)
                 scrapIcon.anchoredPosition = new Vector2(-16f - scrap.preferredWidth - 6f, scrapIcon.anchoredPosition.y);
@@ -715,11 +722,11 @@ namespace SpaceJunkCleaner
             if (confirmOverlay.activeSelf)
             {
                 confirmChips.text = $"연구 칩 +{run.RunChips}";
-                confirmBest.text = $"이번 회차 최고 스테이지  {run.Info.Name}";
+                confirmBest.text = ConfirmBestText(run);
             }
 
             researchChips.text = $"연구 칩 {run.Chips}";
-            researchRecord.text = $"귀환 {run.Returns}회 · 최고 {new StageInfo(run.BestStage).Name}";
+            researchRecord.text = $"귀환 {run.Returns}회 · 최고 {CleanupJourney.RecordName(run.BestStage)}";
             foreach (var row in research)
                 RefreshResearchRow(run, row);
         }

@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="768" height="768" viewBox="0 0 768 768">
+<!-- 보스 05: 금성 관측소 모듈. 1칸 = 256px, 캔버스 3칸(3×3칸 보스), 피벗 중앙.
+     관측 돔(가운데 렌즈 = 코어 자리), 고리형 갑판, 양옆 접힌 태양전지판, 위 센서 마스트, 아래 부력 탱크 두 개.
+     가운데 코어 빛과 보호막 고리는 코드에서 겹쳐 그린다. -->
+<defs>
+<linearGradient id="dome" x2="0" y2="1"><stop stop-color="#f6ecd6"/><stop offset="1" stop-color="#c9b494"/></linearGradient>
+<linearGradient id="deck" x2="0" y2="1"><stop stop-color="#d9a35c"/><stop offset="1" stop-color="#9b6233"/></linearGradient>
+<linearGradient id="cell" x2="1" y2="1"><stop stop-color="#7fa6c9"/><stop offset="1" stop-color="#3f5f86"/></linearGradient>
+</defs>
+<g stroke="#111a24" stroke-width="12" stroke-linejoin="round">
+<!-- 부력 탱크 -->
+<path d="M262 560 V600 M506 560 V600" fill="none"/>
+<ellipse cx="262" cy="650" rx="78" ry="52" fill="#c9b79c"/>
+<ellipse cx="506" cy="650" rx="78" ry="52" fill="#c9b79c"/>
+<!-- 태양전지판(왼쪽은 꺾임) -->
+<path d="M190 392 H122" fill="none"/>
+<g transform="rotate(-18 122 392)"><rect x="18" y="330" width="104" height="124" fill="url(#cell)"/><path d="M70 336 V448 M24 392 H116" stroke="#24364f" stroke-width="7" fill="none"/></g>
+<path d="M578 392 H646" fill="none"/>
+<rect x="646" y="330" width="104" height="124" fill="url(#cell)"/><path d="M698 336 V448 M652 392 H744" stroke="#24364f" stroke-width="7" fill="none"/>
+<!-- 갑판 -->
+<path d="M128 470 Q384 420 640 470 L600 548 Q384 590 168 548Z" fill="url(#deck)"/>
+<!-- 돔 -->
+<path d="M190 478 Q190 196 384 176 Q578 196 578 478 Q384 450 190 478Z" fill="url(#dome)"/>
+<!-- 관측 틈 -->
+<path d="M350 186 H418 L430 330 H338Z" fill="#41566b"/>
+<!-- 센서 마스트 -->
+<path d="M384 176 V92 M340 118 H428" fill="none"/>
+<path d="M326 70 Q384 30 442 70 Q384 92 326 70Z" fill="#a4b6be"/>
+<!-- 렌즈(코어 자리) -->
+<circle cx="384" cy="384" r="70" fill="#5a6d80"/>
+<circle cx="384" cy="384" r="40" fill="#2a3a4c"/>
+</g>
+<path d="M232 430 Q236 270 330 220" stroke="#fffaf0" stroke-width="12" fill="none" stroke-linecap="round" opacity=".8"/>
+<path d="M180 520 H230 M538 520 H588" stroke="#3e3c43" stroke-width="11" stroke-dasharray="15 10"/>
+<circle cx="384" cy="34" r="12" fill="#ff8a5c" stroke="#ffd0a8" stroke-width="5"/>
+<circle cx="470" cy="300" r="10" fill="#e25a3d"/>
+<path d="M440 210 l22 40 -18 26" stroke="#3a2a22" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

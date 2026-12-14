@@ -97,18 +97,28 @@ namespace SpaceJunkCleaner.Tests
             ["18v0"] = "cf7605b766dbc21c",
             ["19v0"] = "18dd592346658b80",
             ["20v0"] = "27efbc8e0bece51e",
+            ["21v0"] = "2782098d29a18fd1",
+            ["22v0"] = "a2510ac7eddd2477",
+            ["23v0"] = "4c7766ecbbbf3d5e",
+            ["24v0"] = "1c2d3babcf4f750c",
+            ["25v0"] = "4c0883e11e7aae21",
             ["16v1"] = "c21744ed3a394f95",
             ["17v1"] = "8dfae08d4aceff7a",
             ["18v1"] = "9a5639e30bf9b135",
             ["19v1"] = "f4b75bd255a75b53",
             ["20v1"] = "5eb75e4468979c34",
+            ["21v1"] = "b4f7dfc724128bc3",
+            ["22v1"] = "ae4b5d83f38dccd2",
+            ["23v1"] = "6df2695998dca804",
+            ["24v1"] = "84ec044e302c1adc",
+            ["25v1"] = "10db04f3b9dd87a1",
         };
 
         [Test]
         public void LayoutFingerprintsArePinned()
         {
-            var keys = Enumerable.Range(1, 20).Select(stage => (stage, 0))
-                .Concat(Enumerable.Range(16, 5).Select(stage => (stage, 1)));
+            var keys = Enumerable.Range(1, 25).Select(stage => (stage, 0))
+                .Concat(Enumerable.Range(16, 10).Select(stage => (stage, 1)));
             var actual = new StringBuilder();
             var mismatches = new List<string>();
             foreach ((int stage, int version) in keys)

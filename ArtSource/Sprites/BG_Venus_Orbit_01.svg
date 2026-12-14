@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<!-- 금성 원경(5-1·5-2). 짙은 황산 구름에 덮여 표면이 보이지 않는 밝은 크림색 원반. 비스듬한 구름 띠와 오른쪽 아래 그림자. -->
+<defs>
+<radialGradient id="g" cx=".36" cy=".3" r=".8"><stop stop-color="#fff1c9"/><stop offset=".55" stop-color="#e8c27a"/><stop offset="1" stop-color="#8f5a34"/></radialGradient>
+<radialGradient id="halo" r=".5"><stop offset=".78" stop-color="#ffe3a3" stop-opacity=".35"/><stop offset="1" stop-color="#ffe3a3" stop-opacity="0"/></radialGradient>
+<clipPath id="venus"><circle cx="512" cy="512" r="400"/></clipPath>
+</defs>
+<circle cx="512" cy="512" r="470" fill="url(#halo)"/>
+<circle cx="512" cy="512" r="400" fill="url(#g)"/>
+<g clip-path="url(#venus)" fill="none" stroke-linecap="round">
+<path d="M60 330 Q260 250 470 318 T980 260" stroke="#f7e3ad" stroke-width="46" opacity=".55"/>
+<path d="M40 470 Q250 400 520 470 T1000 430" stroke="#c99452" stroke-width="54" opacity=".42"/>
+<path d="M60 600 Q300 540 560 610 T1010 560" stroke="#f5d898" stroke-width="40" opacity=".5"/>
+<path d="M80 730 Q330 680 590 740 T1000 700" stroke="#b77d44" stroke-width="48" opacity=".4"/>
+<path d="M120 200 Q300 150 520 190 T900 160" stroke="#fff4d4" stroke-width="30" opacity=".5"/>
+<path d="M150 860 Q400 800 700 870" stroke="#a86f3b" stroke-width="40" opacity=".35"/>
+<path d="M-120 1040 A560 560 0 0 0 1060 250 L1100 1100 Z" fill="#4a2c22" stroke="none" opacity=".42"/>
+</g>
+<circle cx="512" cy="512" r="400" fill="none" stroke="#fff4d6" stroke-opacity=".4" stroke-width="6"/>
+</svg>

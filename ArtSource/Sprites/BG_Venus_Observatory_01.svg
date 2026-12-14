@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="640" viewBox="0 0 1024 640">
+<!-- 금성 관측소 근경(5-4·5-5). 가까운 구름층 위에 부력 탱크로 떠 있는 폐관측소가 멀리 보인다. -->
+<defs>
+<linearGradient id="top" x2="0" y2="1"><stop stop-color="#fbe5ad"/><stop offset="1" stop-color="#d7a35a"/></linearGradient>
+<linearGradient id="low" x2="0" y2="1"><stop stop-color="#c3843f"/><stop offset="1" stop-color="#613826"/></linearGradient>
+</defs>
+<!-- 관측소(멀리, 가운데) -->
+<g transform="translate(437 150) scale(0.75)" stroke="#5a4636" stroke-width="5" stroke-linejoin="round">
+<path d="M10 120 L60 60 M190 120 L140 60" stroke="#7c6550" fill="none"/>
+<ellipse cx="100" cy="150" rx="118" ry="26" fill="#b8a48a"/>
+<path d="M-18 150 Q100 182 218 150 V164 Q100 198 -18 164Z" fill="#8f7a62"/>
+<path d="M44 148 Q44 70 100 62 Q156 70 156 148Z" fill="#e8dcc4"/>
+<path d="M92 70 L108 70 L114 146 L86 146Z" fill="#6d7f8e"/>
+<path d="M100 62 V18 M86 30 H114" fill="none"/>
+<circle cx="100" cy="14" r="6" fill="#ff8a5c" stroke="none"/>
+<rect x="-70" y="134" width="56" height="22" fill="#6f8aa3" transform="rotate(-8 -42 145)"/>
+<rect x="214" y="138" width="56" height="22" fill="#6f8aa3" transform="rotate(14 242 149)"/>
+<ellipse cx="40" cy="214" rx="28" ry="18" fill="#c9b79c"/>
+<ellipse cx="160" cy="214" rx="28" ry="18" fill="#c9b79c"/>
+<path d="M40 176 V196 M160 176 V196" fill="none"/>
+</g>
+<!-- 가까운 구름 -->
+<path d="M0 360 Q50 300 118 318 Q170 270 240 292 Q300 254 372 282 Q436 248 500 280 Q560 254 620 284 Q680 340 760 330 Q820 300 880 318 Q950 290 1024 320 V640 H0Z" fill="url(#top)"/>
+<path d="M0 480 Q90 440 190 462 Q280 432 380 460 Q480 436 580 464 Q680 440 780 466 Q880 444 1024 470 V640 H0Z" fill="url(#low)"/>
+<g fill="none" stroke-linecap="round">
+<path d="M60 340 Q130 322 200 336 M330 300 Q400 284 470 298 M640 312 Q700 300 760 318 M860 330 Q930 314 1000 330" stroke="#fff6dc" stroke-width="8" opacity=".7"/>
+<path d="M80 500 Q170 482 260 496 M460 496 Q550 478 640 492 M800 502 Q880 488 960 500" stroke="#d1924f" stroke-width="7" opacity=".55"/>
+</g>
+</svg>

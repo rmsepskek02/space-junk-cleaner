@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="640" viewBox="0 0 1024 640">
+<!-- 금성 구름층(5-3). 위쪽은 비워 별 배경이 보이고, 둥근 구름 꼭대기가 층층이 겹친다. 아래로 갈수록 짙은 황갈색. -->
+<defs>
+<linearGradient id="top" x2="0" y2="1"><stop stop-color="#fbe7b4"/><stop offset="1" stop-color="#d9a961"/></linearGradient>
+<linearGradient id="mid" x2="0" y2="1"><stop stop-color="#e5b46b"/><stop offset="1" stop-color="#a86b38"/></linearGradient>
+<linearGradient id="low" x2="0" y2="1"><stop stop-color="#b9783f"/><stop offset="1" stop-color="#5c3524"/></linearGradient>
+</defs>
+<path d="M0 370 Q40 318 96 330 Q140 286 202 306 Q250 270 314 296 Q370 262 430 292 Q492 262 552 296 Q612 270 668 300 Q730 268 790 298 Q852 276 904 306 Q964 286 1024 330 V640 H0Z" fill="url(#top)"/>
+<path d="M0 440 Q60 400 130 418 Q190 384 262 410 Q330 380 400 408 Q470 386 540 414 Q610 388 680 416 Q750 392 822 420 Q890 396 960 424 Q1000 414 1024 424 V640 H0Z" fill="url(#mid)"/>
+<path d="M0 530 Q80 492 170 512 Q250 486 340 510 Q430 488 520 514 Q610 490 700 516 Q790 494 880 518 Q960 500 1024 516 V640 H0Z" fill="url(#low)"/>
+<g fill="none" stroke-linecap="round">
+<path d="M70 352 Q130 336 190 348 M360 320 Q420 306 480 318 M650 326 Q720 310 790 324" stroke="#fff6dc" stroke-width="8" opacity=".7"/>
+<path d="M140 444 Q210 428 280 440 M520 440 Q600 424 680 438 M820 446 Q880 434 940 444" stroke="#f3cf8c" stroke-width="7" opacity=".6"/>
+<path d="M40 556 Q120 540 200 552 M420 548 Q500 532 580 546 M760 556 Q840 540 920 552" stroke="#c98b4c" stroke-width="7" opacity=".55"/>
+</g>
+</svg>

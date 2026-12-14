@@ -533,6 +533,7 @@ namespace SpaceJunkCleaner
         /// <summary>매 프레임 호출. 스테이지 완료 띠를 사라지게 한다.</summary>
         public void Tick(float delta)
         {
+            AnimateHint(delta);
             AnimateOfflineReward(Time.unscaledDeltaTime);
             AnimateBossBar(delta);
             if (chipGainTime >= 0f)

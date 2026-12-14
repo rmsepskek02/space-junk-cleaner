@@ -246,6 +246,7 @@ namespace SpaceJunkCleaner
                 CleanupAudio.Instance.Muted = splash && splash.Covering;
             ShowPendingSummary();
             TickTravelMap();
+            TickHints();
             if (beam.enabled && (beamTime -= delta) <= 0f)
                 beam.enabled = false;
             if (pulseFlash.enabled)
@@ -480,7 +481,10 @@ namespace SpaceJunkCleaner
                 ShowPendingSummary();
             }
             if (result.BossFails > 0)
+            {
+                run.Hints.NoteBossFail();
                 stalledGlow = true;
+            }
         }
 
         private void SaveProgress(long now)
@@ -933,6 +937,7 @@ namespace SpaceJunkCleaner
             transition = Transition.Fail;
             engine.color = mint;
             hud.ShowStrip($"보스 도전 실패 · {run.Info.ChapterStartName}부터 다시 청소", Danger);
+            run.Hints.NoteBossFail();
             CleanupAudio.Play(Sfx.BossFail);
             stalledGlow = true;
             hud.SetReturnGlow(run.CanReturn);

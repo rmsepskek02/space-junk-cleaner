@@ -30,6 +30,8 @@ namespace SpaceJunkCleaner
         public int[] missionTiers;
         public bool autoMerge;
         public int drawCount;
+        // 형식 11(12-14). 튜토리얼 말풍선에서 본 안내(비트, HintKind 순서).
+        public int hintsSeen;
         // 형식 4. 스테이지 진행과 상한 없는 업그레이드, 큰 수 고철.
         public int stage;
         public double scrapValue;
@@ -53,7 +55,7 @@ namespace SpaceJunkCleaner
 
     internal sealed class CleanupSave
     {
-        public const int Version = 10;
+        public const int Version = 11;
         private readonly string path;
         private bool loadedBackup;
 
@@ -97,6 +99,7 @@ namespace SpaceJunkCleaner
                 missionStats = run.Missions.Stats,
                 missionClaimed = run.Missions.ClaimedGuides,
                 missionTiers = run.Missions.Tiers,
+                hintsSeen = run.Hints.Seen,
                 autoMerge = run.AutoMerge,
                 drawCount = run.DrawCount,
                 stage = run.Stage,
@@ -188,10 +191,22 @@ namespace SpaceJunkCleaner
         /// </summary>
         private static void Migrate(CleanupSaveData data)
         {
+            if (data.version <= 9)
+                MigrateToTen(data);
+            // 형식 10 → 11. 튜토리얼 말풍선 도입. 진행 상태로 이미 지난 안내는 본 것으로 채운다.
+            if (data.version == 10)
+            {
+                data.hintsSeen = CleanupHints.FromProgress(data);
+                data.version = 11;
+            }
+        }
+
+        private static void MigrateToTen(CleanupSaveData data)
+        {
             if (data.version == 9)
             {
                 data.layoutVersion = 0;
-                data.version = Version;
+                data.version = 10;
                 return;
             }
             if (data.version < 4)
@@ -248,7 +263,7 @@ namespace SpaceJunkCleaner
             }
 
             data.layoutVersion = 0;
-            data.version = Version;
+            data.version = 10;
         }
 
         /// <summary>형식 8까지의 등급 수(D~S).</summary>

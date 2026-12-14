@@ -21,10 +21,11 @@ namespace SpaceJunkCleaner
             OwnedWeapons = saved?.ownedWeapons ?? 0;
             if (saved?.auxiliary != null)
                 Array.Copy(saved.auxiliary, auxiliary, auxiliary.Length);
-            AutoDraw = saved?.autoDraw ?? true;
+            // 새 진행은 자동 뽑기·합성을 끈 채 시작해 직접 해 본 뒤 말풍선으로 자동 기능을 알린다(12-14 결정).
+            AutoDraw = saved?.autoDraw ?? false;
             // 무기 부품과 레벨 보유 수(F7, 형식 7, 형식 9부터 5 × 30레벨).
             Parts = Math.Max(0, saved?.parts ?? 0);
-            AutoMerge = saved?.autoMerge ?? true;
+            AutoMerge = saved?.autoMerge ?? false;
             DrawCount = Math.Max(0, saved?.drawCount ?? 0);
             if (saved?.weaponCopies != null && saved.weaponCopies.Length == copies.Length)
                 Array.Copy(saved.weaponCopies, copies, copies.Length);
@@ -36,6 +37,7 @@ namespace SpaceJunkCleaner
             DrawSeed = saved?.drawSeed ?? new Random().Next(1, int.MaxValue);
             Research.Restore(saved?.research);
             Missions.Restore(saved?.missionStats, saved?.missionClaimed ?? 0, saved?.missionTiers);
+            Hints = new CleanupHints(saved?.hintsSeen ?? 0);
             Chips = Math.Max(0, saved?.chips ?? 0);
             RunChips = Math.Max(0, saved?.runChips ?? 0);
             AutoUpgradeOn = saved?.autoUpgradeOn ?? false;
@@ -56,6 +58,8 @@ namespace SpaceJunkCleaner
         public CleanupUpgrades Upgrades { get; } = new();
         /// <summary>임무 누적 기록과 받은 상태(회차와 관계없이 유지).</summary>
         public CleanupMissions Missions { get; } = new();
+        /// <summary>튜토리얼 말풍선에서 본 안내(저장 형식 11).</summary>
+        public CleanupHints Hints { get; }
 
         /// <summary>임무 보상을 더한다(임무 창에서 받을 때만).</summary>
         public void GrantMissionReward(MissionReward reward, int amount)

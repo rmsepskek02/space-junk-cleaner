@@ -1,6 +1,4 @@
 using System.Collections;
-using System.Collections.Generic;
-using System.IO;
 using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
@@ -15,45 +13,13 @@ namespace SpaceJunkCleaner.Tests
     /// </summary>
     internal sealed class MainSceneSmokeTests
     {
-        private static readonly string[] SaveFiles =
-            { "cleanup-progress.json", "cleanup-progress.json.bak", "cleanup-progress.json.tmp" };
-
-        private string backupDirectory;
-        private readonly List<string> movedFiles = new();
+        private SaveSandbox sandbox;
 
         [SetUp]
-        public void MoveSaveAside()
-        {
-            backupDirectory = Path.Combine(Path.GetTempPath(), "sjc-test-save-" + System.Guid.NewGuid().ToString("N"));
-            Directory.CreateDirectory(backupDirectory);
-            movedFiles.Clear();
-            foreach (string name in SaveFiles)
-            {
-                string source = Path.Combine(Application.persistentDataPath, name);
-                if (!File.Exists(source))
-                    continue;
-                File.Move(source, Path.Combine(backupDirectory, name));
-                movedFiles.Add(name);
-            }
-        }
+        public void MoveSaveAside() => sandbox = SaveSandbox.Enter();
 
         [TearDown]
-        public void RestoreSave()
-        {
-            // 게임 객체가 남아 있으면 이후에 저장할 수 있으므로 먼저 없앤다.
-            var prototype = Object.FindFirstObjectByType<CleanupPrototype>();
-            if (prototype)
-                Object.DestroyImmediate(prototype.gameObject);
-            foreach (string name in SaveFiles)
-            {
-                string path = Path.Combine(Application.persistentDataPath, name);
-                if (File.Exists(path))
-                    File.Delete(path);
-            }
-            foreach (string name in movedFiles)
-                File.Move(Path.Combine(backupDirectory, name), Path.Combine(Application.persistentDataPath, name));
-            Directory.Delete(backupDirectory, true);
-        }
+        public void RestoreSave() => sandbox.Exit();
 
         [UnityTest]
         public IEnumerator NewGameCleansWithoutInput()

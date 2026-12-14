@@ -89,6 +89,8 @@ namespace SpaceJunkCleaner.Tests
         [TestCase(1, 1800d)]
         [TestCase(13, 300d)]
         [TestCase(18, 300d)]
+        [TestCase(1, 8d * 3600d)] // 출시 기본 상한
+        [TestCase(18, 12d * 3600d)] // 장기 정산 연구 최대 상한
         public void ChunkedSettlementMatchesSinglePass(int stage, double seconds)
         {
             Outcome single = Settle(stage, seconds, chunked: false);

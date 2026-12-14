@@ -65,7 +65,7 @@ Seeking ─▶ Flying ─▶ Cleaning ─▶ Departing ─▶ Seeking …
 
 ## 6. 오프라인 정산
 
-- `CleanupOffline.Session`이 온라인과 같은 함수(목표 찾기, 칸 단위 이동, `CleanupShots` 발사 시각, 보스 시간·파편, 자동 소비)로 경과 시간을 진행한다. 상한은 30분이고 기기 시각이 저장 시각보다 이르면 정산하지 않는다.
+- `CleanupOffline.Session`이 온라인과 같은 함수(목표 찾기, 칸 단위 이동, `CleanupShots` 발사 시각, 보스 시간·파편, 자동 소비)로 경과 시간을 진행한다. 상한은 기본 8시간에 장기 정산 연구 한 단계마다 1시간(최대 12시간, `CleanupResearch.OfflineCapSeconds`)이고 기기 시각이 저장 시각보다 이르면 정산하지 않는다. 12-14 Editor 측정에서 8시간 0.95~1.28초, 12시간 1.31~1.83초가 걸려 계산 단축이 남아 있다([기록](_Task/2026-11/28/11-28-23-42-measure-offline-settlement-cost.md)).
 - 나눠 계산. `Step(밀리초)`가 주어진 시간만큼 잔해 단위로 계산하고 멈춘다. 앱은 한 프레임에 최대 8ms만 쓰고, 끝나지 않으면 "정산 중" 창을 띄운 채 다음 프레임에 잇는다. 정산 도중 다시 나가거나 종료하면 남은 정산을 마저 끝내고 저장한다. 나눠 계산한 결과는 한 번에 계산한 결과와 같다.
 - 측정(Editor, 30분). 처음 최대 328ms(무기 세 자루, 잔해 약 2,000개)였고, BFS가 매번 만들던 모음을 재사용해 135ms로 줄였다. 나누면 3~10프레임, 한 프레임 최대 8.4ms. 개발 빌드는 정산 시간을 로그로 남긴다.
 - 보스 실패 뒤에는 강화를 먼저 하고(뽑기는 그다음) N-1부터 N-4까지 반복 청소하며, N-4를 깼을 때 산 것이 있으면 재도전하고 없으면 N-1로 돌아간다. 저장 검사는 반복 청소 중인 스테이지가 보스 스테이지가 아니면 받아들인다. 반복 청소 중에 앱을 껐어도 정산을 시작할 때 강화를 먼저 한다.
@@ -104,8 +104,8 @@ Seeking ─▶ Flying ─▶ Cleaning ─▶ Departing ─▶ Seeking …
 - 작업마다 Unity Editor Play 모드에서 일회용 검증 스크립트로 Play를 돌려 로그와 캡처(540×960, 화면 배치 작업은 9:16·9:19.5·9:21·5:6·3:4·10:16 여섯 화면비)로 확인하고, 결과를 해당 `_Task` 문서에 적은 뒤 스크립트는 지운다. 다시 확인할 가치가 있는 규칙은 아래 회귀 테스트로 저장소에 남긴다. Android 영향이 있는 작업은 사용자가 Build and Run으로 실기기에서 확인한다.
 - 회귀 테스트(Unity Test Framework, 2026-12-12 도입).
   - 구성. 게임 코드는 `Assets/Scripts/SpaceJunkCleaner.asmdef` 어셈블리다. 클래스는 `internal`로 두고 `Assets/Scripts/AssemblyInfo.cs`의 `InternalsVisibleTo`로 테스트 어셈블리에만 공개한다. 테스트는 `Assets/Tests/EditMode`(Editor 전용, 순수 규칙)와 `Assets/Tests/PlayMode`(씬 실행)에 있고, Test Assemblies라 Android 빌드에 들어가지 않는다. 게임 코드에서 새 패키지를 쓰면 `SpaceJunkCleaner.asmdef`의 참조에 그 패키지 어셈블리를 추가한다.
-  - 현재 테스트. 같은 스테이지·배치 버전의 격자 재현(`StageLayoutTests`), 오프라인 정산의 나눠 계산과 한 번 계산 일치(`OfflineSettlementTests`), Main 씬 새 게임 자동 청소(`MainSceneSmokeTests`). PlayMode 테스트는 실행 전 저장 파일을 임시 폴더로 옮기고 끝나면 되돌린다. 테스트 실행기에서는 첫 씬이 테스트 씬이라 `CleanupPrototype.InitializeMainScene`을 직접 호출해야 게임이 시작된다.
-  - 클라우드(Linux). `Tools/run-tests.sh [EditMode|PlayMode|All] [Unity 추가 인자]`. 예) `Tools/run-tests.sh`, `Tools/run-tests.sh EditMode -testFilter OfflineSettlementTests`. 결과 XML과 로그는 `SJC_TEST_OUT`(없으면 임시 폴더)에 쓰고, 통과·실패 수와 실패한 테스트 이름을 출력한다. 실패나 컴파일 오류가 있으면 0이 아닌 값으로 끝난다. 실행 뒤 남은 Unity 보조 프로세스, 폰트 에셋 변경, Test Framework가 `persistentDataPath`에 따로 쓰는 `TestResults.xml`을 정리한다. Unity가 이미 이 프로젝트를 열고 있으면 실행할 수 없다.
+  - 현재 테스트. 같은 스테이지·배치 버전의 격자 재현(`StageLayoutTests`), 오프라인 정산의 나눠 계산과 한 번 계산 일치(`OfflineSettlementTests`, 5분~12시간), 정산 상한과 연구 문구(`OfflineCapTests`), Main 씬 새 게임 자동 청소(`MainSceneSmokeTests`), 9시간 전 저장의 8시간 정산과 복귀 요약 문구(`OfflineCapPlayTests`). 정산 계산 시간 측정(`OfflineSettlementTimingTests`)은 `Explicit`이라 이름으로 골라 실행할 때만 돈다. PlayMode 테스트는 `SaveSandbox`로 루트 저장 파일과 계정별 저장 폴더(`accounts/`)를 임시 폴더로 옮기고 끝나면 되돌린다. 테스트 실행기에서는 첫 씬이 테스트 씬이라 `CleanupPrototype.InitializeMainScene`을 직접 호출해야 게임이 시작된다.
+  - 클라우드(Linux). `Tools/run-tests.sh [EditMode|PlayMode|All] [Unity 추가 인자]`. 예) `Tools/run-tests.sh`, `Tools/run-tests.sh EditMode -testFilter OfflineSettlementTests`. 결과 XML과 로그는 `SJC_TEST_OUT`(없으면 임시 폴더)에 쓰고, 통과·실패 수와 실패한 테스트 이름을 출력한다. 실패나 컴파일 오류가 있으면 0이 아닌 값으로 끝난다. 실행 뒤 남은 Unity 보조 프로세스, 폰트 에셋 변경, Test Framework가 `persistentDataPath`에 따로 쓰는 `TestResults.xml`을 정리한다. Unity가 이미 이 프로젝트를 열고 있으면 실행할 수 없다. 실기기와 같은 Android 대상으로 돌리려면 `-buildTarget Android`를 붙인다.
   - Windows(Unity Editor). Window → General → Test Runner를 열고 EditMode 또는 PlayMode 탭에서 Run All(또는 테스트를 골라 Run Selected)을 누른다. 명령줄로는 Editor를 닫은 뒤 `"<Unity 설치 경로>\Editor\Unity.exe" -batchmode -projectPath . -runTests -testPlatform EditMode -testResults results.xml -logFile log.txt`로 실행하고 `results.xml`을 확인한다.
 - 주요 검증.
   - 1단계 스테이지·업그레이드·저장 이행·30분 상한([기록](_Task/2026-11/28/11-28-20-24-implement-stage-progression-and-upgrades.md)).

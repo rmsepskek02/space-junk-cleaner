@@ -45,7 +45,7 @@ namespace SpaceJunkCleaner
         }
 
         /// <summary>
-        /// 나눠서 진행하는 정산. 휴대폰에서 30분 정산이 한 프레임에 끝나지 않을 수 있어(Editor 최대 약 0.3초),
+        /// 나눠서 진행하는 정산. 출시 상한(8~12시간) 정산은 휴대폰에서 한 프레임에 끝나지 않으므로(Editor 시간당 약 150ms),
         /// Step에 준 시간(밀리초)만큼 잔해 단위로 계산하고 멈춘다. 끝까지 나눠 계산한 결과는 한 번에 계산한 것과 같다.
         /// </summary>
         public sealed class Session

@@ -29,7 +29,7 @@ namespace SpaceJunkCleaner
         /// <summary>보스 분석 한 레벨당 보스 제한시간 증가(초).</summary>
         public const float BossTimePerLevel = 5f;
         /// <summary>장기 정산 한 레벨당 오프라인 정산 상한 증가(초).</summary>
-        public const double SettlePerLevel = 15d * 60d;
+        public const double SettlePerLevel = 60d * 60d;
         private readonly int[] levels = new int[Count];
 
         /// <summary>연구 탭에 보여 줄 순서. 공격 확장 → 영구 성장 → 보스 대응 → 편의.</summary>
@@ -120,7 +120,7 @@ namespace SpaceJunkCleaner
         public double DroneHealScale => 1d - 0.3d * levels[(int)ResearchKind.DroneJam];
         /// <summary>폐위성이 한 번에 떨어뜨리는 파편 감소 수.</summary>
         public int FragmentReduction => levels[(int)ResearchKind.FragmentGuard];
-        /// <summary>오프라인 정산 상한(초). 기본 30분 + 장기 정산.</summary>
+        /// <summary>오프라인 정산 상한(초). 기본 8시간 + 장기 정산 한 레벨당 1시간(최대 12시간).</summary>
         public double OfflineCapSeconds => CleanupBalance.OfflineCapSeconds + SettlePerLevel * levels[(int)ResearchKind.LongSettle];
 
         /// <summary>연구 탭에 보여 줄 현재 → 다음 효과.</summary>
@@ -143,10 +143,21 @@ namespace SpaceJunkCleaner
                     $"화물선 드론 회복 {Percent(DroneHealScale)} → {Percent(DroneHealScale - 0.3d)}",
                 ResearchKind.FragmentGuard => maxed ? $"폐위성 파편 {Fragments(level)}개(최대)" :
                     $"폐위성 파편 {Fragments(level)} → {Fragments(level + 1)}개",
-                ResearchKind.LongSettle => maxed ? $"오프라인 정산 최대 {OfflineCapSeconds / 60d:0}분(최대)" :
-                    $"오프라인 정산 최대 {OfflineCapSeconds / 60d:0} → {(OfflineCapSeconds + SettlePerLevel) / 60d:0}분",
+                ResearchKind.LongSettle => maxed ? $"오프라인 정산 최대 {Duration(OfflineCapSeconds)}(최대)" :
+                    $"오프라인 정산 최대 {Duration(OfflineCapSeconds)} → {Duration(OfflineCapSeconds + SettlePerLevel)}",
                 _ => maxed ? "가장 싼 강화부터 자동 구매" : "가장 싼 강화부터 자동 구매(켜기/끄기)"
             };
+        }
+
+        /// <summary>정산 시간 표시. 시간 단위로 떨어지면 "8시간", 아니면 "8시간 30분" 또는 "30분".</summary>
+        public static string Duration(double seconds)
+        {
+            int minutes = (int)Math.Round(Math.Max(0d, seconds) / 60d);
+            int hours = minutes / 60;
+            int rest = minutes % 60;
+            if (hours == 0)
+                return $"{rest}분";
+            return rest == 0 ? $"{hours}시간" : $"{hours}시간 {rest}분";
         }
 
         private static string Percent(double value) => $"{Math.Round(value * 100d):0}%";

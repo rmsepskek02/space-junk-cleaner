@@ -10,8 +10,8 @@ namespace SpaceJunkCleaner
         public const float AimTime = 0.28f;
         public const float ShotInterval = 0.66f;
         public const float DepartureTime = 0.2f;
-        // 오프라인 정산 상한(F4, 프로토타입 30분).
-        public const double OfflineCapSeconds = 30d * 60d;
+        // 오프라인 정산 기본 상한(출시 8시간, 게임 기획서 11.4). 장기 정산 연구로 늘어난다(CleanupResearch.OfflineCapSeconds).
+        public const double OfflineCapSeconds = 8d * 60d * 60d;
 
         public enum DebrisKind { Light, Metal, Heavy }
 

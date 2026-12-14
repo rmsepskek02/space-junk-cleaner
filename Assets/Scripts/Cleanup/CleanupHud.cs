@@ -397,7 +397,7 @@ namespace SpaceJunkCleaner
             awayLastBoss = result.LastBoss ?? awayLastBoss;
             awayFrom ??= fromStage;
             returnStage.text = awayFrom == toStage ? $"스테이지 {toStage}" : $"스테이지 {awayFrom} → {toStage}";
-            returnDebris.text = capped ? $"청소한 잔해 {awayDebris}   (최대 {capMinutes}분 정산)" : $"청소한 잔해 {awayDebris}";
+            returnDebris.text = capped ? $"청소한 잔해 {awayDebris}   (최대 {CleanupResearch.Duration(capMinutes * 60d)} 정산)" : $"청소한 잔해 {awayDebris}";
             returnScrap.text = awayChips > 0
                 ? $"+{CleanupNumber.Format(awayScrap)} 고철   <color=#A88CFF>적립 칩 +{awayChips}</color>"
                 : $"+{CleanupNumber.Format(awayScrap)} 고철";

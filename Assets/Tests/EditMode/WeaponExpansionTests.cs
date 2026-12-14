@@ -187,6 +187,24 @@ namespace SpaceJunkCleaner.Tests
         }
 
         [Test]
+        public void RailgunSurvivesHitEffectsThatReuseRailCells()
+        {
+            // 화면 연출(ShowHit)이 맞힐 때마다 RailCells를 다시 불러도 사격 목록이 바뀌지 않는다(12-14 PlayMode에서 찾은 문제).
+            (CleanupGrid grid, CleanupRun run, List<Vector2Int> removed) = Field(CleanupWeapon.Railgun);
+            var origin = new Vector2Int(7, 1);
+            for (int y = 3; y <= 6; y++)
+                grid.Add(new Vector2Int(7, y), CleanupBalance.DebrisKind.Heavy, 100d, 1d);
+            int hits = 0;
+            Assert.DoesNotThrow(() => CleanupCombat.Fire(grid, run, removed, CleanupWeapon.Railgun, origin, origin + Vector2Int.up,
+                (weapon, from, target) =>
+                {
+                    hits++;
+                    CleanupCombat.RailCells(grid, from, new Vector2Int(0, 0), 3);
+                }, null, null));
+            Assert.AreEqual(4, hits);
+        }
+
+        [Test]
         public void DronesFinishTheWeakestDebris()
         {
             (CleanupGrid grid, CleanupRun run, List<Vector2Int> removed) = Field(CleanupWeapon.Drone);

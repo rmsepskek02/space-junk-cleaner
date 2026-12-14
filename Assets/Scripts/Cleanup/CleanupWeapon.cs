@@ -162,6 +162,12 @@ namespace SpaceJunkCleaner
             Action<Vector2Int, CleanupBalance.DebrisKind, double> onCleared, Action<Vector2Int> onPulse)
         {
             double damage = run.DamageFor(weapon);
+            // 치명타 연구(12-14). 발사 하나 전체가 치명타가 된다.
+            if (run.RollCritical())
+            {
+                damage *= CleanupResearch.CriticalMultiplier;
+                CriticalFired?.Invoke(primary);
+            }
             // 레벨에 따라 특성이 Lv.3·6·9에서 한 단계씩 강해진다(F7 개정).
             int tier = run.TraitTier(weapon);
             bool enhanced = tier >= 1;
@@ -264,7 +270,10 @@ namespace SpaceJunkCleaner
                     int length = RailLength(tier);
                     double falloff = tier >= 2 ? 1d : RailFalloff;
                     double current = damage;
-                    foreach (Vector2Int cell in RailCells(grid, origin, first, length))
+                    // 연출(ShowHit)이 같은 RailCells 목록을 다시 쓰므로 사격용 복사본을 돈다.
+                    railPath.Clear();
+                    railPath.AddRange(RailCells(grid, origin, first, length));
+                    foreach (Vector2Int cell in railPath)
                     {
                         bool had = grid.ContainsDebris(cell) && !struck.Contains(grid.OriginAt(cell));
                         Hit(grid, run, removed, weapon, origin, cell, current, onHit, onCleared);
@@ -345,6 +354,7 @@ namespace SpaceJunkCleaner
         }
         private static readonly List<Vector2Int> multiTargets = new();
         private static readonly List<Vector2Int> railCells = new();
+        private static readonly List<Vector2Int> railPath = new();
         private static readonly List<Vector2Int> plasmaArea = new();
 
         /// <summary>레일건 한 칸 뚫을 때마다 남는 피해 비율(Lv.6 전).</summary>
@@ -502,7 +512,8 @@ namespace SpaceJunkCleaner
                 // 연료통 폭발. 주변 8칸에 대형 잔해 체력의 60% 피해. 휘말린 연료통도 같은 함수로 터져 연쇄된다.
                 Exploded?.Invoke(origin);
                 run.NoteExplosion();
-                double blast = CleanupStage.Stats(CleanupBalance.DebrisKind.Heavy, run.Info).Health * CleanupStage.FuelBlastRatio;
+                double blast = CleanupStage.Stats(CleanupBalance.DebrisKind.Heavy, run.Info).Health * CleanupStage.FuelBlastRatio *
+                    run.Research.FuelBlastMultiplier;
                 foreach (Vector2Int offset in Around)
                     Hit(grid, run, removed, weapon, origin, origin + offset, blast, null, onCleared);
             }
@@ -520,6 +531,8 @@ namespace SpaceJunkCleaner
         /// </summary>
         public static Action<Vector2Int> Exploded;
         public static Action<Vector2Int, DebrisSpecial, SpecialPayout> CrateOpened;
+        /// <summary>치명타가 난 발사의 첫 대상 칸(화면에서 "치명타" 글을 띄운다).</summary>
+        public static Action<Vector2Int> CriticalFired;
     }
 
     internal sealed class CleanupShots

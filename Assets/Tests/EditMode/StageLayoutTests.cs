@@ -68,8 +68,12 @@ namespace SpaceJunkCleaner.Tests
         {
             CleanupGrid grid = CleanupStage.Build(stage, layoutVersion);
             var text = new StringBuilder($"{grid.Width}x{grid.Height} boss={grid.HasBoss}@{grid.BossCenter}\n");
+            // 데이터 칩 보관함(12-14)은 보급 상자 칸을 바꾼 것이라 칸·체력·저장 좌표가 같다. 지문에는 상자로 적어 배치 고정을 유지한다.
             foreach (var (cell, debris) in grid.DebrisCells.OrderBy(e => e.Key.y).ThenBy(e => e.Key.x))
-                text.Append($"{cell.x},{cell.y} {debris.Kind} {debris.Special} {debris.IsBoss}\n");
+            {
+                DebrisSpecial special = debris.Special == DebrisSpecial.DataChip ? DebrisSpecial.Crate : debris.Special;
+                text.Append($"{cell.x},{cell.y} {debris.Kind} {special} {debris.IsBoss}\n");
+            }
             using var sha = SHA256.Create();
             byte[] hash = sha.ComputeHash(Encoding.UTF8.GetBytes(text.ToString()));
             return string.Concat(hash.Take(8).Select(b => b.ToString("x2")));

@@ -651,9 +651,18 @@ namespace SpaceJunkCleaner
             // 특수 잔해 연출은 온라인 사격 동안에만 받는다(오프라인 정산에서는 비어 있다).
             CleanupCombat.Exploded = ShowExplosion;
             CleanupCombat.CrateOpened = ShowCrate;
-            shots.FireDue(combatTime, grid, run, removed, cell, target, ShowHit, OnDebrisCleared, ShowPulse);
-            CleanupCombat.Exploded = null;
-            CleanupCombat.CrateOpened = null;
+            CleanupCombat.CriticalFired = ShowCritical;
+            try
+            {
+                shots.FireDue(combatTime, grid, run, removed, cell, target, ShowHit, OnDebrisCleared, ShowPulse);
+            }
+            finally
+            {
+                // 예외가 나도 정적 연출 연결을 풀어, 사라진 화면을 오프라인 정산이 부르지 않게 한다.
+                CleanupCombat.Exploded = null;
+                CleanupCombat.CrateOpened = null;
+                CleanupCombat.CriticalFired = null;
+            }
             if (removed.Count != clearedBefore)
             {
                 SpendAndAnnounce();
@@ -807,9 +816,12 @@ namespace SpaceJunkCleaner
             bool chip = special == DebrisSpecial.DataChip;
             string label = payout.Parts > 0 ? $"+{payout.Parts} 부품"
                 : payout.Chips > 0 ? $"+{payout.Chips} 칩"
-                : $"{(chip ? "칩" : "부품")} {payout.Charge}/{CleanupRun.RepeatChargeSteps}";
+                : $"{(chip ? "칩" : "부품")} {payout.Charge}/{run.Research.RepeatChargeSteps}";
             effects.PlayLabel(ToWorld(coordinate) + Vector3.up * 0.4f, label, chip ? DataChipColor : CratePartsColor);
         }
+
+        private void ShowCritical(Vector2Int coordinate) =>
+            effects.PlayLabel(ToWorld(coordinate) + Vector3.up * 0.55f, "치명타!", new Color(1f, 0.45f, 0.35f));
 
         private void RemoveDebrisView(Vector2Int coordinate)
         {

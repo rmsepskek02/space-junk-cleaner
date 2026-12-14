@@ -24,6 +24,7 @@
 | 규칙 | [CleanupUpgrades](../Scripts/Cleanup/CleanupUpgrades.cs) · [CleanupResearch](../Scripts/Cleanup/CleanupResearch.cs) | 회차 업그레이드와 영구 연구의 효과·비용 |
 | 규칙 | [CleanupMissions](../Scripts/Cleanup/CleanupMissions.cs) | 임무 정의(안내 12, 반복 5), 누적 기록(강화 구매, 보스 격파·종류별, 합성, 잔해, 폭발, 상자), 진행·정렬·받기. 기록은 `CleanupRun`이 올려 오프라인에서도 쌓인다 |
 | 규칙 | [CleanupOffline](../Scripts/Cleanup/CleanupOffline.cs) | 오프라인 정산 세션 |
+| 규칙 | 연구 확장(12-14) | `ResearchKind` 10~23(무기 특화 9종은 무기 번호 + 9), 저장 배열은 24칸(짧으면 0으로 채움). 열림 조건 `CleanupRun.ResearchUnlocked`, 치명타 `CleanupRun.RollCritical`(발사 번호·뽑기 시드 해시, 번호는 저장하지 않음). 화면 묶음 접기는 `CleanupHud.Research`. 배치 지문 테스트는 데이터 칩 보관함을 상자로 적는다(칸 배치는 같음). |
 | 규칙 | [CleanupDaily](../Scripts/Cleanup/CleanupDaily.cs) | 일일·주간 임무(12-14). 날·주 번호(UTC 일수, 월요일 기준 주), 온라인 기록, 날짜 시드 무작위 임무, 점수·상자·프리미엄 줄, 교체, 일일 추가 보상. `CleanupRun.Online`이 참일 때만 기록이 쌓이고, 프로토타입이 프레임마다 `Online = 정산 중 아님`, `Roll(지금)`, `AddOnline(delta)`를 부른다. 화면은 `CleanupHud.Daily`(임무 창 탭). |
 | 규칙 | [CleanupWallet](../Scripts/Cleanup/CleanupWallet.cs) · [CleanupShop](../Scripts/Cleanup/CleanupShop.cs) | 에너지 셀·외형 조각 지갑과 임시 가격(`CleanupPrices`), 상점 탭별 상품·가격·구매 규칙(12-14). 화면은 `CleanupHud.Shop`. 출격 부스터 시간은 `CleanupRun.BoostSeconds`가 갖고 온라인은 프레임마다, 오프라인은 정산 세션이 진행한 시간만큼(상한 너머 시간은 정산 끝에) 줄인다. |
 | 저장 | [CleanupSave](../Scripts/Cleanup/CleanupSave.cs) | JSON 저장, 이전 형식 이행, 검증, 백업 |

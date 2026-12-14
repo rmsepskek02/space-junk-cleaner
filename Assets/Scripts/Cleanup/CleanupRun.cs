@@ -289,10 +289,46 @@ namespace SpaceJunkCleaner
 
         /// <summary>최종 피해 = 기본 피해 × 1.2^(레벨 − 1) × (1 + 공격력 레벨) × 영구 공격력.</summary>
         public double DamageFor(CleanupWeapon weapon) => CleanupCombat.BaseDamage(weapon) *
-            CleanupCombat.LevelMultiplier(LevelOf(weapon)) * Upgrades.DamageMultiplier * Research.DamageMultiplier;
+            CleanupCombat.LevelMultiplier(LevelOf(weapon)) * Upgrades.DamageMultiplier * Research.DamageMultiplier *
+            Research.WeaponMultiplier(weapon);
         public float ShotInterval(CleanupWeapon weapon) => (float)(CleanupCombat.ShotInterval(weapon) / Upgrades.SpeedDivisor);
         public float AimTime => (float)(CleanupBalance.AimTime / Upgrades.SpeedDivisor);
-        public float FlightSpeed => (float)(CleanupBalance.FlightSpeed * Upgrades.MoveMultiplier);
+        public float FlightSpeed => (float)(CleanupBalance.FlightSpeed * Upgrades.MoveMultiplier * Research.MoveMultiplier);
+
+        /// <summary>
+        /// 이번 발사가 치명타인가(12-14). 발사마다 오르는 번호와 뽑기 시드로 정한 난수라 온라인·오프라인이 같은 규칙이다.
+        /// 번호는 저장하지 않아 다시 켜면 처음부터 센다.
+        /// </summary>
+        public bool RollCritical()
+        {
+            double chance = Research.CriticalChance;
+            if (chance <= 0d)
+                return false;
+            unchecked
+            {
+                uint x = (uint)(DrawSeed * 2654435761u) ^ (uint)(++shotCount * 40503u + Stage * 2246822519u);
+                x ^= x >> 15;
+                x *= 2246822519u;
+                x ^= x >> 13;
+                x *= 3266489917u;
+                x ^= x >> 16;
+                return x / 4294967296d < chance;
+            }
+        }
+
+        private long shotCount;
+
+        /// <summary>그 연구가 지금 보이는가(진행에 따라 단계적으로 열림, 12-14).</summary>
+        public bool ResearchUnlocked(ResearchKind kind) => kind switch
+        {
+            _ when CleanupResearch.IsMastery(kind) => IsUnlocked(CleanupResearch.MasteryWeapon(kind)),
+            ResearchKind.PartsWorkshop => DrawCount > 0,
+            ResearchKind.ChipAmplifier => Returns > 0,
+            ResearchKind.SpecialDebris => BestStage >= CleanupStage.CrateFromStage,
+            ResearchKind.Thruster => BestStage > CleanupStage.StagesPerChapter,
+            ResearchKind.Critical => CleanupStage.ChapterOf(BestStage) >= CleanupJourney.FirstDestinationChapter,
+            _ => true
+        };
 
         /// <summary>기본 레이저 색 단계(1~4). 공격력 레벨 10·25·50에서 오른다.</summary>
         public int LaserTier
@@ -398,7 +434,7 @@ namespace SpaceJunkCleaner
         /// <summary>반복 청소에서 연 상자·보관함 게이지(0~3). 4번이면 부품 1개·칩을 준다. 저장한다.</summary>
         public int CrateCharge { get; private set; }
         public int ChipCharge { get; private set; }
-        /// <summary>반복 청소 게이지가 차는 횟수(임시 값, 밸런싱).</summary>
+        /// <summary>반복 청소 게이지가 차는 횟수(임시 값 4, 특수 잔해 연구로 줄어든다).</summary>
         public const int RepeatChargeSteps = 4;
 
         /// <summary>보급 상자를 열었다. 그 회차에서 처음 깨는 스테이지면 부품 +1(true), 다시 깨는 스테이지면 false.</summary>
@@ -417,10 +453,11 @@ namespace SpaceJunkCleaner
             int charge = 0;
             if (!first)
             {
+                int steps = Research.RepeatChargeSteps;
                 if (chip)
-                    charge = ChipCharge = (ChipCharge + 1) % RepeatChargeSteps;
+                    charge = ChipCharge = (ChipCharge + 1) % steps;
                 else
-                    charge = CrateCharge = (CrateCharge + 1) % RepeatChargeSteps;
+                    charge = CrateCharge = (CrateCharge + 1) % steps;
                 if (charge != 0)
                     return new SpecialPayout(false, 0, 0, charge);
             }
@@ -480,7 +517,7 @@ namespace SpaceJunkCleaner
                 // 연구 칩과 무기 부품은 그 회차에서 처음 깬 스테이지에서만 같은 챕터 비례로 받는다(F2·F7).
                 chips = CleanupResearch.ChipsFor(Info);
                 RunChips += chips;
-                Parts += chips;
+                Parts += (int)Math.Floor(chips * Research.PartsMultiplier);
                 RunCleared = Stage;
             }
             NoteDaily(DailyStat.Stages);
@@ -509,7 +546,7 @@ namespace SpaceJunkCleaner
         {
             if (!CanReturn)
                 return 0;
-            int gained = RunChips;
+            int gained = (int)Math.Min(int.MaxValue, Math.Floor(RunChips * Research.ReturnMultiplier));
             Chips += gained;
             RunChips = 0;
             Returns++;
@@ -566,7 +603,7 @@ namespace SpaceJunkCleaner
             LayoutVersion = CleanupChapter.LatestLayout(CleanupStage.ChapterOf(Stage));
         }
 
-        public bool CanBuyResearch(ResearchKind kind) => !Research.IsMaxed(kind) && Chips >= Research.Cost(kind);
+        public bool CanBuyResearch(ResearchKind kind) => ResearchUnlocked(kind) && !Research.IsMaxed(kind) && Chips >= Research.Cost(kind);
 
         public bool TryBuyResearch(ResearchKind kind)
         {

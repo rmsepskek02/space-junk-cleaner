@@ -6,7 +6,11 @@ namespace SpaceJunkCleaner
     {
         Pierce = 0, Power = 1, Analysis = 2, Launch = 3, AutoUpgrade = 4,
         // 11-29 추가. 저장 배열 순서를 지키려고 뒤에 붙인다.
-        BossTime = 5, ShieldBreak = 6, DroneJam = 7, FragmentGuard = 8, LongSettle = 9
+        BossTime = 5, ShieldBreak = 6, DroneJam = 7, FragmentGuard = 8, LongSettle = 9,
+        // 12-14 4단계. 보조 무기 특화(무기 번호 + 9), 자원·이동·치명타.
+        PulseMastery = 10, FocusedMastery = 11, ChainMastery = 12, TwinMastery = 13, CutterMastery = 14,
+        MissileMastery = 15, RailgunMastery = 16, DroneMastery = 17, PlasmaMastery = 18,
+        PartsWorkshop = 19, ChipAmplifier = 20, SpecialDebris = 21, Thruster = 22, Critical = 23
     }
 
     /// <summary>
@@ -16,7 +20,21 @@ namespace SpaceJunkCleaner
     /// </summary>
     internal sealed class CleanupResearch
     {
-        public const int Count = 10;
+        public const int Count = 24;
+        /// <summary>무기 특화 연구가 시작하는 번호(보조 무기 번호를 더한다).</summary>
+        public const int MasteryOffset = 9;
+        // 12-14 4단계 임시 값. 밸런싱에서 정한다.
+        public const double MasteryPerLevel = 1.2d;
+        public const double WorkshopPerLevel = 0.25d;
+        public const double AmplifierPerLevel = 0.1d;
+        public const double FuelBlastPerLevel = 0.25d;
+        public const double ThrusterPerLevel = 0.05d;
+        public const double CriticalChancePerLevel = 0.05d;
+        public const double CriticalMultiplier = 2d;
+        private static readonly int[] WorkshopCosts = { 5, 10, 20, 40 };
+        private static readonly int[] AmplifierCosts = { 5, 10, 20, 40, 80 };
+        private static readonly int[] SpecialDebrisCosts = { 6, 15 };
+        private static readonly int[] CriticalCosts = { 10, 20, 40, 80, 160 };
         /// <summary>관통한 뒤 잔해가 받는 피해 비율.</summary>
         public const double PierceRatio = 0.5d;
         /// <summary>귀환 버튼이 켜지는 적립 칩 수.</summary>
@@ -35,13 +53,31 @@ namespace SpaceJunkCleaner
         /// <summary>연구 탭에 보여 줄 순서. 공격 확장 → 영구 성장 → 보스 대응 → 편의.</summary>
         public static ResearchKind[] All { get; } =
         {
-            ResearchKind.Pierce, ResearchKind.Power, ResearchKind.Analysis, ResearchKind.Launch,
+            ResearchKind.Pierce, ResearchKind.Power, ResearchKind.Critical,
+            ResearchKind.PulseMastery, ResearchKind.FocusedMastery, ResearchKind.ChainMastery, ResearchKind.TwinMastery,
+            ResearchKind.CutterMastery, ResearchKind.MissileMastery, ResearchKind.RailgunMastery, ResearchKind.DroneMastery,
+            ResearchKind.PlasmaMastery,
+            ResearchKind.Analysis, ResearchKind.Launch, ResearchKind.PartsWorkshop, ResearchKind.ChipAmplifier,
+            ResearchKind.SpecialDebris,
             ResearchKind.BossTime, ResearchKind.ShieldBreak, ResearchKind.DroneJam, ResearchKind.FragmentGuard,
-            ResearchKind.AutoUpgrade, ResearchKind.LongSettle
+            ResearchKind.AutoUpgrade, ResearchKind.LongSettle, ResearchKind.Thruster
         };
+
+        /// <summary>연구 탭 묶음 순서(접기 단위).</summary>
+        public static readonly string[] Groups = { "공격", "무기 특화", "자원", "보스 대응", "편의" };
+
+        public static bool IsMastery(ResearchKind kind) => kind >= ResearchKind.PulseMastery && kind <= ResearchKind.PlasmaMastery;
+        public static CleanupWeapon MasteryWeapon(ResearchKind kind) => (CleanupWeapon)((int)kind - MasteryOffset);
+        public static ResearchKind MasteryOf(CleanupWeapon weapon) => (ResearchKind)((int)weapon + MasteryOffset);
 
         public static string Name(ResearchKind kind) => kind switch
         {
+            _ when IsMastery(kind) => $"{CleanupCombat.Name(MasteryWeapon(kind))} 특화",
+            ResearchKind.PartsWorkshop => "부품 공방",
+            ResearchKind.ChipAmplifier => "칩 증폭기",
+            ResearchKind.SpecialDebris => "특수 잔해 연구",
+            ResearchKind.Thruster => "추진기 개량",
+            ResearchKind.Critical => "치명타",
             ResearchKind.Pierce => "관통 레이저",
             ResearchKind.Power => "영구 공격력",
             ResearchKind.Analysis => "고철 분석",
@@ -56,10 +92,11 @@ namespace SpaceJunkCleaner
 
         public static string Group(ResearchKind kind) => kind switch
         {
-            ResearchKind.Pierce => "공격 확장",
-            ResearchKind.AutoUpgrade or ResearchKind.LongSettle => "편의",
+            ResearchKind.Pierce or ResearchKind.Power or ResearchKind.Critical => "공격",
+            _ when IsMastery(kind) => "무기 특화",
+            ResearchKind.AutoUpgrade or ResearchKind.LongSettle or ResearchKind.Thruster => "편의",
             ResearchKind.BossTime or ResearchKind.ShieldBreak or ResearchKind.DroneJam or ResearchKind.FragmentGuard => "보스 대응",
-            _ => "영구 성장"
+            _ => "자원"
         };
 
         public static int MaxLevel(ResearchKind kind) => kind switch
@@ -69,6 +106,10 @@ namespace SpaceJunkCleaner
             ResearchKind.BossTime => BossTimeCosts.Length,
             ResearchKind.LongSettle => LongSettleCosts.Length,
             ResearchKind.ShieldBreak or ResearchKind.DroneJam or ResearchKind.FragmentGuard => WeaknessCosts.Length,
+            ResearchKind.PartsWorkshop => WorkshopCosts.Length,
+            ResearchKind.ChipAmplifier => AmplifierCosts.Length,
+            ResearchKind.SpecialDebris => SpecialDebrisCosts.Length,
+            ResearchKind.Critical => CriticalCosts.Length,
             _ => int.MaxValue
         };
 
@@ -100,6 +141,12 @@ namespace SpaceJunkCleaner
                 ResearchKind.BossTime => BossTimeCosts[next - 1],
                 ResearchKind.LongSettle => LongSettleCosts[next - 1],
                 ResearchKind.ShieldBreak or ResearchKind.DroneJam or ResearchKind.FragmentGuard => WeaknessCosts[next - 1],
+                _ when IsMastery(kind) => 2 * next,
+                ResearchKind.Thruster => 2 * next,
+                ResearchKind.PartsWorkshop => WorkshopCosts[next - 1],
+                ResearchKind.ChipAmplifier => AmplifierCosts[next - 1],
+                ResearchKind.SpecialDebris => SpecialDebrisCosts[next - 1],
+                ResearchKind.Critical => CriticalCosts[next - 1],
                 _ => AutoUpgradeCost
             };
         }
@@ -120,6 +167,21 @@ namespace SpaceJunkCleaner
         public double DroneHealScale => 1d - 0.3d * levels[(int)ResearchKind.DroneJam];
         /// <summary>폐위성이 한 번에 떨어뜨리는 파편 감소 수.</summary>
         public int FragmentReduction => levels[(int)ResearchKind.FragmentGuard];
+        /// <summary>보조 무기 특화 피해 배율(기본 레이저는 1).</summary>
+        public double WeaponMultiplier(CleanupWeapon weapon) =>
+            weapon == CleanupWeapon.Laser ? 1d : Math.Pow(MasteryPerLevel, levels[(int)MasteryOf(weapon)]);
+        /// <summary>처음 깬 스테이지 부품 배율(부품 공방).</summary>
+        public double PartsMultiplier => 1d + WorkshopPerLevel * levels[(int)ResearchKind.PartsWorkshop];
+        /// <summary>귀환 칩 배율(칩 증폭기).</summary>
+        public double ReturnMultiplier => 1d + AmplifierPerLevel * levels[(int)ResearchKind.ChipAmplifier];
+        /// <summary>연료통 폭발 피해 배율과 반복 청소 게이지 칸 수(특수 잔해 연구).</summary>
+        public double FuelBlastMultiplier => 1d + FuelBlastPerLevel * levels[(int)ResearchKind.SpecialDebris];
+        public int RepeatChargeSteps => Math.Max(2, 4 - levels[(int)ResearchKind.SpecialDebris]);
+        /// <summary>이동 속도 배율(추진기 개량).</summary>
+        public double MoveMultiplier => 1d + ThrusterPerLevel * levels[(int)ResearchKind.Thruster];
+        /// <summary>치명타 확률(0~1). 피해는 CriticalMultiplier배.</summary>
+        public double CriticalChance => CriticalChancePerLevel * levels[(int)ResearchKind.Critical];
+
         /// <summary>오프라인 정산 상한(초). 기본 8시간 + 장기 정산 한 레벨당 1시간(최대 12시간).</summary>
         public double OfflineCapSeconds => CleanupBalance.OfflineCapSeconds + SettlePerLevel * levels[(int)ResearchKind.LongSettle];
 
@@ -128,8 +190,19 @@ namespace SpaceJunkCleaner
         {
             int level = Level(kind);
             bool maxed = IsMaxed(kind);
+            if (IsMastery(kind))
+                return $"{CleanupCombat.Name(MasteryWeapon(kind))} 피해 ×{Math.Pow(MasteryPerLevel, level):0.##} → ×{Math.Pow(MasteryPerLevel, level + 1):0.##}";
             return kind switch
             {
+                ResearchKind.PartsWorkshop => maxed ? $"스테이지 부품 ×{PartsMultiplier:0.##}(최대)" :
+                    $"스테이지 부품 ×{PartsMultiplier:0.##} → ×{PartsMultiplier + WorkshopPerLevel:0.##}",
+                ResearchKind.ChipAmplifier => maxed ? $"귀환 칩 ×{ReturnMultiplier:0.#}(최대)" :
+                    $"귀환 칩 ×{ReturnMultiplier:0.#} → ×{ReturnMultiplier + AmplifierPerLevel:0.#}",
+                ResearchKind.SpecialDebris => maxed ? $"연료통 폭발 ×{FuelBlastMultiplier:0.##}, 반복 상자 {RepeatChargeSteps}번에 1개(최대)" :
+                    $"연료통 폭발 ×{FuelBlastMultiplier:0.##} → ×{FuelBlastMultiplier + FuelBlastPerLevel:0.##}, 반복 상자 {RepeatChargeSteps} → {RepeatChargeSteps - 1}번에 1개",
+                ResearchKind.Thruster => $"이동 속도 ×{MoveMultiplier:0.##} → ×{MoveMultiplier + ThrusterPerLevel:0.##}",
+                ResearchKind.Critical => maxed ? $"치명타 {Percent(CriticalChance)}(피해 ×{CriticalMultiplier:0})(최대)" :
+                    $"치명타 {Percent(CriticalChance)} → {Percent(CriticalChance + CriticalChancePerLevel)}(피해 ×{CriticalMultiplier:0})",
                 ResearchKind.Pierce => maxed ? $"뒤 {level}칸까지 50% 피해" :
                     level == 0 ? "뒤 잔해 없음 → 뒤 1칸 50% 피해" : $"뒤 {level}칸 → {level + 1}칸 50% 피해",
                 ResearchKind.Power => $"피해 ×{Math.Pow(1.25d, level):0.##} → ×{Math.Pow(1.25d, level + 1):0.##}",

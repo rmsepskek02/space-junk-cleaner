@@ -740,6 +740,7 @@ namespace SpaceJunkCleaner
             researchRecord.text = $"귀환 {run.Returns}회 · 최고 {CleanupJourney.RecordName(run.BestStage)}";
             foreach (var row in research)
                 RefreshResearchRow(run, row);
+            RefreshResearchLayout(run);
         }
 
         private static void RefreshResearchRow(CleanupRun run,
@@ -748,8 +749,7 @@ namespace SpaceJunkCleaner
             CleanupResearch state = run.Research;
             int level = state.Level(row.Kind);
             string levelText = state.IsMaxed(row.Kind) && row.Kind == ResearchKind.AutoUpgrade ? "보유" : $"Lv {level}";
-            row.Title.text = $"{CleanupResearch.Name(row.Kind)}  <size=13><color=#A8C7DE>{levelText}</color></size>" +
-                $"  <size=12><color=#B9A8FF>{CleanupResearch.Group(row.Kind)}</color></size>";
+            row.Title.text = $"{CleanupResearch.Name(row.Kind)}  <size=13><color=#A8C7DE>{levelText}</color></size>";
             row.Effect.text = state.EffectText(row.Kind);
 
             Color fill;
@@ -1043,21 +1043,41 @@ namespace SpaceJunkCleaner
             scroll.scrollSensitivity = 20f;
             researchScroll = scroll;
 
+            // 묶음별 접기(12-14 4단계). 묶음 머리줄을 누르면 펼치고 접는다. 줄 위치는 RefreshResearchLayout이 정한다.
+            researchList = list;
+            for (int g = 0; g < CleanupResearch.Groups.Length; g++)
+            {
+                int group = g;
+                (Button header, _) = AddButton(list, "Research group " + g, VioletRow, () => ToggleResearchGroup(group));
+                var headerRect = (RectTransform)header.transform;
+                headerRect.anchorMin = new Vector2(0f, 1f);
+                headerRect.anchorMax = Vector2.one;
+                headerRect.pivot = new Vector2(0.5f, 1f);
+                TextMeshProUGUI headerLabel = AddLabel(headerRect, CleanupResearch.Groups[g], 16, Lilac, TextAlignmentOptions.Left, 0.5f, -14f, 14f, bold: true);
+                headerLabel.rectTransform.offsetMin = new Vector2(14f, -14f);
+                TextMeshProUGUI headerState = AddLabel(headerRect, "", 13, Muted, TextAlignmentOptions.Right, 0.5f, -14f, 14f, bold: true);
+                headerState.rectTransform.offsetMax = new Vector2(-14f, 14f);
+                researchHeaders[g] = (headerRect, headerLabel, headerState);
+            }
             rows = new (ResearchKind, TextMeshProUGUI, TextMeshProUGUI, Button, TextMeshProUGUI)[CleanupResearch.Count];
             for (int i = 0; i < CleanupResearch.Count; i++)
             {
                 ResearchKind kind = CleanupResearch.All[i];
-                float top = -2f - i * ResearchRowHeight;
-                if (kind == ResearchKind.Pierce)
-                {
-                    RectTransform highlight = AddPanel("Attack expansion", list, VioletRow);
-                    StretchRow(highlight, 1f, top - 52f, top, 8f);
-                }
-                TextMeshProUGUI title = AddLabel(list, "", 17, Color.white, TextAlignmentOptions.Left, 1f, top - 28f, top - 2f, bold: true);
-                TextMeshProUGUI effect = AddLabel(list, "", 13, Muted, TextAlignmentOptions.Left, 1f, top - 50f, top - 28f);
+                RectTransform root = MakeRect("Research row " + kind, list);
+                root.anchorMin = new Vector2(0f, 1f);
+                root.anchorMax = Vector2.one;
+                root.pivot = new Vector2(0.5f, 1f);
+                root.sizeDelta = new Vector2(0f, ResearchRowHeight);
+                researchRoots[i] = root;
+                const float top = 0f;
+                TextMeshProUGUI title = AddLabel(root, "", 17, Color.white, TextAlignmentOptions.Left, 1f, top - 28f, top - 2f, bold: true);
+                TextMeshProUGUI effect = AddLabel(root, "", 13, Muted, TextAlignmentOptions.Left, 1f, top - 50f, top - 28f);
                 title.rectTransform.offsetMax -= new Vector2(140f, 0f);
                 effect.rectTransform.offsetMax -= new Vector2(140f, 0f);
-                (Button button, _) = AddButton(list, CleanupResearch.Name(kind), Violet, () => onResearch(kind));
+                effect.enableAutoSizing = true;
+                effect.fontSizeMin = 10;
+                effect.fontSizeMax = 13;
+                (Button button, _) = AddButton(root, CleanupResearch.Name(kind), Violet, () => onResearch(kind));
                 var rect = (RectTransform)button.transform;
                 rect.anchorMin = rect.anchorMax = new Vector2(1f, 1f);
                 rect.pivot = new Vector2(1f, 1f);

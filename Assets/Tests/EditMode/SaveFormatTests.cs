@@ -78,7 +78,10 @@ namespace SpaceJunkCleaner.Tests
             CleanupSaveData data = Decode("{\"version\":5," + Saved + $",\"cell\":{{\"x\":{start.x},\"y\":{start.y}}}" +
                 ",\"removed\":[],\"weapon\":0,\"stage\":7,\"scrapValue\":10,\"upgrades\":[1,1,1,1],\"runChips\":2,\"chips\":4," +
                 "\"research\":[1,2,0,0,0],\"autoUpgradeOn\":false,\"bestStage\":9,\"returns\":1}");
-            CollectionAssert.AreEqual(new[] { 1, 2, 0, 0, 0, 0, 0, 0, 0, 0 }, data.research);
+            var expected = new int[CleanupResearch.Count];
+            expected[0] = 1;
+            expected[1] = 2;
+            CollectionAssert.AreEqual(expected, data.research);
             Assert.AreEqual(4, data.chips);
             Assert.AreEqual(2, data.runChips);
             Assert.AreEqual(9, data.bestStage);

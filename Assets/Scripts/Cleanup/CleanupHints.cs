@@ -90,19 +90,25 @@ namespace SpaceJunkCleaner
                 bossFailPending = false;
         }
 
+        /// <summary>
+        /// 말풍선 한 줄 최대 글자 수. TMP 기본 규칙은 한글을 글자 단위로 줄바꿈해 낱말이 잘리므로(12-15 AND-T11)
+        /// 문구에 직접 줄바꿈을 넣고 한 줄을 이 길이 안으로 맞춘다(말풍선 너비 300, 글자 17). 띄어쓰기는 좁아 세지 않는다.
+        /// </summary>
+        public const int MaxLineGlyphs = 13;
+
         public static string Text(HintKind kind) => kind switch
         {
             HintKind.Upgrade => "고철이 모였어요!\n강화로 더 빨리 청소해요.",
-            HintKind.BossEntry => "보스 등장!\n시간 안에 부수면 다음 구역으로 가요.",
-            HintKind.BossFail => "강화가 부족했어요.\n앞 스테이지를 청소하며 강화하면 다시 도전해요.",
+            HintKind.BossEntry => "보스 등장!\n시간 안에 부수면\n다음 구역으로 가요.",
+            HintKind.BossFail => "강화가 부족했어요.\n앞 스테이지를 청소하며\n강화하면 다시 도전해요.",
             HintKind.Draw => "무기 부품이 모였어요!\n뽑기로 보조 무기를 얻어요.",
-            HintKind.AutoDraw => "자동 뽑기를 켜면\n부품이 모일 때마다 알아서 뽑아요.",
+            HintKind.AutoDraw => "자동 뽑기를 켜면\n부품이 모일 때마다\n알아서 뽑아요.",
             HintKind.Merge => "같은 레벨 무기 두 개를\n합성하면 한 단계 올라가요.",
-            HintKind.AutoMerge => "자동 합성을 켜면\n같은 레벨 무기를 알아서 합쳐요.",
-            HintKind.Return => "연구 칩이 모였어요!\n귀환하면 칩으로 영구 연구를 해요.",
+            HintKind.AutoMerge => "자동 합성을 켜면\n같은 레벨 무기를\n알아서 합쳐요.",
+            HintKind.Return => "연구 칩이 모였어요!\n귀환하면 칩으로\n영구 연구를 해요.",
             HintKind.Research => "연구 칩으로\n영구 강화를 연구해요.",
             HintKind.Mission => "임무 보상을 받을 수 있어요!",
-            HintKind.Offline => "앱을 꺼 두어도 로봇은 계속 청소해요.\n돌아오면 여기서 결과를 받아요.",
+            HintKind.Offline => "앱을 꺼 두어도\n로봇은 계속 청소해요.\n돌아오면 여기서\n결과를 받아요.",
             _ => ""
         };
 

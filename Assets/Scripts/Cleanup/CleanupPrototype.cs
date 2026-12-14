@@ -229,7 +229,7 @@ namespace SpaceJunkCleaner
             reveal.GradeColor = CleanupHud.GradeColor;
             reveal.Arrived += hud.WeaponArrived;
             reveal.Blocked = () => celebration.IsShowing || SplashShowing || hud.IsReturnSummaryOpen || hud.IsOfflineRewardDelivering ||
-                travelMapPending || hud.IsTravelMapOpen;
+                travelMapPending || hud.IsTravelMapOpen || hud.IsMissionOpen || hud.IsShopOpen || hud.IsOddsOpen || hud.IsQaOpen;
             // 오프라인에서 보스를 격파했으면 복귀 요약을 닫은 뒤 배너만 짧게 띄운다(F8).
             hud.SummaryClosed += lastBoss =>
             {

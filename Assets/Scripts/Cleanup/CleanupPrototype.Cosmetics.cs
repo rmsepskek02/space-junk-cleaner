@@ -50,8 +50,9 @@ namespace SpaceJunkCleaner
                 robotAura.transform.localScale = Vector3.one * (1f + 0.05f * Mathf.Sin(auraAge * 2.2f));
                 robotAura.transform.rotation = Quaternion.Euler(0f, 0f, auraAge * 8f);
             }
+            // 복귀 요약·임무 창 같은 창이 떠 있으면 띠가 창 뒤에 가려지므로 닫힐 때까지 기다린다(12-15 AND-T09).
             if (notices.Count == 0 || SplashShowing || pendingSummary != null || settling != null ||
-                (celebration && celebration.IsShowing) || hud.StripShowing || hud.IsMissionOpen)
+                (celebration && celebration.IsShowing) || hud.StripShowing || !hud.CanShowHint)
                 return;
             (string text, Color color) = notices.Dequeue();
             hud.ShowStrip(text, color);

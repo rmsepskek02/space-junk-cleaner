@@ -140,8 +140,12 @@ namespace SpaceJunkCleaner
         {
             if (hintKind == null)
                 return;
-            // 합성할 무기가 사라지는 등 가리킬 버튼이 없어지면 닫는다.
-            if (hintFinal && !hintFinal.gameObject.activeInHierarchy && hintKind is HintKind.Merge or HintKind.Offline)
+            // 합성할 무기가 사라지는 등 가리킬 버튼이 없어지면 닫는다. 합성 버튼은 무기 탭이 닫혀 있거나 패널이 접혀도
+            // 비활성이므로, 그때는 닫지 않고 무기 탭을 가리킨다(12-15 AND-T07: 띄우자마자 닫혀 본 것으로 남음).
+            bool weaponTabShown = activeTab == Tab.Weapon && !collapsed;
+            bool gone = hintFinal && !hintFinal.gameObject.activeInHierarchy &&
+                (hintKind == HintKind.Offline || (hintKind == HintKind.Merge && weaponTabShown));
+            if (gone)
             {
                 HideHint();
                 return;

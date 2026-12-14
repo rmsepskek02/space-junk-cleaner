@@ -122,7 +122,7 @@ namespace SpaceJunkCleaner
                 var weapon = (CleanupWeapon)w;
                 string name = CleanupCombat.Name(weapon);
                 MissionStat stat = WeaponStat(weapon);
-                Series(list, $"weapon.{weapon.ToString().ToLowerInvariant()}", "무기 숙련", n => $"{name}로 잔해 {CleanupNumber.Format(n)}개",
+                Series(list, $"weapon.{weapon.ToString().ToLowerInvariant()}", "무기 숙련", n => $"{CleanupKorean.WithRo(name)} 잔해 {CleanupNumber.Format(n)}개",
                     run => Stat(run, stat), new[]
                     {
                         (100L, 0, 5, (string)null), (1_000L, 5, 5, null), (10_000L, 10, 10, null), (100_000L, 20, 20, $"{name} 명사수"),

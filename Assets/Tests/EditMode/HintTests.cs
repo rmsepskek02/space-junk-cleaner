@@ -80,6 +80,26 @@ namespace SpaceJunkCleaner.Tests
         }
 
         [Test]
+        public void HintLinesFitBubble()
+        {
+            foreach (HintKind kind in System.Enum.GetValues(typeof(HintKind)))
+                foreach (string line in CleanupHints.Text(kind).Split('\n'))
+                    Assert.LessOrEqual(line.Replace(" ", "").Length, CleanupHints.MaxLineGlyphs, $"{kind} 줄이 길어 낱말 중간에서 잘린다(AND-T11): {line}");
+        }
+
+        [Test]
+        public void KoreanRoParticleFollowsFinalConsonant()
+        {
+            Assert.AreEqual("레일건으로", CleanupKorean.WithRo("레일건"));
+            Assert.AreEqual("드론으로", CleanupKorean.WithRo("드론"));
+            Assert.AreEqual("회전 커터로", CleanupKorean.WithRo("회전 커터"));
+            Assert.AreEqual("드릴로", CleanupKorean.WithRo("드릴"), "ㄹ 받침은 '로'");
+            Assert.AreEqual("Laser로", CleanupKorean.WithRo("Laser"));
+            foreach (Achievement a in CleanupAchievements.All)
+                StringAssert.DoesNotContain("건로", a.Title, "AND-T08");
+        }
+
+        [Test]
         public void ManualDrawThenAutoDraw()
         {
             CleanupSaveData data = TestRuns.Save(3);

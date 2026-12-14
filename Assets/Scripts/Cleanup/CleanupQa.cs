@@ -71,6 +71,21 @@ namespace SpaceJunkCleaner
             data.upgrades[(int)UpgradeKind.MoveSpeed] = Math.Max(data.upgrades[(int)UpgradeKind.MoveSpeed], 30);
         }
 
+        /// <summary>
+        /// 보조 무기 9종을 모두 갖게 하고 Lv.8 두 개씩 넣는다. 합성하면 Lv.9가 되어 특성 연구 알림과 연구 줄을 볼 수 있다(12-15).
+        /// </summary>
+        public static void WeaponsBeforeLevelNine(CleanupSaveData data)
+        {
+            data.weaponCopies = Copy(data.weaponCopies, CleanupCombat.AuxiliaryCount * CleanupCombat.LevelCount);
+            const int lv8 = 7; // 레벨은 0부터라 Lv.8이 7, Lv.9(특성 3단계)가 8.
+            for (int weapon = 1; weapon <= CleanupCombat.AuxiliaryCount; weapon++)
+            {
+                int index = (weapon - 1) * CleanupCombat.LevelCount + lv8;
+                data.weaponCopies[index] = Math.Max(data.weaponCopies[index], 2);
+                data.ownedWeapons |= 1 << weapon;
+            }
+        }
+
         public static void AddResources(CleanupSaveData data, double scrapFactor, int parts, int chips)
         {
             data.scrapValue = Math.Max(data.scrapValue, 1000d) * scrapFactor;

@@ -6,6 +6,7 @@ namespace SpaceJunkCleaner
     /// <summary>
     /// 연구 탭 묶음 접기(12-14 4단계). 묶음 머리줄(공격 · 무기 특화 · 자원 · 보스 대응 · 편의) 아래에 열린 연구만 놓는다.
     /// 아직 열리지 않은 연구(진행에 따라 단계적으로 열림)는 숨기고, 연구가 하나도 없는 묶음은 머리줄도 숨긴다.
+    /// 무기 특성 연구는 무기를 가졌으면 Lv.9 전에도 잠긴 줄로 보인다(12-15).
     /// 살 수 있는 연구가 있는 묶음 머리줄에 "!"를 단다.
     /// </summary>
     internal sealed partial class CleanupHud
@@ -38,7 +39,7 @@ namespace SpaceJunkCleaner
                 int shown = 0;
                 bool buyable = false;
                 foreach (ResearchKind kind in CleanupResearch.All)
-                    if (CleanupResearch.Group(kind) == group && run.ResearchUnlocked(kind))
+                    if (CleanupResearch.Group(kind) == group && run.ResearchVisible(kind))
                     {
                         shown++;
                         buyable |= run.CanBuyResearch(kind);
@@ -58,7 +59,7 @@ namespace SpaceJunkCleaner
                     ResearchKind kind = CleanupResearch.All[i];
                     if (CleanupResearch.Group(kind) != group)
                         continue;
-                    bool visible = shown > 0 && !researchCollapsed[g] && run.ResearchUnlocked(kind);
+                    bool visible = shown > 0 && !researchCollapsed[g] && run.ResearchVisible(kind);
                     researchRoots[i].gameObject.SetActive(visible);
                     if (!visible)
                         continue;

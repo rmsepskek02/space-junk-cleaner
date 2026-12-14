@@ -60,6 +60,23 @@ namespace SpaceJunkCleaner.Tests
         }
 
         [Test]
+        public void WeaponsBeforeLevelNineMergeIntoTraitResearch()
+        {
+            CleanupSaveData data = TestRuns.Save(3);
+            CleanupQa.WeaponsBeforeLevelNine(data);
+            var run = new CleanupRun(data, 10);
+            for (int value = 1; value <= CleanupCombat.AuxiliaryCount; value++)
+            {
+                var weapon = (CleanupWeapon)value;
+                Assert.IsTrue(run.IsUnlocked(weapon), $"{weapon}을 갖지 않았다.");
+                Assert.IsFalse(run.TraitResearchReady(weapon));
+            }
+            Assert.AreEqual(CleanupCombat.AuxiliaryCount, run.MergeAll());
+            for (int value = 1; value <= CleanupCombat.AuxiliaryCount; value++)
+                Assert.IsTrue(run.TraitResearchReady((CleanupWeapon)value), $"{(CleanupWeapon)value} 합성 뒤 특성 연구가 열리지 않았다.");
+        }
+
+        [Test]
         public void ResourcesRewindAndHints()
         {
             CleanupSaveData data = TestRuns.Save(3);

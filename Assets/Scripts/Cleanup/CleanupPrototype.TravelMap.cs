@@ -8,6 +8,8 @@ namespace SpaceJunkCleaner
     {
         private bool travelMapPending;
         private int settleBest;
+        /// <summary>오프라인 정산을 시작할 때 무기 레벨(특성 연구 해금 알림용).</summary>
+        private int[] settleLevels;
         private int lapBannerPending;
 
         /// <summary>진행 전 최고 스테이지와 비교해 여정을 처음 마쳤으면 지도를 예약한다.</summary>

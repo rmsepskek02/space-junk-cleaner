@@ -69,9 +69,27 @@ namespace SpaceJunkCleaner
             return -1;
         }
 
-        /// <summary>특성 단계 하나의 설명(무기 탭 상세). tier는 1~3.</summary>
+        /// <summary>특성 단계 하나의 설명(무기 탭 상세). tier는 1~3(레벨), 4~5(특성 연구, 12-15).</summary>
         public static string TraitText(CleanupWeapon weapon, int tier) => (weapon, tier) switch
         {
+            (CleanupWeapon.Pulse, 4) => "두 칸 십자도 본 피해",
+            (CleanupWeapon.Pulse, 5) => "충격파 5×5 전체",
+            (CleanupWeapon.Focused, 4) => "사거리 6칸",
+            (CleanupWeapon.Focused, 5) => "맞힌 잔해 뒤 두 칸 관통",
+            (CleanupWeapon.Twin, 4) => "여섯 줄 발사",
+            (CleanupWeapon.Twin, 5) => "일곱 줄 발사",
+            (CleanupWeapon.Chain, 4) => "방전이 한 번 더 튐",
+            (CleanupWeapon.Chain, 5) => "방전이 4칸까지 튀고 한 번 더 튐",
+            (CleanupWeapon.Cutter, 4) => "반지름 5칸",
+            (CleanupWeapon.Cutter, 5) => "둘레 전체를 벰",
+            (CleanupWeapon.Missile, 4) => "미사일 세 발",
+            (CleanupWeapon.Missile, 5) => "폭발 5×5",
+            (CleanupWeapon.Railgun, 4) => "길이 16칸",
+            (CleanupWeapon.Railgun, 5) => "두 번째 대상으로 한 줄 더",
+            (CleanupWeapon.Drone, 4) => "드론 5대",
+            (CleanupWeapon.Drone, 5) => "드론 6대",
+            (CleanupWeapon.Plasma, 4) => "장판 7×7",
+            (CleanupWeapon.Plasma, 5) => "장판 피해 ×2",
             (CleanupWeapon.Pulse, 1) => "충격파가 대각선까지 퍼짐",
             (CleanupWeapon.Pulse, 2) => "충격파 피해 감소 없음",
             (CleanupWeapon.Pulse, _) => "두 칸 떨어진 십자에 절반 피해",
@@ -196,9 +214,9 @@ namespace SpaceJunkCleaner
             if (weapon == CleanupWeapon.Cutter)
             {
                 Vector2 forward = ((Vector2)(primary - origin)).normalized;
-                int radius = tier >= 3 ? 4 : enhanced ? 3 : 2;
-                // Lv.6부터 앞쪽 반원 전체(내적 0 이상), 그 전에는 앞쪽 120도.
-                float arc = tier >= 2 ? 0f : 0.5f;
+                int radius = tier >= 4 ? 5 : tier >= 3 ? 4 : enhanced ? 3 : 2;
+                // Lv.6부터 앞쪽 반원 전체(내적 0 이상), 그 전에는 앞쪽 120도. 특성 연구 5단계는 둘레 전체.
+                float arc = tier >= 5 ? -2f : tier >= 2 ? 0f : 0.5f;
                 for (int y = -radius; y <= radius; y++)
                 for (int x = -radius; x <= radius; x++)
                 {
@@ -214,7 +232,7 @@ namespace SpaceJunkCleaner
 
             int range = weapon switch
             {
-                CleanupWeapon.Focused => tier >= 2 ? 5 : enhanced ? 4 : 3,
+                CleanupWeapon.Focused => tier >= 4 ? 6 : tier >= 2 ? 5 : enhanced ? 4 : 3,
                 CleanupWeapon.Missile => 5,
                 CleanupWeapon.Drone => tier >= 2 ? 6 : 4,
                 CleanupWeapon.Plasma => 4,
@@ -238,7 +256,12 @@ namespace SpaceJunkCleaner
                                 Hit(grid, run, removed, weapon, first, first + offset, splash, null, onCleared);
                         if (tier >= 3)
                             foreach (Vector2Int offset in CleanupGrid.NeighborOffsets)
-                                Hit(grid, run, removed, weapon, first, first + offset * 2, damage * 0.5d, null, onCleared);
+                                Hit(grid, run, removed, weapon, first, first + offset * 2, tier >= 4 ? damage : damage * 0.5d, null, onCleared);
+                        // 특성 연구 5단계: 5×5 남은 칸 전체에 본 피해.
+                        if (tier >= 5)
+                            for (int y = -2; y <= 2; y++)
+                            for (int x = -2; x <= 2; x++)
+                                Hit(grid, run, removed, weapon, first, first + new Vector2Int(x, y), damage, null, onCleared);
                     }
                     break;
                 case CleanupWeapon.Twin:
@@ -258,10 +281,16 @@ namespace SpaceJunkCleaner
                 {
                     // 체력이 가장 높은 잔해에 미사일. 맞힌 곳 둘레에 폭발 피해.
                     // Lv.6부터 첫 폭발이 끝난 뒤 남은 잔해 가운데 가장 튼튼한 곳에 한 발 더 쏜다.
+                    // 특성 연구 4단계는 세 발, 5단계는 폭발 5×5.
                     double blast = tier >= 3 ? damage : damage * MissileBlastRatio;
-                    Missile(grid, run, removed, origin, first, damage, blast, enhanced, onHit, onCleared);
+                    bool wide = tier >= 5;
+                    Missile(grid, run, removed, origin, first, damage, blast, enhanced, wide, onHit, onCleared);
                     if (tier >= 2 && FindAuxiliaryTarget(grid, weapon, origin, primary, out Vector2Int second, first, null, range))
-                        Missile(grid, run, removed, origin, second, damage, blast, enhanced, onHit, onCleared);
+                    {
+                        Missile(grid, run, removed, origin, second, damage, blast, enhanced, wide, onHit, onCleared);
+                        if (tier >= 4 && FindAuxiliaryTarget(grid, weapon, origin, primary, out Vector2Int third, second, null, range))
+                            Missile(grid, run, removed, origin, third, damage, blast, enhanced, wide, onHit, onCleared);
+                    }
                     break;
                 }
                 case CleanupWeapon.Railgun:
@@ -269,23 +298,16 @@ namespace SpaceJunkCleaner
                     // 첫 대상 방향으로 직선을 그어 길이 안의 잔해를 모두 꿰뚫는다. Lv.6 전에는 하나 뚫을 때마다 80%.
                     int length = RailLength(tier);
                     double falloff = tier >= 2 ? 1d : RailFalloff;
-                    double current = damage;
-                    // 연출(ShowHit)이 같은 RailCells 목록을 다시 쓰므로 사격용 복사본을 돈다.
-                    railPath.Clear();
-                    railPath.AddRange(RailCells(grid, origin, first, length));
-                    foreach (Vector2Int cell in railPath)
-                    {
-                        bool had = grid.ContainsDebris(cell) && !struck.Contains(grid.OriginAt(cell));
-                        Hit(grid, run, removed, weapon, origin, cell, current, onHit, onCleared);
-                        if (had)
-                            current *= falloff;
-                    }
+                    Rail(grid, run, removed, origin, first, length, damage, falloff, onHit, onCleared);
+                    // 특성 연구 5단계: 남은 잔해 가운데 두 번째 대상으로 한 줄 더(미사일 Lv.6 방식).
+                    if (tier >= 5 && FindAuxiliaryTarget(grid, weapon, origin, primary, out Vector2Int secondRail, first, null, range))
+                        Rail(grid, run, removed, origin, secondRail, length, damage, falloff, onHit, onCleared);
                     break;
                 }
                 case CleanupWeapon.Drone:
                 {
                     // 체력이 가장 낮은 잔해 여러 곳(기본 2, Lv.3 3, Lv.9 4)을 한꺼번에 마무리한다.
-                    int drones = tier >= 3 ? 4 : enhanced ? 3 : 2;
+                    int drones = tier >= 5 ? 6 : tier >= 4 ? 5 : tier >= 3 ? 4 : enhanced ? 3 : 2;
                     multiTargets.Clear();
                     multiTargets.Add(first);
                     while (multiTargets.Count < drones &&
@@ -298,7 +320,7 @@ namespace SpaceJunkCleaner
                 case CleanupWeapon.Plasma:
                 {
                     // 잔해가 가장 몰린 칸을 중심으로 장판. 기본 3×3, Lv.3 십자 2칸 추가, Lv.6 5×5, Lv.9 피해 ×1.5.
-                    double pool = tier >= 3 ? damage * 1.5d : damage;
+                    double pool = tier >= 5 ? damage * 2d : tier >= 3 ? damage * 1.5d : damage;
                     foreach (Vector2Int offset in PlasmaArea(tier))
                         Hit(grid, run, removed, weapon, first, first + offset, pool, onHit, onCleared);
                     break;
@@ -306,8 +328,9 @@ namespace SpaceJunkCleaner
                 case CleanupWeapon.Chain:
                 {
                     // 첫 대상에서 두 번 튀고, Lv.3·6에서 한 번씩 더 튄다. Lv.9부터 튀는 거리 3칸.
-                    int hops = 2 + Math.Min(tier, 2);
-                    int hopRange = tier >= 3 ? 3 : 2;
+                    // 특성 연구 4단계 한 번 더, 5단계 거리 4칸에 한 번 더.
+                    int hops = 2 + Math.Min(tier, 2) + (tier >= 4 ? 1 : 0) + (tier >= 5 ? 1 : 0);
+                    int hopRange = tier >= 5 ? 4 : tier >= 3 ? 3 : 2;
                     Hit(grid, run, removed, weapon, origin, first, damage, onHit, onCleared);
                     Vector2Int previous = first;
                     Vector2Int before = first;
@@ -324,12 +347,18 @@ namespace SpaceJunkCleaner
                 default:
                     bool focusedHit = grid.ContainsDebris(first);
                     Hit(grid, run, removed, weapon, origin, first, damage, onHit, onCleared);
-                    // 집중 레이저 Lv.9: 맞힌 잔해 뒤 한 칸도 같은 피해로 관통한다.
+                    // 집중 레이저 Lv.9: 맞힌 잔해 뒤 한 칸(특성 연구 5단계는 두 칸)도 같은 피해로 관통한다.
                     if (weapon == CleanupWeapon.Focused && tier >= 3 && focusedHit)
                     {
                         Vector2Int direction = PierceDirection(origin, first);
-                        if (direction != Vector2Int.zero && grid.IsOpen(first + direction))
-                            Hit(grid, run, removed, weapon, first, first + direction, damage, onHit, onCleared);
+                        int behind = tier >= 5 ? 2 : 1;
+                        for (int step = 1; direction != Vector2Int.zero && step <= behind; step++)
+                        {
+                            Vector2Int cell = first + direction * step;
+                            if (!grid.IsOpen(cell))
+                                break;
+                            Hit(grid, run, removed, weapon, first, cell, damage, onHit, onCleared);
+                        }
                     }
                     break;
             }
@@ -341,7 +370,7 @@ namespace SpaceJunkCleaner
         public const double MissileBlastRatio = 0.4d;
 
         private static void Missile(CleanupGrid grid, CleanupRun run, List<Vector2Int> removed, Vector2Int origin, Vector2Int target,
-            double damage, double blast, bool diagonals, Action<CleanupWeapon, Vector2Int, Vector2Int> onHit,
+            double damage, double blast, bool diagonals, bool wide, Action<CleanupWeapon, Vector2Int, Vector2Int> onHit,
             Action<Vector2Int, CleanupBalance.DebrisKind, double> onCleared)
         {
             const CleanupWeapon weapon = CleanupWeapon.Missile;
@@ -351,6 +380,30 @@ namespace SpaceJunkCleaner
             if (diagonals)
                 foreach (Vector2Int offset in Diagonals)
                     Hit(grid, run, removed, weapon, target, target + offset, blast, null, onCleared);
+            // 특성 연구 5단계: 폭발이 5×5로 퍼진다.
+            if (wide)
+                for (int y = -2; y <= 2; y++)
+                for (int x = -2; x <= 2; x++)
+                    Hit(grid, run, removed, weapon, target, target + new Vector2Int(x, y), blast, null, onCleared);
+        }
+
+        /// <summary>레일건 한 줄. 첫 대상 방향으로 길이 안의 잔해를 꿰뚫는다(관통할 때마다 falloff).</summary>
+        private static void Rail(CleanupGrid grid, CleanupRun run, List<Vector2Int> removed, Vector2Int origin, Vector2Int target,
+            int length, double damage, double falloff, Action<CleanupWeapon, Vector2Int, Vector2Int> onHit,
+            Action<Vector2Int, CleanupBalance.DebrisKind, double> onCleared)
+        {
+            const CleanupWeapon weapon = CleanupWeapon.Railgun;
+            double current = damage;
+            // 연출(ShowHit)이 같은 RailCells 목록을 다시 쓰므로 사격용 복사본을 돈다.
+            railPath.Clear();
+            railPath.AddRange(RailCells(grid, origin, target, length));
+            foreach (Vector2Int cell in railPath)
+            {
+                bool had = grid.ContainsDebris(cell) && !struck.Contains(grid.OriginAt(cell));
+                Hit(grid, run, removed, weapon, origin, cell, current, onHit, onCleared);
+                if (had)
+                    current *= falloff;
+            }
         }
         private static readonly List<Vector2Int> multiTargets = new();
         private static readonly List<Vector2Int> railCells = new();
@@ -360,8 +413,8 @@ namespace SpaceJunkCleaner
         /// <summary>레일건 한 칸 뚫을 때마다 남는 피해 비율(Lv.6 전).</summary>
         public const double RailFalloff = 0.8d;
 
-        /// <summary>레일건 길이(칸). 기본 6, Lv.3 8, Lv.9 12.</summary>
-        public static int RailLength(int tier) => tier >= 3 ? 12 : tier >= 1 ? 8 : 6;
+        /// <summary>레일건 길이(칸). 기본 6, Lv.3 8, Lv.9 12, 특성 연구 4단계 16.</summary>
+        public static int RailLength(int tier) => tier >= 4 ? 16 : tier >= 3 ? 12 : tier >= 1 ? 8 : 6;
 
         /// <summary>
         /// 레일건이 지나는 칸. origin에서 target 쪽으로 length칸까지 반 칸씩 나아가며 지나는 칸을 순서대로 모은다.
@@ -387,11 +440,11 @@ namespace SpaceJunkCleaner
             return railCells;
         }
 
-        /// <summary>플라스마 장판이 덮는 칸(중심 기준). 기본 3×3, Lv.3 십자 2칸 추가, Lv.6부터 5×5.</summary>
+        /// <summary>플라스마 장판이 덮는 칸(중심 기준). 기본 3×3, Lv.3 십자 2칸 추가, Lv.6부터 5×5, 특성 연구 4단계 7×7.</summary>
         public static List<Vector2Int> PlasmaArea(int tier)
         {
             plasmaArea.Clear();
-            int radius = tier >= 2 ? 2 : 1;
+            int radius = tier >= 4 ? 3 : tier >= 2 ? 2 : 1;
             for (int y = -radius; y <= radius; y++)
             for (int x = -radius; x <= radius; x++)
                 plasmaArea.Add(new Vector2Int(x, y));

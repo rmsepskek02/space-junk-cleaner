@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace SpaceJunkCleaner
@@ -14,6 +15,7 @@ namespace SpaceJunkCleaner
         private static readonly Color PlasmaColor = new(0.84f, 0.5f, 1f);
 
         private int railFrame = -1;
+        private readonly List<Vector2Int> railDrawn = new();
         private int plasmaFrame = -1;
 
         private Vector3 Muzzle => robot.position + robot.up * 0.36f;
@@ -29,13 +31,16 @@ namespace SpaceJunkCleaner
                     return true;
                 case CleanupWeapon.Railgun when effects.HasRailArt:
                 {
-                    // 한 번 쏠 때 여러 잔해를 꿰뚫어도 빛줄기는 한 번만 끝까지 긋고, 맞힌 곳마다 불꽃을 튀긴다.
+                    // 한 번 쏠 때 여러 잔해를 꿰뚫어도 빛줄기는 줄마다 한 번만 끝까지 긋고, 맞힌 곳마다 불꽃을 튀긴다.
+                    // 특성 연구 5단계의 두 번째 줄은 이미 그은 줄 밖의 칸을 맞히므로 따로 긋는다.
                     Vector3 direction = (end - ToWorld(cell)).normalized;
-                    if (railFrame != Time.frameCount)
+                    if (railFrame != Time.frameCount || !railDrawn.Contains(coordinate))
                     {
                         railFrame = Time.frameCount;
                         int length = CleanupCombat.RailLength(run.TraitTier(weapon));
                         var cells = CleanupCombat.RailCells(grid, cell, coordinate, length);
+                        railDrawn.Clear();
+                        railDrawn.AddRange(cells);
                         Vector3 last = cells.Count > 0 ? ToWorld(cells[cells.Count - 1]) : end;
                         effects.PlayRail(Muzzle, last, RailColor);
                     }
@@ -46,12 +51,12 @@ namespace SpaceJunkCleaner
                     effects.PlayDrone(robot.position, end, DroneColor);
                     return true;
                 case CleanupWeapon.Plasma when effects.HasPlasmaArt:
-                    // 장판 중심(from)에 한 번만 깐다. 크기는 특성 단계에 맞춘다(3×3, 십자 2칸, 5×5).
+                    // 장판 중심(from)에 한 번만 깐다. 크기는 특성 단계에 맞춘다(3×3, 십자 2칸, 5×5, 7×7).
                     if (plasmaFrame != Time.frameCount)
                     {
                         plasmaFrame = Time.frameCount;
                         int tier = run.TraitTier(weapon);
-                        effects.PlayPlasma(ToWorld(from), tier >= 2 ? 5.2f : tier == 1 ? 4.4f : 3.2f, PlasmaColor);
+                        effects.PlayPlasma(ToWorld(from), tier >= 4 ? 7.2f : tier >= 2 ? 5.2f : tier == 1 ? 4.4f : 3.2f, PlasmaColor);
                     }
                     return true;
                 default:

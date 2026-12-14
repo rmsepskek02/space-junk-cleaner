@@ -783,6 +783,15 @@ namespace SpaceJunkCleaner
                 fill = run.AutoUpgradeOn ? Mint : Rail;
                 ink = run.AutoUpgradeOn ? Ink : Muted;
             }
+            else if (!run.ResearchUnlocked(row.Kind))
+            {
+                // 무기 특성 연구: 그 무기가 Lv.9가 되기 전에는 잠긴 줄(12-15).
+                row.Effect.text = $"Lv.9 달성 시 열림 · {state.EffectText(row.Kind)}";
+                row.Price.text = "잠김";
+                interactable = false;
+                fill = Rail;
+                ink = Muted;
+            }
             else if (state.IsMaxed(row.Kind))
             {
                 row.Price.text = "최대";
@@ -988,14 +997,21 @@ namespace SpaceJunkCleaner
         private static Color LevelColor(int level) =>
             GradeColors[level >= 11 ? GradeColors.Length - 1 : Mathf.Min(CleanupCombat.TraitTier(level), GradeColors.Length - 2)];
 
-        /// <summary>무기 상세 한 줄. 예: "연쇄 방전기 Lv.4 · 피해 ×1.73 · Lv.6 방전이 또 한 번 더 튐".</summary>
+        /// <summary>
+        /// 무기 상세 한 줄. 예: "연쇄 방전기 Lv.4 · 피해 ×1.73 · Lv.6 방전이 또 한 번 더 튐".
+        /// Lv.9 이상이면 특성 연구 4·5단계 중 다음 단계(연구 탭에서 산다)나 완료를 보여 준다(12-15).
+        /// </summary>
         private static string WeaponDetail(CleanupRun run, CleanupWeapon weapon)
         {
             int level = run.LevelOf(weapon);
             string text = $"{CleanupCombat.Name(weapon)} {CleanupCombat.LevelName(level)} · 피해 ×{CleanupCombat.LevelMultiplier(level):0.##}";
             int next = CleanupCombat.NextTraitLevel(level);
-            return next < 0 ? text + " · 특성 최대" :
-                text + $" · {CleanupCombat.LevelName(next)} {CleanupCombat.TraitText(weapon, CleanupCombat.TraitTier(next))}";
+            if (next >= 0)
+                return text + $" · {CleanupCombat.LevelName(next)} {CleanupCombat.TraitText(weapon, CleanupCombat.TraitTier(next))}";
+            int researched = run.Research.TraitResearch(weapon);
+            ResearchKind kind = CleanupResearch.TraitOf(weapon);
+            return researched >= CleanupResearch.MaxLevel(kind) ? text + " · 특성 연구 완료"
+                : text + $" · 연구 {researched + 4}단계 {CleanupCombat.TraitText(weapon, researched + 4)}";
         }
 
         // 무기 칸 왼쪽 위의 레벨 글자(Lv.N).

@@ -10,7 +10,10 @@ namespace SpaceJunkCleaner
         // 12-14 4단계. 보조 무기 특화(무기 번호 + 9), 자원·이동·치명타.
         PulseMastery = 10, FocusedMastery = 11, ChainMastery = 12, TwinMastery = 13, CutterMastery = 14,
         MissileMastery = 15, RailgunMastery = 16, DroneMastery = 17, PlasmaMastery = 18,
-        PartsWorkshop = 19, ChipAmplifier = 20, SpecialDebris = 21, Thruster = 22, Critical = 23
+        PartsWorkshop = 19, ChipAmplifier = 20, SpecialDebris = 21, Thruster = 22, Critical = 23,
+        // 12-15 무기 고유 특성 연구(무기 번호 + 23). Lv.9 무기의 특성 4·5단계.
+        PulseTrait = 24, FocusedTrait = 25, ChainTrait = 26, TwinTrait = 27, CutterTrait = 28,
+        MissileTrait = 29, RailgunTrait = 30, DroneTrait = 31, PlasmaTrait = 32
     }
 
     /// <summary>
@@ -20,9 +23,13 @@ namespace SpaceJunkCleaner
     /// </summary>
     internal sealed class CleanupResearch
     {
-        public const int Count = 24;
+        public const int Count = 33;
         /// <summary>무기 특화 연구가 시작하는 번호(보조 무기 번호를 더한다).</summary>
         public const int MasteryOffset = 9;
+        /// <summary>무기 고유 특성 연구가 시작하는 번호(보조 무기 번호를 더한다).</summary>
+        public const int TraitOffset = 23;
+        /// <summary>특성 연구 단계별 가격(12-15 임시 값, 밸런싱에서 정한다). 단계 수 = 레벨 상한(4·5단계).</summary>
+        private static readonly int[] TraitCosts = { 40, 120 };
         // 12-14 4단계 임시 값. 밸런싱에서 정한다.
         public const double MasteryPerLevel = 1.2d;
         public const double WorkshopPerLevel = 0.25d;
@@ -54,9 +61,11 @@ namespace SpaceJunkCleaner
         public static ResearchKind[] All { get; } =
         {
             ResearchKind.Pierce, ResearchKind.Power, ResearchKind.Critical,
-            ResearchKind.PulseMastery, ResearchKind.FocusedMastery, ResearchKind.ChainMastery, ResearchKind.TwinMastery,
-            ResearchKind.CutterMastery, ResearchKind.MissileMastery, ResearchKind.RailgunMastery, ResearchKind.DroneMastery,
-            ResearchKind.PlasmaMastery,
+            ResearchKind.PulseMastery, ResearchKind.PulseTrait, ResearchKind.FocusedMastery, ResearchKind.FocusedTrait,
+            ResearchKind.ChainMastery, ResearchKind.ChainTrait, ResearchKind.TwinMastery, ResearchKind.TwinTrait,
+            ResearchKind.CutterMastery, ResearchKind.CutterTrait, ResearchKind.MissileMastery, ResearchKind.MissileTrait,
+            ResearchKind.RailgunMastery, ResearchKind.RailgunTrait, ResearchKind.DroneMastery, ResearchKind.DroneTrait,
+            ResearchKind.PlasmaMastery, ResearchKind.PlasmaTrait,
             ResearchKind.Analysis, ResearchKind.Launch, ResearchKind.PartsWorkshop, ResearchKind.ChipAmplifier,
             ResearchKind.SpecialDebris,
             ResearchKind.BossTime, ResearchKind.ShieldBreak, ResearchKind.DroneJam, ResearchKind.FragmentGuard,
@@ -69,10 +78,16 @@ namespace SpaceJunkCleaner
         public static bool IsMastery(ResearchKind kind) => kind >= ResearchKind.PulseMastery && kind <= ResearchKind.PlasmaMastery;
         public static CleanupWeapon MasteryWeapon(ResearchKind kind) => (CleanupWeapon)((int)kind - MasteryOffset);
         public static ResearchKind MasteryOf(CleanupWeapon weapon) => (ResearchKind)((int)weapon + MasteryOffset);
+        public static bool IsTrait(ResearchKind kind) => kind >= ResearchKind.PulseTrait && kind <= ResearchKind.PlasmaTrait;
+        public static CleanupWeapon TraitWeapon(ResearchKind kind) => (CleanupWeapon)((int)kind - TraitOffset);
+        public static ResearchKind TraitOf(CleanupWeapon weapon) => (ResearchKind)((int)weapon + TraitOffset);
+        /// <summary>특성 연구 효과가 붙는 레벨 특성 단계(Lv.9 = 3단계). 이 단계에 이른 무기만 연구 단계를 더한다.</summary>
+        public const int TraitResearchFromTier = 3;
 
         public static string Name(ResearchKind kind) => kind switch
         {
             _ when IsMastery(kind) => $"{CleanupCombat.Name(MasteryWeapon(kind))} 특화",
+            _ when IsTrait(kind) => $"{CleanupCombat.Name(TraitWeapon(kind))} 특성",
             ResearchKind.PartsWorkshop => "부품 공방",
             ResearchKind.ChipAmplifier => "칩 증폭기",
             ResearchKind.SpecialDebris => "특수 잔해 연구",
@@ -93,7 +108,7 @@ namespace SpaceJunkCleaner
         public static string Group(ResearchKind kind) => kind switch
         {
             ResearchKind.Pierce or ResearchKind.Power or ResearchKind.Critical => "공격",
-            _ when IsMastery(kind) => "무기 특화",
+            _ when IsMastery(kind) || IsTrait(kind) => "무기 특화",
             ResearchKind.AutoUpgrade or ResearchKind.LongSettle or ResearchKind.Thruster => "편의",
             ResearchKind.BossTime or ResearchKind.ShieldBreak or ResearchKind.DroneJam or ResearchKind.FragmentGuard => "보스 대응",
             _ => "자원"
@@ -110,6 +125,7 @@ namespace SpaceJunkCleaner
             ResearchKind.ChipAmplifier => AmplifierCosts.Length,
             ResearchKind.SpecialDebris => SpecialDebrisCosts.Length,
             ResearchKind.Critical => CriticalCosts.Length,
+            _ when IsTrait(kind) => TraitCosts.Length,
             _ => int.MaxValue
         };
 
@@ -147,6 +163,7 @@ namespace SpaceJunkCleaner
                 ResearchKind.ChipAmplifier => AmplifierCosts[next - 1],
                 ResearchKind.SpecialDebris => SpecialDebrisCosts[next - 1],
                 ResearchKind.Critical => CriticalCosts[next - 1],
+                _ when IsTrait(kind) => TraitCosts[next - 1],
                 _ => AutoUpgradeCost
             };
         }
@@ -170,6 +187,8 @@ namespace SpaceJunkCleaner
         /// <summary>보조 무기 특화 피해 배율(기본 레이저는 1).</summary>
         public double WeaponMultiplier(CleanupWeapon weapon) =>
             weapon == CleanupWeapon.Laser ? 1d : Math.Pow(MasteryPerLevel, levels[(int)MasteryOf(weapon)]);
+        /// <summary>무기 고유 특성 연구 단계(0~2). Lv.9 이상인 무기의 특성 4·5단계가 된다.</summary>
+        public int TraitResearch(CleanupWeapon weapon) => weapon == CleanupWeapon.Laser ? 0 : levels[(int)TraitOf(weapon)];
         /// <summary>처음 깬 스테이지 부품 배율(부품 공방).</summary>
         public double PartsMultiplier => 1d + WorkshopPerLevel * levels[(int)ResearchKind.PartsWorkshop];
         /// <summary>귀환 칩 배율(칩 증폭기).</summary>
@@ -192,6 +211,12 @@ namespace SpaceJunkCleaner
             bool maxed = IsMaxed(kind);
             if (IsMastery(kind))
                 return $"{CleanupCombat.Name(MasteryWeapon(kind))} 피해 ×{Math.Pow(MasteryPerLevel, level):0.##} → ×{Math.Pow(MasteryPerLevel, level + 1):0.##}";
+            if (IsTrait(kind))
+            {
+                CleanupWeapon weapon = TraitWeapon(kind);
+                return maxed ? $"5단계 {CleanupCombat.TraitText(weapon, 5)}(최대)"
+                    : $"{level + 4}단계 {CleanupCombat.TraitText(weapon, level + 4)}";
+            }
             return kind switch
             {
                 ResearchKind.PartsWorkshop => maxed ? $"스테이지 부품 ×{PartsMultiplier:0.##}(최대)" :

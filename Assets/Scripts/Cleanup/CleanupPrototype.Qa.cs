@@ -42,6 +42,7 @@ namespace SpaceJunkCleaner
         public void QaJump(int stage) => ApplyQa(data => CleanupQa.JumpTo(data, stage));
         public void QaStrengthen() => ApplyQa(CleanupQa.Strengthen);
         public void QaResources() => ApplyQa(data => CleanupQa.AddResources(data, 10d, 1000, 1000));
+        public void QaWeapons() => ApplyQa(CleanupQa.WeaponsBeforeLevelNine);
         public void QaRewind(double hours) => ApplyQa(data => CleanupQa.Rewind(data, UtcNow(), hours));
         public void QaResetHints()
         {

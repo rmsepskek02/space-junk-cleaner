@@ -17,7 +17,7 @@ namespace SpaceJunkCleaner
 
         public bool IsQaOpen => qaOverlay && qaOverlay.activeSelf;
 
-        public void ConfigureQa(UnityAction<int> jump, UnityAction strengthen, UnityAction resources,
+        public void ConfigureQa(UnityAction<int> jump, UnityAction strengthen, UnityAction resources, UnityAction weapons,
             UnityAction<double> rewind, UnityAction resetHints)
         {
             if (!CleanupQa.Enabled || qaOverlay)
@@ -61,7 +61,8 @@ namespace SpaceJunkCleaner
             y = QaSection(window, "능력치", y - 4f);
             y = QaButtons(window, new (string, UnityAction)[]
             {
-                ("보스 적정 강화", strengthen), ("고철 ×10 · 부품·칩 +1000", resources)
+                ("보스 적정 강화", strengthen), ("고철 ×10 · 부품·칩 +1000", resources),
+                ("무기 Lv.9 합성 직전", weapons)
             }, 2, y);
             y = QaSection(window, "오프라인 (저장 시각 되감기)", y - 4f);
             y = QaButtons(window, new (string, UnityAction)[]

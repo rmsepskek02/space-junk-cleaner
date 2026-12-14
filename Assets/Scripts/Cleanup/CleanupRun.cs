@@ -212,7 +212,18 @@ namespace SpaceJunkCleaner
         }
 
         /// <summary>그 무기의 특성 단계(Lv.3·6·9에서 하나씩).</summary>
-        public int TraitTier(CleanupWeapon weapon) => weapon == CleanupWeapon.Laser ? 0 : CleanupCombat.TraitTier(LevelOf(weapon));
+        public int TraitTier(CleanupWeapon weapon)
+        {
+            if (weapon == CleanupWeapon.Laser)
+                return 0;
+            // 레벨 특성(0~3)에, Lv.9(3단계) 이상이면 특성 연구 단계(0~2)를 더해 4·5단계가 된다(12-15).
+            int tier = CleanupCombat.TraitTier(LevelOf(weapon));
+            return tier >= CleanupResearch.TraitResearchFromTier ? tier + Research.TraitResearch(weapon) : tier;
+        }
+
+        /// <summary>특성 연구를 살 수 있을 만큼 무기가 자랐는가(Lv.9 이상).</summary>
+        public bool TraitResearchReady(CleanupWeapon weapon) =>
+            weapon != CleanupWeapon.Laser && CleanupCombat.TraitTier(LevelOf(weapon)) >= CleanupResearch.TraitResearchFromTier;
 
         /// <summary>지금 합칠 수 있는 쌍의 수.</summary>
         public int MergeableCount
@@ -335,6 +346,7 @@ namespace SpaceJunkCleaner
         public bool ResearchUnlocked(ResearchKind kind) => kind switch
         {
             _ when CleanupResearch.IsMastery(kind) => IsUnlocked(CleanupResearch.MasteryWeapon(kind)),
+            _ when CleanupResearch.IsTrait(kind) => TraitResearchReady(CleanupResearch.TraitWeapon(kind)),
             ResearchKind.PartsWorkshop => DrawCount > 0,
             ResearchKind.ChipAmplifier => Returns > 0,
             ResearchKind.SpecialDebris => BestStage >= CleanupStage.CrateFromStage,
@@ -342,6 +354,11 @@ namespace SpaceJunkCleaner
             ResearchKind.Critical => CleanupStage.ChapterOf(BestStage) >= CleanupJourney.FirstDestinationChapter,
             _ => true
         };
+
+        /// <summary>연구 탭에 줄을 보여 주는가. 특성 연구는 무기를 가졌으면 Lv.9 전에도 잠긴 줄로 보인다(12-15).</summary>
+        public bool ResearchVisible(ResearchKind kind) => CleanupResearch.IsTrait(kind)
+            ? IsUnlocked(CleanupResearch.TraitWeapon(kind))
+            : ResearchUnlocked(kind);
 
         /// <summary>기본 레이저 색 단계(1~4). 공격력 레벨 10·25·50에서 오른다.</summary>
         public int LaserTier

@@ -192,7 +192,7 @@ namespace SpaceJunkCleaner
             hud.ShopBought += BuyShopOffer;
             HookDaily();
             HookAchievements();
-            hud.ConfigureQa(QaJump, QaStrengthen, QaResources, QaRewind, QaResetHints);
+            hud.ConfigureQa(QaJump, QaStrengthen, QaResources, QaWeapons, QaRewind, QaResetHints);
             var authentication = PlayGamesAuthentication.Instance;
             bool requiresLogin = authentication && (restored == null || saveSlots.ActivePlayer.Length == 0);
             hud.BuildAccountPanel(requiresLogin, splash, () =>
@@ -451,6 +451,7 @@ namespace SpaceJunkCleaner
             settleFrom = run.Info.Name;
             settleScrap = run.Scrap;
             settleBest = run.BestStage;
+            settleLevels = CleanupOffline.Levels(run);
             settleNow = now;
             settleCapped = elapsed > run.Research.OfflineCapSeconds;
             settling = new CleanupOffline.Session(grid, run, removed, cell,
@@ -490,6 +491,7 @@ namespace SpaceJunkCleaner
                 double earned = run.Scrap - settleScrap + result.UpgradeScrap;
                 int[] upgradesAfter = run.Upgrades.Levels;
                 int[] levelsAfter = CleanupOffline.Levels(run);
+                NoteTraitResearch(settleLevels, levelsAfter);
                 string from = settleFrom, to = run.Info.Name;
                 bool capped = settleCapped;
                 int capMinutes = (int)(run.Research.OfflineCapSeconds / 60d);
@@ -1238,8 +1240,21 @@ namespace SpaceJunkCleaner
                 changed = true;
                 reveal?.Enqueue((CleanupWeapon)(i + 1), before[i], after[i]);
             }
+            NoteTraitResearch(before, after);
             if (changed)
                 UpdateLens();
+        }
+
+        /// <summary>
+        /// 무기가 처음 Lv.9에 닿으면 특성 연구가 열렸다고 알린다(12-15). 레벨은 귀환해도 줄지 않으므로 한 번만 뜬다.
+        /// 온라인 레벨 상승과 오프라인 정산 모두 부른다.
+        /// </summary>
+        private void NoteTraitResearch(int[] before, int[] after)
+        {
+            for (int i = 0; i < after.Length; i++)
+                if (CleanupCombat.TraitTier(before[i]) < CleanupResearch.TraitResearchFromTier &&
+                    CleanupCombat.TraitTier(after[i]) >= CleanupResearch.TraitResearchFromTier)
+                    Notify($"{CleanupCombat.Name((CleanupWeapon)(i + 1))} 특성 연구가 열렸어요", new Color(0.84f, 0.62f, 1f));
         }
 
         // 임무 창에서 보상 받기. 칩·부품을 더하고 저장한다(부품이 생기면 자동 뽑기가 바로 쓸 수 있다).

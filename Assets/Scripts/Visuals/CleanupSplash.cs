@@ -22,6 +22,8 @@ namespace SpaceJunkCleaner
 
         private CanvasGroup group;
         private RectTransform robot;
+        private Image robotImage;
+        private CleanupRobotPreview dressed;
         private RectTransform titleRect;
         private TextMeshProUGUI hint;
         private Image[] stars;
@@ -90,7 +92,7 @@ namespace SpaceJunkCleaner
             robot = Rect("Robot", back);
             robot.anchorMin = robot.anchorMax = new Vector2(0.5f, 0.6f);
             robot.sizeDelta = new Vector2(170f, 170f);
-            Image robotImage = robot.gameObject.AddComponent<Image>();
+            robotImage = robot.gameObject.AddComponent<Image>();
             robotImage.sprite = CleanupArt.RobotBody;
             robotImage.preserveAspect = true;
             robotImage.raycastTarget = false;
@@ -102,6 +104,17 @@ namespace SpaceJunkCleaner
             Text("Subtitle", back, "Space Junk Cleaner", UiFonts.Light, 22, Sub, 0.355f);
             hint = Text("Hint", back, "화면을 누르면 시작", UiFonts.Light, 18, Hint, 0.16f);
             Animate();
+        }
+
+        /// <summary>저장을 읽은 뒤 장착한 외형으로 로봇을 다시 그린다(12-14).</summary>
+        public void Dress(CleanupWardrobe wardrobe, int bestStage)
+        {
+            if (!robot || !CleanupArt.RobotBody)
+                return;
+            dressed ??= new CleanupRobotPreview(robot, robot.sizeDelta.x);
+            // 오라가 몸체 뒤에 오도록 기존 몸체 그림은 끄고 미리보기가 모두 그린다.
+            robotImage.enabled = false;
+            dressed.Dress(wardrobe, bestStage);
         }
 
         private void Update()
@@ -141,6 +154,7 @@ namespace SpaceJunkCleaner
         private void Animate()
         {
             robot.anchoredPosition = new Vector2(0f, 10f * Mathf.Sin(age * 2.2f));
+            dressed?.Animate(age);
             robot.localRotation = Quaternion.Euler(0f, 0f, 4f * Mathf.Sin(age * 1.4f));
             // 제목은 처음 0.4초 동안 살짝 커지며 나타난다.
             float pop = Mathf.Clamp01(age / 0.4f);

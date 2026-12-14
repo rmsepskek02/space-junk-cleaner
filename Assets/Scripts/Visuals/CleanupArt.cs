@@ -39,6 +39,11 @@ namespace SpaceJunkCleaner
         [SerializeField] private Sprite[] backdropNebulae;
         [SerializeField] private Sprite backdropStarDot;
         [SerializeField] private Sprite backdropStarGlint;
+        // 외형 부품(12-14). CleanupCosmetics의 종류별 순서와 같다. 문양·무늬·오라의 0번(없음)은 비워 둔다.
+        [SerializeField] private Sprite[] robotColors;
+        [SerializeField] private Sprite[] cosmeticEmblems;
+        [SerializeField] private Sprite[] cosmeticPatterns;
+        [SerializeField] private Sprite[] cosmeticAuras;
 
         private static CleanupArt instance;
         private static bool loaded;
@@ -62,6 +67,22 @@ namespace SpaceJunkCleaner
         public static Sprite BossDrone => Instance ? Instance.bossDrone : null;
         public static Sprite DebrisFuel => Instance ? Instance.debrisFuel : null;
         public static Sprite DebrisCrate => Instance ? Instance.debrisCrate : null;
+
+        /// <summary>외형 그림. 색상은 로봇 몸체 전체, 문양·무늬는 몸체 위 겹침(1칸), 오라는 로봇 뒤 2칸 그림.</summary>
+        public static Sprite Cosmetic(CosmeticItem item)
+        {
+            if (!Instance || item == null)
+                return null;
+            Sprite[] list = item.Kind switch
+            {
+                CosmeticKind.Color => Instance.robotColors,
+                CosmeticKind.Emblem => Instance.cosmeticEmblems,
+                CosmeticKind.Pattern => Instance.cosmeticPatterns,
+                _ => Instance.cosmeticAuras
+            };
+            Sprite sprite = list != null && item.Index < list.Length ? list[item.Index] : null;
+            return item.Kind == CosmeticKind.Color && !sprite ? Instance.robotBody : sprite;
+        }
 
         public static Sprite BossBodyFor(BossKind kind) => !Instance ? null : kind switch
         {

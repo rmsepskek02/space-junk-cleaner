@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- 상점 아이콘 01: 별 장식이 달린 쇼핑백. 화면 오른쪽 임무 버튼 아래 상점 버튼. 원색으로 쓴다. -->
+  <path d="M22 22 C22 10 42 10 42 22" fill="none" stroke="#111a24" stroke-width="7" stroke-linecap="round"/>
+  <path d="M22 22 C22 10 42 10 42 22" fill="none" stroke="#8c9aa8" stroke-width="3" stroke-linecap="round"/>
+  <path d="M11 20 H53 L50 58 H14 Z" fill="#a88cff" stroke="#111a24" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M15 24 H49 L48 32 H16 Z" fill="#c7b6ff"/>
+  <path d="M32 31 l3.5 7 l7.5 1 l-5.5 5.2 l1.4 7.5 l-6.9-3.7 l-6.9 3.7 l1.4-7.5 l-5.5-5.2 l7.5-1 z" fill="#ffd66b" stroke="#111a24" stroke-width="2.5" stroke-linejoin="round"/>
+</svg>

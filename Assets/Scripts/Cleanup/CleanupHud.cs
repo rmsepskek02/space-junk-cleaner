@@ -14,7 +14,7 @@ namespace SpaceJunkCleaner
     /// </summary>
     internal sealed partial class CleanupHud
     {
-        private enum Tab { Upgrade, Weapon, Research }
+        private enum Tab { Upgrade, Weapon, Research, Wardrobe }
 
         private static readonly Color Panel = new(0.058f, 0.103f, 0.16f, 0.96f);
         private static readonly Color Rail = new(0.14f, 0.23f, 0.31f);
@@ -52,7 +52,7 @@ namespace SpaceJunkCleaner
         private readonly RectTransform panel;
         private readonly RectTransform topFrame;
         private readonly (Tab Tab, Button Button, TextMeshProUGUI Label)[] tabs;
-        private readonly GameObject[] tabContents = new GameObject[3];
+        private readonly GameObject[] tabContents = new GameObject[4];
         private readonly (Button Button, TextMeshProUGUI Label)[] buyModes = new (Button, TextMeshProUGUI)[3];
         private readonly (UpgradeKind Kind, TextMeshProUGUI Title, TextMeshProUGUI Effect, Button Button, TextMeshProUGUI Price)[] upgrades;
         private readonly (Button Button, TextMeshProUGUI Label, Image Icon)[] weaponSlots = new (Button, TextMeshProUGUI, Image)[CleanupCombat.SlotCount];
@@ -205,6 +205,7 @@ namespace SpaceJunkCleaner
             soundIcon = AddAudioToggle(top, "Sound toggle", UiArt.IconSound, -206f, () => CleanupAudio.Instance?.ToggleSfx());
 
             BuildMissionButton(onClaimMission);
+            BuildShopButton();
             BuildBossBar();
 
             // 스테이지 완료 띠. 잠깐 떴다 사라진다.
@@ -230,13 +231,15 @@ namespace SpaceJunkCleaner
             {
                 AddTab(panel, Tab.Upgrade, "강화", 0),
                 AddTab(panel, Tab.Weapon, "무기", 1),
-                AddTab(panel, Tab.Research, "연구", 2)
+                AddTab(panel, Tab.Research, "연구", 2),
+                AddTab(panel, Tab.Wardrobe, "외형", 3)
             };
 
             tabContents[(int)Tab.Upgrade] = BuildUpgradeTab(onBuy, out upgrades);
             tabContents[(int)Tab.Weapon] = BuildWeaponTab(onDraw, onToggleAuto, onToggleAutoMerge, onMerge,
                 out weaponHint, out drawButton, out autoButton, out mergeToggle, out mergeButton);
             tabContents[(int)Tab.Research] = BuildResearchTab(onResearch, out researchChips, out researchRecord, out research);
+            tabContents[(int)Tab.Wardrobe] = BuildWardrobeTab();
 
             // 오프라인 복귀 요약.
             // 뒤에서 청소가 계속되는 것이 보이도록 어둡게 덮는 정도를 낮춘다.
@@ -310,6 +313,7 @@ namespace SpaceJunkCleaner
 
             // 오프라인 정산을 여러 프레임에 나눠 계산하는 동안 보여 준다.
             BuildMissionWindow();
+            BuildShopWindow();
             RectTransform settlingDim = Overlay("Settling overlay", 0.6f);
             RectTransform settlingFrame = AddFrame("Settling", settlingDim);
             StretchRow(settlingFrame, 0.5f, -40f, 40f, 90f);
@@ -534,6 +538,7 @@ namespace SpaceJunkCleaner
         public void Tick(float delta)
         {
             AnimateHint(delta);
+            AnimateWardrobe(delta);
             AnimateOfflineReward(Time.unscaledDeltaTime);
             AnimateBossBar(delta);
             if (chipGainTime >= 0f)
@@ -712,6 +717,8 @@ namespace SpaceJunkCleaner
 
             RefreshWeaponSlots(run);
             RefreshMissions(run);
+            RefreshWardrobe(run);
+            RefreshShop(run);
 
             bool canReturn = run.CanReturn;
             returnLabel.text = canReturn ? $"기지 귀환  +{run.RunChips}" :
@@ -1096,10 +1103,11 @@ namespace SpaceJunkCleaner
         {
             (Button button, _) = AddButton(parent, text, Rail, () => OnTab(tab));
             var rect = (RectTransform)button.transform;
-            rect.anchorMin = new Vector2(column / 3f, 1f);
-            rect.anchorMax = new Vector2((column + 1) / 3f, 1f);
+            const int columns = 4;
+            rect.anchorMin = new Vector2(column / (float)columns, 1f);
+            rect.anchorMax = new Vector2((column + 1) / (float)columns, 1f);
             rect.offsetMin = new Vector2(column == 0 ? 12f : 4f, -54f);
-            rect.offsetMax = new Vector2(column == 2 ? -12f : -4f, -10f);
+            rect.offsetMax = new Vector2(column == columns - 1 ? -12f : -4f, -10f);
             TextMeshProUGUI label = AddLabel(rect, text, 18, Muted, TextAlignmentOptions.Center, 0.5f, -20f, 20f, bold: true);
             return (tab, button, label);
         }
@@ -1184,6 +1192,8 @@ namespace SpaceJunkCleaner
             activeTab = tab;
             if (tab == Tab.Weapon && !collapsed)
                 weaponNew = false;
+            if (tab == Tab.Wardrobe && !collapsed)
+                OpenedWardrobe();
             panel.offsetMax = new Vector2(-14f, 12f + (collapsed ? CollapsedHeight : ExpandedHeight));
             for (int i = 0; i < tabContents.Length; i++)
                 tabContents[i].SetActive(!collapsed && i == (int)tab);
@@ -1209,7 +1219,8 @@ namespace SpaceJunkCleaner
         {
             Tab.Upgrade => "강화",
             Tab.Weapon => weaponNew ? "무기 <color=#FFD66B>!</color>" : "무기",
-            _ => "연구"
+            Tab.Research => "연구",
+            _ => wardrobeNew ? "외형 <color=#FFD66B>!</color>" : "외형"
         };
 
         /// <summary>무기 칸. iconSize가 0보다 크면 위쪽에 무기 그림, 아래에 작은 이름을 둔다.</summary>

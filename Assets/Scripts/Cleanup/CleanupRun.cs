@@ -38,6 +38,7 @@ namespace SpaceJunkCleaner
             Research.Restore(saved?.research);
             Missions.Restore(saved?.missionStats, saved?.missionClaimed ?? 0, saved?.missionTiers);
             Hints = new CleanupHints(saved?.hintsSeen ?? 0);
+            Wardrobe = new CleanupWardrobe(saved?.cosmetics, saved?.devCosmetics);
             Chips = Math.Max(0, saved?.chips ?? 0);
             RunChips = Math.Max(0, saved?.runChips ?? 0);
             AutoUpgradeOn = saved?.autoUpgradeOn ?? false;
@@ -60,6 +61,8 @@ namespace SpaceJunkCleaner
         public CleanupMissions Missions { get; } = new();
         /// <summary>튜토리얼 말풍선에서 본 안내(저장 형식 11).</summary>
         public CleanupHints Hints { get; }
+        /// <summary>외형 장착과 개발용 해금(12-14). 능력치에는 영향이 없다.</summary>
+        public CleanupWardrobe Wardrobe { get; }
 
         /// <summary>임무 보상을 더한다(임무 창에서 받을 때만).</summary>
         public void GrantMissionReward(MissionReward reward, int amount)

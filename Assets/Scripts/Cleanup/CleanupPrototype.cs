@@ -171,6 +171,8 @@ namespace SpaceJunkCleaner
             int stageIndex = restored?.stage ?? 1;
             grid = CleanupStage.Build(stageIndex, restored?.layoutVersion);
             run = new CleanupRun(restored, grid.Remaining);
+            if (splash)
+                splash.Dress(run.Wardrobe, run.BestStage);
             cell = restored?.cell ?? run.Info.StartCell;
             if (restored != null)
             {
@@ -184,6 +186,8 @@ namespace SpaceJunkCleaner
             hud = new CleanupHud(transform, BuyUpgrade, EquipWeapon, DrawWeapon, ToggleAutoDraw, ToggleAutoMerge, MergeNow,
                 BuyResearch, RequestReturn, ConfirmReturn, ClaimMission);
             hud.ConfigureOfflineBonus(ClaimOfflineBonus);
+            hud.CosmeticEquipped += EquipCosmetic;
+            hud.CosmeticsBought += BuyCosmetics;
             var authentication = PlayGamesAuthentication.Instance;
             bool requiresLogin = authentication && (restored == null || saveSlots.ActivePlayer.Length == 0);
             hud.BuildAccountPanel(requiresLogin, splash, () =>
@@ -247,6 +251,7 @@ namespace SpaceJunkCleaner
             ShowPendingSummary();
             TickTravelMap();
             TickHints();
+            TickCosmetics(delta);
             if (beam.enabled && (beamTime -= delta) <= 0f)
                 beam.enabled = false;
             if (pulseFlash.enabled)
@@ -463,6 +468,7 @@ namespace SpaceJunkCleaner
 
             SaveProgress(settleNow);
             NoteJourney(settleBest);
+            NoteCosmetics(settleBest);
             bool spent = result.AcquiredWeapons != 0 || result.UpgradeScrap > 0d || result.Draws > 0 || result.Merges > 0;
             if (result.Debris > 0 || result.StagesCleared > 0 || result.BossFails > 0 || spent)
             {
@@ -1112,6 +1118,7 @@ namespace SpaceJunkCleaner
                     run.AdvanceStage(grid.Remaining);
                     NoteJourney(bestBefore);
                     NoteLap(bestBefore);
+                    NoteCosmetics(bestBefore);
                     break;
             }
             transition = Transition.Next;
@@ -1340,7 +1347,7 @@ namespace SpaceJunkCleaner
             if (body && thruster)
             {
                 // 본체 그림의 레이저 발사구는 중심에서 0.36칸 앞이다. 불꽃은 흰색 그림에 상태 색을 입힌다.
-                AddRobotPart("Body", body, Vector2.zero, Vector2.one, Color.white, 6);
+                CreateCosmeticParts(AddRobotPart("Body", body, Vector2.zero, Vector2.one, Color.white, 6));
                 // 발사구 렌즈에 현재 레이저 레벨 색 빛을 겹친다.
                 if (CleanupArt.BackdropStarDot)
                     lens = AddRobotPart("Lens", CleanupArt.BackdropStarDot, new Vector2(0f, 0.36f), Vector2.one * 2.2f, mint, 7);

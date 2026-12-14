@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+<defs></defs>
+<circle cx="128" cy="176" r="27" fill="#ff9ccf"/><circle cx="128" cy="176" r="22" fill="#fff4fb"/><g transform="translate(128 176) scale(1.25)"><ellipse cx="0" cy="4" rx="7" ry="6" fill="#ff7fbf"/><circle cx="-8" cy="-4" r="3.2" fill="#ff7fbf"/><circle cx="-3" cy="-9" r="3.2" fill="#ff7fbf"/><circle cx="3" cy="-9" r="3.2" fill="#ff7fbf"/><circle cx="8" cy="-4" r="3.2" fill="#ff7fbf"/></g>
+</svg>

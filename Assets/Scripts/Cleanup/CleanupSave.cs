@@ -32,6 +32,10 @@ namespace SpaceJunkCleaner
         public int drawCount;
         // 형식 11(12-14). 튜토리얼 말풍선에서 본 안내(비트, HintKind 순서).
         public int hintsSeen;
+        // 형식 11(12-14). 외형: 장착한 색상·문양·무늬·오라 이름(CosmeticKind 순서)과 개발 빌드에서 얻은 유료 외형.
+        // 비어 있으면 기본 외형이다. 유료 소유권은 결제 연결 때 서버 기록으로 옮기고 개발용 목록은 버린다.
+        public string[] cosmetics;
+        public string[] devCosmetics;
         // 형식 4. 스테이지 진행과 상한 없는 업그레이드, 큰 수 고철.
         public int stage;
         public double scrapValue;
@@ -100,6 +104,8 @@ namespace SpaceJunkCleaner
                 missionClaimed = run.Missions.ClaimedGuides,
                 missionTiers = run.Missions.Tiers,
                 hintsSeen = run.Hints.Seen,
+                cosmetics = run.Wardrobe.EquippedIds(),
+                devCosmetics = run.Wardrobe.DevOwnedIds(),
                 autoMerge = run.AutoMerge,
                 drawCount = run.DrawCount,
                 stage = run.Stage,

@@ -20,7 +20,7 @@ namespace SpaceJunkCleaner
         public bool IsTravelMapOpen => travelMap;
 
         /// <summary>다른 창이 열려 있지 않아 여행 지도를 띄울 수 있는가.</summary>
-        public bool CanShowTravelMap => CanShowUpdateNotice && !IsOfflineRewardDelivering && !IsTravelMapOpen;
+        public bool CanShowTravelMap => CanShowUpdateNotice && !IsOfflineRewardDelivering && !IsTravelMapOpen && !IsShopOpen;
 
         public void ShowTravelMap(IReadOnlyList<string> stops, string next)
         {

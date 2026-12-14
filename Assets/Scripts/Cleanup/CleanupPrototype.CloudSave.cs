@@ -245,6 +245,7 @@ namespace SpaceJunkCleaner
             lastLocalSaveAt = progress.savedAtUtcMs;
             grid = CleanupStage.Build(progress.stage, progress.layoutVersion);
             run = new CleanupRun(progress, grid.Remaining);
+            ApplyCosmetics();
             cell = progress.cell;
             removed.Clear();
             removed.AddRange(progress.removed);

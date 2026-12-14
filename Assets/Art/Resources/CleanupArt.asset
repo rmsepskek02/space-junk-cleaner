@@ -52,3 +52,47 @@ MonoBehaviour:
   bossDrone: {fileID: 21300000, guid: d1bea6595ab44149a4a1f40b6bc4354b, type: 3}
   debrisFuel: {fileID: 21300000, guid: d6fbf2485f8e4796b8e78f466bdda1fd, type: 3}
   debrisCrate: {fileID: 21300000, guid: 78ca87e6795c44ad92658dd5873f93d1, type: 3}
+  robotColors:
+  - {fileID: 21300000, guid: faf5d97af22cd2727934e5a4134a23de, type: 3}
+  - {fileID: 21300000, guid: 4e484efc22fc4e7a9ce32bd66784cec1, type: 3}
+  - {fileID: 21300000, guid: 3bdb6ca7b6514ac79fb439336cc7016b, type: 3}
+  - {fileID: 21300000, guid: 5e5cf33810bf4e6991301af90715ee6e, type: 3}
+  - {fileID: 21300000, guid: ed6ff0e30fb446b8acaee0ced75c34f0, type: 3}
+  - {fileID: 21300000, guid: dac2e2c99a96494588df89e2483f7042, type: 3}
+  - {fileID: 21300000, guid: 152ebe5475904b1995428080599c78c7, type: 3}
+  - {fileID: 21300000, guid: a422f21053e843259fa64d6e4b3f231d, type: 3}
+  - {fileID: 21300000, guid: 64879afebc8e481b949656bdcb6e4374, type: 3}
+  - {fileID: 21300000, guid: 8d0f30a9185b44cc951bb5c89b0968fc, type: 3}
+  - {fileID: 21300000, guid: d95ab912303b472d9130c1de94ac0126, type: 3}
+  - {fileID: 21300000, guid: 1639a779f1064277aac1b6e6870cf511, type: 3}
+  cosmeticEmblems:
+  - {fileID: 0}
+  - {fileID: 21300000, guid: 0de2dc499d7043ee9f653861ffc39468, type: 3}
+  - {fileID: 21300000, guid: d9ee3bfc4d614a72a1f0a44771ec72e2, type: 3}
+  - {fileID: 21300000, guid: 09675bfadbd84f8ea24f8bdbfbb3c760, type: 3}
+  - {fileID: 21300000, guid: 986d9f9772f1411dbb742983c2a41499, type: 3}
+  - {fileID: 21300000, guid: 6eec08caff75428eb2cb8b416ae10549, type: 3}
+  - {fileID: 21300000, guid: c67c2ae469b544ff823a13dcd99413bd, type: 3}
+  - {fileID: 21300000, guid: 5d8e476608474c3292461a257219ea41, type: 3}
+  - {fileID: 21300000, guid: 8ff410a1857d432a816bb635c07a5a2f, type: 3}
+  - {fileID: 21300000, guid: 829119c3d8be430291068a797965720d, type: 3}
+  cosmeticPatterns:
+  - {fileID: 0}
+  - {fileID: 21300000, guid: 046d03e22bc64de7a278e7b6172a4312, type: 3}
+  - {fileID: 21300000, guid: 29d202d351fc4abfbadb4aaa769d676c, type: 3}
+  - {fileID: 21300000, guid: e944ac89f0a941bc96ba8bd798943df6, type: 3}
+  - {fileID: 21300000, guid: 60497828518d41999126078a574ae12c, type: 3}
+  - {fileID: 21300000, guid: 67c5d08e3d374d90a91d723660bc95a0, type: 3}
+  - {fileID: 21300000, guid: e9d7e05953e64dc4b7094829f757532d, type: 3}
+  - {fileID: 21300000, guid: b274a0d419754d5b8f93338403cde1f0, type: 3}
+  - {fileID: 21300000, guid: 0303bd46c1ac436fa8b6d5469c6bf4f5, type: 3}
+  cosmeticAuras:
+  - {fileID: 0}
+  - {fileID: 21300000, guid: ebeabcbb1b38441bb6a94eab4eb13d9b, type: 3}
+  - {fileID: 21300000, guid: c257bd840b644ceab58006eb720eb266, type: 3}
+  - {fileID: 21300000, guid: a5c195dde9604f7993e6b7f2e145e076, type: 3}
+  - {fileID: 21300000, guid: b048918bf980405196ca80a3a3d443c2, type: 3}
+  - {fileID: 21300000, guid: 7f80c158497c43c989bfeac71da0ba98, type: 3}
+  - {fileID: 21300000, guid: 209a3d8587bf405da40ac240e32c16c9, type: 3}
+  - {fileID: 21300000, guid: 07902c02e41543db933dc7774358db51, type: 3}
+  - {fileID: 21300000, guid: 9852317ee1a140a1a2824e611f817e31, type: 3}

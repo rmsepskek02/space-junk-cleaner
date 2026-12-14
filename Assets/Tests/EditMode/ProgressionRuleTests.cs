@@ -112,17 +112,16 @@ namespace SpaceJunkCleaner.Tests
         }
 
         [Test]
-        public void DrawsUnlockEveryWeaponFirstThenRepeatBySeed()
+        public void DrawsGiveThreeWeaponsCheaplyThenRepeatBySeed()
         {
-            // 비용 1, 2, 4, 6, 8로 다섯 종을 모두 얻고(21), 그 뒤로는 5씩.
-            List<CleanupWeapon> drawn = DrawAll(21 + 5 * 4, out CleanupRun run);
-            Assert.AreEqual(9, drawn.Count);
-            CollectionAssert.AreEquivalent(Enumerable.Range(1, 5).Select(v => (CleanupWeapon)v), drawn.Take(5),
-                "처음 다섯 번에 다섯 종이 하나씩 나오지 않았다.");
+            // 처음 세 번은 부품 1개로 새 무기(3), 그 뒤로는 5씩(12-14 개정).
+            List<CleanupWeapon> drawn = DrawAll(3 + 5 * 4, out CleanupRun run);
+            Assert.AreEqual(7, drawn.Count);
+            Assert.AreEqual(3, drawn.Take(3).Distinct().Count(), "처음 세 번에 서로 다른 새 무기가 나오지 않았다.");
             Assert.AreEqual(0, run.Parts);
             Assert.AreEqual(drawn[0], run.WeaponAt(1), "첫 무기를 빈 슬롯에 장착하지 않았다.");
             Assert.AreEqual(drawn[1], run.WeaponAt(2));
-            CollectionAssert.AreEqual(drawn, DrawAll(21 + 5 * 4, out _), "같은 시드에서 뽑기 결과가 다르다.");
+            CollectionAssert.AreEqual(drawn, DrawAll(3 + 5 * 4, out _), "같은 시드에서 뽑기 결과가 다르다.");
         }
 
         [Test]

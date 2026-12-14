@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- 청소 드론 아이콘 01: 프로펠러 네 개의 작은 드론과 초록 집게 빛. 원색으로 쓴다. -->
+  <g stroke="#111a24" stroke-width="3" stroke-linecap="round">
+    <path d="M18 20 L28 28 M46 20 L36 28 M18 44 L28 36 M46 44 L36 36" stroke-width="4"/>
+  </g>
+  <g fill="#b9c9d6" stroke="#111a24" stroke-width="2.5">
+    <ellipse cx="15" cy="17" rx="11" ry="4"/>
+    <ellipse cx="49" cy="17" rx="11" ry="4"/>
+    <ellipse cx="15" cy="47" rx="11" ry="4"/>
+    <ellipse cx="49" cy="47" rx="11" ry="4"/>
+  </g>
+  <rect x="21" y="22" width="22" height="20" rx="8" fill="#dfeaf2" stroke="#111a24" stroke-width="3.5"/>
+  <circle cx="32" cy="32" r="5.5" fill="#8dff7a" stroke="#111a24" stroke-width="2.5"/>
+  <circle cx="30.5" cy="30.5" r="1.8" fill="#f2ffe9"/>
+  <path d="M28 44 L26 54 M36 44 L38 54" stroke="#111a24" stroke-width="3" stroke-linecap="round"/>
+  <path d="M26 56 L38 56" stroke="#8dff7a" stroke-width="3" stroke-linecap="round"/>
+</svg>

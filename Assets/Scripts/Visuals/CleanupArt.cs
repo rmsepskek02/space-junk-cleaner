@@ -27,6 +27,11 @@ namespace SpaceJunkCleaner
         [SerializeField] private Sprite fxBolt;
         [SerializeField] private Sprite fxCutter;
         [SerializeField] private Sprite fxSlash;
+        // 보조 무기 4종(12-14) 연출. 미사일·드론은 원색, 레일·플라스마는 흰색에 색을 입힌다.
+        [SerializeField] private Sprite fxMissile;
+        [SerializeField] private Sprite fxRail;
+        [SerializeField] private Sprite fxDrone;
+        [SerializeField] private Sprite fxPlasma;
         [SerializeField] private Sprite bossBody;
         [SerializeField] private Sprite[] bossCracks;
         // 보스 종류별 본체(정거장 모듈, 화물선)와 화물선 수리 드론. 균열은 모든 보스가 함께 쓴다.
@@ -62,6 +67,10 @@ namespace SpaceJunkCleaner
         public static Sprite FxBolt => Instance ? Instance.fxBolt : null;
         public static Sprite FxCutter => Instance ? Instance.fxCutter : null;
         public static Sprite FxSlash => Instance ? Instance.fxSlash : null;
+        public static Sprite FxMissile => Instance ? Instance.fxMissile : null;
+        public static Sprite FxRail => Instance ? Instance.fxRail : null;
+        public static Sprite FxDrone => Instance ? Instance.fxDrone : null;
+        public static Sprite FxPlasma => Instance ? Instance.fxPlasma : null;
         public static Sprite BossBody => Instance ? Instance.bossBody : null;
         public static Sprite[] BossCracks => Instance ? Instance.bossCracks : null;
         public static Sprite BossDrone => Instance ? Instance.bossDrone : null;

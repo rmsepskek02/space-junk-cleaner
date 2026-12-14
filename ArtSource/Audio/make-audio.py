@@ -207,6 +207,20 @@ def sfx():
                                        (0.12, triangle(steady(note("D6"), 0.18)) * decay(0.18, 3))])
     s["sfx_mission_claim"] = place(0.7, [(i * 0.08, (triangle(steady(note(n), 0.22)) + 0.3 * square(steady(note(n), 0.22), 0.25)) * decay(0.22, 3))
                                          for i, n in enumerate(["C6", "E6", "G6", "C7"])])
+    # 보조 무기 4종(12-14). 따로 난수를 써서 기존 소리·배경음악이 바뀌지 않게 한다.
+    arms = np.random.default_rng(20261214)
+    launch = lowpass(noise(0.18, arms), sweep(1200, 4200, 0.18)) * adsr(0.18, 0.01, 0.08) * 0.7 + \
+        square(sweep(380, 760, 0.18, 0.8), 0.3) * decay(0.18, 4) * 0.3
+    blast = lowpass(noise(0.32, arms), sweep(2600, 220, 0.32)) * decay(0.32, 5) + sine(sweep(130, 50, 0.32)) * decay(0.32, 4) * 0.8
+    s["sfx_missile"] = place(0.46, [(0, launch), (0.14, blast)])
+    zap = sine(sweep(2600, 900, 0.3, 0.6)) * decay(0.3, 3) * 0.5 + square(sweep(1300, 260, 0.3, 1.8), 0.15) * decay(0.3, 4) * 0.45
+    charge = sine(sweep(400, 2400, 0.12, 0.7)) * adsr(0.12, 0.08, 0.02) * 0.35
+    s["sfx_railgun"] = place(0.44, [(0, charge), (0.11, zap + highpass(noise(0.3, arms), 3000) * decay(0.3, 7) * 0.35)])
+    buzz = square(steady(1, 0.09) * (1760 + 120 * np.sin(2 * np.pi * 40 * np.arange(length(0.09)) / SR)), 0.3)
+    s["sfx_drone"] = buzz * adsr(0.09, 0.005, 0.05) * 0.6 + sine(sweep(2200, 1400, 0.09)) * decay(0.09, 4) * 0.4
+    bubble = sine(steady(1, 0.42) * (180 + 70 * np.sin(2 * np.pi * 11 * np.arange(length(0.42)) / SR)))
+    s["sfx_plasma"] = bubble * adsr(0.42, 0.02, 0.2) * 0.6 + \
+        lowpass(noise(0.42, arms), sweep(3200, 600, 0.42)) * adsr(0.42, 0.01, 0.25) * 0.45
     return s
 
 
@@ -269,7 +283,8 @@ def main():
     # 지속음이 긴 소리는 같은 최대 음량이어도 더 크게 들리므로 최대 음량을 낮춰 서로 비슷한 크기로 맞춘다.
     quieter = {"sfx_boss_alarm": 0.4, "sfx_merge": 0.5, "sfx_warp": 0.55, "sfx_click": 0.45, "sfx_scrap": 0.5,
                "sfx_upgrade": 0.6, "sfx_twin": 0.6, "sfx_boss_warning": 0.6,
-               "sfx_shield_up": 0.55, "sfx_heal": 0.5, "sfx_mission_claim": 0.6}
+               "sfx_shield_up": 0.55, "sfx_heal": 0.5, "sfx_mission_claim": 0.6,
+               "sfx_drone": 0.55, "sfx_plasma": 0.65}
     made = {name: write(name, sig, quieter.get(name, 0.8)) for name, sig in sfx().items()}
     music = write("bgm_space_cleanup", bgm(), peak=0.7)
     print(f"made {len(made)} sound effects and bgm ({len(music) / SR:.1f}s) in {os.path.normpath(OUT)}")

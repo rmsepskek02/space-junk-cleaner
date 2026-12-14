@@ -21,7 +21,7 @@ namespace SpaceJunkCleaner
         public CleanupWeapon[] auxiliary;
         public bool autoDraw;
         public int drawSeed;
-        // 형식 7(F7). 무기 부품, 보조 무기 종류 × 레벨 보유 수(형식 9부터 5 × 30, 그 전은 5 × D~S), 자동 합성, 뽑은 횟수.
+        // 형식 7(F7). 무기 부품, 보조 무기 종류 × 레벨 보유 수(형식 9부터 무기 수 × 30, 12-14부터 9종, 그 전은 5 × D~S), 자동 합성, 뽑은 횟수.
         public int parts;
         public int[] weaponCopies;
         // 임무(11-29). 누적 기록, 받은 안내 임무(비트), 반복 임무 단계. 빠지면 0이라 형식 번호를 올리지 않는다.
@@ -188,6 +188,7 @@ namespace SpaceJunkCleaner
             if (data.version < Version)
                 Migrate(data);
             PadResearch(data);
+            PadWeapons(data);
             return IsValid(data) ? data : null;
         }
 
@@ -249,8 +250,8 @@ namespace SpaceJunkCleaner
             // 부품 도입 전의 해금 무기는 D 등급 하나씩으로 옮긴다.
             if (!hasWeaponInventory)
             {
-                data.weaponCopies = new int[CleanupCombat.AuxiliaryCount * LegacyGrades];
-                for (int weapon = 1; weapon <= CleanupCombat.AuxiliaryCount; weapon++)
+                data.weaponCopies = new int[LegacyAuxiliaryCount * LegacyGrades];
+                for (int weapon = 1; weapon <= LegacyAuxiliaryCount; weapon++)
                     if ((data.ownedWeapons & (1 << weapon)) != 0)
                         data.weaponCopies[(weapon - 1) * LegacyGrades] = 1;
                 data.autoMerge = true;
@@ -259,10 +260,10 @@ namespace SpaceJunkCleaner
             }
 
             // 형식 9(영구 레벨제): 무기마다 D/C/B/A/S 보유 수 다섯 칸을 Lv.1~5 보유 수로 그대로 옮기고 나머지 레벨은 0.
-            if (data.weaponCopies.Length == CleanupCombat.AuxiliaryCount * LegacyGrades)
+            if (data.weaponCopies.Length == LegacyAuxiliaryCount * LegacyGrades)
             {
-                int[] levels = new int[CleanupCombat.AuxiliaryCount * CleanupCombat.LevelCount];
-                for (int weapon = 0; weapon < CleanupCombat.AuxiliaryCount; weapon++)
+                int[] levels = new int[LegacyAuxiliaryCount * CleanupCombat.LevelCount];
+                for (int weapon = 0; weapon < LegacyAuxiliaryCount; weapon++)
                     for (int grade = 0; grade < LegacyGrades; grade++)
                         levels[weapon * CleanupCombat.LevelCount + grade] = data.weaponCopies[weapon * LegacyGrades + grade];
                 data.weaponCopies = levels;
@@ -274,6 +275,24 @@ namespace SpaceJunkCleaner
 
         /// <summary>형식 8까지의 등급 수(D~S).</summary>
         private const int LegacyGrades = 5;
+
+        /// <summary>12-14 전 보조 무기 수(펄스~커터). 형식 8 이하 등급 배열은 이 수로 읽는다.</summary>
+        private const int LegacyAuxiliaryCount = 5;
+
+        /// <summary>
+        /// 보조 무기가 늘어(12-14, 5 → 9종) 이전 저장의 레벨 보유 수 배열이 짧으면 새 무기 칸을 0으로 채운다.
+        /// 배열은 무기 순서 × 30레벨이라 뒤에 붙이면 된다. 형식 11은 출시 전이라 형식 번호는 올리지 않는다.
+        /// </summary>
+        private static void PadWeapons(CleanupSaveData data)
+        {
+            int full = CleanupCombat.AuxiliaryCount * CleanupCombat.LevelCount;
+            if (data.weaponCopies == null || data.weaponCopies.Length >= full ||
+                data.weaponCopies.Length % CleanupCombat.LevelCount != 0)
+                return;
+            int[] padded = new int[full];
+            Array.Copy(data.weaponCopies, padded, data.weaponCopies.Length);
+            data.weaponCopies = padded;
+        }
 
         /// <summary>
         /// 연구가 늘어(11-29, 5 → 10종) 이전 저장의 연구 배열이 짧으면 새 연구를 0으로 채운다.

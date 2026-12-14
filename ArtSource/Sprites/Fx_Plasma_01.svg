@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- 플라스마 장판 01: 흰색으로 그리고 코드에서 보라를 입힌다. 가장자리가 밝은 둥근 웅덩이와 방울. 256×256px = 1칸(장판 크기에 맞춰 키운다) -->
+  <defs>
+    <radialGradient id="p" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.35"/>
+      <stop offset="0.7" stop-color="#fff" stop-opacity="0.55"/>
+      <stop offset="0.92" stop-color="#fff" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <path d="M128 8 C170 10 204 22 228 56 C252 92 250 150 232 186 C210 228 170 248 128 248 C84 248 46 232 24 194 C4 160 6 98 26 62 C48 24 88 6 128 8 Z" fill="url(#p)"/>
+  <g fill="#fff">
+    <circle cx="86" cy="92" r="14" opacity="0.8"/><circle cx="162" cy="74" r="9" opacity="0.7"/>
+    <circle cx="176" cy="160" r="16" opacity="0.75"/><circle cx="98" cy="176" r="10" opacity="0.7"/>
+    <circle cx="132" cy="124" r="7" opacity="0.6"/>
+  </g>
+</svg>

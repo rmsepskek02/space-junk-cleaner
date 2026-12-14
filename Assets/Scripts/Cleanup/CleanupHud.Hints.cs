@@ -22,7 +22,7 @@ namespace SpaceJunkCleaner
         public HintKind? CurrentHint => hintKind;
 
         /// <summary>다른 창이 없어 일반 말풍선을 띄울 수 있는가(복귀 안내는 복귀 요약 위에 따로 띄운다).</summary>
-        public bool CanShowHint => CanShowUpdateNotice && !IsTravelMapOpen && !IsMissionOpen && !IsShopOpen && !IsQaOpen && !IsOfflineRewardDelivering &&
+        public bool CanShowHint => CanShowUpdateNotice && !IsTravelMapOpen && !IsMissionOpen && !IsShopOpen && !IsOddsOpen && !IsQaOpen && !IsOfflineRewardDelivering &&
             !IsChipGainShowing;
 
         public void ShowHint(HintKind kind)

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- 유도 미사일 아이콘 01: 비스듬히 날아가는 미사일과 불꽃, 폭발 표시. 원색으로 쓴다. -->
+  <circle cx="50" cy="14" r="10" fill="#ff8a5c" opacity="0.35"/>
+  <path d="M50 4 L52 11 L59 9 L54 15 L60 19 L52 18 L50 25 L47 18 L40 19 L45 14 L41 8 L48 11 Z" fill="#ffd27a" stroke="#111a24" stroke-width="2.5" stroke-linejoin="round"/>
+  <g transform="rotate(-40 30 36)">
+    <path d="M2 36 L12 30 L12 42 Z" fill="#ffb347"/>
+    <path d="M5 36 L12 33 L12 39 Z" fill="#fff3d6"/>
+    <rect x="12" y="29" width="32" height="14" rx="4" fill="#dfeaf2" stroke="#111a24" stroke-width="3.5"/>
+    <path d="M44 29 Q58 36 44 43 Z" fill="#ff6b5c" stroke="#111a24" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M16 29 L10 20 L22 29 Z M16 43 L10 52 L22 43 Z" fill="#ff6b5c" stroke="#111a24" stroke-width="3" stroke-linejoin="round"/>
+    <rect x="26" y="32" width="6" height="8" rx="1.5" fill="#22313f"/>
+  </g>
+</svg>

@@ -43,6 +43,10 @@ MonoBehaviour:
   fxBolt: {fileID: 21300000, guid: b5e484678d7d2f48fb1832a0983b50b2, type: 3}
   fxCutter: {fileID: 21300000, guid: 42a1b0f1a02455d06a41d6b197572fd1, type: 3}
   fxSlash: {fileID: 21300000, guid: 9d69f6a5c8acd8dffbf303e8d7ac7e00, type: 3}
+  fxMissile: {fileID: 21300000, guid: 61dee7de360e411690d62c7b99d76b70, type: 3}
+  fxRail: {fileID: 21300000, guid: ea0daffa42f344e997174bb8b83d120f, type: 3}
+  fxDrone: {fileID: 21300000, guid: b4e2912106de497b956b771e2af1d5ba, type: 3}
+  fxPlasma: {fileID: 21300000, guid: 606d7a4ee5994c8586b117c3ef7736c5, type: 3}
   bossBody: {fileID: 21300000, guid: 69a635334475cfc51b98d45aa9e5c3a6, type: 3}
   bossCracks:
   - {fileID: 21300000, guid: ae6da9835a3b6dcbbbcc0ae79c58b5f5, type: 3}

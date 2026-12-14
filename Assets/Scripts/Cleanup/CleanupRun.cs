@@ -23,12 +23,14 @@ namespace SpaceJunkCleaner
                 Array.Copy(saved.auxiliary, auxiliary, auxiliary.Length);
             // 새 진행은 자동 뽑기·합성을 끈 채 시작해 직접 해 본 뒤 말풍선으로 자동 기능을 알린다(12-14 결정).
             AutoDraw = saved?.autoDraw ?? false;
-            // 무기 부품과 레벨 보유 수(F7, 형식 7, 형식 9부터 5 × 30레벨).
+            // 무기 부품과 레벨 보유 수(F7, 형식 7, 형식 9부터 무기 수 × 30레벨, 12-14부터 9종).
             Parts = Math.Max(0, saved?.parts ?? 0);
             AutoMerge = saved?.autoMerge ?? false;
             DrawCount = Math.Max(0, saved?.drawCount ?? 0);
-            if (saved?.weaponCopies != null && saved.weaponCopies.Length == copies.Length)
-                Array.Copy(saved.weaponCopies, copies, copies.Length);
+            // 무기가 늘기 전 배열(무기 수 × 30)은 앞쪽에 그대로 옮기고 새 무기 칸은 0으로 둔다.
+            if (saved?.weaponCopies != null && saved.weaponCopies.Length > 0 && saved.weaponCopies.Length <= copies.Length &&
+                saved.weaponCopies.Length % CleanupCombat.LevelCount == 0)
+                Array.Copy(saved.weaponCopies, copies, saved.weaponCopies.Length);
             else
                 for (int weapon = 1; weapon <= CleanupCombat.AuxiliaryCount; weapon++)
                     if ((OwnedWeapons & (1 << weapon)) != 0)
@@ -89,7 +91,7 @@ namespace SpaceJunkCleaner
         public bool AutoMerge { get; private set; }
         /// <summary>지금까지 뽑은 횟수. 복제 뽑기 결과를 저장마다 같게 정하는 데 쓴다.</summary>
         public int DrawCount { get; private set; }
-        // 보조 무기 종류(1~5) × 레벨(Lv.1~30, 코드에서는 0부터) 보유 수.
+        // 보조 무기 종류(1~9) × 레벨(Lv.1~30, 코드에서는 0부터) 보유 수.
         private readonly int[] copies = new int[CleanupCombat.AuxiliaryCount * CleanupCombat.LevelCount];
         public int[] WeaponCopies => (int[])copies.Clone();
 
@@ -231,9 +233,10 @@ namespace SpaceJunkCleaner
         public void ToggleAutoDraw() => AutoDraw = !AutoDraw;
 
         /// <summary>
-        /// 무기 부품으로 뽑는다. 다섯 종을 모두 얻기 전에는 아직 없는 무기 하나를 해금하고(빈 보조 슬롯이 있으면 장착),
-        /// 그 뒤로는 가진 무기 가운데 같은 확률로 Lv.1 하나를 더한다. 합성은 SpendAutomatically나 MergeAll이 한다.
-        /// 뽑은 무기를 돌려주며, 뽑지 못했으면 기본 레이저.
+        /// 무기 부품으로 뽑는다(12-14 개정). 가진 무기가 3종이 될 때까지는 부품 1개로 반드시 새 무기를,
+        /// 그 뒤로는 부품 5개로 25% 확률로 아직 없는 무기, 75% 확률로 가진 무기의 Lv.1 복제를 얻는다(각각 같은 확률).
+        /// 새 무기는 빈 보조 슬롯이 있으면 바로 장착한다. 결과는 뽑기 시드와 뽑은 횟수로 정해져 저장을 다시 읽어도 같다.
+        /// 합성은 SpendAutomatically나 MergeAll이 한다. 뽑은 무기를 돌려주며, 뽑지 못했으면 기본 레이저.
         /// </summary>
         public CleanupWeapon TryDraw()
         {
@@ -242,39 +245,41 @@ namespace SpaceJunkCleaner
                 return CleanupWeapon.Laser;
 
             int count = UnlockedCount;
+            var random = new Random(DrawSeed ^ (DrawCount * 104729 + 31));
+            bool fresh = random.NextDouble() < CleanupCombat.NewWeaponOdds(count);
+            int pick = random.Next(fresh ? CleanupCombat.AuxiliaryCount - count : count);
             CleanupWeapon drawn = CleanupWeapon.Laser;
-            if (count < CleanupCombat.AuxiliaryCount)
+            for (int value = 1; value <= CleanupCombat.AuxiliaryCount; value++)
             {
-                int pick = new Random(DrawSeed ^ (count * 7919)).Next(CleanupCombat.AuxiliaryCount - count);
-                for (int value = 1; value <= CleanupCombat.AuxiliaryCount; value++)
-                {
-                    var weapon = (CleanupWeapon)value;
-                    if (IsUnlocked(weapon) || pick-- != 0)
-                        continue;
-                    drawn = weapon;
-                    OwnedWeapons |= 1 << value;
-                    for (int slot = 0; slot < auxiliary.Length; slot++)
-                    {
-                        if (auxiliary[slot] != CleanupWeapon.Laser)
-                            continue;
-                        auxiliary[slot] = weapon;
-                        break;
-                    }
-                    break;
-                }
-            }
-            else
-            {
-                drawn = (CleanupWeapon)(new Random(DrawSeed ^ (DrawCount * 104729 + 31)).Next(CleanupCombat.AuxiliaryCount) + 1);
+                var weapon = (CleanupWeapon)value;
+                if (IsUnlocked(weapon) == fresh || pick-- != 0)
+                    continue;
+                drawn = weapon;
+                break;
             }
             if (drawn == CleanupWeapon.Laser)
                 return drawn;
 
+            if (fresh)
+            {
+                OwnedWeapons |= 1 << (int)drawn;
+                for (int slot = 0; slot < auxiliary.Length; slot++)
+                {
+                    if (auxiliary[slot] != CleanupWeapon.Laser)
+                        continue;
+                    auxiliary[slot] = drawn;
+                    break;
+                }
+            }
             Parts -= cost;
             DrawCount++;
             copies[CopyIndex(drawn, 0)]++;
             return drawn;
         }
+
+        /// <summary>지금 뽑기에서 그 무기가 나올 확률(0~1). 무기 탭 확률 표시에 쓴다.</summary>
+        public double DrawOdds(CleanupWeapon weapon) =>
+            weapon == CleanupWeapon.Laser ? 0d : CleanupCombat.DrawOdds(UnlockedCount, IsUnlocked(weapon));
 
         /// <summary>
         /// 자동 소비. 고철은 업그레이드(자동 강화 장치가 켜져 있거나 보스 재도전 준비일 때), 무기 부품은 자동 뽑기에 쓴다.

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="64" viewBox="0 0 256 64">
+  <!-- 레일 섬광 01: 흰색으로 그리고 코드에서 청록을 입힌다. 가로로 늘려 쓰는 곧은 굵은 빛줄기와 나선 무늬. 256×64px = 1×0.25칸 -->
+  <defs><filter id="g" x="-5%" y="-80%" width="110%" height="260%"><feGaussianBlur stdDeviation="6"/></filter></defs>
+  <rect x="0" y="14" width="256" height="36" rx="18" fill="#fff" opacity="0.45" filter="url(#g)"/>
+  <rect x="0" y="24" width="256" height="16" rx="8" fill="#fff" opacity="0.8"/>
+  <rect x="0" y="29" width="256" height="6" rx="3" fill="#fff"/>
+  <path d="M0 32 C16 14 32 14 48 32 S80 50 96 32 S128 14 144 32 S176 50 192 32 S224 14 240 32 L256 32" fill="none" stroke="#fff" stroke-width="3" opacity="0.7"/>
+</svg>

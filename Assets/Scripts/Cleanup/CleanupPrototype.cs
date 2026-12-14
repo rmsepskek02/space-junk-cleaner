@@ -703,6 +703,9 @@ namespace SpaceJunkCleaner
                 return;
             }
 
+            if (ShowArmsHit(weapon, from, coordinate))
+                return;
+
             if (weapon == CleanupWeapon.Chain && effects.HasBoltArt)
             {
                 // 연쇄 방전기는 로봇 발사구에서 첫 잔해로, 그다음 잔해끼리 번개가 이어진다.
@@ -1234,7 +1237,7 @@ namespace SpaceJunkCleaner
             CleanupWeapon.Focused => Amber,
             CleanupWeapon.Chain => new Color(0.43f, 0.72f, 1f),
             CleanupWeapon.Twin => new Color(1f, 0.6f, 0.84f),
-            _ => CleanupEffects.LaserColor(run.LaserTier)
+            _ => ArmsColor(weapon) ?? CleanupEffects.LaserColor(run.LaserTier)
         };
 
         private void UpdateLens()

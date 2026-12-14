@@ -4,19 +4,42 @@ using UnityEngine;
 
 namespace SpaceJunkCleaner
 {
-    internal enum CleanupWeapon { Laser = 0, Pulse = 1, Focused = 2, Chain = 3, Twin = 4, Cutter = 5 }
+    // 보조 무기는 값 1부터 차례로 더한다(저장 순서). 새 무기는 끝에 붙인다(12-14: 6~9 추가).
+    internal enum CleanupWeapon
+    {
+        Laser = 0, Pulse = 1, Focused = 2, Chain = 3, Twin = 4, Cutter = 5,
+        Missile = 6, Railgun = 7, Drone = 8, Plasma = 9
+    }
 
     internal static class CleanupCombat
     {
-        public const int AuxiliaryCount = 5;
+        public const int AuxiliaryCount = 9;
         public const int SlotCount = 3;
         public const int AllAuxiliary = (1 << (AuxiliaryCount + 1)) - 2;
-        // 무기 부품 뽑기 비용(F7). 처음 다섯 종 해금 1·2·4·6·8개, 그 뒤 복제 뽑기 5개.
-        private static readonly int[] DrawCosts = { 1, 2, 4, 6, 8 };
-        public const int DuplicateDrawCost = 5;
+
+        // 무기 부품 뽑기(12-14 개정). 가진 무기가 3종이 될 때까지는 부품 1개로 반드시 새 무기,
+        // 그 뒤로는 부품 5개로 25% 새 무기(없는 무기끼리 같은 확률), 75% 가진 무기 복제(가진 무기끼리 같은 확률).
+        // 무기를 더해도 규칙은 그대로이고 새 무기가 나올 확률이 무기 수에 따라 나뉠 뿐이다.
+        public const int GuaranteedWeapons = 3;
+        public const int StarterDrawCost = 1;
+        public const int RegularDrawCost = 5;
+        public const double NewWeaponChance = 0.25d;
 
         public static int DrawCost(int unlockedCount) =>
-            unlockedCount < DrawCosts.Length ? DrawCosts[unlockedCount] : DuplicateDrawCost;
+            unlockedCount < GuaranteedWeapons ? StarterDrawCost : RegularDrawCost;
+
+        /// <summary>지금 뽑기에서 아직 없는 무기가 나올 확률(0~1).</summary>
+        public static double NewWeaponOdds(int unlockedCount) =>
+            unlockedCount >= AuxiliaryCount ? 0d : unlockedCount < GuaranteedWeapons ? 1d : NewWeaponChance;
+
+        /// <summary>무기 하나가 나올 확률. 가진 무기는 복제 확률을, 없는 무기는 새 무기 확률을 나눠 가진다.</summary>
+        public static double DrawOdds(int unlockedCount, bool owned)
+        {
+            double newOdds = NewWeaponOdds(unlockedCount);
+            return owned
+                ? (unlockedCount == 0 ? 0d : (1d - newOdds) / unlockedCount)
+                : (unlockedCount >= AuxiliaryCount ? 0d : newOdds / (AuxiliaryCount - unlockedCount));
+        }
 
         // 영구 레벨(11-29, F7 개정). 같은 무기·같은 레벨 두 개를 합치면 다음 레벨. 상한은 없고 내부에는 30레벨까지 기록한다
         // (Lv.30에는 Lv.1 복제본 5억 개가 필요해 닿지 않는다). 코드의 level은 0부터(0 = Lv.1).
@@ -64,6 +87,18 @@ namespace SpaceJunkCleaner
             (CleanupWeapon.Cutter, 1) => "반지름 3칸",
             (CleanupWeapon.Cutter, 2) => "앞쪽 반원 전체를 벰",
             (CleanupWeapon.Cutter, _) => "반지름 4칸",
+            (CleanupWeapon.Missile, 1) => "폭발이 대각선까지 퍼짐",
+            (CleanupWeapon.Missile, 2) => "미사일 두 발",
+            (CleanupWeapon.Missile, _) => "폭발 피해 감소 없음",
+            (CleanupWeapon.Railgun, 1) => "길이 8칸",
+            (CleanupWeapon.Railgun, 2) => "관통 피해 감소 없음",
+            (CleanupWeapon.Railgun, _) => "길이 12칸",
+            (CleanupWeapon.Drone, 1) => "드론 3대",
+            (CleanupWeapon.Drone, 2) => "사거리 6칸",
+            (CleanupWeapon.Drone, _) => "드론 4대",
+            (CleanupWeapon.Plasma, 1) => "장판이 십자 2칸까지",
+            (CleanupWeapon.Plasma, 2) => "장판 5×5",
+            (CleanupWeapon.Plasma, _) => "장판 피해 ×1.5",
             _ => ""
         };
 
@@ -74,7 +109,26 @@ namespace SpaceJunkCleaner
             CleanupWeapon.Chain => "연쇄 방전기",
             CleanupWeapon.Twin => "쌍발 레이저",
             CleanupWeapon.Cutter => "회전 커터",
+            CleanupWeapon.Missile => "유도 미사일",
+            CleanupWeapon.Railgun => "레일건",
+            CleanupWeapon.Drone => "청소 드론",
+            CleanupWeapon.Plasma => "플라스마 장판",
             _ => "기본 레이저"
+        };
+
+        /// <summary>무기 한 줄 소개(확률 창, 새 무기 안내).</summary>
+        public static string Summary(CleanupWeapon weapon) => weapon switch
+        {
+            CleanupWeapon.Pulse => "잔해가 몰린 곳에 충격파",
+            CleanupWeapon.Focused => "튼튼한 잔해에 강한 한 방",
+            CleanupWeapon.Chain => "가까운 잔해로 번개가 튐",
+            CleanupWeapon.Twin => "서로 다른 잔해 두 곳을 동시에",
+            CleanupWeapon.Cutter => "로봇 앞을 톱날로 휩씀",
+            CleanupWeapon.Missile => "튼튼한 잔해에 폭발 미사일",
+            CleanupWeapon.Railgun => "한 줄로 길게 꿰뚫음",
+            CleanupWeapon.Drone => "약한 잔해를 빠르게 마무리",
+            CleanupWeapon.Plasma => "몰린 곳에 넓은 장판",
+            _ => "로봇이 고른 목표를 쏨"
         };
 
         public static double BaseDamage(CleanupWeapon weapon) => weapon switch
@@ -82,6 +136,10 @@ namespace SpaceJunkCleaner
             CleanupWeapon.Focused => 3d,
             CleanupWeapon.Twin => 0.75d,
             CleanupWeapon.Cutter => 1.25d,
+            CleanupWeapon.Missile => 2d,
+            CleanupWeapon.Railgun => 1.5d,
+            CleanupWeapon.Drone => 0.5d,
+            CleanupWeapon.Plasma => 0.8d,
             _ => 1d
         };
 
@@ -92,6 +150,10 @@ namespace SpaceJunkCleaner
             CleanupWeapon.Chain => 1.2f,
             CleanupWeapon.Twin => 0.9f,
             CleanupWeapon.Cutter => 1.05f,
+            CleanupWeapon.Missile => 1.4f,
+            CleanupWeapon.Railgun => 1.6f,
+            CleanupWeapon.Drone => 0.55f,
+            CleanupWeapon.Plasma => 1.3f,
             _ => CleanupBalance.ShotInterval
         };
 
@@ -144,7 +206,14 @@ namespace SpaceJunkCleaner
                 return;
             }
 
-            int range = weapon == CleanupWeapon.Focused ? (tier >= 2 ? 5 : enhanced ? 4 : 3) : 3;
+            int range = weapon switch
+            {
+                CleanupWeapon.Focused => tier >= 2 ? 5 : enhanced ? 4 : 3,
+                CleanupWeapon.Missile => 5,
+                CleanupWeapon.Drone => tier >= 2 ? 6 : 4,
+                CleanupWeapon.Plasma => 4,
+                _ => 3
+            };
             if (!FindAuxiliaryTarget(grid, weapon, origin, primary, out Vector2Int first, range: range))
                 return;
 
@@ -177,6 +246,52 @@ namespace SpaceJunkCleaner
                         twinTargets.Add(more);
                     foreach (Vector2Int target in twinTargets)
                         Hit(grid, run, removed, weapon, origin, target, damage, onHit, onCleared);
+                    break;
+                }
+                case CleanupWeapon.Missile:
+                {
+                    // 체력이 가장 높은 잔해에 미사일. 맞힌 곳 둘레에 폭발 피해.
+                    // Lv.6부터 첫 폭발이 끝난 뒤 남은 잔해 가운데 가장 튼튼한 곳에 한 발 더 쏜다.
+                    double blast = tier >= 3 ? damage : damage * MissileBlastRatio;
+                    Missile(grid, run, removed, origin, first, damage, blast, enhanced, onHit, onCleared);
+                    if (tier >= 2 && FindAuxiliaryTarget(grid, weapon, origin, primary, out Vector2Int second, first, null, range))
+                        Missile(grid, run, removed, origin, second, damage, blast, enhanced, onHit, onCleared);
+                    break;
+                }
+                case CleanupWeapon.Railgun:
+                {
+                    // 첫 대상 방향으로 직선을 그어 길이 안의 잔해를 모두 꿰뚫는다. Lv.6 전에는 하나 뚫을 때마다 80%.
+                    int length = RailLength(tier);
+                    double falloff = tier >= 2 ? 1d : RailFalloff;
+                    double current = damage;
+                    foreach (Vector2Int cell in RailCells(grid, origin, first, length))
+                    {
+                        bool had = grid.ContainsDebris(cell) && !struck.Contains(grid.OriginAt(cell));
+                        Hit(grid, run, removed, weapon, origin, cell, current, onHit, onCleared);
+                        if (had)
+                            current *= falloff;
+                    }
+                    break;
+                }
+                case CleanupWeapon.Drone:
+                {
+                    // 체력이 가장 낮은 잔해 여러 곳(기본 2, Lv.3 3, Lv.9 4)을 한꺼번에 마무리한다.
+                    int drones = tier >= 3 ? 4 : enhanced ? 3 : 2;
+                    multiTargets.Clear();
+                    multiTargets.Add(first);
+                    while (multiTargets.Count < drones &&
+                           FindAuxiliaryTarget(grid, weapon, origin, primary, out Vector2Int more, null, null, range, multiTargets))
+                        multiTargets.Add(more);
+                    foreach (Vector2Int target in multiTargets)
+                        Hit(grid, run, removed, weapon, origin, target, damage, onHit, onCleared);
+                    break;
+                }
+                case CleanupWeapon.Plasma:
+                {
+                    // 잔해가 가장 몰린 칸을 중심으로 장판. 기본 3×3, Lv.3 십자 2칸 추가, Lv.6 5×5, Lv.9 피해 ×1.5.
+                    double pool = tier >= 3 ? damage * 1.5d : damage;
+                    foreach (Vector2Int offset in PlasmaArea(tier))
+                        Hit(grid, run, removed, weapon, first, first + offset, pool, onHit, onCleared);
                     break;
                 }
                 case CleanupWeapon.Chain:
@@ -212,6 +327,69 @@ namespace SpaceJunkCleaner
         }
 
         private static readonly List<Vector2Int> twinTargets = new();
+
+        /// <summary>유도 미사일 폭발 피해 비율(Lv.9 전).</summary>
+        public const double MissileBlastRatio = 0.4d;
+
+        private static void Missile(CleanupGrid grid, CleanupRun run, List<Vector2Int> removed, Vector2Int origin, Vector2Int target,
+            double damage, double blast, bool diagonals, Action<CleanupWeapon, Vector2Int, Vector2Int> onHit,
+            Action<Vector2Int, CleanupBalance.DebrisKind, double> onCleared)
+        {
+            const CleanupWeapon weapon = CleanupWeapon.Missile;
+            Hit(grid, run, removed, weapon, origin, target, damage, onHit, onCleared);
+            foreach (Vector2Int offset in CleanupGrid.NeighborOffsets)
+                Hit(grid, run, removed, weapon, target, target + offset, blast, null, onCleared);
+            if (diagonals)
+                foreach (Vector2Int offset in Diagonals)
+                    Hit(grid, run, removed, weapon, target, target + offset, blast, null, onCleared);
+        }
+        private static readonly List<Vector2Int> multiTargets = new();
+        private static readonly List<Vector2Int> railCells = new();
+        private static readonly List<Vector2Int> plasmaArea = new();
+
+        /// <summary>레일건 한 칸 뚫을 때마다 남는 피해 비율(Lv.6 전).</summary>
+        public const double RailFalloff = 0.8d;
+
+        /// <summary>레일건 길이(칸). 기본 6, Lv.3 8, Lv.9 12.</summary>
+        public static int RailLength(int tier) => tier >= 3 ? 12 : tier >= 1 ? 8 : 6;
+
+        /// <summary>
+        /// 레일건이 지나는 칸. origin에서 target 쪽으로 length칸까지 반 칸씩 나아가며 지나는 칸을 순서대로 모은다.
+        /// 격자 밖이나 막힌 칸에서 멈춘다.
+        /// </summary>
+        public static List<Vector2Int> RailCells(CleanupGrid grid, Vector2Int origin, Vector2Int target, int length)
+        {
+            railCells.Clear();
+            Vector2 direction = target - origin;
+            if (direction == Vector2.zero)
+                return railCells;
+            direction.Normalize();
+            for (int step = 1; step <= length * 2; step++)
+            {
+                Vector2 point = (Vector2)origin + direction * (step * 0.5f);
+                var cell = new Vector2Int(Mathf.RoundToInt(point.x), Mathf.RoundToInt(point.y));
+                if (cell == origin || (railCells.Count > 0 && railCells[railCells.Count - 1] == cell))
+                    continue;
+                if (!grid.IsOpen(cell))
+                    break;
+                railCells.Add(cell);
+            }
+            return railCells;
+        }
+
+        /// <summary>플라스마 장판이 덮는 칸(중심 기준). 기본 3×3, Lv.3 십자 2칸 추가, Lv.6부터 5×5.</summary>
+        public static List<Vector2Int> PlasmaArea(int tier)
+        {
+            plasmaArea.Clear();
+            int radius = tier >= 2 ? 2 : 1;
+            for (int y = -radius; y <= radius; y++)
+            for (int x = -radius; x <= radius; x++)
+                plasmaArea.Add(new Vector2Int(x, y));
+            if (tier == 1)
+                foreach (Vector2Int offset in CleanupGrid.NeighborOffsets)
+                    plasmaArea.Add(offset * 2);
+            return plasmaArea;
+        }
 
         private static readonly Vector2Int[] Diagonals =
             { new(1, 1), new(-1, 1), new(1, -1), new(-1, -1) };
@@ -255,8 +433,10 @@ namespace SpaceJunkCleaner
 
                 double priority = weapon switch
                 {
-                    CleanupWeapon.Focused => grid.HealthAt(candidate),
+                    CleanupWeapon.Focused or CleanupWeapon.Missile => grid.HealthAt(candidate),
+                    CleanupWeapon.Drone => -grid.HealthAt(candidate),
                     CleanupWeapon.Pulse => NeighborCount(grid, candidate),
+                    CleanupWeapon.Plasma => NeighborCount(grid, candidate) + DiagonalCount(grid, candidate),
                     _ => 0d
                 };
                 // 보조 무기도 사거리 안의 주변 잔해를 보스보다 먼저 노린다(F1·F6 합의). 잔해가 없을 때만 보스를 친다.
@@ -270,6 +450,15 @@ namespace SpaceJunkCleaner
                 target = candidate;
             }
             return best != double.NegativeInfinity;
+        }
+
+        private static int DiagonalCount(CleanupGrid grid, Vector2Int cell)
+        {
+            int count = 0;
+            foreach (Vector2Int offset in Diagonals)
+                if (grid.ContainsDebris(cell + offset))
+                    count++;
+            return count;
         }
 
         private static int NeighborCount(CleanupGrid grid, Vector2Int cell)

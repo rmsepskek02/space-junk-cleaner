@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- 레일건 아이콘 01: 두 가닥 레일 포신 사이로 길게 뻗는 청록 섬광. 원색으로 쓴다. -->
+  <g transform="rotate(-35 32 32)">
+    <rect x="20" y="27" width="46" height="10" rx="5" fill="#7ff0ff" opacity="0.4"/>
+    <rect x="24" y="30" width="40" height="4" rx="2" fill="#e9fdff"/>
+    <rect x="4" y="22" width="22" height="20" rx="6" fill="#dfeaf2" stroke="#111a24" stroke-width="3.5"/>
+    <rect x="22" y="18" width="30" height="7" rx="2.5" fill="#8fa3b3" stroke="#111a24" stroke-width="3"/>
+    <rect x="22" y="39" width="30" height="7" rx="2.5" fill="#8fa3b3" stroke="#111a24" stroke-width="3"/>
+    <path d="M28 21.5 H48 M28 42.5 H48" stroke="#7ff0ff" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="15" cy="32" r="4.5" fill="#46d8f0" stroke="#111a24" stroke-width="2.5"/>
+  </g>
+</svg>

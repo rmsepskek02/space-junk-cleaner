@@ -314,6 +314,7 @@ namespace SpaceJunkCleaner
             // 오프라인 정산을 여러 프레임에 나눠 계산하는 동안 보여 준다.
             BuildMissionWindow();
             BuildShopWindow();
+            BuildOddsWindow();
             RectTransform settlingDim = Overlay("Settling overlay", 0.6f);
             RectTransform settlingFrame = AddFrame("Settling", settlingDim);
             StretchRow(settlingFrame, 0.5f, -40f, 40f, 90f);
@@ -719,6 +720,7 @@ namespace SpaceJunkCleaner
             RefreshMissions(run);
             RefreshWardrobe(run);
             RefreshShop(run);
+            RefreshOdds(run);
 
             bool canReturn = run.CanReturn;
             returnLabel.text = canReturn ? $"기지 귀환  +{run.RunChips}" :
@@ -887,6 +889,15 @@ namespace SpaceJunkCleaner
                 gradeBadges[weaponSlots[i].Button] = AddGradeBadge(weaponSlots[i].Button.transform);
             }
             ownedLabel = AddLabel(content, "보유 무기", 14, Color.white, TextAlignmentOptions.Left, 1f, -104f, -86f, bold: true);
+            // 뽑기 확률 보기(12-14, 확률 공개).
+            (Button oddsButton, _) = AddButton(content, "Draw odds", Rail, OpenOdds);
+            var oddsRect = (RectTransform)oddsButton.transform;
+            oddsRect.anchorMin = oddsRect.anchorMax = oddsRect.pivot = new Vector2(1f, 1f);
+            oddsRect.sizeDelta = new Vector2(84f, 22f);
+            oddsRect.anchoredPosition = new Vector2(-16f, -84f);
+            RectTransform oddsLabel = AddLabel(oddsRect, "뽑기 확률", 13, Color.white, TextAlignmentOptions.Center, 0.5f, -11f, 11f, bold: true).rectTransform;
+            oddsLabel.offsetMin = new Vector2(0f, -11f);
+            oddsLabel.offsetMax = new Vector2(0f, 11f);
 
             // 복제본 격자. 보이는 칸만 그리고(RectMask2D) 위아래로 끌어 넘긴다.
             RectTransform viewport = MakeRect("Copy viewport", content);
@@ -1337,7 +1348,7 @@ namespace SpaceJunkCleaner
                 : selectedWeapon != CleanupWeapon.Laser ? WeaponDetail(run, selectedWeapon)
                 : detailWeapon != CleanupWeapon.Laser && run.IsUnlocked(detailWeapon) ? WeaponDetail(run, detailWeapon)
                 : copyTileInfo.Count == 0 ? "아직 보조 무기가 없습니다" : "무기를 누르면 레벨과 다음 특성, 슬롯을 누르면 교체";
-            // 뽑기는 무기 부품으로 한다(F7). 다섯 종 해금 뒤에는 합성 재료가 되는 복제 뽑기다.
+            // 뽑기는 무기 부품으로 한다(F7, 12-14 개정). 모든 무기를 가진 뒤에는 합성 재료가 되는 복제 뽑기다.
             drawButton.Button.interactable = run.CanDraw;
             string drawText = run.UnlockedCount < CleanupCombat.AuxiliaryCount
                 ? $"뽑기  부품 {run.DrawCost}" : $"복제 뽑기  부품 {run.DrawCost}";

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- 플라스마 장판 아이콘 01: 바닥에 퍼진 보라·분홍 플라스마 웅덩이와 떠오르는 방울. 원색으로 쓴다. -->
+  <ellipse cx="32" cy="46" rx="28" ry="13" fill="#c86bff" opacity="0.35"/>
+  <path d="M8 46 C8 36 18 36 22 38 C26 31 38 31 42 37 C48 33 58 38 56 46 C56 54 44 57 32 57 C18 57 8 54 8 46 Z" fill="#d68cff" stroke="#111a24" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M15 46 C17 41 24 42 26 44 M36 42 C40 40 46 41 48 45" fill="none" stroke="#fbe6ff" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="22" cy="22" r="6" fill="#ff8ad8" stroke="#111a24" stroke-width="2.5"/>
+  <circle cx="40" cy="14" r="4.5" fill="#d68cff" stroke="#111a24" stroke-width="2.5"/>
+  <circle cx="46" cy="27" r="3.5" fill="#ff8ad8" stroke="#111a24" stroke-width="2"/>
+  <circle cx="20.5" cy="20.5" r="1.8" fill="#fff"/>
+</svg>

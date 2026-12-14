@@ -53,7 +53,7 @@ namespace SpaceJunkCleaner
         // 레벨마다 빔이 18%씩 굵어진다.
         private static float BeamWidth(int level) => 1f + 0.18f * (Mathf.Max(1, level) - 1);
 
-        private enum Kind { Shard, Burst, Beam, Muzzle, Impact, Spark, Confetti, Ring, Sparkle, Warp, Warning, Arc, Bolt, Slash, Saw, Shock }
+        private enum Kind { Shard, Burst, Beam, Muzzle, Impact, Spark, Confetti, Ring, Sparkle, Warp, Warning, Arc, Bolt, Slash, Saw, Shock, Missile, Rail, Drone, Plasma }
 
         /// <summary>레이저 그림이 있으면 true. 없으면 호출자가 기존 막대 빔을 그린다.</summary>
         public bool HasLaserArt => CleanupArt.FxBeam;
@@ -72,6 +72,8 @@ namespace SpaceJunkCleaner
             public Vector3 Origin;
             public Vector3 Target;
             public Color Color;
+            // 이만큼(초) 기다렸다가 나타난다(미사일 폭발처럼 날아간 뒤의 연출).
+            public float Delay;
         }
 
         private struct Firework
@@ -213,6 +215,61 @@ namespace SpaceJunkCleaner
         /// <summary>무기 공격 연출 그림이 있으면 true. 없으면 호출자가 기존 빔·도형으로 그린다.</summary>
         public bool HasBoltArt => CleanupArt.FxBolt;
         public bool HasCutterArt => CleanupArt.FxCutter && CleanupArt.FxSlash;
+        public bool HasMissileArt => CleanupArt.FxMissile && CleanupArt.FxRing;
+        public bool HasRailArt => CleanupArt.FxRail;
+        public bool HasDroneArt => CleanupArt.FxDrone;
+        public bool HasPlasmaArt => CleanupArt.FxPlasma;
+
+        private const float MissileFlight = 0.24f;
+
+        /// <summary>유도 미사일. start에서 target까지 옆으로 휘며 날아간 뒤 폭발 고리가 퍼진다.</summary>
+        public void PlayMissile(Vector3 start, Vector3 target, Color color)
+        {
+            Vector3 offset = target - start;
+            // 진행 방향의 왼쪽 또는 오른쪽으로 휘는 곡선(Bezier 조절점은 Velocity에 둔다).
+            Vector3 side = new Vector3(-offset.y, offset.x, 0f).normalized * (offset.magnitude * 0.35f * (Random.value < 0.5f ? -1f : 1f));
+            Spawn(Kind.Missile, CleanupArt.FxMissile, 9, start, 0f,
+                new Particle { Life = MissileFlight, ScaleFrom = 1f, Origin = start, Target = target,
+                    Velocity = (start + target) * 0.5f + side, Color = Color.white });
+            Spawn(Kind.Shock, CleanupArt.FxRing, 7, target, 0f,
+                new Particle { Life = 0.36f, ScaleFrom = 0.7f, ScaleTo = 2.6f, Color = color, Delay = MissileFlight });
+            Spawn(Kind.Burst, CleanupArt.FxBurst, 8, target, Random.value * 90f,
+                new Particle { Life = 0.22f, ScaleFrom = 0.6f, ScaleTo = 1.8f, Color = Color.Lerp(color, Color.white, 0.4f), Delay = MissileFlight });
+        }
+
+        /// <summary>레일건. start에서 end까지 곧은 굵은 빛줄기가 번쩍였다가 가늘어지며 사라진다.</summary>
+        public void PlayRail(Vector3 start, Vector3 end, Color color)
+        {
+            Vector3 offset = end - start;
+            float distance = offset.magnitude;
+            if (distance < 0.0001f)
+                return;
+            float angle = Mathf.Atan2(offset.y, offset.x) * Mathf.Rad2Deg;
+            Spawn(Kind.Rail, CleanupArt.FxRail, 8, (start + end) * 0.5f, angle,
+                new Particle { Life = 0.32f, ScaleFrom = 2.2f, ScaleTo = 0.3f, Length = distance, Color = color });
+            Spawn(Kind.Rail, CleanupArt.FxRail, 8, (start + end) * 0.5f, angle,
+                new Particle { Life = 0.2f, ScaleFrom = 1f, ScaleTo = 0.2f, Length = distance, Color = Color.Lerp(color, Color.white, 0.7f) });
+            Spawn(Kind.Muzzle, CleanupArt.FxMuzzle, 9, start, Random.value * 90f,
+                new Particle { Life = 0.14f, ScaleFrom = 1f, ScaleTo = 2f, Color = Color.Lerp(color, Color.white, 0.4f) });
+        }
+
+        /// <summary>청소 드론. 로봇에서 target까지 빠르게 날아가 짧은 빛을 쏜다.</summary>
+        public void PlayDrone(Vector3 start, Vector3 target, Color color)
+        {
+            Spawn(Kind.Drone, CleanupArt.FxDrone, 9, start, Random.value * 360f,
+                new Particle { Life = 0.3f, ScaleFrom = 1f, Origin = start, Target = target, Spin = 900f, Color = Color.white });
+            Spawn(Kind.Impact, CleanupArt.FxImpact, 9, target, Random.value * 90f,
+                new Particle { Life = 0.14f, ScaleFrom = 0.4f, ScaleTo = 0.9f, Color = color, Delay = 0.16f });
+        }
+
+        /// <summary>플라스마 장판. center에 cells칸 지름의 웅덩이가 퍼졌다가 출렁이며 사라진다.</summary>
+        public void PlayPlasma(Vector3 center, float cells, Color color)
+        {
+            Spawn(Kind.Plasma, CleanupArt.FxPlasma, 4, center, Random.value * 360f,
+                new Particle { Life = 0.9f, ScaleFrom = cells, Spin = Random.Range(-40f, 40f), Color = color });
+            Spawn(Kind.Burst, CleanupArt.FxBurst, 6, center, Random.value * 90f,
+                new Particle { Life = 0.2f, ScaleFrom = 0.6f, ScaleTo = cells * 0.8f, Color = Color.Lerp(color, Color.white, 0.5f) });
+        }
 
         /// <summary>연쇄 방전기. start에서 target까지 깜박이는 지그재그 번개와 명중 불꽃.</summary>
         public void PlayBolt(Vector3 start, Vector3 target, Color color, float duration)
@@ -346,6 +403,13 @@ namespace SpaceJunkCleaner
             particle.View = view;
             view.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, 0f, rotation));
             Apply(particle, 0f);
+            if (particle.Delay > 0f)
+            {
+                // 기다리는 동안은 보이지 않는다.
+                Color hidden = view.color;
+                hidden.a = 0f;
+                view.color = hidden;
+            }
             view.gameObject.SetActive(true);
             active.Add(particle);
         }
@@ -366,7 +430,12 @@ namespace SpaceJunkCleaner
             {
                 Particle p = active[i];
                 p.Age += delta;
-                float t = p.Age / p.Life;
+                if (p.Age < p.Delay)
+                {
+                    active[i] = p;
+                    continue;
+                }
+                float t = (p.Age - p.Delay) / p.Life;
                 if (t >= 1f)
                 {
                     p.View.gameObject.SetActive(false);
@@ -389,7 +458,7 @@ namespace SpaceJunkCleaner
                     p.Velocity *= 1f - 1.2f * delta;
                     view.position += p.Velocity * delta;
                 }
-                if (p.Kind is Kind.Shard or Kind.Confetti or Kind.Arc or Kind.Saw)
+                if (p.Kind is Kind.Shard or Kind.Confetti or Kind.Arc or Kind.Saw or Kind.Drone or Kind.Plasma)
                     view.Rotate(0f, 0f, p.Spin * delta);
 
                 Apply(p, t);
@@ -470,6 +539,41 @@ namespace SpaceJunkCleaner
                     view.localScale = Vector3.one * (p.ScaleFrom * (0.85f + 0.15f * Mathf.Sin(t * Mathf.PI * 6f)));
                     color.a = t < 0.15f ? t / 0.15f : 0.9f;
                     break;
+                case Kind.Missile:
+                {
+                    // 곡선(Origin → 조절점 Velocity → Target)을 따라 날며 진행 방향을 바라본다. 도착하면 사라진다.
+                    float u = 1f - t;
+                    Vector3 position = u * u * p.Origin + 2f * u * t * p.Velocity + t * t * p.Target;
+                    Vector3 tangent = 2f * u * (p.Velocity - p.Origin) + 2f * t * (p.Target - p.Velocity);
+                    view.position = position;
+                    view.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(tangent.y, tangent.x) * Mathf.Rad2Deg);
+                    view.localScale = Vector3.one * p.ScaleFrom;
+                    color.a = t < 0.9f ? 1f : 1f - (t - 0.9f) / 0.1f;
+                    break;
+                }
+                case Kind.Rail:
+                    view.localScale = new Vector3(p.Length, Mathf.Lerp(p.ScaleFrom, p.ScaleTo, easeOut), 1f);
+                    color.a = t < 0.1f ? 1f : 1f - (t - 0.1f) / 0.9f;
+                    break;
+                case Kind.Drone:
+                {
+                    // 앞 절반은 목표로 날아가고 뒤 절반은 그 자리에서 맴돌다 사라진다.
+                    float go = Mathf.Min(1f, t * 2f);
+                    view.position = Vector3.Lerp(p.Origin, p.Target, 1f - (1f - go) * (1f - go)) +
+                        new Vector3(Mathf.Cos(t * 20f), Mathf.Sin(t * 20f), 0f) * (0.08f * go);
+                    view.localScale = Vector3.one * p.ScaleFrom;
+                    color.a = t < 0.7f ? 1f : 1f - (t - 0.7f) / 0.3f;
+                    break;
+                }
+                case Kind.Plasma:
+                {
+                    // 빠르게 퍼진 뒤 출렁이며 옅어진다.
+                    float spread = Mathf.Min(1f, t / 0.15f);
+                    float wobble = 1f + 0.05f * Mathf.Sin(t * 30f);
+                    view.localScale = Vector3.one * (p.ScaleFrom * (0.4f + 0.6f * (1f - (1f - spread) * (1f - spread))) * wobble);
+                    color.a = 0.75f * (t < 0.6f ? 1f : 1f - (t - 0.6f) / 0.4f);
+                    break;
+                }
                 case Kind.Arc:
                     view.position = Vector3.Lerp(p.Origin, p.Target, t) + Vector3.up * (2.2f * 4f * t * (1f - t));
                     view.localScale = Vector3.one * p.ScaleFrom;

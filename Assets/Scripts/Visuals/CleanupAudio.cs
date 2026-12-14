@@ -11,7 +11,8 @@ namespace SpaceJunkCleaner
         BossAlarm, BossWarning, Fragment, BossKill, BossFail,
         Warp, ChipGain, NewWeapon, Merge,
         ShieldUp, ShieldDown, DroneLaunch, Heal,
-        Explosion, CrateOpen, MissionClaim
+        Explosion, CrateOpen, MissionClaim,
+        Missile, Railgun, Drone, Plasma
     }
 
     /// <summary>
@@ -61,6 +62,10 @@ namespace SpaceJunkCleaner
             // 특수 잔해와 임무 보상.
             [Sfx.Explosion] = ("sfx_explosion", 0.3f, 0.08f, 0.08f),
             [Sfx.CrateOpen] = ("sfx_crate_open", 0.3f, 0.1f, 0.03f),
+            [Sfx.Missile] = ("sfx_missile", 0.22f, 0.1f, 0.06f),
+            [Sfx.Railgun] = ("sfx_railgun", 0.2f, 0.12f, 0.04f),
+            [Sfx.Drone] = ("sfx_drone", 0.11f, 0.06f, 0.08f),
+            [Sfx.Plasma] = ("sfx_plasma", 0.2f, 0.12f, 0.05f),
             [Sfx.MissionClaim] = ("sfx_mission_claim", 0.36f, 0.1f, 0f),
         };
 
@@ -186,6 +191,10 @@ namespace SpaceJunkCleaner
             CleanupWeapon.Chain => Sfx.Chain,
             CleanupWeapon.Twin => Sfx.Twin,
             CleanupWeapon.Cutter => Sfx.Cutter,
+            CleanupWeapon.Missile => Sfx.Missile,
+            CleanupWeapon.Railgun => Sfx.Railgun,
+            CleanupWeapon.Drone => Sfx.Drone,
+            CleanupWeapon.Plasma => Sfx.Plasma,
             _ => Sfx.Laser
         };
     }

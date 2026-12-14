@@ -88,7 +88,7 @@ namespace SpaceJunkCleaner.Tests
         [Test]
         public void Version8GradesBecomeLevelsAndBossFightRestarts()
         {
-            var grades = new int[CleanupCombat.AuxiliaryCount * 5];
+            var grades = new int[5 * 5]; // 형식 8: 옛 보조 무기 5종 × D~S
             grades[((int)CleanupWeapon.Chain - 1) * 5 + 0] = 3; // D 3개
             grades[((int)CleanupWeapon.Chain - 1) * 5 + 2] = 1; // B 1개
             CleanupGrid boss = CleanupStage.Build(5, 0);

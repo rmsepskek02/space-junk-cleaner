@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="64" viewBox="0 0 128 64">
+  <!-- 미사일 01: 오른쪽을 향한 미사일과 꼬리 불꽃. 원색으로 쓰며 진행 방향으로 돌린다. 128×64px = 0.5×0.25칸 -->
+  <defs><filter id="g" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="4"/></filter></defs>
+  <path d="M2 32 L40 20 L40 44 Z" fill="#ffb347" opacity="0.8" filter="url(#g)"/>
+  <path d="M14 32 L40 25 L40 39 Z" fill="#fff3d6"/>
+  <rect x="40" y="22" width="56" height="20" rx="6" fill="#dfeaf2" stroke="#111a24" stroke-width="4"/>
+  <path d="M96 22 Q124 32 96 42 Z" fill="#ff6b5c" stroke="#111a24" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M46 22 L36 8 L60 22 Z M46 42 L36 56 L60 42 Z" fill="#ff6b5c" stroke="#111a24" stroke-width="3.5" stroke-linejoin="round"/>
+  <rect x="68" y="27" width="10" height="10" rx="2" fill="#22313f"/>
+</svg>

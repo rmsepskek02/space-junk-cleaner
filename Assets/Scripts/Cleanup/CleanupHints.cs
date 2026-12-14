@@ -29,6 +29,16 @@ namespace SpaceJunkCleaner
 
         public void Mark(HintKind kind) => Seen |= 1 << (int)kind;
 
+        /// <summary>
+        /// 띄운 안내가 사용자가 보기 전에 다른 창 때문에 닫혔다. 본 것에서 빼 다음 기회에 다시 띄운다(12-15 AND-T05).
+        /// </summary>
+        public void Interrupted(HintKind kind)
+        {
+            Seen &= ~(1 << (int)kind);
+            if (kind == HintKind.BossFail)
+                bossFailPending = true;
+        }
+
         /// <summary>QA용. 본 안내를 모두 지운다.</summary>
         public void Reset()
         {

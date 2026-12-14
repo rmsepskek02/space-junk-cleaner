@@ -15,9 +15,13 @@ namespace SpaceJunkCleaner
             CleanupHints hints = run.Hints;
             if (hud.IsHintOpen)
             {
-                // 복귀 요약·여행 지도 같은 창이 열리면 일반 말풍선은 닫는다(이미 본 것으로 남는다).
-                if (hud.CurrentHint != HintKind.Offline && !hud.CanShowHint)
+                // 복귀 요약·여행 지도 같은 창이 열리면 일반 말풍선은 닫는다. 사용자가 닫은 것이 아니므로
+                // 본 것에서 빼 창이 닫힌 뒤 다시 띄운다(12-15 AND-T05: 귀환 직후 연구 안내가 칩 지급 화면에 닫혀 사라짐).
+                if (hud.CurrentHint is HintKind current && current != HintKind.Offline && !hud.CanShowHint)
+                {
                     hud.HideHint();
+                    hints.Interrupted(current);
+                }
                 hintCooldown = HintGap;
                 return;
             }
@@ -35,7 +39,8 @@ namespace SpaceJunkCleaner
                 hintCooldown -= Time.unscaledDeltaTime;
                 return;
             }
-            if (pendingSummary != null || settling != null || travelMapPending || !hud.CanShowHint)
+            // 귀환 워프 중에는 새 안내를 고르지 않는다. 워프가 끝나면 칩 지급 화면이 열려 바로 닫히기 때문이다.
+            if (pendingSummary != null || settling != null || travelMapPending || phase == Phase.Warping || !hud.CanShowHint)
                 return;
             HintKind? next = hints.Next(run, hud.MissionBadgeCount);
             if (next == null)

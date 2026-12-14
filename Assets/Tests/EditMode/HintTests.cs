@@ -54,6 +54,32 @@ namespace SpaceJunkCleaner.Tests
         }
 
         [Test]
+        public void InterruptedHintShowsAgain()
+        {
+            CleanupRun run = TestRuns.Run(5);
+            run.Hints.Shown(HintKind.BossEntry);
+            run.Hints.NoteBossFail();
+            Assert.AreEqual(HintKind.BossFail, run.Hints.Next(run, 0));
+            run.Hints.Shown(HintKind.BossFail);
+            run.Hints.Interrupted(HintKind.BossFail);
+            Assert.AreEqual(HintKind.BossFail, run.Hints.Next(run, 0), "다른 창에 밀려 닫힌 안내는 다시 띄운다(AND-T05).");
+            run.Hints.Shown(HintKind.BossFail);
+            Assert.AreNotEqual(HintKind.BossFail, run.Hints.Next(run, 0));
+        }
+
+        [Test]
+        public void RunReachedKeepsBossStageWhileFarming()
+        {
+            CleanupRun run = TestRuns.Run(5);
+            Assert.AreEqual(5, run.RunReached);
+            run.FailBoss(10);
+            Assert.AreEqual(1, run.Stage);
+            Assert.AreEqual(5, run.RunReached, "보스 실패 뒤 반복 청소 중에도 이번 회차 최고는 1-5다(AND-T06).");
+            run.ContinueFarm(10);
+            Assert.AreEqual(5, run.RunReached);
+        }
+
+        [Test]
         public void ManualDrawThenAutoDraw()
         {
             CleanupSaveData data = TestRuns.Save(3);

@@ -290,6 +290,8 @@ namespace SpaceJunkCleaner
         public bool UpgradedSinceFail { get; private set; }
         /// <summary>이번 회차에 처음 깬 가장 높은 스테이지. 이 번호 이하를 다시 깨도 칩을 주지 않는다.</summary>
         public int RunCleared { get; private set; }
+        /// <summary>이번 회차에 도달한 가장 높은 스테이지. 보스 실패 뒤 반복 청소로 내려가도 줄지 않는다(AND-T06).</summary>
+        public int RunReached => Math.Max(Stage, RunCleared + 1);
         /// <summary>보스와 싸우는 중(보스 스테이지이고 반복 청소가 아님).</summary>
         public bool InBossFight => Info.IsBossStage && !Farming;
         /// <summary>현재 챕터의 첫 스테이지 번호(N-1). 보스 실패 뒤 반복 청소를 여기서 시작한다.</summary>

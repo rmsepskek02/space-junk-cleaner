@@ -342,9 +342,13 @@ namespace SpaceJunkCleaner
         }
 
         /// <summary>귀환 확인 창 기록 줄. 순찰에 들어선 적이 있으면 같은 줄에 역대 최고 순찰을 더한다.</summary>
-        private static string ConfirmBestText(CleanupRun run) => CleanupJourney.IsPatrol(run.BestStage)
-            ? $"이번 회차 최고 {run.Info.Name} · 역대 최고 {CleanupJourney.RecordName(run.BestStage)}"
-            : $"이번 회차 최고 스테이지  {run.Info.Name}";
+        private static string ConfirmBestText(CleanupRun run)
+        {
+            string reached = new StageInfo(run.RunReached).Name;
+            return CleanupJourney.IsPatrol(run.BestStage)
+                ? $"이번 회차 최고 {reached} · 역대 최고 {CleanupJourney.RecordName(run.BestStage)}"
+                : $"이번 회차 최고 스테이지  {reached}";
+        }
 
         public void CloseReturnConfirm() => confirmOverlay.SetActive(false);
 
@@ -625,6 +629,19 @@ namespace SpaceJunkCleaner
                 guideAge = 0f;
             guideShown = true;
             guideAge += delta;
+            PaintGuide();
+        }
+
+        /// <summary>
+        /// 지금 맥동 값으로 강조를 칠한다. Refresh가 같은 프레임에 행을 기본 색으로 다시 칠한 뒤에도 불러
+        /// 금색 깜빡임 사이에 청록 프레임이 끼지 않게 한다(12-15 AND-T04).
+        /// </summary>
+        private void PaintGuide()
+        {
+            if (!guideShown || (guideRow < 0 && !guideSingle))
+                return;
+            var tab = tabs[(int)Tab.Upgrade];
+            bool tabVisible = activeTab == Tab.Upgrade && !collapsed;
             float pulse = 0.5f + 0.5f * Mathf.Sin(guideAge * 6f);
             // 선택한 탭(민트)과 헷갈리지 않게 추천은 금색으로 빛낸다.
             Color glow = Color.Lerp(Gold, Color.white, 0.4f * pulse);
@@ -718,6 +735,7 @@ namespace SpaceJunkCleaner
             guideRow = GuideRow(run, stalled, BuyCount);
             // 고른 수량으로 살 것이 없으면 ×1로는 살 수 있는지 보고 "×1" 버튼으로 안내한다.
             guideSingle = guideRow < 0 && BuyCount != 1 && GuideRow(run, stalled, 1) >= 0;
+            PaintGuide();
 
             RefreshWeaponSlots(run);
             RefreshMissions(run);

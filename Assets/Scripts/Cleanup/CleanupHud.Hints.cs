@@ -13,6 +13,9 @@ namespace SpaceJunkCleaner
         private const float HintWidth = 300f;
         private RectTransform hintBubble;
         private RectTransform hintArrow;
+        /// <summary>말풍선을 패널 위로 올렸을 때 가리킬 버튼을 감싸는 금색 테(AND-T02).</summary>
+        private RectTransform hintRing;
+        private Image hintRingImage;
         private TextMeshProUGUI hintLabel;
         private Button hintFinal;
         private HintKind? hintKind;
@@ -37,6 +40,7 @@ namespace SpaceJunkCleaner
             if (hintFinal)
                 hintFinal.onClick.AddListener(HideHint);
             hintBubble.gameObject.SetActive(true);
+            hintRing.SetAsLastSibling();
             hintBubble.SetAsLastSibling();
             PlaceHint();
         }
@@ -49,6 +53,8 @@ namespace SpaceJunkCleaner
             hintKind = null;
             if (hintBubble)
                 hintBubble.gameObject.SetActive(false);
+            if (hintRing)
+                hintRing.gameObject.SetActive(false);
         }
 
         private void BuildHint()
@@ -82,6 +88,15 @@ namespace SpaceJunkCleaner
             hintLabel.textWrappingMode = TextWrappingModes.Normal;
             hintLabel.raycastTarget = false;
             hintBubble.gameObject.SetActive(false);
+
+            hintRing = AddPanel("Hint ring", safeAreaRoot, new Color(Gold.r, Gold.g, Gold.b, 0.15f), UiArt.Button);
+            hintRing.anchorMin = hintRing.anchorMax = hintRing.pivot = new Vector2(0.5f, 0.5f);
+            hintRingImage = hintRing.GetComponent<Image>();
+            hintRingImage.raycastTarget = false;
+            Outline ringLine = hintRing.gameObject.AddComponent<Outline>();
+            ringLine.effectColor = Gold;
+            ringLine.effectDistance = new Vector2(3f, -3f);
+            hintRing.gameObject.SetActive(false);
         }
 
         /// <summary>눌렀을 때 말풍선을 닫는 버튼(가리키는 최종 버튼).</summary>
@@ -135,7 +150,11 @@ namespace SpaceJunkCleaner
             PlaceHint();
         }
 
-        /// <summary>가리킬 곳의 위(화면 아래쪽 버튼) 또는 아래(화면 위쪽 버튼)에 놓고 화살표를 그쪽으로 둔다.</summary>
+        /// <summary>
+        /// 가리킬 곳의 위(화면 아래쪽 버튼) 또는 아래(화면 위쪽 버튼)에 놓고 화살표를 그쪽으로 둔다.
+        /// 아래 패널 안의 버튼(뽑기·합성 등)은 바로 위에 두면 안내 문구와 보유 무기를 가리므로 패널 위 빈 공간에 띄우고
+        /// 버튼은 금색 테로 표시한다. 화면 위쪽 버튼은 오른쪽 임무·계정 버튼 줄을 피한다(AND-T02).
+        /// </summary>
         private void PlaceHint()
         {
             if (hintKind == null)
@@ -156,11 +175,46 @@ namespace SpaceJunkCleaner
             bool below = (min.y + max.y) * 0.5f > area.center.y;
             float bob = 4f * Mathf.Sin(hintAge * 5f);
             float halfWidth = HintWidth * 0.5f;
-            float x = Mathf.Clamp(targetX, area.xMin + halfWidth + 10f, area.xMax - halfWidth - 10f);
-            float y = below ? min.y - 14f - height * 0.5f - bob : max.y + 14f + height * 0.5f + bob;
+            float xMax = area.xMax - halfWidth - 10f;
+            if (below && anchor != (RectTransform)missionButton.transform)
+            {
+                // 오른쪽 위 임무 버튼 줄(계정 버튼도 같은 줄)을 가리지 않게 그 왼쪽까지만 둔다.
+                var side = (RectTransform)missionButton.transform;
+                side.GetWorldCorners(corners);
+                xMax = Mathf.Min(xMax, safeAreaRoot.InverseTransformPoint(corners[0]).x - 8f - halfWidth);
+            }
+            float x = Mathf.Clamp(targetX, area.xMin + halfWidth + 10f, Mathf.Max(area.xMin + halfWidth + 10f, xMax));
+            bool inPanel = !below && InsidePanel(anchor);
+            float baseY = max.y;
+            if (inPanel)
+            {
+                panel.GetWorldCorners(corners);
+                baseY = safeAreaRoot.InverseTransformPoint(corners[1]).y;
+            }
+            float y = below ? min.y - 14f - height * 0.5f - bob : baseY + 14f + height * 0.5f + bob;
             hintBubble.anchoredPosition = new Vector2(x, y) - area.center;
             hintArrow.anchoredPosition = new Vector2(Mathf.Clamp(targetX - x, -halfWidth + 18f, halfWidth - 18f),
                 below ? height * 0.5f : -height * 0.5f);
+
+            hintRing.gameObject.SetActive(inPanel);
+            if (inPanel)
+            {
+                hintRing.sizeDelta = max - min + new Vector2(10f, 10f);
+                hintRing.anchoredPosition = (min + max) * 0.5f - area.center;
+                float pulse = 0.5f + 0.5f * Mathf.Sin(hintAge * 6f);
+                hintRingImage.color = new Color(Gold.r, Gold.g, Gold.b, 0.08f + 0.17f * pulse);
+            }
+        }
+
+        /// <summary>아래 패널의 탭 내용 안에 있는 버튼인가(탭 버튼 자체는 패널 맨 위라 바로 위에 둬도 된다).</summary>
+        private bool InsidePanel(RectTransform anchor)
+        {
+            if (!panel || !anchor.IsChildOf(panel))
+                return false;
+            foreach (var tab in tabs)
+                if (tab.Button && anchor == (RectTransform)tab.Button.transform)
+                    return false;
+            return true;
         }
     }
 }

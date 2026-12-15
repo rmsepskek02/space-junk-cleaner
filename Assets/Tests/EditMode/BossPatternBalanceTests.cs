@@ -32,13 +32,13 @@ namespace SpaceJunkCleaner.Tests
             var run = new CleanupRun(data, grid.Remaining);
             var removed = new List<Vector2Int>();
             Vector2Int cell = run.Info.StartCell;
-            CleanupOffline.Result result = CleanupOffline.Advance(ref grid, run, removed, ref cell, 600d);
+            CleanupOffline.Result result = CleanupOffline.Advance(ref grid, run, removed, ref cell, 400d);
             return result.BossKills > 0 && result.BossFails == 0;
         }
 
         private static double Required(int stage, int[] research)
         {
-            double low = 0.02d, high = 0.02d;
+            double low = 0.1d, high = 0.1d;
             while (!KillsFirstTry(stage, high, research))
             {
                 low = high;
@@ -46,7 +46,9 @@ namespace SpaceJunkCleaner.Tests
                 if (high > 1e4d)
                     return double.PositiveInfinity;
             }
-            for (int i = 0; i < 12; i++)
+            if (high == 0.1d)
+                low = 0.05d;
+            for (int i = 0; i < 7; i++)
             {
                 double mid = System.Math.Sqrt(low * high);
                 if (KillsFirstTry(stage, mid, research))
@@ -64,6 +66,8 @@ namespace SpaceJunkCleaner.Tests
             table.AppendLine("| 챕터 | 보스 | 새 패턴 | 이전(기초) k | 새 패턴 k | 이전 대비 | 약점 Lv.2 k | 이전 대비 |");
             table.AppendLine("| --- | --- | --- | --- | --- | --- | --- | --- |");
             var none = new int[CleanupResearch.Count];
+            string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "boss-pattern-balance.md");
+            System.IO.File.WriteAllText(path, table.ToString());
             foreach ((int chapter, BossKind old) in Destinations)
             {
                 int stage = chapter * CleanupStage.StagesPerChapter;
@@ -91,10 +95,10 @@ namespace SpaceJunkCleaner.Tests
                             weakness[(int)research] = CleanupResearch.PatternWeaknessLevels;
                 double researched = Required(stage, weakness);
                 string patterns = string.Join("+", CleanupBoss.Patterns(info));
-                table.AppendLine($"| {chapter} | {boss.displayName} | {patterns} | {before:0.000} | {now:0.000} | {now / before:0.00}배 | {researched:0.000} | {researched / before:0.00}배 |");
+                string row = $"| {chapter} | {boss.displayName} | {patterns} | {before:0.000} | {now:0.000} | {now / before:0.00}배 | {researched:0.000} | {researched / before:0.00}배 |";
+                table.AppendLine(row);
+                System.IO.File.AppendAllText(path, row + "\n");
             }
-            string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "boss-pattern-balance.md");
-            System.IO.File.WriteAllText(path, table.ToString());
             TestContext.WriteLine(table.ToString());
             Debug.Log(table.ToString());
         }

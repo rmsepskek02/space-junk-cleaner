@@ -73,3 +73,7 @@
 - 추가: QA 창 "무기 Lv.9 합성 직전"(보조 무기 9종 Lv.8 두 개씩). 실기기에서 알림과 특성 연구를 바로 보려고 넣었다.
 - 자동 테스트: `WeaponTraitResearchTests` 16개(줄 보이기·잠금·구매·최대, 단계 계산, 저장 왕복·짧은 배열, 9종 효과 개수·범위·피해, 효과 문구)와 `QaTests` 1개 추가. EditMode 전체 349 중 341 통과·0 실패·8 건너뜀, PlayMode 8/8 통과.
 - 남은 항목: 화면·실기기 확인은 [테스트 문서](../../../Test/2026-12/15/12-15-07-58-weapon-trait-research-test.md)로 넘긴다(연구 탭 잠긴 줄 배치, 알림, 연출 크기·두 번째 레일 빔, 프레임).
+
+## 2026-12-15 실기기 검증 (사용자 PC Claude)
+
+- main `f5aed2f` 개발 APK, Galaxy Note10. A1~A3·B2~B6 통과, B1 부분 통과(열림 알림이 레벨 상승 카드 제목과 겹침, AND-T24), C1~C8 미실시. 결과: [특성 연구 테스트](../../../Test/2026-12/15/12-15-07-58-weapon-trait-research-test.md), [회차 보고서](../../../Test/2026-12/15/12-15-17-45-main-f5aed2f-additional-device-report.md).

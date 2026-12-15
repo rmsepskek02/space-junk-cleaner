@@ -361,3 +361,10 @@ Editor에서 규칙이 확인된 항목(W-03 Lv.5 넘는 합성, AND-001 ×1 강
 - 이슈. 고철 10^24T 수준에서 HUD·강화 비용·연구 문구 넘침, 강화 비용 "부족 ∞". 정산 중 홈 이동 뒤 상한 표기 누락(1/2). 오프라인 첫 로그인 화면에 로그인 버튼 없음(연결되면 자동 로그인). 프리미엄 줄 낱말 중간 줄바꿈, 보스 배너가 열린 창 위에 겹침, 짧은 복귀 요약 "+0 고철". logcat 예외 없음.
 - 문서. [목적지·순찰·무기](Test/2026-12/15/12-15-02-20-destinations-patrol-weapons-test.md), [재화·임무](Test/2026-12/15/12-15-01-55-missions-currency-rewards-test.md), [플랫폼](Test/2026-12/15/12-15-02-20-platform-pending-test.md)
 - 보고서. [12-15-09-50 테스트 지시 문서 3종 결과 보고](Test/2026-12/15/12-15-09-50-instruction-docs-full-device-report.md) (이슈 AND-T14~T22)
+
+## 2026-12-15 KST — Android 0.1.0 (버전 코드 1), main f5aed2f 개발 빌드(추가 테스트 6종)
+
+- 결과. AND-T14~T22 재검증 11개 모두 통과. 지갑 아이콘 15/16 통과. 프리셋 23/26 통과. 특성 연구 8/17 통과(효과 확인 C1~C8 미실시). 워프 12/14 통과. 설정 창 14/24 통과, 실패 1. 사용자 승인 아래 저장 초기화 뒤 새 진행에서 일부 진행.
+- 이슈. AND-T23 보스용 전환 띠 안 보임, AND-T24 특성 열림 알림과 레벨 상승 제목 겹침, AND-T25 설정 창 소리 슬라이더를 만지면 창이 닫힘.
+- 문서. [T14~T22 재검증](Test/2026-12/15/12-15-12-40-device-issues-t14-t22-retest.md), [지갑 아이콘](Test/2026-12/15/12-15-12-50-wallet-icons-test.md), [프리셋](Test/2026-12/15/12-15-13-10-weapon-cosmetic-presets-test.md), [특성 연구](Test/2026-12/15/12-15-07-58-weapon-trait-research-test.md), [워프 좌표](Test/2026-12/15/12-15-08-39-warp-coordinate-research-test.md), [설정 창](Test/2026-12/15/12-15-09-04-settings-window-test.md)
+- 보고서. [12-15-17-45 main f5aed2f 추가 테스트 보고](Test/2026-12/15/12-15-17-45-main-f5aed2f-additional-device-report.md) (이슈 AND-T23~T25)

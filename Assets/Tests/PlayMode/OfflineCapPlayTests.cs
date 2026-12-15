@@ -68,7 +68,7 @@ namespace SpaceJunkCleaner.Tests
             object label = typeof(CleanupHud).GetField("returnDebris", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(hud);
             string text = (string)label.GetType().GetProperty("text").GetValue(label);
             Debug.Log($"[OFFLINE-CAP] summary='{text}' expectedDebris={expected}");
-            Assert.AreEqual($"청소한 잔해 {expected}   (최대 8시간 정산)", text);
+            Assert.AreEqual($"청소한 잔해 {CleanupNumber.Format(expected)}   (최대 8시간 정산)", text);
         }
     }
 }

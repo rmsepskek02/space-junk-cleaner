@@ -47,6 +47,9 @@ namespace SpaceJunkCleaner
         private (int Version, int Best, CosmeticKind Kind, CosmeticItem Selected) wardrobeDrawn = (-1, 0, 0, null);
 
         public bool WardrobeTabMarked => wardrobeNew;
+
+        /// <summary>테스트용: 외형 탭 미리보기가 잠긴 외형을 입혀 보이는 중인가.</summary>
+        public bool WardrobePreviewing { get; private set; }
         public bool IsWardrobeOpen => activeTab == Tab.Wardrobe && !collapsed;
 
         /// <summary>새 여정 외형을 얻었다. 외형 탭을 열 때까지 "!"를 단다.</summary>
@@ -285,7 +288,10 @@ namespace SpaceJunkCleaner
                 RefreshWardrobe(lastRun);
         }
 
-        /// <summary>칸을 눌렀다. 가진 외형이면 바로 입고, 잠긴 외형이면 얻는 방법을 보여 준다.</summary>
+        /// <summary>
+        /// 칸을 눌렀다. 가진 외형이면 바로 입는다.
+        /// 잠긴 외형이면 미리보기 로봇에만 입혀 보이고 얻는 방법을 보여 준다. 실제 착용·저장은 바뀌지 않는다(12-15).
+        /// </summary>
         public void TapWardrobe(CosmeticItem item)
         {
             wardrobeSelected = item;
@@ -315,8 +321,12 @@ namespace SpaceJunkCleaner
             CosmeticItem worn = wardrobe.Worn(wardrobeKind, best);
             CosmeticItem shown = wardrobeSelected ?? worn;
             bool owned = wardrobe.Owns(shown, best);
+            // 잠긴 외형은 미리보기에만 입혀 본다(실제 로봇과 저장은 그대로).
+            WardrobePreviewing = !owned;
+            if (!owned)
+                wardrobePreview.Wear(shown);
             wardrobeName.text = shown.Name;
-            wardrobeHow.text = owned ? (shown == worn ? "착용 중" : "보유") : $"<color=#FFD66B>잠김</color>\n{CleanupCosmetics.HowToGet(shown)}";
+            wardrobeHow.text = owned ? (shown == worn ? "착용 중" : "보유") : $"<color=#FFD66B>잠김 · 미리보기</color>\n{CleanupCosmetics.HowToGet(shown)}";
             foreach (CosmeticCell cell in wardrobeCells)
             {
                 if (cell.Item.Kind != wardrobeKind)

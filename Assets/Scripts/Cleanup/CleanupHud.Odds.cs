@@ -89,10 +89,10 @@ namespace SpaceJunkCleaner
             int owned = run.UnlockedCount;
             double fresh = CleanupCombat.NewWeaponOdds(owned);
             oddsSummary.text = owned >= CleanupCombat.AuxiliaryCount
-                ? $"부품 {run.DrawCost}개 · 모든 무기 보유 · 복제 100%"
+                ? $"부품 {CleanupNumber.Format(run.DrawCost)}개 · 모든 무기 보유 · 복제 100%"
                 : fresh >= 1d
-                    ? $"부품 {run.DrawCost}개 · 반드시 새 무기"
-                    : $"부품 {run.DrawCost}개 · 새 무기 {Percent(fresh)} · 가진 무기 복제 {Percent(1d - fresh)}";
+                    ? $"부품 {CleanupNumber.Format(run.DrawCost)}개 · 반드시 새 무기"
+                    : $"부품 {CleanupNumber.Format(run.DrawCost)}개 · 새 무기 {Percent(fresh)} · 가진 무기 복제 {Percent(1d - fresh)}";
             oddsRule.text = $"무기 {CleanupCombat.GuaranteedWeapons}종까지 부품 {CleanupCombat.StarterDrawCost}개로 새 무기, " +
                 $"그 뒤 부품 {CleanupCombat.RegularDrawCost}개 · 같은 줄끼리 같은 확률";
             for (int i = 0; i < oddsRows.Length; i++)

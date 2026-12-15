@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace SpaceJunkCleaner
 {
@@ -400,6 +401,37 @@ namespace SpaceJunkCleaner
             return any;
         }
 
+        /// <summary>받을 수 있는 상자를 모두 연다(주간은 프리미엄 상자 포함). 받은 보상 목록을 돌려준다(12-15 모두 받기).</summary>
+        public List<DailyReward> ClaimAllChests(CleanupRun run, bool weekly)
+        {
+            var granted = new List<DailyReward>();
+            for (int chest = 0; chest < ChestCount; chest++)
+            {
+                bool ready = ChestReady(weekly, chest);
+                bool premium = weekly && PremiumReady(chest);
+                if (!TryClaimChest(run, weekly, chest))
+                    continue;
+                if (ready)
+                    granted.AddRange((weekly ? WeeklyChests : DailyChests)[chest]);
+                if (premium)
+                    granted.AddRange(PremiumChests[chest]);
+            }
+            return granted;
+        }
+
+        /// <summary>같은 종류끼리 합친 보상 글 목록("+부품 15"처럼 쓰기 좋게 종류 순서대로).</summary>
+        public static List<string> SummedText(CleanupRun run, IEnumerable<DailyReward> rewards)
+        {
+            var sums = new long[5];
+            foreach (DailyReward reward in rewards)
+                sums[(int)reward.Kind] += reward.Amount;
+            var lines = new List<string>();
+            for (int kind = 0; kind < sums.Length; kind++)
+                if (sums[kind] > 0)
+                    lines.Add(Text(run, new DailyReward((DailyRewardKind)kind, (int)Math.Min(int.MaxValue, sums[kind]))));
+            return lines;
+        }
+
         /// <summary>이번 주 프리미엄 줄을 셀로 연다.</summary>
         public bool TryUnlockPremium(CleanupWallet wallet)
         {
@@ -502,8 +534,8 @@ namespace SpaceJunkCleaner
         public static string Text(CleanupRun run, DailyReward reward) => reward.Kind switch
         {
             DailyRewardKind.ScrapMinutes => reward.Amount % 60 == 0 ? $"고철 {reward.Amount / 60}시간분" : $"고철 {reward.Amount}분",
-            DailyRewardKind.Parts => $"부품 {reward.Amount}",
-            DailyRewardKind.RunChips => $"적립 칩 {reward.Amount * ChipUnit(run)}",
+            DailyRewardKind.Parts => $"부품 {CleanupNumber.Format(reward.Amount)}",
+            DailyRewardKind.RunChips => $"적립 칩 {CleanupNumber.Format((long)reward.Amount * ChipUnit(run))}",
             DailyRewardKind.Fragments => UiIcons.Fragments(reward.Amount),
             _ => UiIcons.Cells(reward.Amount)
         };
@@ -522,7 +554,7 @@ namespace SpaceJunkCleaner
             int shown = Math.Min(value, task.Target);
             return task.Stat == DailyStat.OnlineSeconds
                 ? $"{shown / 60}분 / {task.Target / 60}분"
-                : $"{shown:N0} / {task.Target:N0}";
+                : $"{CleanupNumber.Format(shown)} / {CleanupNumber.Format(task.Target)}";
         }
 
         /// <summary>다음 초기화까지 남은 시간(초).</summary>

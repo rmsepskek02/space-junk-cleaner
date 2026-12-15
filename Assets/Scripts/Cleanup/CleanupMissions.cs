@@ -210,6 +210,35 @@ namespace SpaceJunkCleaner
             return true;
         }
 
+        /// <summary>
+        /// 받을 수 있는 임무를 모두 받는다. 반복 임무는 받은 뒤 다음 단계도 채웠으면 이어서 받는다(12-15 모두 받기).
+        /// 받은 칩·부품 합과 받은 개수를 돌려준다.
+        /// </summary>
+        public (long Chips, long Parts, int Count) ClaimAll(CleanupRun run)
+        {
+            long chips = 0, parts = 0;
+            int count = 0;
+            // 반복 임무 단계는 유한(목표가 커진다)하지만, 혹시 모를 끝없는 반복을 막는다.
+            for (int guard = 0; guard < 1000; guard++)
+            {
+                bool any = false;
+                foreach (MissionView view in Build(run))
+                {
+                    if (view.State != MissionState.Claimable || !TryClaim(run, view.Repeat, view.Index, out MissionReward reward, out int amount))
+                        continue;
+                    any = true;
+                    count++;
+                    if (reward == MissionReward.Chips)
+                        chips += amount;
+                    else
+                        parts += amount;
+                }
+                if (!any)
+                    break;
+            }
+            return (chips, parts, count);
+        }
+
         private MissionView GuideView(CleanupRun run, int index)
         {
             Guide guide = Guides[index];
@@ -217,7 +246,7 @@ namespace SpaceJunkCleaner
             MissionState state = GuideClaimed(index) ? MissionState.Done
                 : value >= guide.Target ? MissionState.Claimable : MissionState.InProgress;
             long shown = Math.Min(value, guide.Target);
-            string text = guide.Text != null ? guide.Text(run, shown) : $"{shown} / {guide.Target}";
+            string text = guide.Text != null ? guide.Text(run, shown) : $"{CleanupNumber.Format(shown)} / {CleanupNumber.Format(guide.Target)}";
             return new MissionView(false, index, guide.Title, text, guide.Target > 0 ? (double)shown / guide.Target : 1d,
                 guide.Reward, guide.Amount, state);
         }
@@ -277,7 +306,7 @@ namespace SpaceJunkCleaner
                     break;
             }
             long shown = Math.Min(value, target);
-            text ??= $"{shown} / {target}";
+            text ??= $"{CleanupNumber.Format(shown)} / {CleanupNumber.Format(target)}";
             MissionState state = value >= target ? MissionState.Claimable : MissionState.InProgress;
             return new MissionView(true, kind, title, text, target > 0 ? (double)shown / target : 1d, reward, amount, state);
         }

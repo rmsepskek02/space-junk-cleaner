@@ -361,7 +361,7 @@ namespace SpaceJunkCleaner
         /// <summary>귀환 확인 창을 연다. 받을 칩과 이번 회차 최고 스테이지를 보여 준다.</summary>
         public void ShowReturnConfirm(CleanupRun run)
         {
-            confirmChips.text = $"연구 칩 +{run.RunChips}";
+            confirmChips.text = $"연구 칩 +{CleanupNumber.Format(run.RunChips)}";
             confirmBest.text = ConfirmBestText(run);
             OpenWarpSelector(run);
             confirmOverlay.SetActive(true);
@@ -443,9 +443,9 @@ namespace SpaceJunkCleaner
                 awayCapped = true;
                 awayCapMinutes = System.Math.Max(awayCapMinutes, capMinutes);
             }
-            returnDebris.text = awayCapped ? $"청소한 잔해 {awayDebris}   (최대 {CleanupResearch.Duration(awayCapMinutes * 60d)} 정산)" : $"청소한 잔해 {awayDebris}";
+            returnDebris.text = awayCapped ? $"청소한 잔해 {CleanupNumber.Format(awayDebris)}   (최대 {CleanupResearch.Duration(awayCapMinutes * 60d)} 정산)" : $"청소한 잔해 {CleanupNumber.Format(awayDebris)}";
             returnScrap.text = awayChips > 0
-                ? $"+{CleanupNumber.Format(awayScrap)} 고철   <color=#A88CFF>적립 칩 +{awayChips}</color>"
+                ? $"+{CleanupNumber.Format(awayScrap)} 고철   <color=#A88CFF>적립 칩 +{CleanupNumber.Format(awayChips)}</color>"
                 : $"+{CleanupNumber.Format(awayScrap)} 고철";
             int newWeapons = 0;
             for (int i = 1; i <= CleanupCombat.AuxiliaryCount; i++)
@@ -454,13 +454,13 @@ namespace SpaceJunkCleaner
             // 무기 줄. 적립한 부품(연구 칩과 같은 수), 뽑기·합성 횟수, 새 무기, 가장 높이 오른 레벨(F7).
             var weaponLine = new System.Collections.Generic.List<string>();
             if (awayParts > 0)
-                weaponLine.Add($"부품 +{awayParts}");
+                weaponLine.Add($"부품 +{CleanupNumber.Format(awayParts)}");
             if (awayDraws > 0)
-                weaponLine.Add($"뽑기 {awayDraws}회");
+                weaponLine.Add($"뽑기 {CleanupNumber.Format(awayDraws)}회");
             if (newWeapons > 0)
                 weaponLine.Add($"새 무기 {newWeapons}종");
             if (awayMerges > 0)
-                weaponLine.Add($"합성 {awayMerges}회");
+                weaponLine.Add($"합성 {CleanupNumber.Format(awayMerges)}회");
             string gradeUp = GradeChange(result.LevelsBefore, gradesAfter);
             if (gradeUp.Length > 0)
                 weaponLine.Add(gradeUp);
@@ -507,7 +507,7 @@ namespace SpaceJunkCleaner
             }
             if (best < 0)
                 return "";
-            string line = $"자동 강화 {CleanupUpgrades.Name((UpgradeKind)best)} Lv {before[best]} → {after[best]}";
+            string line = $"자동 강화 {CleanupUpgrades.Name((UpgradeKind)best)} Lv {CleanupNumber.Format(before[best])} → {CleanupNumber.Format(after[best])}";
             return others > 0 ? $"{line} 외 {others}종" : line;
         }
 
@@ -734,7 +734,7 @@ namespace SpaceJunkCleaner
             }
             float count = Mathf.Clamp01(chipGainTime / 0.8f);
             int shown = Mathf.RoundToInt(chipGainAmount * (1f - (1f - count) * (1f - count)));
-            chipGainLabel.text = $"연구 칩 +{shown}";
+            chipGainLabel.text = $"연구 칩 +{CleanupNumber.Format(shown)}";
             chipGainTotal.text = $"보유 연구 칩 {chipGainBalance - chipGainAmount + shown}";
             chipGain.alpha = Mathf.Clamp01((ChipGainDuration - chipGainTime) / 0.3f);
         }
@@ -752,7 +752,7 @@ namespace SpaceJunkCleaner
             scrap.text = CleanupNumber.Format(System.Math.Max(0d, run.Scrap - rewardInFlight));
             if (scrapIcon)
                 scrapIcon.anchoredPosition = new Vector2(-16f - scrap.preferredWidth - 6f, scrapIcon.anchoredPosition.y);
-            parts.text = run.Parts.ToString();
+            parts.text = CleanupNumber.Format(run.Parts);
             float partsRight = 16f + scrap.preferredWidth + 6f + (scrapIcon ? IconSize : 0f) + 16f;
             parts.rectTransform.offsetMax = new Vector2(-partsRight, parts.rectTransform.offsetMax.y);
             if (partsIcon)
@@ -790,20 +790,20 @@ namespace SpaceJunkCleaner
             RefreshOdds(run);
 
             bool canReturn = run.CanReturn;
-            returnLabel.text = canReturn ? $"기지 귀환  +{run.RunChips}" :
-                $"귀환  {run.RunChips}/{CleanupResearch.ReturnThreshold}";
+            returnLabel.text = canReturn ? $"기지 귀환  +{CleanupNumber.Format(run.RunChips)}" :
+                $"귀환  {CleanupNumber.Format(run.RunChips)}/{CleanupNumber.Format(CleanupResearch.ReturnThreshold)}";
             returnLabel.color = canReturn ? Ink : Muted;
             returnButton.interactable = canReturn;
             ((Image)returnButton.targetGraphic).color = canReturn ? Violet : Rail;
 
             if (confirmOverlay.activeSelf)
             {
-                confirmChips.text = $"연구 칩 +{run.RunChips}";
+                confirmChips.text = $"연구 칩 +{CleanupNumber.Format(run.RunChips)}";
                 confirmBest.text = ConfirmBestText(run);
                 RefreshWarpSelector(run);
             }
 
-            researchChips.text = $"연구 칩 {run.Chips}";
+            researchChips.text = $"연구 칩 {CleanupNumber.Format(run.Chips)}";
             researchRecord.text = $"귀환 {run.Returns}회 · 최고 {CleanupJourney.RecordName(run.BestStage)}";
             foreach (var row in research)
                 RefreshResearchRow(run, row);
@@ -815,7 +815,7 @@ namespace SpaceJunkCleaner
         {
             CleanupResearch state = run.Research;
             int level = state.Level(row.Kind);
-            string levelText = state.IsMaxed(row.Kind) && row.Kind == ResearchKind.AutoUpgrade ? "보유" : $"Lv {level}";
+            string levelText = state.IsMaxed(row.Kind) && row.Kind == ResearchKind.AutoUpgrade ? "보유" : $"Lv {CleanupNumber.Format(level)}";
             row.Title.text = $"{CleanupResearch.Name(row.Kind)}  <size=13><color=#A8C7DE>{levelText}</color></size>";
             row.Effect.text = state.EffectText(row.Kind);
 
@@ -849,7 +849,7 @@ namespace SpaceJunkCleaner
             {
                 int cost = state.Cost(row.Kind);
                 interactable = run.CanBuyResearch(row.Kind);
-                row.Price.text = interactable ? $"<size=17>칩 {cost}</size>" : $"칩 {cost}\n<color=#FF8C99>부족 {cost - run.Chips}</color>";
+                row.Price.text = interactable ? $"<size=17>칩 {CleanupNumber.Format(cost)}</size>" : $"칩 {CleanupNumber.Format(cost)}\n<color=#FF8C99>부족 {CleanupNumber.Format(cost - run.Chips)}</color>";
                 fill = interactable ? Violet : Rail;
                 ink = interactable ? Ink : Muted;
             }
@@ -868,7 +868,7 @@ namespace SpaceJunkCleaner
             double cost = upgradesState.Cost(row.Kind, count);
             bool canBuy = !stalled && (BuyCount > 0 ? cost <= run.Scrap : affordable > 0);
 
-            row.Title.text = $"{UpgradeName(row.Kind)}  <size=14><color=#A8C7DE>Lv {level}</color></size>";
+            row.Title.text = $"{UpgradeName(row.Kind)}  <size=14><color=#A8C7DE>Lv {CleanupNumber.Format(level)}</color></size>";
             row.Effect.text = EffectText(run, row.Kind, count);
             // 다음 레벨 비용이 double 범위를 넘으면 더 살 수 없다. "부족 ∞" 대신 최대로 보인다(AND-T15).
             if (double.IsInfinity(upgradesState.Cost(row.Kind, 1)))
@@ -880,8 +880,8 @@ namespace SpaceJunkCleaner
                 return;
             }
             row.Price.text = canBuy
-                ? $"+{count} 레벨\n고철 {CleanupNumber.Format(cost)}"
-                : $"+{count} 레벨\n<color=#FF8C99>부족 {CleanupNumber.Format(cost - run.Scrap)}</color>";
+                ? $"+{CleanupNumber.Format(count)} 레벨\n고철 {CleanupNumber.Format(cost)}"
+                : $"+{CleanupNumber.Format(count)} 레벨\n<color=#FF8C99>부족 {CleanupNumber.Format(cost - run.Scrap)}</color>";
             row.Button.interactable = canBuy;
             ((Image)row.Button.targetGraphic).color = canBuy ? Mint : Rail;
             row.Price.color = canBuy ? Ink : Muted;
@@ -1468,7 +1468,7 @@ namespace SpaceJunkCleaner
             // 뽑기는 무기 부품으로 한다(F7, 12-14 개정). 모든 무기를 가진 뒤에는 합성 재료가 되는 복제 뽑기다.
             drawButton.Button.interactable = run.CanDraw;
             string drawText = run.UnlockedCount < CleanupCombat.AuxiliaryCount
-                ? $"뽑기  부품 {run.DrawCost}" : $"복제 뽑기  부품 {run.DrawCost}";
+                ? $"뽑기  부품 {CleanupNumber.Format(run.DrawCost)}" : $"복제 뽑기  부품 {CleanupNumber.Format(run.DrawCost)}";
             PaintWeaponTile(drawButton, drawText, run.CanDraw ? Mint : Rail, null);
             PaintWeaponTile(autoButton, $"자동 뽑기 {(run.AutoDraw ? "켜짐" : "꺼짐")}", run.AutoDraw ? Lilac : Rail, null);
             PaintWeaponTile(mergeToggle, $"자동 합성 {(run.AutoMerge ? "켜짐" : "꺼짐")}", run.AutoMerge ? Lilac : Rail, null);
@@ -1562,6 +1562,11 @@ namespace SpaceJunkCleaner
         private RectTransform missionList;
         private ScrollRect missionScroll;
         private UnityAction<bool, int> claimMission;
+        private Button claimAllButton;
+        private TextMeshProUGUI claimAllLabel;
+
+        /// <summary>모두 받기(탭). 받은 보상을 합친 글을 돌려준다. 받은 것이 없으면 null.</summary>
+        public System.Func<MissionTab, string> ClaimAllRequested;
         private int missionClaimable;
         private float missionPulse = -1f;
         private RectTransform missionFloat;
@@ -1701,6 +1706,13 @@ namespace SpaceJunkCleaner
             closeRect.sizeDelta = new Vector2(70f, 36f);
             closeRect.anchoredPosition = new Vector2(-16f, -14f);
             AddLabel(closeRect, "닫기", 17, Muted, TextAlignmentOptions.Center, 0.5f, -18f, 18f, bold: true);
+            // 보고 있는 탭의 받을 것을 한 번에 받는다(12-15).
+            (claimAllButton, _) = AddButton(window, "Claim all missions", Mint, ClaimAllInTab);
+            var claimAllRect = (RectTransform)claimAllButton.transform;
+            claimAllRect.anchorMin = claimAllRect.anchorMax = claimAllRect.pivot = new Vector2(1f, 1f);
+            claimAllRect.sizeDelta = new Vector2(104f, 36f);
+            claimAllRect.anchoredPosition = new Vector2(-92f, -14f);
+            claimAllLabel = AddLabel(claimAllRect, "모두 받기", 16, Ink, TextAlignmentOptions.Center, 0.5f, -18f, 18f, bold: true);
 
             // 일일 | 주간 | 성장(안내·반복) 탭(12-14 2단계).
             BuildMissionTabs(window);
@@ -1812,6 +1824,20 @@ namespace SpaceJunkCleaner
                 missionOverlay.SetActive(false);
         }
 
+        /// <summary>모두 받기. 받은 보상을 합친 글을 버튼 아래에 띄운다.</summary>
+        private void ClaimAllInTab()
+        {
+            string text = ClaimAllRequested?.Invoke(missionTab);
+            if (!string.IsNullOrEmpty(text))
+                ShowMissionFloat(claimAllButton.transform.position + new Vector3(0f, -110f * claimAllButton.transform.lossyScale.y, 0f), text, Gold);
+        }
+
+        /// <summary>테스트용: 모두 받기 버튼을 누른다.</summary>
+        public void ClaimAllMissions() => ClaimAllInTab();
+
+        /// <summary>테스트용: 모두 받기 버튼을 누를 수 있는가.</summary>
+        public bool CanClaimAllMissions => claimAllButton && claimAllButton.interactable;
+
         private void ClaimMissionRow(int index)
         {
             if (missionTab == MissionTab.Achievement)
@@ -1825,7 +1851,7 @@ namespace SpaceJunkCleaner
             claimMission?.Invoke(view.Repeat, view.Index);
             // 받은 줄 위에서 "+N 칩/부품"이 떠오른다.
             ShowMissionFloat(missionRows[index].Claim.transform.position,
-                view.Reward == MissionReward.Chips ? $"+{view.Amount} 칩" : $"+{view.Amount} 부품",
+                view.Reward == MissionReward.Chips ? $"+{CleanupNumber.Format(view.Amount)} 칩" : $"+{CleanupNumber.Format(view.Amount)} 부품",
                 view.Reward == MissionReward.Chips ? Violet : PartsColor);
         }
 
@@ -1879,7 +1905,7 @@ namespace SpaceJunkCleaner
                 ((Image)row.Fill.GetComponent<Image>()).color = ready ? Gold : Mint;
                 row.RewardIcon.sprite = view.Reward == MissionReward.Chips ? UiArt.IconChip : UiArt.IconParts;
                 row.RewardIcon.enabled = row.RewardIcon.sprite;
-                row.Reward.text = $"{view.Amount}";
+                row.Reward.text = CleanupNumber.Format(view.Amount);
                 row.Reward.color = view.Reward == MissionReward.Chips ? Violet : PartsColor;
                 row.Claim.interactable = ready;
                 ((Image)row.Claim.targetGraphic).color = ready ? Mint : Rail;

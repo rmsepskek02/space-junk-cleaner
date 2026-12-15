@@ -865,8 +865,8 @@ namespace SpaceJunkCleaner
         {
             CleanupAudio.Play(Sfx.CrateOpen);
             bool chip = special == DebrisSpecial.DataChip;
-            string label = payout.Parts > 0 ? $"+{payout.Parts} 부품"
-                : payout.Chips > 0 ? $"+{payout.Chips} 칩"
+            string label = payout.Parts > 0 ? $"+{CleanupNumber.Format(payout.Parts)} 부품"
+                : payout.Chips > 0 ? $"+{CleanupNumber.Format(payout.Chips)} 칩"
                 : $"{(chip ? "칩" : "부품")} {payout.Charge}/{run.Research.RepeatChargeSteps}";
             effects.PlayLabel(ToWorld(coordinate) + Vector3.up * 0.4f, label, chip ? DataChipColor : CratePartsColor);
         }
@@ -1286,7 +1286,7 @@ namespace SpaceJunkCleaner
 
             SaveProgress(UtcNow());
             hud.Refresh(run);
-            effects.PlayUpgrade(robot, run.LaserTier, $"{CleanupUpgrades.Name(kind)} Lv. {run.Upgrades.Level(kind)}");
+            effects.PlayUpgrade(robot, run.LaserTier, $"{CleanupUpgrades.Name(kind)} Lv. {CleanupNumber.Format(run.Upgrades.Level(kind))}");
             CleanupAudio.Play(Sfx.Upgrade);
             UpdateLens();
         }
@@ -1303,7 +1303,7 @@ namespace SpaceJunkCleaner
             {
                 if (!run.TryBuyResearch(kind))
                     return;
-                string level = kind == ResearchKind.AutoUpgrade ? "" : $" Lv. {run.Research.Level(kind)}";
+                string level = kind == ResearchKind.AutoUpgrade ? "" : $" Lv. {CleanupNumber.Format(run.Research.Level(kind))}";
                 effects.PlayUpgrade(robot, run.LaserTier, $"{CleanupResearch.Name(kind)}{level}");
                 CleanupAudio.Play(Sfx.Upgrade);
             }

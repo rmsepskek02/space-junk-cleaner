@@ -57,7 +57,7 @@ namespace SpaceJunkCleaner
                 row.RewardIcon.sprite = cellsFirst ? UiArt.IconCell : UiArt.IconFragment;
                 row.RewardIcon.enabled = row.RewardIcon.sprite;
                 int amount = cellsFirst ? achievement.Cells : achievement.Fragments;
-                row.Reward.text = row.RewardIcon.enabled ? $"{amount}" : (cellsFirst ? $"셀{amount}" : $"조각{amount}");
+                row.Reward.text = row.RewardIcon.enabled ? CleanupNumber.Format(amount) : (cellsFirst ? $"셀{CleanupNumber.Format(amount)}" : $"조각{CleanupNumber.Format(amount)}");
                 row.Reward.color = cellsFirst ? Mint : Gold;
                 row.Claim.interactable = ready;
                 ((Image)row.Claim.targetGraphic).color = ready ? Mint : Rail;
@@ -80,9 +80,9 @@ namespace SpaceJunkCleaner
             AchievementClaimed?.Invoke(achievement.Id);
             var lines = new List<string>();
             if (achievement.Cells > 0)
-                lines.Add($"{UiIcons.Cell}+{achievement.Cells}");
+                lines.Add($"{UiIcons.Cell}+{CleanupNumber.Format(achievement.Cells)}");
             if (achievement.Fragments > 0)
-                lines.Add($"{UiIcons.Fragment}+{achievement.Fragments}");
+                lines.Add($"{UiIcons.Fragment}+{CleanupNumber.Format(achievement.Fragments)}");
             if (achievement.Honor != null)
                 lines.Add($"칭호 「{achievement.Honor}」");
             ShowMissionFloat(missionRows[index].Claim.transform.position, string.Join("\n", lines), Gold);

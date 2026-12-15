@@ -16,6 +16,66 @@ namespace SpaceJunkCleaner
             hud.DailyRerolled += RerollDaily;
             hud.PremiumUnlocked += UnlockPremium;
             hud.DailyAdClaimed += ClaimDailyAd;
+            hud.ClaimAllRequested = ClaimAllInTab;
+        }
+
+        /// <summary>임무 창 모두 받기(12-15). 보고 있는 탭의 받을 것을 모두 받고, 종류별로 합친 글을 돌려준다.</summary>
+        private string ClaimAllInTab(MissionTab tab)
+        {
+            var lines = new System.Collections.Generic.List<string>();
+            switch (tab)
+            {
+                case MissionTab.Daily:
+                case MissionTab.Weekly:
+                    var granted = run.Daily.ClaimAllChests(run, tab == MissionTab.Weekly);
+                    if (granted.Count == 0)
+                        return null;
+                    foreach (string line in CleanupDaily.SummedText(run, granted))
+                        lines.Add("+" + line);
+                    CleanupAudio.Play(Sfx.MissionClaim);
+                    AfterDailyChange();
+                    break;
+                case MissionTab.Growth:
+                    var (chips, parts, count) = run.Missions.ClaimAll(run);
+                    if (count == 0)
+                        return null;
+                    if (chips > 0)
+                        lines.Add($"+{CleanupNumber.Format(chips)} 칩");
+                    if (parts > 0)
+                        lines.Add($"+{CleanupNumber.Format(parts)} 부품");
+                    CleanupAudio.Play(Sfx.MissionClaim);
+                    SpendAndAnnounce();
+                    RefreshWeaponProgress();
+                    UpdateLens();
+                    break;
+                default:
+                    var claimed = run.Achievements.ClaimAll(run);
+                    if (claimed.Count == 0)
+                        return null;
+                    long cells = 0, fragments = 0;
+                    var honors = new System.Collections.Generic.List<string>();
+                    foreach (Achievement achievement in claimed)
+                    {
+                        cells += achievement.Cells;
+                        fragments += achievement.Fragments;
+                        if (achievement.Honor != null)
+                            honors.Add(achievement.Honor);
+                    }
+                    if (cells > 0)
+                        lines.Add($"{UiIcons.Cell}+{CleanupNumber.Format(cells)}");
+                    if (fragments > 0)
+                        lines.Add($"{UiIcons.Fragment}+{CleanupNumber.Format(fragments)}");
+                    if (honors.Count > 0)
+                        lines.Add(honors.Count == 1 ? $"칭호 「{honors[0]}」" : $"칭호 {honors.Count}개");
+                    CleanupAudio.Play(Sfx.MissionClaim);
+                    if (honors.Count > 0)
+                        Notify(honors.Count == 1 ? $"새 칭호 「{honors[0]}」 · 외형 탭에서 달기" : $"새 칭호 {honors.Count}개 · 외형 탭에서 달기",
+                            AchievementColor);
+                    SaveProgress(UtcNow());
+                    hud.Refresh(run);
+                    break;
+            }
+            return string.Join("\n", lines);
         }
 
         private void TickDaily(float delta)

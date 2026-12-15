@@ -20,8 +20,8 @@ namespace SpaceJunkCleaner
         public static string Fragment => Tag("fragment", "조각 ");
 
         /// <summary>아이콘 + 숫자(셀 1,234). 숫자 앞에 좁은 간격을 둔다.</summary>
-        public static string Cells(int amount) => $"{Cell}<space=0.15em>{amount:N0}";
-        public static string Fragments(int amount) => $"{Fragment}<space=0.15em>{amount:N0}";
+        public static string Cells(int amount) => $"{Cell}<space=0.15em>{CleanupNumber.Format(amount)}";
+        public static string Fragments(int amount) => $"{Fragment}<space=0.15em>{CleanupNumber.Format(amount)}";
 
         /// <summary>코드로 만드는 TMP 라벨에 붙이는 스프라이트 에셋. 그림이 없으면 null.</summary>
         public static TMP_SpriteAsset Asset

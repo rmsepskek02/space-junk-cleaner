@@ -68,7 +68,7 @@ namespace SpaceJunkCleaner
                 (1_000L, 0, 5, "청소 신입"), (10_000L, 5, 10, (string)null), (100_000L, 10, 20, "우주 청소부"),
                 (1_000_000L, 20, 30, null), (10_000_000L, 40, 50, "궤도의 전설"),
             });
-            Series(list, "boss", "보스·여정", n => $"보스 {n:N0}회 격파", run => Stat(run, MissionStat.BossKills), new[]
+            Series(list, "boss", "보스·여정", n => $"보스 {CleanupNumber.Format(n)}회 격파", run => Stat(run, MissionStat.BossKills), new[]
             {
                 (10L, 0, 5, (string)null), (50L, 5, 10, "보스 사냥꾼"), (200L, 10, 20, null), (1_000L, 30, 40, "보스 천적"),
             });
@@ -81,19 +81,19 @@ namespace SpaceJunkCleaner
             {
                 (1L, 10, 10, "태양계 순찰자"), (3L, 20, 20, (string)null), (10L, 40, 40, "은하 순찰대장"),
             });
-            Series(list, "returns", "성장", n => $"귀환 {n:N0}회", run => run.Returns, new[]
+            Series(list, "returns", "성장", n => $"귀환 {CleanupNumber.Format(n)}회", run => run.Returns, new[]
             {
                 (5L, 5, 5, (string)null), (20L, 10, 10, "귀환 베테랑"), (100L, 30, 30, null),
             });
-            Series(list, "research", "성장", n => $"연구 레벨 합계 {n:N0}", ResearchTotal, new[]
+            Series(list, "research", "성장", n => $"연구 레벨 합계 {CleanupNumber.Format(n)}", ResearchTotal, new[]
             {
                 (10L, 0, 5, (string)null), (50L, 5, 10, "연구원"), (200L, 20, 20, "연구 박사"),
             });
-            Series(list, "draws", "성장", n => $"무기 뽑기 {n:N0}회", run => run.DrawCount, new[]
+            Series(list, "draws", "성장", n => $"무기 뽑기 {CleanupNumber.Format(n)}회", run => run.DrawCount, new[]
             {
                 (10L, 0, 5, (string)null), (100L, 5, 10, null), (500L, 20, 20, "무기 수집가"),
             });
-            Series(list, "merges", "성장", n => $"무기 합성 {n:N0}회", run => Stat(run, MissionStat.Merges), new[]
+            Series(list, "merges", "성장", n => $"무기 합성 {CleanupNumber.Format(n)}회", run => Stat(run, MissionStat.Merges), new[]
             {
                 (10L, 0, 5, (string)null), (100L, 10, 10, "합성 장인"),
             });
@@ -204,6 +204,25 @@ namespace SpaceJunkCleaner
             run.Wallet.AddFragments(achievement.Fragments);
             Version++;
             return true;
+        }
+
+        /// <summary>받을 수 있는 업적을 모두 받는다. 같은 묶음의 다음 단계도 채웠으면 이어서 받는다(12-15 모두 받기).</summary>
+        public List<Achievement> ClaimAll(CleanupRun run)
+        {
+            var list = new List<Achievement>();
+            for (int guard = 0; guard < 100; guard++)
+            {
+                bool any = false;
+                foreach (Achievement achievement in All)
+                    if (TryClaim(run, achievement))
+                    {
+                        list.Add(achievement);
+                        any = true;
+                    }
+                if (!any)
+                    break;
+            }
+            return list;
         }
 
         /// <summary>연 칭호(받은 업적의 칭호) 목록, 업적 순서.</summary>

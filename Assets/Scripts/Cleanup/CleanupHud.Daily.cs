@@ -258,6 +258,13 @@ namespace SpaceJunkCleaner
                 missionTabs[i].Label.color = selected ? Ink : Muted;
                 missionTabs[i].Label.text = counts[i] > 0 ? $"{names[i]} <color=#FFD66B>!</color>" : names[i];
             }
+            if (claimAllButton)
+            {
+                bool any = counts[(int)missionTab] > 0;
+                claimAllButton.interactable = any;
+                ((Image)claimAllButton.targetGraphic).color = any ? Mint : Rail;
+                claimAllLabel.color = any ? Ink : Muted;
+            }
         }
 
         private static string Remaining(double seconds)

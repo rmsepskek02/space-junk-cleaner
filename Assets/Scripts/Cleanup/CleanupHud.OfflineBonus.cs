@@ -65,9 +65,9 @@ namespace SpaceJunkCleaner
         {
             string text = $"고철 +{CleanupNumber.Format(offer.Scrap)}";
             if (offer.Parts > 0)
-                text += $" · 부품 +{offer.Parts}";
+                text += $" · 부품 +{CleanupNumber.Format(offer.Parts)}";
             if (offer.Chips > 0)
-                text += $" · 적립 칩 +{offer.Chips}";
+                text += $" · 적립 칩 +{CleanupNumber.Format(offer.Chips)}";
             return text + " 추가 받기";
         }
 

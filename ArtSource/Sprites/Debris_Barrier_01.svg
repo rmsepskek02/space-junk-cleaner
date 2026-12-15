@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320">
+  <!-- 보스 잔해: 암석 장벽(달 보스). 1칸 = 256px, 캔버스 1.25칸, 피벗 중앙. 회청색 바위 판을 쇠띠 두 줄로 묶은 단단한 벽.
+       일반 대형 잔해(주황 엔진 블록 등)와 한눈에 구분되도록 차가운 색과 리벳을 쓴다. -->
+  <ellipse cx="160" cy="288" rx="118" ry="18" fill="#1b2430" opacity="0.35"/>
+  <!-- 두께 -->
+  <polygon points="44,62 120,30 214,36 286,74 300,206 262,284 76,290 24,226 22,110" fill="#1f2a36"/>
+  <!-- 바위 판 -->
+  <polygon points="44,50 120,18 214,24 286,62 300,194 262,272 76,278 24,214 22,98" fill="#6f8296" stroke="#111a24" stroke-width="10" stroke-linejoin="round"/>
+  <polygon points="58,62 122,34 208,40 270,72 282,186 248,256 86,262 40,206 38,106" fill="#8ea2b6"/>
+  <!-- 금 -->
+  <path d="M96 70 L 128 118 L 108 150" fill="none" stroke="#4d5d6e" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M232 196 L 206 222 L 214 250" fill="none" stroke="#4d5d6e" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M70 92 C 110 70, 170 62, 228 70" fill="none" stroke="#b7c7d6" stroke-width="9" stroke-linecap="round"/>
+  <!-- 쇠띠 -->
+  <rect x="20" y="118" width="284" height="30" rx="8" fill="#3c4a5a" stroke="#111a24" stroke-width="8"/>
+  <rect x="20" y="186" width="284" height="30" rx="8" fill="#3c4a5a" stroke="#111a24" stroke-width="8"/>
+  <g fill="#c9d6e2" stroke="#111a24" stroke-width="4">
+    <circle cx="52" cy="133" r="7"/><circle cx="124" cy="133" r="7"/><circle cx="196" cy="133" r="7"/><circle cx="268" cy="133" r="7"/>
+    <circle cx="52" cy="201" r="7"/><circle cx="124" cy="201" r="7"/><circle cx="196" cy="201" r="7"/><circle cx="268" cy="201" r="7"/>
+  </g>
+</svg>

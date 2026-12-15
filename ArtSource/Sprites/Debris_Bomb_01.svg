@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- 보스 잔해: 시한 폭탄(화성 보스). 1칸 = 256px, 피벗 중앙. 둥근 검붉은 몸통, 숫자판 대신 붉은 표시등 세 개, 위쪽 심지 불꽃.
+       시간 안에 깨면 주변을 터뜨리고, 못 깨면 잔해 무더기가 된다. 화면에서 남은 3초부터 부풀며 깜빡인다. -->
+  <ellipse cx="128" cy="222" rx="72" ry="14" fill="#1b2430" opacity="0.35"/>
+  <!-- 몸통 -->
+  <circle cx="128" cy="138" r="80" fill="#3a1414" stroke="#111a24" stroke-width="10"/>
+  <circle cx="128" cy="138" r="68" fill="#7a2420"/>
+  <path d="M78 110 A 60 60 0 0 1 128 74" fill="none" stroke="#c4473c" stroke-width="14" stroke-linecap="round"/>
+  <!-- 가운데 띠와 표시등 -->
+  <rect x="52" y="124" width="152" height="30" rx="10" fill="#2b3644" stroke="#111a24" stroke-width="7"/>
+  <circle cx="96" cy="139" r="9" fill="#ff5a4a" stroke="#111a24" stroke-width="4"/>
+  <circle cx="128" cy="139" r="9" fill="#ff5a4a" stroke="#111a24" stroke-width="4"/>
+  <circle cx="160" cy="139" r="9" fill="#5c1b17" stroke="#111a24" stroke-width="4"/>
+  <!-- 위험 표시 -->
+  <polygon points="128,166 146,196 110,196" fill="#f2c14e" stroke="#111a24" stroke-width="6" stroke-linejoin="round"/>
+  <!-- 꼭지와 심지 -->
+  <rect x="110" y="48" width="36" height="22" rx="6" fill="#55606e" stroke="#111a24" stroke-width="7"/>
+  <path d="M136 50 C 150 30, 168 40, 172 24" fill="none" stroke="#111a24" stroke-width="10" stroke-linecap="round"/>
+  <path d="M136 50 C 150 30, 168 40, 172 24" fill="none" stroke="#c9a46a" stroke-width="5" stroke-linecap="round"/>
+  <!-- 불꽃 -->
+  <path d="M174 6 C 190 18, 186 34, 174 38 C 162 34, 160 20, 174 6 Z" fill="#ffb347" stroke="#111a24" stroke-width="5"/>
+  <path d="M174 16 C 181 23, 179 31, 174 33 C 169 31, 168 24, 174 16 Z" fill="#fff1a8"/>
+</svg>

@@ -1018,7 +1018,8 @@ namespace SpaceJunkCleaner
                 {
                     if (bossKind == BossKind.Gravity)
                         continue;
-                    Sprite art = bossKind == BossKind.TimeBomb ? CleanupArt.DebrisFuel : null;
+                    Sprite art = bossKind == BossKind.TimeBomb ? (CleanupArt.DebrisBomb ? CleanupArt.DebrisBomb : CleanupArt.DebrisFuel)
+                        : bossKind == BossKind.Barrier ? CleanupArt.DebrisBarrier : null;
                     if (!art)
                         art = bossKind == BossKind.Cargo ? CleanupArt.BossDrone : run.Info.Boss?.fragment;
                     if (!art)
@@ -1614,6 +1615,12 @@ namespace SpaceJunkCleaner
                     CreateDebrisView(entry.Key, entry.Value);
         }
 
+        // 전용 그림이 없어 다른 그림을 빌려 쓸 때만 색으로 구분한다(장벽 = 푸른빛, 폭탄 = 연료통에 붉은빛).
+        private static Color ArtTint(CleanupGrid.Debris debris, Sprite art) =>
+            debris.IsBarrier && art != CleanupArt.DebrisBarrier ? BarrierTint
+            : debris.Special == DebrisSpecial.Bomb && art != CleanupArt.DebrisBomb ? BombTint
+            : Color.white;
+
         private void CreateDebrisView(Vector2Int coordinate, CleanupGrid.Debris debris)
         {
             (float size, Color shell, Color plateColor) = debris.Kind switch
@@ -1624,7 +1631,9 @@ namespace SpaceJunkCleaner
             };
             Sprite art = debris.Special switch
             {
+                DebrisSpecial.Bomb when CleanupArt.DebrisBomb => CleanupArt.DebrisBomb,
                 DebrisSpecial.Fuel or DebrisSpecial.Bomb when CleanupArt.DebrisFuel => CleanupArt.DebrisFuel,
+                _ when debris.IsBarrier && CleanupArt.DebrisBarrier => CleanupArt.DebrisBarrier,
                 DebrisSpecial.Crate when CleanupArt.DebrisCrate => CleanupArt.DebrisCrate,
                 DebrisSpecial.DataChip when CleanupArt.DebrisDataChip => CleanupArt.DebrisDataChip,
                 _ when debris.IsDrone => CleanupArt.BossDrone,
@@ -1635,7 +1644,7 @@ namespace SpaceJunkCleaner
             if (!art)
                 art = CleanupArt.Debris(debris.Kind, coordinate);
             SpriteRenderer view = art
-                ? CreateSprite("Debris", art, ToWorld(coordinate), Vector2.one * DebrisArtScale, debris.IsBarrier ? BarrierTint : debris.Special == DebrisSpecial.Bomb ? BombTint : Color.white, 2)
+                ? CreateSprite("Debris", art, ToWorld(coordinate), Vector2.one * DebrisArtScale, ArtTint(debris, art), 2)
                 : CreateSprite("Debris", debrisSprite, ToWorld(coordinate), Vector2.one * size, shell, 2);
             view.transform.Rotate(0f, 0f, (coordinate.x * 43 + coordinate.y * 19) % 360);
             debrisViews.Add(coordinate, view);

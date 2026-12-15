@@ -42,6 +42,9 @@ namespace SpaceJunkCleaner
         [SerializeField] private Sprite debrisFuel;
         [SerializeField] private Sprite debrisCrate;
         [SerializeField] private Sprite debrisDataChip;
+        // 보스 패턴 잔해(12-15): 화성 시한 폭탄, 달 암석 장벽.
+        [SerializeField] private Sprite debrisBomb;
+        [SerializeField] private Sprite debrisBarrier;
         [SerializeField] private Sprite[] backdropNebulae;
         [SerializeField] private Sprite backdropStarDot;
         [SerializeField] private Sprite backdropStarGlint;
@@ -78,6 +81,8 @@ namespace SpaceJunkCleaner
         public static Sprite DebrisFuel => Instance ? Instance.debrisFuel : null;
         public static Sprite DebrisCrate => Instance ? Instance.debrisCrate : null;
         public static Sprite DebrisDataChip => Instance ? Instance.debrisDataChip : null;
+        public static Sprite DebrisBomb => Instance ? Instance.debrisBomb : null;
+        public static Sprite DebrisBarrier => Instance ? Instance.debrisBarrier : null;
 
         /// <summary>외형 그림. 색상은 로봇 몸체 전체, 문양·무늬는 몸체 위 겹침(1칸), 오라는 로봇 뒤 2칸 그림.</summary>
         public static Sprite Cosmetic(CosmeticItem item)

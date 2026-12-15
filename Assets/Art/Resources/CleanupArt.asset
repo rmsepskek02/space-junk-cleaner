@@ -57,6 +57,8 @@ MonoBehaviour:
   debrisFuel: {fileID: 21300000, guid: d6fbf2485f8e4796b8e78f466bdda1fd, type: 3}
   debrisCrate: {fileID: 21300000, guid: 78ca87e6795c44ad92658dd5873f93d1, type: 3}
   debrisDataChip: {fileID: 21300000, guid: bc733dda89e44e3b8d9dac10b219174d, type: 3}
+  debrisBomb: {fileID: 21300000, guid: 673192b82d054792bc44589d5eb07797, type: 3}
+  debrisBarrier: {fileID: 21300000, guid: ee5c511943d64e96a4f662d0a599dd0c, type: 3}
   robotColors:
   - {fileID: 21300000, guid: faf5d97af22cd2727934e5a4134a23de, type: 3}
   - {fileID: 21300000, guid: 4e484efc22fc4e7a9ce32bd66784cec1, type: 3}

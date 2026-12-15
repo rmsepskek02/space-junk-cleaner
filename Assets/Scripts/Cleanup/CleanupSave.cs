@@ -79,6 +79,16 @@ namespace SpaceJunkCleaner
         public int warpChapter;
         // 형식 11(12-15). 설정 창 저장 초기화 횟수. 클라우드에서 이 값이 큰 쪽(다른 기기에서 초기화한 진행)을 우선한다.
         public int resetCount;
+        // 형식 11(12-15). 무기·외형 프리셋. 칸 수(0이면 기본 2칸), 무기 프리셋(칸마다 보조 슬롯 2칸, 빈 칸은 −1),
+        // 외형 프리셋(칸마다 외형 4종 id + 칭호, 빈 칸은 첫 값이 ""), 보스용 칸(1부터, 0 = 없음),
+        // 보스용으로 바꾸기 직전 장착(보스전 도중 저장해도 끝나면 돌린다).
+        public int weaponPresetSlots;
+        public int cosmeticPresetSlots;
+        public int[] weaponPresets;
+        public string[] cosmeticPresets;
+        public int bossPreset;
+        public bool bossReturnActive;
+        public int[] bossReturn;
         // 보스 전환과 반복 청소 상태.
         public bool farming;
         public bool upgradedSinceFail;
@@ -164,6 +174,9 @@ namespace SpaceJunkCleaner
                 runCleared = run.RunCleared
             };
             run.Daily.Capture(data);
+            run.Presets.Capture(data);
+            data.bossReturnActive = run.BossLoadoutActive;
+            data.bossReturn = run.BossReturnLoadout;
             return data;
         }
 

@@ -66,6 +66,7 @@ namespace SpaceJunkCleaner
         {
             wardrobeNew = false;
             wardrobeDrawn = (-1, 0, 0, null);
+            cosmeticPresetsDrawn = (-1, 0, 0, false, 0);
             wardrobeWalletDrawn = -1;
             if (lastRun != null)
                 RefreshWardrobe(lastRun);
@@ -85,6 +86,8 @@ namespace SpaceJunkCleaner
             frame.gameObject.AddComponent<RectMask2D>();
             wardrobePreview = new CleanupRobotPreview(frame, 96f);
             wardrobePreview.Root.anchorMin = wardrobePreview.Root.anchorMax = new Vector2(0.5f, 0.5f);
+            // 틀 위쪽에 외형 프리셋 줄(12-15).
+            BuildCosmeticPresetRow(frame);
 
             wardrobeName = AddLabel(content, "", 17, Color.white, TextAlignmentOptions.Center, 1f, -178f, -156f, bold: true);
             LeftColumn(wardrobeName.rectTransform);
@@ -301,6 +304,7 @@ namespace SpaceJunkCleaner
                 wardrobeWalletDrawn = run.Wallet.Version;
                 wardrobeWallet.text = WalletText(run.Wallet);
             }
+            RefreshCosmeticPresets(run);
             CleanupWardrobe wardrobe = run.Wardrobe;
             int best = run.BestStage;
             var drawn = (wardrobe.Version, best, wardrobeKind, wardrobeSelected);

@@ -76,6 +76,133 @@ namespace SpaceJunkCleaner
             RunCleared = Math.Max(saved?.runCleared ?? 0, Farming ? Stage : Stage - 1);
             WarpChapter = Math.Clamp(saved?.warpChapter ?? 0, 0, CleanupJourney.FinalChapter);
             ResetCount = Math.Max(0, saved?.resetCount ?? 0);
+            Presets = new CleanupPresets(saved);
+            if (saved != null && saved.bossReturnActive && saved.bossReturn != null && saved.bossReturn.Length == auxiliary.Length)
+            {
+                bossReturn = new CleanupWeapon[auxiliary.Length];
+                for (int i = 0; i < bossReturn.Length; i++)
+                    bossReturn[i] = saved.bossReturn[i] >= 0 && saved.bossReturn[i] <= CleanupCombat.AuxiliaryCount
+                        ? (CleanupWeapon)saved.bossReturn[i] : CleanupWeapon.Laser;
+            }
+            SyncBossLoadout();
+        }
+
+        // ---------- 무기·외형 프리셋(12-15) ----------
+
+        public CleanupPresets Presets { get; }
+
+        // 보스용 프리셋으로 바꾸기 직전 장착. 보스전이 아니면 null.
+        private CleanupWeapon[] bossReturn;
+
+        /// <summary>보스용 프리셋으로 바꿔 둔 상태인가(끝나면 직전 장착으로 돌린다).</summary>
+        public bool BossLoadoutActive => bossReturn != null;
+
+        /// <summary>저장용 직전 장착(보스용 상태가 아니면 빈 배열).</summary>
+        public int[] BossReturnLoadout
+        {
+            get
+            {
+                if (bossReturn == null)
+                    return Array.Empty<int>();
+                var values = new int[bossReturn.Length];
+                for (int i = 0; i < values.Length; i++)
+                    values[i] = (int)bossReturn[i];
+                return values;
+            }
+        }
+
+        /// <summary>지금 보조 슬롯 장착(복사본).</summary>
+        public CleanupWeapon[] Loadout => (CleanupWeapon[])auxiliary.Clone();
+
+        /// <summary>
+        /// 보조 슬롯을 한꺼번에 바꾼다. 아직 없는 무기와 앞 칸과 겹치는 무기는 빈 슬롯(레이저 값)으로 둔다.
+        /// 바뀐 칸이 있으면 true.
+        /// </summary>
+        private bool SetLoadout(CleanupWeapon[] loadout)
+        {
+            bool changed = false;
+            for (int i = 0; i < auxiliary.Length; i++)
+            {
+                CleanupWeapon weapon = loadout != null && i < loadout.Length ? loadout[i] : CleanupWeapon.Laser;
+                if (weapon != CleanupWeapon.Laser && (!IsUnlocked(weapon) || Array.IndexOf(loadout, weapon) < i))
+                    weapon = CleanupWeapon.Laser;
+                changed |= auxiliary[i] != weapon;
+                auxiliary[i] = weapon;
+            }
+            return changed;
+        }
+
+        /// <summary>무기 프리셋을 장착한다. 빈 칸이면 false. 보스전 중이면 그 보스전에만 적용된다(끝나면 직전 장착으로).</summary>
+        public bool ApplyWeaponPreset(int slot)
+        {
+            CleanupWeapon[] loadout = Presets.WeaponPreset(slot);
+            if (loadout == null)
+                return false;
+            SetLoadout(loadout);
+            return true;
+        }
+
+        /// <summary>지금 장착을 무기 프리셋 칸에 덮어쓴다.</summary>
+        public bool SaveWeaponPreset(int slot) => Presets.SaveWeapons(slot, auxiliary);
+
+        /// <summary>
+        /// 외형 프리셋을 입는다. 가진 외형만 입고 없는 외형·칭호는 그대로 둔다.
+        /// 돌려주는 값: 적용했는가, 건너뛴 것이 있는가.
+        /// </summary>
+        public (bool Applied, bool Skipped) ApplyCosmeticPreset(int slot)
+        {
+            string[] look = Presets.CosmeticPreset(slot);
+            if (look == null)
+                return (false, false);
+            bool skipped = false;
+            for (int kind = 0; kind < CleanupCosmetics.KindCount; kind++)
+            {
+                CosmeticItem item = CleanupCosmetics.Find(look[kind]);
+                if (item == null || (int)item.Kind != kind || !Wardrobe.Owns(item, BestStage))
+                {
+                    skipped = true;
+                    continue;
+                }
+                Wardrobe.Equip(item, BestStage);
+            }
+            string title = look[CleanupCosmetics.KindCount];
+            if (string.IsNullOrEmpty(title))
+                Achievements.SetTitle(null);
+            else if (Achievements.HonorOwned(title))
+                Achievements.SetTitle(title);
+            else
+                skipped = true;
+            return (true, skipped);
+        }
+
+        /// <summary>지금 입은 외형(가진 것만, 없으면 기본)과 칭호를 외형 프리셋 칸에 덮어쓴다.</summary>
+        public bool SaveCosmeticPreset(int slot)
+        {
+            var ids = new string[CleanupCosmetics.KindCount];
+            for (int kind = 0; kind < ids.Length; kind++)
+                ids[kind] = Wardrobe.Worn((CosmeticKind)kind, BestStage).Id;
+            return Presets.SaveCosmetics(slot, ids, Achievements.Title);
+        }
+
+        /// <summary>
+        /// 보스전(보스 스테이지, 반복 청소 아님)에 들어서면 보스용 프리셋으로 바꾸고, 벗어나면 직전 장착으로 돌린다.
+        /// 스테이지가 바뀌는 모든 길(격파·실패·반복 청소·귀환·저장 읽기)에서 부른다. 오프라인 정산도 같은 길을 지난다.
+        /// </summary>
+        private void SyncBossLoadout()
+        {
+            if (InBossFight)
+            {
+                CleanupWeapon[] boss = bossReturn == null ? Presets.BossWeapons : null;
+                if (boss == null)
+                    return;
+                bossReturn = (CleanupWeapon[])auxiliary.Clone();
+                SetLoadout(boss);
+            }
+            else if (bossReturn != null)
+            {
+                SetLoadout(bossReturn);
+                bossReturn = null;
+            }
         }
 
         /// <summary>설정 창 저장 초기화 횟수(12-15). 초기화한 새 진행이 다른 기기의 옛 진행에 덮이지 않게 클라우드 비교에 쓴다.</summary>
@@ -598,6 +725,7 @@ namespace SpaceJunkCleaner
                 }
             TotalDebris = stageDebris;
             ClearedDebris = 0;
+            SyncBossLoadout();
             return chips;
         }
 
@@ -633,6 +761,7 @@ namespace SpaceJunkCleaner
             }
             if (Research.Level(ResearchKind.Warp) > 0)
                 WarpChapter = chapter;
+            SyncBossLoadout();
             return gained;
         }
 
@@ -654,6 +783,7 @@ namespace SpaceJunkCleaner
             UpgradedSinceFail = false;
             TotalDebris = farmDebris;
             ClearedDebris = 0;
+            SyncBossLoadout();
         }
 
         /// <summary>반복 청소 중 보스 앞이 아닌 스테이지를 깼다. 다음 스테이지로 가되 반복 청소는 이어진다(칩·부품 없음).</summary>
@@ -662,6 +792,7 @@ namespace SpaceJunkCleaner
             EnterStage(Stage + 1);
             TotalDebris = nextDebris;
             ClearedDebris = 0;
+            SyncBossLoadout();
         }
 
         /// <summary>보스 앞 스테이지를 깼지만 실패 뒤 업그레이드가 없어 챕터 첫 스테이지부터 다시 청소한다.</summary>
@@ -670,6 +801,7 @@ namespace SpaceJunkCleaner
             EnterStage(ChapterStart);
             TotalDebris = farmDebris;
             ClearedDebris = 0;
+            SyncBossLoadout();
         }
 
         private void EnterStage(int index)

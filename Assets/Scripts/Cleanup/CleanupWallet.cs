@@ -79,6 +79,8 @@ namespace SpaceJunkCleaner
         public const int BoosterCells = 80;
         /// <summary>일일 임무 하나 바꾸기. 하루 한 번은 무료, 그 뒤 셀.</summary>
         public const int MissionRerollCells = 20;
+        /// <summary>무기·외형 프리셋 칸 하나(각각 기본 2칸에서 최대 5칸까지, 12-15).</summary>
+        public const int PresetSlotCells = 100;
 
         // 개발 빌드 무료 충전(결제 연결 전 확인용).
         public const int DevCharge = 1000;

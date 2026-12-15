@@ -14,6 +14,10 @@ namespace SpaceJunkCleaner
         Booster,
         /// <summary>개발 빌드 무료 충전.</summary>
         DevCharge,
+        /// <summary>무기 프리셋 칸 하나 더(12-15, 최대 5칸).</summary>
+        WeaponPresetSlot,
+        /// <summary>외형 프리셋 칸 하나 더(12-15, 최대 5칸).</summary>
+        CosmeticPresetSlot,
         /// <summary>결제 연결 전이거나 다음 단계에서 여는 상품 자리("준비 중").</summary>
         Placeholder
     }
@@ -76,8 +80,10 @@ namespace SpaceJunkCleaner
             Add(ShopTab.Convenience, ShopOfferKind.Booster, "출격 부스터",
                 $"{CleanupPrices.BoosterSeconds / 60d:0}분 동안 고철 ×{CleanupPrices.BoosterScrap:0}. 자리를 비운 동안에도 이어져요.");
             Add(ShopTab.Convenience, ShopOfferKind.Placeholder, "정산 연장 기간권", "자리를 비운 동안 정산 시간이 늘어나요. 셀로도 살 수 있어요.");
-            Add(ShopTab.Convenience, ShopOfferKind.Placeholder, "무기 프리셋 칸", "장착 조합을 저장해 한 번에 바꿔요.");
-            Add(ShopTab.Convenience, ShopOfferKind.Placeholder, "외형 프리셋 칸", "외형 조합을 저장해 한 번에 바꿔요.");
+            Add(ShopTab.Convenience, ShopOfferKind.WeaponPresetSlot, "무기 프리셋 칸",
+                $"장착 조합을 저장해 한 번에 바꿔요. 기본 {CleanupPresets.BaseSlots}칸, 최대 {CleanupPresets.MaxSlots}칸.");
+            Add(ShopTab.Convenience, ShopOfferKind.CosmeticPresetSlot, "외형 프리셋 칸",
+                $"외형·칭호 조합을 저장해 한 번에 바꿔요. 기본 {CleanupPresets.BaseSlots}칸, 최대 {CleanupPresets.MaxSlots}칸.");
 
             // 패키지(현금). 결제는 Codex 작업에서 연결한다.
             Add(ShopTab.Packages, ShopOfferKind.Placeholder, "에너지 셀 300", "에너지 셀 충전").CashOnly = true;
@@ -109,6 +115,7 @@ namespace SpaceJunkCleaner
             ShopOfferKind.CosmeticCells => offer.Set != null ? CleanupCosmetics.CellPrice(offer.Set) : CleanupCosmetics.CellPrice(offer.Items[0]),
             ShopOfferKind.InstantScrap => CleanupPrices.InstantScrapCells,
             ShopOfferKind.Booster => CleanupPrices.BoosterCells,
+            ShopOfferKind.WeaponPresetSlot or ShopOfferKind.CosmeticPresetSlot => CleanupPrices.PresetSlotCells,
             _ => 0
         };
 
@@ -143,6 +150,16 @@ namespace SpaceJunkCleaner
             ShopOfferKind.Booster => run.Wallet.Cells >= CellPrice(offer) &&
                 run.BoostSeconds + CleanupPrices.BoosterSeconds <= CleanupPrices.BoosterMaxSeconds + 1e-6,
             ShopOfferKind.DevCharge => DevChargeEnabled,
+            ShopOfferKind.WeaponPresetSlot => run.Presets.CanBuyWeaponSlot && run.Wallet.Cells >= CellPrice(offer),
+            ShopOfferKind.CosmeticPresetSlot => run.Presets.CanBuyCosmeticSlot && run.Wallet.Cells >= CellPrice(offer),
+            _ => false
+        };
+
+        /// <summary>프리셋 칸 상품이 이미 최대(5칸)인가.</summary>
+        public static bool SlotsMaxed(ShopOffer offer, CleanupRun run) => offer.Kind switch
+        {
+            ShopOfferKind.WeaponPresetSlot => !run.Presets.CanBuyWeaponSlot,
+            ShopOfferKind.CosmeticPresetSlot => !run.Presets.CanBuyCosmeticSlot,
             _ => false
         };
 
@@ -175,6 +192,10 @@ namespace SpaceJunkCleaner
                         return false;
                     run.AddBoost(CleanupPrices.BoosterSeconds);
                     return true;
+                case ShopOfferKind.WeaponPresetSlot:
+                    return run.Presets.BuyWeaponSlot(run.Wallet);
+                case ShopOfferKind.CosmeticPresetSlot:
+                    return run.Presets.BuyCosmeticSlot(run.Wallet);
                 case ShopOfferKind.DevCharge:
                     run.Wallet.AddCells(CleanupPrices.DevCharge);
                     run.Wallet.AddFragments(CleanupPrices.DevCharge / 10);
@@ -189,8 +210,11 @@ namespace SpaceJunkCleaner
         {
             if (OwnsAll(offer, run))
                 return "보유";
+            if (SlotsMaxed(offer, run))
+                return "최대";
             return offer.Kind switch
             {
+                ShopOfferKind.WeaponPresetSlot or ShopOfferKind.CosmeticPresetSlot => UiIcons.Cells(CellPrice(offer)),
                 ShopOfferKind.CosmeticCells or ShopOfferKind.InstantScrap or ShopOfferKind.Booster => UiIcons.Cells(CellPrice(offer)),
                 ShopOfferKind.CosmeticFragments => UiIcons.Fragments(FragmentPrice(offer, run)),
                 ShopOfferKind.DevCharge => DevChargeEnabled ? "무료" : "",

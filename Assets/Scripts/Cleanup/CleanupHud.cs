@@ -578,6 +578,7 @@ namespace SpaceJunkCleaner
             TickBooster();
             AnimateOfflineReward(Time.unscaledDeltaTime);
             TickResetConfirm(Time.unscaledDeltaTime);
+            TickPresetConfirm(Time.unscaledDeltaTime);
             AnimateBossBar(delta);
             // 셀이 오르내리면(상점·임무 상자·업적) 위쪽 셀 숫자를 바로 고친다.
             if (lastRun != null && lastRun.Wallet.Version != cellsDrawn)
@@ -964,20 +965,22 @@ namespace SpaceJunkCleaner
             out (Button, TextMeshProUGUI, Image) mergeAuto, out (Button, TextMeshProUGUI, Image) mergeNow)
         {
             RectTransform content = TabContent("Weapon tab");
-            AddLabel(content, "장착 중", 14, Color.white, TextAlignmentOptions.Left, 1f, -20f, -2f, bold: true);
+            AddLabel(content, "장착 중", 14, Color.white, TextAlignmentOptions.Left, 1f, -26f, -8f, bold: true);
+            // 오른쪽에 무기 프리셋 줄(12-15).
+            BuildWeaponPresetRow(content, WeaponPresetTop);
             for (int i = 0; i < weaponSlots.Length; i++)
             {
                 int slot = i;
-                weaponSlots[i] = AddWeaponTile(content, $"Slot {i}", i, 3, -82f, -22f, () => TapSlot(slot), 34f);
+                weaponSlots[i] = AddWeaponTile(content, $"Slot {i}", i, 3, -92f, -34f, () => TapSlot(slot), 34f);
                 gradeBadges[weaponSlots[i].Button] = AddGradeBadge(weaponSlots[i].Button.transform);
             }
-            ownedLabel = AddLabel(content, "보유 무기", 14, Color.white, TextAlignmentOptions.Left, 1f, -104f, -86f, bold: true);
+            ownedLabel = AddLabel(content, "보유 무기", 14, Color.white, TextAlignmentOptions.Left, 1f, -114f, -96f, bold: true);
             // 뽑기 확률 보기(12-14, 확률 공개).
             (Button oddsButton, _) = AddButton(content, "Draw odds", Rail, OpenOdds);
             var oddsRect = (RectTransform)oddsButton.transform;
             oddsRect.anchorMin = oddsRect.anchorMax = oddsRect.pivot = new Vector2(1f, 1f);
             oddsRect.sizeDelta = new Vector2(84f, 22f);
-            oddsRect.anchoredPosition = new Vector2(-16f, -84f);
+            oddsRect.anchoredPosition = new Vector2(-16f, -94f);
             RectTransform oddsLabel = AddLabel(oddsRect, "뽑기 확률", 13, Color.white, TextAlignmentOptions.Center, 0.5f, -11f, 11f, bold: true).rectTransform;
             oddsLabel.offsetMin = new Vector2(0f, -11f);
             oddsLabel.offsetMax = new Vector2(0f, 11f);
@@ -987,7 +990,7 @@ namespace SpaceJunkCleaner
             viewport.anchorMin = new Vector2(0f, 1f);
             viewport.anchorMax = Vector2.one;
             viewport.offsetMin = new Vector2(0f, -224f);
-            viewport.offsetMax = new Vector2(0f, -106f);
+            viewport.offsetMax = new Vector2(0f, -116f);
             viewport.gameObject.AddComponent<RectMask2D>();
             viewport.gameObject.AddComponent<Image>().color = Color.clear;
             copyList = MakeRect("Copy list", viewport);
@@ -1412,6 +1415,7 @@ namespace SpaceJunkCleaner
 
         private void RefreshWeaponSlots(CleanupRun run)
         {
+            RefreshWeaponPresets(run);
             for (int slot = 0; slot < weaponSlots.Length; slot++)
             {
                 CleanupWeapon weapon = run.WeaponAt(slot);
@@ -1455,10 +1459,10 @@ namespace SpaceJunkCleaner
             copyList.sizeDelta = new Vector2(0f, rows * CopyRowHeight + 4f);
             ownedLabel.text = total > copyTileInfo.Count ? $"보유 무기  {total}개 (앞 {MaxCopyTiles}개 표시)" : $"보유 무기  {total}개";
 
-            weaponHint.text = selectedSlot != 0 ? $"보조 {selectedSlot}에 넣을 무기를 골라주세요"
+            weaponHint.text = WeaponPresetHint(run) ?? (selectedSlot != 0 ? $"보조 {selectedSlot}에 넣을 무기를 골라주세요"
                 : selectedWeapon != CleanupWeapon.Laser ? WeaponDetail(run, selectedWeapon)
                 : detailWeapon != CleanupWeapon.Laser && run.IsUnlocked(detailWeapon) ? WeaponDetail(run, detailWeapon)
-                : copyTileInfo.Count == 0 ? "아직 보조 무기가 없습니다" : "무기를 누르면 레벨과 다음 특성, 슬롯을 누르면 교체";
+                : copyTileInfo.Count == 0 ? "아직 보조 무기가 없습니다" : "무기를 누르면 레벨과 다음 특성, 슬롯을 누르면 교체");
             // 뽑기는 무기 부품으로 한다(F7, 12-14 개정). 모든 무기를 가진 뒤에는 합성 재료가 되는 복제 뽑기다.
             drawButton.Button.interactable = run.CanDraw;
             string drawText = run.UnlockedCount < CleanupCombat.AuxiliaryCount

@@ -41,7 +41,7 @@ namespace SpaceJunkCleaner
         private readonly RectTransform[] shopLists = new RectTransform[4];
         private readonly (Button Button, TextMeshProUGUI Label)[] shopTabs = new (Button, TextMeshProUGUI)[4];
         private readonly List<ShopRow> shopRows = new();
-        private (int Wardrobe, int Wallet, int Best, ShopTab Tab, ShopOffer Selected, int BoostMinutes) shopDrawn;
+        private (int Wardrobe, int Wallet, int Best, ShopTab Tab, ShopOffer Selected, int BoostMinutes, int Presets) shopDrawn;
 
         /// <summary>지갑 줄. 셀·조각 아이콘과 숫자 두 칸(이름 글자는 뺀다, 12-15 지갑·재화 아이콘).</summary>
         internal static string WalletText(CleanupWallet wallet) =>
@@ -409,7 +409,7 @@ namespace SpaceJunkCleaner
         {
             if (!IsShopOpen)
                 return;
-            var drawn = (run.Wardrobe.Version, run.Wallet.Version, run.BestStage, shopTab, shopSelected, (int)(run.BoostSeconds / 60d));
+            var drawn = (run.Wardrobe.Version, run.Wallet.Version, run.BestStage, shopTab, shopSelected, (int)(run.BoostSeconds / 60d), run.Presets.Version);
             if (drawn == shopDrawn)
                 return;
             shopDrawn = drawn;
@@ -464,6 +464,8 @@ namespace SpaceJunkCleaner
             shopDetail.text = offer.Kind switch
             {
                 ShopOfferKind.Booster when run.Boosted => $"{offer.Detail}\n<color=#6EFFD9>남은 시간 {CleanupResearch.Duration(run.BoostSeconds)}</color>",
+                ShopOfferKind.WeaponPresetSlot => $"{offer.Detail}\n<color=#6EFFD9>지금 {run.Presets.WeaponSlots}칸</color>",
+                ShopOfferKind.CosmeticPresetSlot => $"{offer.Detail}\n<color=#6EFFD9>지금 {run.Presets.CosmeticSlots}칸</color>",
                 ShopOfferKind.InstantScrap => $"{offer.Detail}\n<color=#6EFFD9>지금 받으면 +{CleanupNumber.Format(run.ScrapForMinutes(CleanupPrices.InstantScrapMinutes))}</color>",
                 _ => offer.Detail
             };
@@ -489,6 +491,11 @@ namespace SpaceJunkCleaner
                     SetBuy(can ? $"{UiIcons.Cells(CleanupShop.CellPrice(offer))}으로 켜기"
                         : run.Wallet.Cells < CleanupShop.CellPrice(offer) ? "에너지 셀이 모자라요"
                         : $"최대 {CleanupResearch.Duration(CleanupPrices.BoosterMaxSeconds)}까지", can);
+                    break;
+                case ShopOfferKind.WeaponPresetSlot:
+                case ShopOfferKind.CosmeticPresetSlot:
+                    SetBuy(CleanupShop.SlotsMaxed(offer, run) ? $"최대 {CleanupPresets.MaxSlots}칸"
+                        : can ? $"{UiIcons.Cells(CleanupShop.CellPrice(offer))}으로 한 칸 늘리기" : "에너지 셀이 모자라요", can);
                     break;
                 case ShopOfferKind.DevCharge:
                     SetBuy("받기 (개발용)", can);

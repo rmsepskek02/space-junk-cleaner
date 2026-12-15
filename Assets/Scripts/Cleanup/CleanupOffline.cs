@@ -214,7 +214,10 @@ namespace SpaceJunkCleaner
                             break;
                         }
                         // 시간 사건(폭탄 시간 끝, 좌우 이동). 낙하보다 먼저 오면 먼저 처리한다(온라인은 프레임마다 같은 함수).
-                        double eventAt = bossStart + fight.NextEvent;
+                        // 사건 시각은 상대 시각 그대로 넘긴다. bossStart를 더했다 빼면 부동소수 오차로 사건 시각보다 작아져
+                        // Advance가 아무것도 처리하지 못하고 같은 사건을 끝없이 다시 만난다(해왕성 정산 멈춤, 12-15).
+                        double eventTime = fight.NextEvent;
+                        double eventAt = bossStart + eventTime;
                         if (next >= eventAt && eventAt <= landing)
                         {
                             if (eventAt > seconds)
@@ -227,7 +230,7 @@ namespace SpaceJunkCleaner
                             forbidden.Clear();
                             forbidden.Add(cell);
                             bool aimingBoss = grid.IsBoss(target);
-                            CleanupBossFight.Changes changes = fight.Advance(grid, eventAt - bossStart, forbidden);
+                            CleanupBossFight.Changes changes = fight.Advance(grid, eventTime, forbidden);
                             run.AddDebris(changes.Added.Count - changes.Removed.Count);
                             if (!grid.ContainsDebris(target) || (changes.BossMoved && aimingBoss) || (changes.Added.Count > 0 && aimingBoss))
                             {

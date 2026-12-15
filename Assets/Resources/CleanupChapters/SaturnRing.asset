@@ -69,6 +69,7 @@ MonoBehaviour:
     boss:
       displayName: 폐채굴선
       pattern: 9
+      healthScale: 2.65
       body: {fileID: 21300000, guid: 75c59d3d6c554fda8921e3551470d320, type: 3}
       drill: {fileID: 0}
       fragment: {fileID: 21300000, guid: dbaf1575b3174cafaf898a71c72c1436, type: 3}

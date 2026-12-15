@@ -69,6 +69,7 @@ MonoBehaviour:
     boss:
       displayName: 금성 관측소 모듈
       pattern: 4
+      healthScale: 1.05
       body: {fileID: 21300000, guid: f15f9c62022a44eba5fd18ddc5382206, type: 3}
       drill: {fileID: 0}
       fragment: {fileID: 0}

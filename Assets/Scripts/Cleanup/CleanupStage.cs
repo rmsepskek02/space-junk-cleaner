@@ -105,7 +105,7 @@ namespace SpaceJunkCleaner
         {
             (double health, double reward) = Stats(CleanupBalance.DebrisKind.Heavy, stage);
             // 보스 종류마다 같은 강화에서 잡는 시간이 비슷하도록 체력을 맞춘다(보상은 같다).
-            return (System.Math.Ceiling(health * BossHealthMultiplier * CleanupBoss.HealthScale(CleanupBoss.Kind(stage))),
+            return (System.Math.Ceiling(health * BossHealthMultiplier * CleanupBoss.HealthScale(stage)),
                 reward * BossRewardMultiplier);
         }
 

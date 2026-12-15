@@ -87,7 +87,7 @@ namespace SpaceJunkCleaner.Tests
             Assert.AreEqual(BossKind.Reflect, CleanupBoss.Kind(info));
             Assert.AreEqual("반사막 동안 파편", CleanupBoss.Hint(CleanupBoss.Kind(info)));
             Assert.IsNotNull(info.Boss.body);
-            Assert.AreEqual(18d, CleanupStage.BossStats(info).Health / CleanupStage.Stats(CleanupBalance.DebrisKind.Heavy, info).Health, 0.01d);
+            Assert.AreEqual(20d * CleanupBoss.HealthScale(info), CleanupStage.BossStats(info).Health / CleanupStage.Stats(CleanupBalance.DebrisKind.Heavy, info).Health, 0.01d);
             Assert.IsFalse(CleanupBoss.HasVolleys(CleanupBoss.Kind(info)));
             CleanupGrid grid = CleanupStage.Build(Boss);
             Assert.IsTrue(grid.HasBoss);

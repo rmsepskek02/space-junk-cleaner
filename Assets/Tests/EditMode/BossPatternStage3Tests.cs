@@ -199,6 +199,25 @@ namespace SpaceJunkCleaner.Tests
         }
 
         [Test]
+        public void OfflineNeptuneSettlementAlwaysFinishes()
+        {
+            // 시간 사건 시각을 bossStart에 더했다 빼던 때는 부동소수 오차로 사건이 처리되지 않아 k=1.0에서 정산이 끝나지 않았다(12-15).
+            foreach (double k in new[] { 0.8d, 1d, 1.2d, 1.4d })
+            {
+                (int attack, int[] research) = TestRuns.Damage(new StageInfo(Neptune).HealthMultiplier * k);
+                CleanupSaveData data = TestRuns.Save(Neptune, upgrades: new[] { attack, 0, 0, 0 }, research: research);
+                data.autoDraw = false;
+                data.autoMerge = false;
+                CleanupGrid grid = CleanupStage.Build(Neptune, data.layoutVersion);
+                var run = new CleanupRun(data, grid.Remaining);
+                var removed = new List<Vector2Int>();
+                Vector2Int cell = run.Info.StartCell;
+                CleanupOffline.Result result = CleanupOffline.Advance(ref grid, run, removed, ref cell, 400d);
+                Assert.GreaterOrEqual(result.BossKills + result.BossFails, 1, $"k={k}");
+            }
+        }
+
+        [Test]
         public void OfflineRingFightSplitsAndKillsBothParts()
         {
             // 충분한 공격력이면 분열한 뒤 둘 다 부수고 다음 스테이지로 간다. 잔해 수에 작은 보스 하나가 더해진다.

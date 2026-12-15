@@ -72,6 +72,8 @@ namespace SpaceJunkCleaner
         /// <summary>조합 보스(토성 관측 구역·해왕성)의 두 번째 패턴(12-15). hasSecondPattern이 꺼져 있으면 없다.</summary>
         public bool hasSecondPattern;
         public BossKind secondPattern;
+        /// <summary>보스 체력 배율(12-15). 0이면 패턴 기본값(CleanupBoss.HealthScale). 목적지별 난이도를 맞출 때 쓴다.</summary>
+        [Min(0f)] public float healthScale;
         public Sprite body;
         public Sprite drill;
         public Sprite fragment;

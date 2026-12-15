@@ -39,7 +39,7 @@ namespace SpaceJunkCleaner
         public const float BarrierInterval = 10f;
         public const int BarrierPerVolley = 3;
         public const int MaxBarriers = 6;
-        public const double BarrierHealth = 4d;
+        public const double BarrierHealth = 2.5d;
         /// <summary>반사막: 9초마다 3초. 그동안 보스를 3번 맞힐 때마다 공격 자리에 파편 1개.</summary>
         public const float ReflectPeriod = 9f;
         public const float ReflectDuration = 3f;
@@ -134,6 +134,13 @@ namespace SpaceJunkCleaner
             BossKind.Charge => "충전 공격: 핵이 빛날 때 세게 때려 끊어요. 못 끊으면 회복해요",
             _ => null
         };
+
+        /// <summary>
+        /// 그 보스 스테이지의 체력 배율. 챕터 보스 데이터의 healthScale(목적지별 난이도, 12-15 시뮬레이터로 맞춤)이 있으면 그것,
+        /// 없으면 패턴 기본값.
+        /// </summary>
+        public static double HealthScale(StageInfo stage) =>
+            stage.Boss is { healthScale: > 0f } boss ? boss.healthScale : HealthScale(Kind(stage));
 
         /// <summary>같은 강화에서 잡는 시간이 비슷하도록 맞춘 체력 배율(폐위성 기준). 새 패턴은 임시 값.</summary>
         public static double HealthScale(BossKind kind) => kind switch

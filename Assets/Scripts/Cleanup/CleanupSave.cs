@@ -51,6 +51,9 @@ namespace SpaceJunkCleaner
         public int dailyRerolls;
         public int dailyAds;
         public bool dailyFullCounted;
+        // 오늘 교체로 빼낸 무작위 임무(후보 번호 비트)와 마지막으로 빼낸 임무(+1, 없으면 0). 빼낸 임무가 다시 나오지 않게 한다(AND-T21).
+        public int dailyRemoved;
+        public int dailyLastRemoved;
         // 반복 청소 상자·보관함 게이지(0~3, 12-14 3단계).
         // 업적(12-15). 받은 업적 이름, 단 칭호 업적 이름(없으면 빈 값).
         public string[] achievements;

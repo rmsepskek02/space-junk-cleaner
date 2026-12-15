@@ -135,6 +135,10 @@ namespace SpaceJunkCleaner
             StretchRow(extra, 1f, top - DailyExtraHeight + 6f, top, 14f);
             page.ExtraText = AddLabel(extra, "", 14, Color.white, TextAlignmentOptions.Left, 0.5f, -24f, 24f, bold: true);
             page.ExtraText.textWrappingMode = TextWrappingModes.Normal;
+            // 한글은 낱말(띄어쓰기) 단위로 줄을 바꾸고(TMP 설정), 넘치면 글자를 줄인다(AND-T18).
+            page.ExtraText.enableAutoSizing = true;
+            page.ExtraText.fontSizeMin = 11;
+            page.ExtraText.fontSizeMax = 14;
             page.ExtraText.rectTransform.offsetMin = new Vector2(12f, -24f);
             page.ExtraText.rectTransform.offsetMax = new Vector2(weekly ? -136f : -232f, 24f);
             (page.ExtraA, page.ExtraALabel) = ExtraButton(extra, weekly ? "Unlock premium" : "Ad bonus ad", -10f,

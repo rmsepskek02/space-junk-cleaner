@@ -538,6 +538,12 @@ namespace SpaceJunkCleaner
 
         public void SetScrapAfterOfflineBonus(double savedScrap) => Scrap = savedScrap;
 
+        /// <summary>
+        /// 이 실행에서 잔해 청소로 번 고철의 누적(저장하지 않음). 오프라인 정산 전후 차이로 번 고철을 센다.
+        /// 보유 고철이 매우 크면 보유량 차이로는 작은 증가분이 double 정밀도에 묻혀 0이 된다(AND-T20).
+        /// </summary>
+        public double CreditedScrap { get; private set; }
+
         public double CreditCleanup(double reward)
         {
             double gained = Math.Floor(reward * Upgrades.ScrapMultiplier * Research.ScrapMultiplier *
@@ -546,6 +552,7 @@ namespace SpaceJunkCleaner
             Missions.Add(MissionStat.Debris);
             NoteDaily(DailyStat.Debris);
             Scrap += gained;
+            CreditedScrap += gained;
             return gained;
         }
 

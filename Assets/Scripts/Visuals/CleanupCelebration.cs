@@ -45,6 +45,15 @@ namespace SpaceJunkCleaner
             Animate();
         }
 
+        /// <summary>보여 주던 배너를 바로 닫는다(창이 열리면 창을 가리지 않게).</summary>
+        public void Hide()
+        {
+            if (age < 0f)
+                return;
+            age = -1f;
+            group.gameObject.SetActive(false);
+        }
+
         private void Update()
         {
             if (age < 0f)

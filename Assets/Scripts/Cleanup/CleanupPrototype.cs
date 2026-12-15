@@ -66,11 +66,12 @@ namespace SpaceJunkCleaner
         private CleanupOffline.Session settling;
         private long settleNow;
         private string settleFrom;
-        private double settleScrap;
+        private double settleCredited;
         private bool settleCapped;
         private double settleBoostOverflow;
-        // 한 프레임에 정산에 쓰는 시간(밀리초). 60fps 한 프레임(약 16ms)의 절반이다.
-        private const double SettleBudgetMs = 8d;
+        // 한 프레임에 정산에 쓰는 시간(밀리초). 목표 프레임 간격의 60%(60fps 10ms, 30fps 20ms)이고 8ms보다 작지 않다.
+        // 정산 중에는 "정산 중" 화면만 보이므로 프레임을 조금 더 정산에 쓴다(AND-T22).
+        private static double SettleBudgetMs => CleanupOffline.FrameBudgetMs(Application.targetFrameRate);
         private double combatTime;
         private float timer;
         private float beamTime;
@@ -259,6 +260,9 @@ namespace SpaceJunkCleaner
             if (CleanupAudio.Instance)
                 CleanupAudio.Instance.Muted = splash && splash.Covering;
             ShowPendingSummary();
+            // 배너가 떠 있는 동안 창을 열면 배너를 닫아 창 내용을 가리지 않는다(AND-T19).
+            if (celebration.IsShowing && hud.IsWindowOpen)
+                celebration.Hide();
             TickTravelMap();
             TickHints();
             TickCosmetics(delta);
@@ -456,7 +460,7 @@ namespace SpaceJunkCleaner
             }
 
             settleFrom = run.Info.Name;
-            settleScrap = run.Scrap;
+            settleCredited = run.CreditedScrap;
             settleBest = run.BestStage;
             settleLevels = CleanupOffline.Levels(run);
             settleNow = now;
@@ -495,7 +499,7 @@ namespace SpaceJunkCleaner
             if (result.Debris > 0 || result.StagesCleared > 0 || result.BossFails > 0 || spent)
             {
                 // 복귀 요약. 시작 화면이 보이는 동안에는 미뤘다가 시작 화면이 완전히 사라진 뒤 연다(AND-003).
-                double earned = run.Scrap - settleScrap + result.UpgradeScrap;
+                double earned = run.CreditedScrap - settleCredited;
                 int[] upgradesAfter = run.Upgrades.Levels;
                 int[] levelsAfter = CleanupOffline.Levels(run);
                 NoteTraitResearch(settleLevels, levelsAfter);
@@ -1011,7 +1015,9 @@ namespace SpaceJunkCleaner
             effects.PlayCelebration(center);
             CleanupAudio.Play(Sfx.BossKill);
             shakeTime = 0.3f;
-            celebration.Show("보스 격파!", $"{run.Info.Name}  {CleanupBoss.Name(run.Info)}", 1.6f);
+            // 창을 연 채 격파하면 배너는 띄우지 않는다(효과음·연출은 그대로, AND-T19).
+            if (!hud.IsWindowOpen)
+                celebration.Show("보스 격파!", $"{run.Info.Name}  {CleanupBoss.Name(run.Info)}", 1.6f);
             hud.Refresh(run);
         }
 

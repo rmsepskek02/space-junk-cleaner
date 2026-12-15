@@ -145,6 +145,8 @@ namespace SpaceJunkCleaner
         {
             awayDebris = 0;
             awayScrap = 0d;
+            awayCapped = false;
+            awayCapMinutes = 0;
             awayDraws = 0;
             awayMerges = 0;
             awayUpgradeScrap = 0d;

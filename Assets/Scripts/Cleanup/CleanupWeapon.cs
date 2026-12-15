@@ -310,8 +310,9 @@ namespace SpaceJunkCleaner
                     int drones = tier >= 5 ? 6 : tier >= 4 ? 5 : tier >= 3 ? 4 : enhanced ? 3 : 2;
                     multiTargets.Clear();
                     multiTargets.Add(first);
+                    // 첫 대상을 고를 때 모은 후보(candidates)에서 이어 고른다. 아직 아무도 맞지 않아 후보는 그대로다.
                     while (multiTargets.Count < drones &&
-                           FindAuxiliaryTarget(grid, weapon, origin, primary, out Vector2Int more, null, null, range, multiTargets))
+                           SelectCandidate(candidates, origin, primary, out Vector2Int more, null, null, multiTargets))
                         multiTargets.Add(more);
                     foreach (Vector2Int target in multiTargets)
                         Hit(grid, run, removed, weapon, origin, target, damage, onHit, onCleared);
@@ -481,30 +482,66 @@ namespace SpaceJunkCleaner
             Vector2Int primary, out Vector2Int target, Vector2Int? exclude = null, Vector2Int? otherExclude = null, int range = 3,
             ICollection<Vector2Int> excludeMany = null)
         {
-            target = default;
-            double best = double.NegativeInfinity;
+            CollectCandidates(grid, weapon, origin, range, candidates);
+            return SelectCandidate(candidates, origin, primary, out target, exclude, otherExclude, excludeMany);
+        }
+
+        // 보조 무기 후보(사거리 안 잔해 칸, 우선순위, 거리). 훑는 순서를 지켜 고르는 결과가 칸을 매번 훑을 때와 같다.
+        // 드론처럼 한 사격에 여러 대상을 고를 때 사거리를 한 번만 훑는다(AND-T22).
+        private static readonly List<(Vector2Int Cell, double Priority, int Distance)> candidates = new();
+
+        private static void CollectCandidates(CleanupGrid grid, CleanupWeapon weapon, Vector2Int origin, int range,
+            List<(Vector2Int Cell, double Priority, int Distance)> list)
+        {
+            list.Clear();
+            int side = 2 * range + 1;
+            if (grid.DebrisCellCount < side * side)
+            {
+                // 잔해가 사거리 칸 수보다 적으면(보스전 등) 잔해 칸만 모아 훑는 순서(y, x 오름차순)로 늘어놓는다.
+                grid.DebrisCellsNear(origin, range, nearCells);
+                nearCells.Sort(ScanOrder);
+                foreach (Vector2Int cell in nearCells)
+                    AddCandidate(grid, weapon, origin, range, cell, list);
+                return;
+            }
             for (int y = -range; y <= range; y++)
             for (int x = -range; x <= range; x++)
-            {
-                int distance = x * x + y * y;
-                if (distance > range * range)
-                    continue;
-                Vector2Int candidate = origin + new Vector2Int(x, y);
-                if (candidate == exclude || candidate == otherExclude || !grid.ContainsDebris(candidate) ||
-                    (excludeMany != null && excludeMany.Contains(candidate)))
-                    continue;
+                AddCandidate(grid, weapon, origin, range, origin + new Vector2Int(x, y), list);
+        }
 
-                double priority = weapon switch
-                {
-                    CleanupWeapon.Focused or CleanupWeapon.Missile => grid.HealthAt(candidate),
-                    CleanupWeapon.Drone => -grid.HealthAt(candidate),
-                    CleanupWeapon.Pulse => NeighborCount(grid, candidate),
-                    CleanupWeapon.Plasma => NeighborCount(grid, candidate) + DiagonalCount(grid, candidate),
-                    _ => 0d
-                };
-                // 보조 무기도 사거리 안의 주변 잔해를 보스보다 먼저 노린다(F1·F6 합의). 잔해가 없을 때만 보스를 친다.
-                if (grid.IsBoss(candidate))
-                    priority -= 1e15;
+        private static readonly List<Vector2Int> nearCells = new();
+        private static readonly Comparison<Vector2Int> ScanOrder = (a, b) => a.y != b.y ? a.y.CompareTo(b.y) : a.x.CompareTo(b.x);
+
+        private static void AddCandidate(CleanupGrid grid, CleanupWeapon weapon, Vector2Int origin, int range, Vector2Int candidate,
+            List<(Vector2Int Cell, double Priority, int Distance)> list)
+        {
+            Vector2Int offset = candidate - origin;
+            int distance = offset.x * offset.x + offset.y * offset.y;
+            if (distance > range * range || !grid.TryGetDebris(candidate, out double health, out bool boss))
+                return;
+            double priority = weapon switch
+            {
+                CleanupWeapon.Focused or CleanupWeapon.Missile => health,
+                CleanupWeapon.Drone => -health,
+                CleanupWeapon.Pulse => NeighborCount(grid, candidate),
+                CleanupWeapon.Plasma => NeighborCount(grid, candidate) + DiagonalCount(grid, candidate),
+                _ => 0d
+            };
+            // 보조 무기도 사거리 안의 주변 잔해를 보스보다 먼저 노린다(F1·F6 합의). 잔해가 없을 때만 보스를 친다.
+            if (boss)
+                priority -= 1e15;
+            list.Add((candidate, priority, distance));
+        }
+
+        private static bool SelectCandidate(List<(Vector2Int Cell, double Priority, int Distance)> list, Vector2Int origin,
+            Vector2Int primary, out Vector2Int target, Vector2Int? exclude, Vector2Int? otherExclude, ICollection<Vector2Int> excludeMany)
+        {
+            target = default;
+            double best = double.NegativeInfinity;
+            foreach ((Vector2Int candidate, double priority, int distance) in list)
+            {
+                if (candidate == exclude || candidate == otherExclude || (excludeMany != null && excludeMany.Contains(candidate)))
+                    continue;
                 int bestDistance = (target - origin).sqrMagnitude;
                 if (priority < best || (priority == best && candidate != primary &&
                     (target == primary || distance >= bestDistance)))

@@ -131,6 +131,9 @@ namespace SpaceJunkCleaner
         private readonly int[] dailyStats = new int[StatCount];
         private readonly int[] weeklyStats = new int[StatCount];
         private readonly int[] picks = new int[RandomCount];
+        /// <summary>오늘 교체로 빼낸 무작위 임무(RandomPool 번호 비트)와 마지막으로 빼낸 임무(없으면 −1).</summary>
+        private int removed;
+        private int lastRemoved = -1;
         private double onlineCarry;
 
         public int Day { get; private set; } = -1;
@@ -177,6 +180,8 @@ namespace SpaceJunkCleaner
             Rerolls = Math.Max(0, saved.dailyRerolls);
             AdsToday = Math.Clamp(saved.dailyAds, 0, AdsPerDay);
             FullCounted = saved.dailyFullCounted;
+            removed = saved.dailyRemoved & ((1 << RandomPool.Length) - 1);
+            lastRemoved = saved.dailyLastRemoved > 0 && saved.dailyLastRemoved <= RandomPool.Length ? saved.dailyLastRemoved - 1 : -1;
             bool valid = saved.dailyPicks != null && saved.dailyPicks.Length == RandomCount;
             if (valid)
                 for (int i = 0; i < RandomCount; i++)
@@ -202,6 +207,8 @@ namespace SpaceJunkCleaner
             data.dailyRerolls = Rerolls;
             data.dailyAds = AdsToday;
             data.dailyFullCounted = FullCounted;
+            data.dailyRemoved = removed;
+            data.dailyLastRemoved = lastRemoved + 1;
         }
 
         private static void Copy(int[] from, int[] to)
@@ -222,6 +229,8 @@ namespace SpaceJunkCleaner
             Array.Clear(dailyStats, 0, dailyStats.Length);
             DailyChestsClaimed = 0;
             Rerolls = 0;
+            removed = 0;
+            lastRemoved = -1;
             AdsToday = 0;
             FullCounted = false;
             onlineCarry = 0d;
@@ -414,18 +423,38 @@ namespace SpaceJunkCleaner
             int cost = RerollCost;
             if (cost > 0 && wallet.Cells < cost)
                 return false;
-            var candidates = new System.Collections.Generic.List<int>();
-            for (int i = 0; i < RandomPool.Length; i++)
-                if (Array.IndexOf(picks, i) < 0)
-                    candidates.Add(i);
+            // 지금 보이는 임무와 오늘 빼낸 임무는 후보에서 뺀다(AND-T21). 후보가 다 떨어지면
+            // 빼낸 기록을 비우되 방금 전에 빼낸 임무만은 계속 뺀다.
+            int old = picks[slot];
+            int blocked = removed | (1 << old);
+            var candidates = Candidates(blocked);
+            bool exhausted = candidates.Count == 0;
+            if (exhausted)
+            {
+                blocked = (1 << old) | (lastRemoved >= 0 ? 1 << lastRemoved : 0);
+                candidates = Candidates(blocked);
+                if (candidates.Count == 0)
+                    candidates = Candidates(1 << old);
+            }
             if (candidates.Count == 0 || (cost > 0 && !wallet.TrySpendCells(cost)))
                 return false;
             var random = new Random(Day * 31 + Rerolls * 977 + slot);
             picks[slot] = candidates[random.Next(candidates.Count)];
+            removed = (exhausted ? 0 : removed) | 1 << old;
+            lastRemoved = old;
             Rerolls++;
             NoteFullDay();
             Version++;
             return true;
+        }
+
+        private System.Collections.Generic.List<int> Candidates(int blocked)
+        {
+            var list = new System.Collections.Generic.List<int>();
+            for (int i = 0; i < RandomPool.Length; i++)
+                if (Array.IndexOf(picks, i) < 0 && (blocked & (1 << i)) == 0)
+                    list.Add(i);
+            return list;
         }
 
         public bool AdAvailable => Day >= 0 && AdsToday < AdsPerDay;

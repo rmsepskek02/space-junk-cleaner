@@ -44,6 +44,23 @@ namespace SpaceJunkCleaner.Tests
                     research[(int)ResearchKind.AutoUpgrade] = 1;
                     data.autoUpgradeOn = true;
                     break;
+                case "순찰 Lv.9 미사일·드론":
+                    // AND-T22 재현 구성. 해왕성 뒤 순찰, 무기 9종 Lv.9, 미사일·드론·플라즈마 장착, 출격 부스터.
+                    CleanupQa.JumpTo(data, 240);
+                    CleanupQa.Strengthen(data);
+                    data.weaponCopies = new int[CleanupCombat.AuxiliaryCount * CleanupCombat.LevelCount];
+                    for (int weapon = 1; weapon <= CleanupCombat.AuxiliaryCount; weapon++)
+                    {
+                        data.weaponCopies[(weapon - 1) * CleanupCombat.LevelCount + 8] = 1;
+                        data.ownedWeapons |= 1 << weapon;
+                    }
+                    data.auxiliary = new[] { CleanupWeapon.Missile, CleanupWeapon.Drone, CleanupWeapon.Plasma };
+                    data.research[(int)ResearchKind.Pierce] = 3;
+                    data.research[(int)ResearchKind.Critical] = 5;
+                    data.research[(int)ResearchKind.AutoUpgrade] = 1;
+                    data.autoUpgradeOn = true;
+                    data.boostSeconds = 12 * 3600d;
+                    return data;
                 default:
                     data.stage = 21;
                     data.upgrades = new[] { 60, 40, 25, 30 };
@@ -72,7 +89,7 @@ namespace SpaceJunkCleaner.Tests
         }
 
         [Test]
-        public void Measure([Values("새 회차 1-1", "중반 2-1", "후반 5-1")] string name, [Values(8, 12)] int hours)
+        public void Measure([Values("새 회차 1-1", "중반 2-1", "후반 5-1", "순찰 Lv.9 미사일·드론")] string name, [Values(8, 12)] int hours)
         {
             double seconds = hours * 3600d;
             NewSession(name, 600d).Step(double.PositiveInfinity); // JIT 예열

@@ -40,7 +40,7 @@ namespace SpaceJunkCleaner
         private void TickTravelMap()
         {
             if (lapBannerPending > 0 && !SplashShowing && pendingSummary == null && settling == null && celebration &&
-                !celebration.IsShowing)
+                !celebration.IsShowing && !hud.IsWindowOpen)
             {
                 celebration.Show(LapHeading(lapBannerPending), LapLine(lapBannerPending, run.Info.ChapterName), 2.4f);
                 lapBannerPending = 0;

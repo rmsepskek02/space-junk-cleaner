@@ -137,6 +137,31 @@ namespace SpaceJunkCleaner
         /// <summary>잔해도 벽도 없는 칸.</summary>
         public bool IsEmpty(Vector2Int cell) => IsOpen(cell) && !debris.ContainsKey(cell);
         public double HealthAt(Vector2Int cell) => debris[cell].Health;
+        /// <summary>잔해가 차지한 칸 수(보스처럼 여러 칸인 잔해는 칸마다 센다).</summary>
+        public int DebrisCellCount => debris.Count;
+
+        /// <summary>origin에서 가로·세로 range칸 안의 잔해 칸을 into에 담는다(순서는 정하지 않는다).</summary>
+        public void DebrisCellsNear(Vector2Int origin, int range, List<Vector2Int> into)
+        {
+            into.Clear();
+            foreach (Vector2Int cell in debris.Keys)
+                if (System.Math.Abs(cell.x - origin.x) <= range && System.Math.Abs(cell.y - origin.y) <= range)
+                    into.Add(cell);
+        }
+
+        /// <summary>잔해가 있으면 체력과 보스 여부를 한 번의 조회로 돌려준다(보조 무기 조준용).</summary>
+        public bool TryGetDebris(Vector2Int cell, out double health, out bool boss)
+        {
+            if (debris.TryGetValue(cell, out Debris value))
+            {
+                health = value.Health;
+                boss = value.IsBoss;
+                return true;
+            }
+            health = 0d;
+            boss = false;
+            return false;
+        }
         public Vector2Int OriginAt(Vector2Int cell) => debris[cell].Origin;
 
         public void RemoveRestoredDebris(Vector2Int cell)

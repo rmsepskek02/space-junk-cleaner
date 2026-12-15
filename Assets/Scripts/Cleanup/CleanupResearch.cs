@@ -228,7 +228,7 @@ namespace SpaceJunkCleaner
             int level = Level(kind);
             bool maxed = IsMaxed(kind);
             if (IsMastery(kind))
-                return $"{CleanupCombat.Name(MasteryWeapon(kind))} 피해 ×{Math.Pow(MasteryPerLevel, level):0.##} → ×{Math.Pow(MasteryPerLevel, level + 1):0.##}";
+                return $"{CleanupCombat.Name(MasteryWeapon(kind))} 피해 ×{CleanupNumber.Multiplier(Math.Pow(MasteryPerLevel, level))} → ×{CleanupNumber.Multiplier(Math.Pow(MasteryPerLevel, level + 1))}";
             if (IsTrait(kind))
             {
                 CleanupWeapon weapon = TraitWeapon(kind);
@@ -252,9 +252,9 @@ namespace SpaceJunkCleaner
                     $"치명타 {Percent(CriticalChance)} → {Percent(CriticalChance + CriticalChancePerLevel)}(피해 ×{CriticalMultiplier:0})",
                 ResearchKind.Pierce => maxed ? $"뒤 {level}칸까지 50% 피해" :
                     level == 0 ? "뒤 잔해 없음 → 뒤 1칸 50% 피해" : $"뒤 {level}칸 → {level + 1}칸 50% 피해",
-                ResearchKind.Power => $"피해 ×{Math.Pow(1.25d, level):0.##} → ×{Math.Pow(1.25d, level + 1):0.##}",
-                ResearchKind.Analysis => $"고철 ×{Math.Pow(1.2d, level):0.##} → ×{Math.Pow(1.2d, level + 1):0.##}",
-                ResearchKind.Launch => $"시작 고철 {100 * level} → {100 * (level + 1)}",
+                ResearchKind.Power => $"피해 ×{CleanupNumber.Multiplier(Math.Pow(1.25d, level))} → ×{CleanupNumber.Multiplier(Math.Pow(1.25d, level + 1))}",
+                ResearchKind.Analysis => $"고철 ×{CleanupNumber.Multiplier(Math.Pow(1.2d, level))} → ×{CleanupNumber.Multiplier(Math.Pow(1.2d, level + 1))}",
+                ResearchKind.Launch => $"시작 고철 {CleanupNumber.Format(100d * level)} → {CleanupNumber.Format(100d * (level + 1))}",
                 ResearchKind.BossTime => maxed ? $"보스 제한시간 {BossTimeLimit:0}초(최대)" :
                     $"보스 제한시간 {BossTimeLimit:0} → {BossTimeLimit + BossTimePerLevel:0}초",
                 ResearchKind.ShieldBreak => maxed ? $"정거장 보호막 피해 감소 {Percent(1d - ShieldDamageScale)}(최대)" :

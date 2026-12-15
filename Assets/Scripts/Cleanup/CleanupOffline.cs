@@ -35,6 +35,10 @@ namespace SpaceJunkCleaner
             public int[] UpgradesBefore;
         }
 
+        /// <summary>한 프레임에 정산할 시간(밀리초). 목표 프레임 간격의 60%, 최소 8ms. 목표가 없으면(0 이하) 60fps로 본다.</summary>
+        public static double FrameBudgetMs(int targetFrameRate) =>
+            System.Math.Max(8d, 0.6d * 1000d / (targetFrameRate > 0 ? targetFrameRate : 60));
+
         /// <summary>한 번에 끝까지 정산한다. 검증과 시뮬레이션에서 쓴다.</summary>
         public static Result Advance(ref CleanupGrid grid, CleanupRun run, List<Vector2Int> removed,
             ref Vector2Int cell, double seconds)

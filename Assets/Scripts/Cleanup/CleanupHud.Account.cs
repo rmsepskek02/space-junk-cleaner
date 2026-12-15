@@ -121,7 +121,7 @@ namespace SpaceJunkCleaner
             accountClose.gameObject.SetActive(!IsAccountChoicePending);
             accountClose.interactable = !connectingAccount;
 
-            string state = !online ? (IsAccountChoicePending ? "첫 로그인에는 인터넷 연결이 필요해요." : "오프라인 · 기기 저장 사용 중") :
+            string state = !online ? (IsAccountChoicePending ? "첫 로그인에는 인터넷 연결이 필요해요.\n연결되면 자동으로 로그인해요." : "오프라인 · 기기 저장 사용 중") :
                 connectingAccount || loginFailed ? loginNotice : syncStatus ?? "계정 확인 중…";
             string profile = string.IsNullOrWhiteSpace(account.PlayProfileName) ? "Play Games 계정" :
                 account.PlayProfileName.Replace('\r', ' ').Replace('\n', ' ');

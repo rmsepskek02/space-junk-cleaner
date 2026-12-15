@@ -120,6 +120,9 @@ namespace SpaceJunkCleaner
         private float chipGainTime = -1f;
         private int awayDebris;
         private double awayScrap;
+        /// <summary>합친 정산 중 한 번이라도 상한에 걸렸는가와 그때의 상한(분). 뒤 정산이 표기를 지우지 않게 한다(AND-T16).</summary>
+        private bool awayCapped;
+        private int awayCapMinutes;
         private int awayChips;
         // 복귀 요약의 부품 수. 처음 깬 스테이지 부품(적립 칩과 같은 수)과 보급 상자 부품을 더한다.
         private int awayParts;
@@ -334,6 +337,10 @@ namespace SpaceJunkCleaner
         /// <summary>복귀 요약을 닫았다. 인자는 비운 동안 마지막으로 격파한 보스 스테이지(없으면 null, F8).</summary>
         public event System.Action<string> SummaryClosed;
         public bool IsReturnConfirmOpen => confirmOverlay.activeSelf;
+
+        /// <summary>화면을 덮는 창이 하나라도 열려 있는가. 보스 격파 배너가 창 위를 가리지 않게 한다(AND-T19).</summary>
+        public bool IsWindowOpen => IsTravelMapOpen || IsMissionOpen || IsTitleOpen || IsShopOpen || IsOddsOpen || IsQaOpen ||
+            IsSettingsOpen || IsReturnSummaryOpen || IsReturnConfirmOpen || (accountOverlay && accountOverlay.activeSelf);
         public bool IsChipGainShowing => chipGainTime >= 0f;
 
         /// <summary>귀환 확인 창을 연다. 받을 칩과 이번 회차 최고 스테이지를 보여 준다.</summary>
@@ -416,7 +423,12 @@ namespace SpaceJunkCleaner
             awayLastBoss = result.LastBoss ?? awayLastBoss;
             awayFrom ??= fromStage;
             returnStage.text = awayFrom == toStage ? $"스테이지 {toStage}" : $"스테이지 {awayFrom} → {toStage}";
-            returnDebris.text = capped ? $"청소한 잔해 {awayDebris}   (최대 {CleanupResearch.Duration(capMinutes * 60d)} 정산)" : $"청소한 잔해 {awayDebris}";
+            if (capped)
+            {
+                awayCapped = true;
+                awayCapMinutes = System.Math.Max(awayCapMinutes, capMinutes);
+            }
+            returnDebris.text = awayCapped ? $"청소한 잔해 {awayDebris}   (최대 {CleanupResearch.Duration(awayCapMinutes * 60d)} 정산)" : $"청소한 잔해 {awayDebris}";
             returnScrap.text = awayChips > 0
                 ? $"+{CleanupNumber.Format(awayScrap)} 고철   <color=#A88CFF>적립 칩 +{awayChips}</color>"
                 : $"+{CleanupNumber.Format(awayScrap)} 고철";
@@ -830,6 +842,15 @@ namespace SpaceJunkCleaner
 
             row.Title.text = $"{UpgradeName(row.Kind)}  <size=14><color=#A8C7DE>Lv {level}</color></size>";
             row.Effect.text = EffectText(run, row.Kind, count);
+            // 다음 레벨 비용이 double 범위를 넘으면 더 살 수 없다. "부족 ∞" 대신 최대로 보인다(AND-T15).
+            if (double.IsInfinity(upgradesState.Cost(row.Kind, 1)))
+            {
+                row.Price.text = "최대";
+                row.Button.interactable = false;
+                ((Image)row.Button.targetGraphic).color = Rail;
+                row.Price.color = Muted;
+                return;
+            }
             row.Price.text = canBuy
                 ? $"+{count} 레벨\n고철 {CleanupNumber.Format(cost)}"
                 : $"+{count} 레벨\n<color=#FF8C99>부족 {CleanupNumber.Format(cost - run.Scrap)}</color>";
@@ -853,7 +874,7 @@ namespace SpaceJunkCleaner
                 UpgradeKind.MoveSpeed =>
                     $"이동 속도 {CleanupBalance.FlightSpeed * (1d + 0.06d * level):0.0} → " +
                     $"{CleanupBalance.FlightSpeed * (1d + 0.06d * (level + count)):0.0}",
-                _ => $"고철 +{level * 10}% → +{(level + count) * 10}%"
+                _ => $"고철 +{CleanupNumber.Format(level * 10d)}% → +{CleanupNumber.Format((level + (double)count) * 10d)}%"
             };
         }
 

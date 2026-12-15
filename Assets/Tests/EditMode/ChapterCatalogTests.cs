@@ -19,10 +19,10 @@ namespace SpaceJunkCleaner.Tests
             (7, "화성", BossKind.TimeBomb, "화성 수송선 잔해"),
             (8, "소행성대", BossKind.Gravity, "폐선별기 모듈"),
             (9, "목성", BossKind.Sway, "목성 관측선"),
-            (10, "토성 고리", BossKind.Satellite, "폐채굴선"),
-            (11, "토성 관측 구역", BossKind.Station, "폐관측소 모듈"),
+            (10, "토성 고리", BossKind.Split, "폐채굴선"),
+            (11, "토성 관측 구역", BossKind.Charge, "폐관측소 모듈"),
             (12, "천왕성", BossKind.Station, "천왕성 중계 모듈"),
-            (13, "해왕성", BossKind.Cargo, "외곽 관측 기지 코어"),
+            (13, "해왕성", BossKind.Charge, "외곽 관측 기지 코어"),
         };
 
         private static IEnumerable<int> Chapters => Destinations.Select(d => d.Chapter);
@@ -119,22 +119,6 @@ namespace SpaceJunkCleaner.Tests
         }
 
         // ---- 목적지별 특징 ----
-
-        [TestCase(50, CleanupBalance.DebrisKind.Light, TestName = "SaturnMinerDropsIceShards")]
-        public void SatelliteBossDropsChapterFragments(int stage, CleanupBalance.DebrisKind kind)
-        {
-            var info = new StageInfo(stage);
-            Assert.AreEqual(kind, info.Boss.fragmentKind);
-            var counts = new HashSet<int>();
-            for (int seed = 0; seed < 100; seed++)
-            {
-                CleanupGrid grid = CleanupStage.Build(stage);
-                var picks = CleanupBoss.PickVolley(info, grid, new HashSet<Vector2Int>(), new System.Random(seed));
-                counts.Add(picks.Count);
-                Assert.IsTrue(picks.All(p => p.Kind == kind));
-            }
-            CollectionAssert.AreEquivalent(new[] { 2, 3 }, counts);
-        }
 
         [TestCase(31)]
         [TestCase(32)]

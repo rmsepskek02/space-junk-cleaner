@@ -17,6 +17,8 @@ namespace SpaceJunkCleaner
         // 반사막(금성)은 보호막 고리를 금빛으로, 폭주(수성)는 몸체를 붉게 달군다(12-15).
         private static readonly Color ReflectColor = new(1f, 0.82f, 0.4f);
         private static readonly Color RampageColor = new(1f, 0.32f, 0.25f);
+        private static readonly Color CoreChargeColor = new(1f, 0.95f, 0.55f);
+        private static readonly Color ExposedColor = new(0.45f, 1f, 0.85f);
         // 보스 세 종류가 한 바퀴 돌 때마다 같은 그림에 색을 바꾼다(1~3장 원색, 4~6장 따뜻한 색, 7~9장 차가운 색, 이후 반복).
         private static readonly Color[] ChapterTints =
         {
@@ -41,10 +43,14 @@ namespace SpaceJunkCleaner
         private bool rampage;
         private bool healing;
         private Vector3 home;
+        private bool coreCharging;
+        private float coreProgress;
+        private bool exposed;
 
-        public void Build(Vector3 center, StageInfo stage, Sprite fallback)
+        public void Build(Vector3 center, StageInfo stage, Sprite fallback, float scale = 1f)
         {
             transform.position = center;
+            transform.localScale = new Vector3(scale, scale, 1f);
             home = center;
             tint = stage.Boss != null ? Color.white : ChapterTints[(stage.Chapter - 1) / 3 % ChapterTints.Length];
             body = new GameObject("Boss body").transform;
@@ -104,6 +110,29 @@ namespace SpaceJunkCleaner
         /// <summary>파편 발사 예고 동안 코어가 크게 충전된다(0~1).</summary>
         public void SetCharge(float amount) => charge = Mathf.Clamp01(amount);
 
+        /// <summary>충전 공격: 핵이 노랗게 크게 빛나고, 끊기까지 채운 만큼(progress) 줄어든다.</summary>
+        public void SetCoreCharge(bool on, float progress)
+        {
+            coreCharging = on;
+            coreProgress = Mathf.Clamp01(progress);
+        }
+
+        /// <summary>충전을 끊어 피해 2배인 동안 몸체가 청록으로 깜빡인다.</summary>
+        public void SetExposed(bool on) => exposed = on;
+
+        /// <summary>분열한 작은 보스 둘이 같은 상태를 보이도록 다른 쪽 상태를 그대로 따른다.</summary>
+        public void Mirror(CleanupBossView source)
+        {
+            shieldOn = source.shieldOn;
+            reflectOn = source.reflectOn;
+            rampage = source.rampage;
+            healing = source.healing;
+            charge = source.charge;
+            coreCharging = source.coreCharging;
+            coreProgress = source.coreProgress;
+            exposed = source.exposed;
+        }
+
         /// <summary>좌우 이동(목성). 새 중심으로 0.3초 남짓 미끄러진다.</summary>
         public void MoveTo(Vector3 center) => home = center;
 
@@ -121,13 +150,20 @@ namespace SpaceJunkCleaner
                 drill.transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(age * 24f) * 8f * charge);
             }
             float pulse = 0.5f + 0.5f * Mathf.Sin(age * 5f);
-            core.transform.localScale = Vector3.one * (0.95f + 0.25f * pulse + 0.9f * charge);
+            core.transform.localScale = Vector3.one * (coreCharging
+                ? (1.9f + 0.35f * Mathf.Sin(age * 16f)) * (1f - 0.55f * coreProgress)
+                : 0.95f + 0.25f * pulse + 0.9f * charge);
             Color baseGlow = rampage ? Color.Lerp(CoreColor, RampageColor, 0.5f + 0.5f * Mathf.Sin(age * 12f))
                 : healing ? Color.Lerp(CoreColor, HealColor, 0.6f + 0.4f * Mathf.Sin(age * 9f)) : CoreColor;
+            if (coreCharging)
+                baseGlow = Color.Lerp(CoreChargeColor, Color.white, 0.3f + 0.3f * Mathf.Sin(age * 16f));
+            else if (exposed)
+                baseGlow = ExposedColor;
             Color glow = Color.Lerp(baseGlow, Color.white, 0.35f * charge);
-            glow.a = 0.55f + 0.3f * pulse + 0.15f * charge;
+            glow.a = coreCharging ? 0.95f : 0.55f + 0.3f * pulse + 0.15f * charge;
             core.color = glow;
-            Color bodyTint = rampage ? Color.Lerp(tint, RampageColor, 0.35f + 0.2f * Mathf.Sin(age * 12f)) : tint;
+            Color bodyTint = rampage ? Color.Lerp(tint, RampageColor, 0.35f + 0.2f * Mathf.Sin(age * 12f))
+                : exposed ? Color.Lerp(tint, ExposedColor, 0.3f + 0.2f * Mathf.Sin(age * 14f)) : tint;
             bodyView.color = flash > 0f ? Color.Lerp(bodyTint, Color.white, shieldOn || reflectOn ? 0.2f : 0.55f) : bodyTint;
 
             // 보호막은 0.2초 동안 부풀고 꺼질 때 0.2초 동안 줄어든다.

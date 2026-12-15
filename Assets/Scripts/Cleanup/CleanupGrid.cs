@@ -24,6 +24,10 @@ namespace SpaceJunkCleaner
         private readonly int width;
         private readonly int height;
         private Debris boss;
+        // 분열 보스(토성 고리·해왕성)가 나뉜 뒤의 두 번째 작은 보스. 나뉘기 전에는 null.
+        private Debris twin;
+        private double bossMaxHealth;
+        private double bossReward;
         private int objects;
         // 경로 찾기에 쓰는 모음. 오프라인 정산은 잔해마다 경로를 찾으므로 매번 새로 만들지 않고 비워 다시 쓴다.
         private readonly Queue<Vector2Int> frontier = new();
@@ -51,10 +55,33 @@ namespace SpaceJunkCleaner
 
         public int Width => width;
         public int Height => height;
-        public bool HasBoss => boss != null && debris.ContainsKey(boss.Origin);
-        public Vector2Int BossCenter => boss?.Origin ?? default;
-        public double BossHealth => HasBoss ? boss.Health : 0d;
-        public double BossMaxHealth => boss?.MaxHealth ?? 0d;
+        public bool HasBoss => Alive(boss) || Alive(twin);
+        /// <summary>보스 가운데 칸. 분열한 뒤에는 살아 있는 작은 보스 칸(앞쪽 먼저).</summary>
+        public Vector2Int BossCenter => Alive(boss) || !Alive(twin) ? boss?.Origin ?? default : twin.Origin;
+        /// <summary>남은 보스 체력. 분열한 뒤에는 작은 보스 둘의 합.</summary>
+        public double BossHealth => (Alive(boss) ? boss.Health : 0d) + (Alive(twin) ? twin.Health : 0d);
+        /// <summary>처음 보스의 최대 체력(분열 뒤에도 그대로, 체력 바와 회복 비율의 기준).</summary>
+        public double BossMaxHealth => boss != null ? bossMaxHealth : 0d;
+        /// <summary>분열했는가.</summary>
+        public bool IsSplit => twin != null;
+        /// <summary>살아 있는 보스 칸. 분열 전에는 가운데 칸 하나, 분열 뒤에는 작은 보스마다 하나.</summary>
+        public IEnumerable<Vector2Int> BossParts
+        {
+            get
+            {
+                if (Alive(boss))
+                    yield return boss.Origin;
+                if (Alive(twin))
+                    yield return twin.Origin;
+            }
+        }
+        /// <summary>보스(작은 보스) 한 칸의 체력 비율. 없으면 0.</summary>
+        public double PartHealthRatio(Vector2Int cell) =>
+            debris.TryGetValue(cell, out Debris value) && value.IsBoss ? value.Health / value.MaxHealth : 0d;
+        /// <summary>보스에 준 피해 누적(보호막 등 배율 반영, 남은 체력까지). 충전 공격 끊기를 잰다.</summary>
+        public double BossDamageTaken { get; private set; }
+
+        private bool Alive(Debris part) => part != null && debris.TryGetValue(part.Origin, out Debris value) && value == part;
         /// <summary>보스가 받는 피해 배율. 정거장 모듈 보호막 동안 0.2, 평소 1.</summary>
         public double BossDamageScale { get; set; } = 1d;
 
@@ -74,8 +101,40 @@ namespace SpaceJunkCleaner
         /// <summary>보스 체력을 회복한다(최대 체력을 넘지 않는다).</summary>
         public void HealBoss(double amount)
         {
-            if (HasBoss && amount > 0d)
+            if (!HasBoss || amount <= 0d)
+                return;
+            if (!IsSplit)
+            {
                 boss.Heal(amount);
+                return;
+            }
+            // 분열 뒤에는 살아 있는 작은 보스들에 최대 체력 비율대로 나눈다.
+            double total = (Alive(boss) ? boss.MaxHealth : 0d) + (Alive(twin) ? twin.MaxHealth : 0d);
+            if (Alive(boss))
+                boss.Heal(amount * boss.MaxHealth / total);
+            if (Alive(twin))
+                twin.Heal(amount * twin.MaxHealth / total);
+        }
+
+        /// <summary>
+        /// 3×3 보스를 가운데 줄 왼쪽·오른쪽 칸의 작은 보스 둘(각 한 칸, 체력 partHealth)로 나눈다. 보상은 반씩.
+        /// 나눴으면 true와 두 칸을 돌려준다.
+        /// </summary>
+        public bool Split(double partHealth, out Vector2Int left, out Vector2Int right)
+        {
+            Vector2Int center = boss?.Origin ?? default;
+            left = center + Vector2Int.left;
+            right = center + Vector2Int.right;
+            if (IsSplit || !Alive(boss) || partHealth <= 0d)
+                return false;
+            foreach (Vector2Int cell in BossCells(center))
+                debris.Remove(cell);
+            boss = new Debris(CleanupBalance.DebrisKind.Heavy, partHealth, bossReward / 2d, left, true, false, false, small: true);
+            twin = new Debris(CleanupBalance.DebrisKind.Heavy, partHealth, bossReward / 2d, right, true, false, false, small: true);
+            debris.Add(left, boss);
+            debris.Add(right, twin);
+            objects++;
+            return true;
         }
 
         public bool IsDrone(Vector2Int cell) => debris.TryGetValue(cell, out Debris value) && value.IsDrone;
@@ -122,7 +181,7 @@ namespace SpaceJunkCleaner
         /// <summary>보스가 center로 옮겨 갈 수 있는가(새 9칸이 격자 안이고 보스 자신 말고는 비어 있음).</summary>
         public bool CanMoveBoss(Vector2Int center)
         {
-            if (!HasBoss)
+            if (!HasBoss || IsSplit)
                 return false;
             foreach (Vector2Int cell in BossCells(center))
                 if (!IsOpen(cell) || (debris.TryGetValue(cell, out Debris value) && !value.IsBoss))
@@ -180,6 +239,9 @@ namespace SpaceJunkCleaner
         public void AddBoss(Vector2Int center, double health, double reward)
         {
             boss = new Debris(CleanupBalance.DebrisKind.Heavy, health, reward, center, true, false, false);
+            twin = null;
+            bossMaxHealth = health;
+            bossReward = reward;
             foreach (Vector2Int cell in BossCells(center))
                 debris.Add(cell, boss);
             objects++;
@@ -260,6 +322,7 @@ namespace SpaceJunkCleaner
             {
                 damage *= BossDamageScale;
                 BossHits++;
+                BossDamageTaken += System.Math.Min(damage, target.Health);
             }
             if (!target.TakeDamage(damage))
                 return false;
@@ -272,7 +335,7 @@ namespace SpaceJunkCleaner
 
         private void Remove(Debris target)
         {
-            if (target.IsBoss)
+            if (target.IsBoss && !target.IsSmall)
                 foreach (Vector2Int cell in BossCells(target.Origin))
                     debris.Remove(cell);
             else
@@ -347,8 +410,9 @@ namespace SpaceJunkCleaner
         internal sealed class Debris
         {
             public Debris(CleanupBalance.DebrisKind kind, double health, double reward, Vector2Int origin, bool boss, bool fragment,
-                bool drone, DebrisSpecial special = DebrisSpecial.None, bool barrier = false)
+                bool drone, DebrisSpecial special = DebrisSpecial.None, bool barrier = false, bool small = false)
             {
+                IsSmall = small;
                 IsBarrier = barrier;
                 Kind = kind;
                 MaxHealth = health;
@@ -373,12 +437,14 @@ namespace SpaceJunkCleaner
             public bool IsDrone { get; }
             /// <summary>달 보스의 장벽 잔해. 파편처럼 보스전이 끝나면 사라지고, 파편 수에도 들어간다.</summary>
             public bool IsBarrier { get; }
+            /// <summary>분열한 작은 보스(한 칸).</summary>
+            public bool IsSmall { get; }
             public DebrisSpecial Special { get; }
             public void ResetHealth() => Health = MaxHealth;
 
             /// <summary>같은 잔해를 다른 칸에 둔 사본(남은 체력 유지).</summary>
             public Debris MovedTo(Vector2Int origin) =>
-                new(Kind, MaxHealth, Reward, origin, IsBoss, IsFragment, IsDrone, Special, IsBarrier) { Health = Health };
+                new(Kind, MaxHealth, Reward, origin, IsBoss, IsFragment, IsDrone, Special, IsBarrier, IsSmall) { Health = Health };
             public void Heal(double amount) => Health = System.Math.Min(MaxHealth, Health + amount);
 
             public bool TakeDamage(double damage)

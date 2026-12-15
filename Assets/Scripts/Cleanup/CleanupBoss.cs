@@ -60,6 +60,18 @@ namespace SpaceJunkCleaner
         public const int GravityPull = 3;
         /// <summary>좌우 이동: 1.5초마다 한 칸 옆으로(추적 조준으로 느려진다). 막히거나 끝이면 방향을 바꾼다.</summary>
         public const float SwayStep = 1.5f;
+        /// <summary>분열: 체력 50%에서 작은 보스 둘로 나뉜다. 둘의 체력 합은 나뉠 때 남은 체력(분열 억제 연구로 줄어든다).</summary>
+        public const double SplitAt = 0.5d;
+        /// <summary>충전 공격: 8초에 처음, 12초마다 3초 동안 핵을 충전한다. 그사이 보스 최대 체력의 8%만큼 피해를 주면 끊기고
+        /// 3초 동안 받는 피해 ×2. 못 끊으면 최대 체력 10% 회복 + 파편 3개.</summary>
+        public const float ChargeFirst = 8f;
+        public const float ChargePeriod = 12f;
+        public const float ChargeDuration = 3f;
+        public const double ChargeBreak = 0.08d;
+        public const float ChargeBrokenSeconds = 3f;
+        public const double ChargeBrokenDamage = 2d;
+        public const double ChargeHeal = 0.1d;
+        public const int ChargeFragments = 3;
 
         private static readonly Dictionary<BossKind, int> firstChapters = new();
 
@@ -76,8 +88,11 @@ namespace SpaceJunkCleaner
             return first;
         }
 
-        /// <summary>그 보스 스테이지의 패턴들. 조합 보스는 둘(3단계에서 붙인다), 나머지는 하나.</summary>
-        public static IReadOnlyList<BossKind> Patterns(StageInfo stage) => new[] { Kind(stage) };
+        /// <summary>그 보스 스테이지의 패턴들. 조합 보스(토성 관측 구역·해왕성)는 둘, 나머지는 하나.</summary>
+        public static IReadOnlyList<BossKind> Patterns(StageInfo stage) =>
+            stage.Boss is { hasSecondPattern: true } boss && boss.secondPattern != boss.pattern
+                ? new[] { boss.pattern, boss.secondPattern }
+                : new[] { Kind(stage) };
 
         public static BossKind Kind(StageInfo stage) => stage.Boss?.pattern ?? (BossKind)((stage.Chapter - 1) % 3);
 
@@ -101,6 +116,8 @@ namespace SpaceJunkCleaner
             BossKind.TimeBomb => "폭탄을 먼저",
             BossKind.Gravity => "끌려오는 잔해 주의",
             BossKind.Sway => "좌우로 움직여요",
+            BossKind.Split => "절반에서 둘로 나뉘어요",
+            BossKind.Charge => "충전을 끊으세요",
             _ => "파편 주의"
         };
 
@@ -113,6 +130,8 @@ namespace SpaceJunkCleaner
             BossKind.TimeBomb => "시한 폭탄: 제때 터뜨리면 주변이 청소되고, 놓치면 잔해가 쌓이고 보스가 회복해요",
             BossKind.Gravity => "중력: 주변 잔해를 끌어와 방패로 써요. 여러 곳을 치는 무기가 유리해요",
             BossKind.Sway => "좌우 이동: 보스가 옆으로 움직여요. 멀리 닿는 무기가 유리해요",
+            BossKind.Split => "분열: 체력 절반에서 작은 보스 둘로 나뉘어요. 둘 다 부숴야 이겨요",
+            BossKind.Charge => "충전 공격: 핵이 빛날 때 세게 때려 끊어요. 못 끊으면 회복해요",
             _ => null
         };
 
@@ -123,6 +142,7 @@ namespace SpaceJunkCleaner
             BossKind.Cargo => 0.85d,
             BossKind.Barrier or BossKind.Reflect or BossKind.Rampage => 0.9d,
             BossKind.TimeBomb or BossKind.Gravity or BossKind.Sway => 0.9d,
+            BossKind.Split or BossKind.Charge => 0.9d,
             _ => 1d
         };
 
@@ -335,6 +355,19 @@ namespace SpaceJunkCleaner
         /// <summary>보스 칸과 상하좌우로 맞닿은 격자 안 칸(공격 자리).</summary>
         public static IEnumerable<Vector2Int> AttackRing(CleanupGrid grid)
         {
+            if (grid.IsSplit)
+            {
+                // 분열한 뒤에는 작은 보스(한 칸)마다 상하좌우 칸.
+                var seen = new HashSet<Vector2Int>();
+                foreach (Vector2Int part in grid.BossParts)
+                    foreach (Vector2Int offset in CleanupGrid.NeighborOffsets)
+                    {
+                        Vector2Int cell = part + offset;
+                        if (grid.IsOpen(cell) && !grid.IsBoss(cell) && seen.Add(cell))
+                            yield return cell;
+                    }
+                yield break;
+            }
             Vector2Int center = grid.BossCenter;
             for (int i = -1; i <= 1; i++)
             {

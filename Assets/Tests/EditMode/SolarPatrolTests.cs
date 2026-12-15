@@ -71,7 +71,7 @@ namespace SpaceJunkCleaner.Tests
         {
             Assert.AreEqual("고장 난 달 채굴기", new StageInfo(Final + 5).Boss.displayName);
             Assert.AreEqual("외곽 관측 기지 코어", new StageInfo(Final + Lap).Boss.displayName);
-            Assert.AreEqual(BossKind.Cargo, CleanupBoss.Kind(new StageInfo(Final + Lap)));
+            Assert.AreEqual(BossKind.Charge, CleanupBoss.Kind(new StageInfo(Final + Lap)));
             // 2바퀴부터는 보스가 3구역씩 밀려 나온다(2바퀴 달 구역 = 화성 보스).
             Assert.AreEqual("화성 수송선 잔해", new StageInfo(Final + Lap + 5).Boss.displayName);
         }

@@ -159,9 +159,11 @@ namespace SpaceJunkCleaner.Tests
             CleanupRun far = TestRuns.Run(Mercury);
             Assert.IsTrue(far.ResearchUnlocked(ResearchKind.ReflectAbsorb));
             Assert.IsTrue(far.ResearchUnlocked(ResearchKind.Coolant));
-            // 아직 배정되지 않은 패턴(2·3단계)의 약점은 끝까지 가도 보이지 않는다.
+            // 여정 끝에서는 새 약점 연구 8종이 모두 열려 있다.
             CleanupRun end = TestRuns.Run(CleanupJourney.FinalStage);
-            Assert.IsFalse(end.ResearchUnlocked(ResearchKind.SplitSuppress));
+            foreach (ResearchKind kind in CleanupResearch.All)
+                if (CleanupResearch.IsPatternWeakness(kind))
+                    Assert.IsTrue(end.ResearchUnlocked(kind), kind.ToString());
 
             var research = new CleanupResearch();
             Assert.AreEqual(12, research.Cost(ResearchKind.BarrierBreak));

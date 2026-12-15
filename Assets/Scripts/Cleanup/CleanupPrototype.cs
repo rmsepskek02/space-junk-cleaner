@@ -80,6 +80,11 @@ namespace SpaceJunkCleaner
         private Vector3 warpOrigin;
         private int warpChips;
         private CleanupBossView bossView;
+        // 분열한 뒤 두 번째 작은 보스 화면과 두 화면이 가리키는 칸. 앞쪽이 쓰러지면 남은 쪽이 bossView가 된다.
+        private CleanupBossView twinView;
+        private Vector2Int bossViewCell;
+        private Vector2Int twinViewCell;
+        private bool chargeShown;
         private float bossTime;
         private int volley;
         private bool telegraphing;
@@ -93,6 +98,8 @@ namespace SpaceJunkCleaner
         // 달 보스 장벽 잔해는 무거운 잔해 그림을 푸르스름한 돌빛으로 칠한다(전용 그림 전까지).
         private static readonly Color BarrierTint = new(0.72f, 0.78f, 0.95f);
         private static readonly Color BombTint = new(1f, 0.45f, 0.4f);
+        // 분열한 작은 보스 그림 크기(큰 보스 3칸 대비).
+        private const float SplitViewScale = 0.5f;
         // 시한 폭탄 그림의 원래 크기. 시간이 3초 남으면 부풀었다 줄어들며 깜빡인다.
         private readonly Dictionary<Vector2Int, Vector3> bombScales = new();
         private bool reflectShown;
@@ -698,6 +705,17 @@ namespace SpaceJunkCleaner
                 RefreshWeaponProgress();
                 UpdateLens();
             }
+            if (bossView && bossFight != null && bossEngaged && grid.HasBoss)
+            {
+                // 충전 끊기와 분열(오프라인은 사격 뒤 같은 함수).
+                if (bossFight.ChargeHit(grid, bossTime))
+                {
+                    hud.ShowStrip($"충전 차단! {CleanupBoss.ChargeBrokenSeconds:0}초 동안 피해 2배", mint);
+                    CleanupAudio.Play(Sfx.ShieldDown);
+                }
+                if (bossFight.TrySplit(grid))
+                    ShowSplit();
+            }
             if (bossView)
             {
                 if (grid.HasBoss)
@@ -732,7 +750,10 @@ namespace SpaceJunkCleaner
             }
             else if (bossView && grid.IsBoss(coordinate))
             {
-                bossView.Hit();
+                if (twinView && grid.IsSplit && coordinate == twinViewCell)
+                    twinView.Hit();
+                else
+                    bossView.Hit();
             }
             if (weapon == CleanupWeapon.Cutter)
             {
@@ -883,13 +904,15 @@ namespace SpaceJunkCleaner
             if (bossView)
                 Destroy(bossView.gameObject);
             bossView = null;
+            if (twinView)
+                Destroy(twinView.gameObject);
+            twinView = null;
+            chargeShown = false;
             hud.HideBossBar();
             if (!run.InBossFight || !grid.HasBoss)
                 return;
 
-            bossView = new GameObject("Cleanup boss").AddComponent<CleanupBossView>();
-            bossView.transform.SetParent(transform, false);
-            bossView.Build(ToWorld(grid.BossCenter), run.Info, pixel);
+            bossView = CreateBossView(grid.BossCenter, 1f);
             bossFight = new CleanupBossFight(run.Info, run.Research, grid);
             hud.ShowBossBar(CleanupBoss.Name(run.Info));
             SetBossHealth();
@@ -911,6 +934,8 @@ namespace SpaceJunkCleaner
 
             // 보호막. 이 프레임의 사격에 배율이 적용된다(오프라인도 사격 시각의 배율을 쓴다).
             bossFight ??= new CleanupBossFight(run.Info, run.Research, grid);
+            if (twinView)
+                twinView.Mirror(bossView);
             bool shield = bossFight.ShieldUp(bossTime);
             grid.BossDamageScale = bossFight.DamageScale(bossTime);
             if (shield != shieldShown)
@@ -939,6 +964,10 @@ namespace SpaceJunkCleaner
             if (changes.Any)
                 ShowBossChanges(changes);
             PulseBombs();
+
+            // 충전 공격. 핵 빛(끊기까지 채운 만큼 줄어든다)과 끊은 뒤 피해 2배 표시.
+            bossView.SetCoreCharge(bossFight.Charging, (float)bossFight.ChargeProgress(grid));
+            bossView.SetExposed(bossFight.ChargeBroken(bossTime));
 
             // 폭주(수성). 남은 시간 20초부터 붉게 달아오른다.
             bool rampage = bossFight.Rampaging(bossTime);
@@ -1052,6 +1081,13 @@ namespace SpaceJunkCleaner
         /// <summary>시한 폭탄이 터져 쌓인 잔해, 보스 회복, 보스 이동을 화면에 반영한다.</summary>
         private void ShowBossChanges(CleanupBossFight.Changes changes)
         {
+            if (changes.ChargeStarted && !hud.QuietStrips)
+            {
+                hud.ShowStrip("보스 충전! 세게 때려 끊어요", Danger);
+                CleanupAudio.Play(Sfx.BossWarning, 0.7f);
+            }
+            if (changes.ChargeFailed && !hud.QuietStrips)
+                hud.ShowStrip("충전 완료… 보스가 회복했어요", Danger);
             foreach (Vector2Int cell in changes.Removed)
                 RemoveDebrisView(cell);
             foreach (Vector2Int cell in changes.Added)
@@ -1137,12 +1173,75 @@ namespace SpaceJunkCleaner
             hud.SetReturnGlow(run.CanReturn);
         }
 
-        /// <summary>보스 균열(보스 화면)과 HUD 체력 바를 함께 고친다.</summary>
+        /// <summary>보스 균열(보스 화면)과 HUD 체력 바를 함께 고친다. 분열한 뒤에는 작은 보스마다 자기 체력, 쓰러진 쪽 화면은 치운다.</summary>
         private void SetBossHealth()
         {
             double ratio = grid.BossHealth / grid.BossMaxHealth;
-            bossView.SetHealth(ratio);
             hud.SetBossHealth(ratio);
+            if (!grid.IsSplit)
+            {
+                bossView.SetHealth(ratio);
+                return;
+            }
+            if (twinView && !grid.IsBoss(twinViewCell))
+            {
+                BreakPartView(twinView);
+                twinView = null;
+            }
+            if (bossView && !grid.IsBoss(bossViewCell) && twinView)
+            {
+                BreakPartView(bossView);
+                bossView = twinView;
+                bossViewCell = twinViewCell;
+                twinView = null;
+            }
+            if (bossView && grid.IsBoss(bossViewCell))
+                bossView.SetHealth(grid.PartHealthRatio(bossViewCell));
+            if (twinView)
+                twinView.SetHealth(grid.PartHealthRatio(twinViewCell));
+        }
+
+        private void BreakPartView(CleanupBossView view)
+        {
+            Vector3 center = view.transform.position;
+            Destroy(view.gameObject);
+            for (int i = 0; i < 3; i++)
+                effects.PlayBreak(center + (Vector3)(UnityEngine.Random.insideUnitCircle * 0.5f), CleanupBalance.DebrisKind.Heavy);
+            CleanupAudio.Play(Sfx.BreakHeavy);
+            shakeTime = 0.15f;
+        }
+
+        private CleanupBossView CreateBossView(Vector2Int cell, float scale)
+        {
+            CleanupBossView view = new GameObject("Cleanup boss").AddComponent<CleanupBossView>();
+            view.transform.SetParent(transform, false);
+            view.Build(ToWorld(cell), run.Info, pixel, scale);
+            return view;
+        }
+
+        /// <summary>분열(토성 고리·해왕성): 큰 보스 화면을 깨고 작은 보스 둘을 그 자리에 세운다.</summary>
+        private void ShowSplit()
+        {
+            Vector3 center = bossView.transform.position;
+            Destroy(bossView.gameObject);
+            for (int i = 0; i < 5; i++)
+                effects.PlayBreak(center + (Vector3)(UnityEngine.Random.insideUnitCircle * 1.1f), CleanupBalance.DebrisKind.Heavy);
+            var parts = new List<Vector2Int>(grid.BossParts);
+            bossViewCell = parts[0];
+            bossView = CreateBossView(bossViewCell, SplitViewScale);
+            if (parts.Count > 1)
+            {
+                twinViewCell = parts[1];
+                twinView = CreateBossView(twinViewCell, SplitViewScale);
+                twinView.Mirror(bossView);
+            }
+            run.AddDebris(1);
+            CleanupAudio.Play(Sfx.Explosion);
+            shakeTime = 0.3f;
+            if (!hud.QuietStrips)
+                hud.ShowStrip("보스 분열! 둘 다 부숴요", Danger);
+            fragmentsLanded = true;
+            hud.Refresh(run);
         }
 
         private void BossDefeated()
@@ -1151,6 +1250,9 @@ namespace SpaceJunkCleaner
             Vector3 center = bossView.transform.position;
             Destroy(bossView.gameObject);
             bossView = null;
+            if (twinView)
+                Destroy(twinView.gameObject);
+            twinView = null;
             hud.HideBossBar();
             for (int i = 0; i < 6; i++)
                 effects.PlayBreak(center + (Vector3)(UnityEngine.Random.insideUnitCircle * 1.2f), CleanupBalance.DebrisKind.Heavy);

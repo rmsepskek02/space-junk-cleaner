@@ -11,6 +11,8 @@ namespace SpaceJunkCleaner
     /// - 반사막(금성): 막이 켜진 동안 보스를 맞힌 횟수만큼 파편을 바로 놓는다.
     /// - 시한 폭탄(화성): 던진 폭탄의 시간이 다 되면 그 자리에 대형 잔해 무더기, 보스 회복(Advance).
     /// - 좌우 이동(목성): 일정 간격으로 보스를 한 칸 옆으로 옮긴다(Advance).
+    /// - 분열(토성 고리·해왕성): 체력 50%에서 작은 보스 둘로 나눈다(TrySplit, 사격 뒤).
+    /// - 충전 공격(토성 관측·해왕성): 충전 시작·실패는 시간 사건(Advance), 끊기는 사격 뒤(ChargeHit).
     /// 예고 뒤 떨어지는 파편·드론·장벽은 CleanupBoss.PickVolley/Land가 맡는다.
     /// </summary>
     internal sealed class CleanupBossFight
@@ -25,6 +27,13 @@ namespace SpaceJunkCleaner
         // 좌우 이동: 다음에 움직일 차례(1부터)와 방향(+1 오른쪽, −1 왼쪽).
         private int swayStep = 1;
         private int swayDirection = 1;
+        // 충전 공격: 다음 충전 차례(0부터), 지금 충전을 시작한 시각(아니면 음수), 그때의 누적 피해, 피해 2배가 끝나는 시각.
+        private int chargeIndex;
+        private double chargeStart = -1d;
+        private double chargeBase;
+        private double brokenUntil = double.NegativeInfinity;
+        // 충전 실패 파편 자리. 온라인·오프라인이 같은 순서로 고르도록 스테이지로 정한 난수.
+        private readonly System.Random chargeRandom;
 
         /// <summary>Advance가 바꾼 것. 온라인은 화면을 고치고, 오프라인은 조준을 다시 한다.</summary>
         public sealed class Changes
@@ -33,7 +42,9 @@ namespace SpaceJunkCleaner
             public readonly List<Vector2Int> Added = new();
             public bool BossMoved;
             public bool Healed;
-            public bool Any => Removed.Count > 0 || Added.Count > 0 || BossMoved || Healed;
+            public bool ChargeStarted;
+            public bool ChargeFailed;
+            public bool Any => Removed.Count > 0 || Added.Count > 0 || BossMoved || Healed || ChargeStarted || ChargeFailed;
         }
 
         public CleanupBossFight(StageInfo stage, CleanupResearch research, CleanupGrid grid)
@@ -43,6 +54,7 @@ namespace SpaceJunkCleaner
             patterns = CleanupBoss.Patterns(stage);
             TimeLimit = research.BossTimeLimit;
             countedHits = grid?.BossHits ?? 0;
+            chargeRandom = new System.Random(stage.Index * 7919 + 17);
         }
 
         /// <summary>예고 뒤 떨어뜨리는 패턴(파편·드론·장벽). 기본 패턴.</summary>
@@ -70,7 +82,41 @@ namespace SpaceJunkCleaner
         public double RampageStart => System.Math.Max(0d, TimeLimit - CleanupBoss.RampageSeconds);
 
         /// <summary>시각 t에 보스가 받는 피해 배율.</summary>
-        public double DamageScale(double t) => ShieldUp(t) ? research.ShieldDamageScale : 1d;
+        public double DamageScale(double t) =>
+            (ShieldUp(t) ? research.ShieldDamageScale : 1d) * (ChargeBroken(t) ? CleanupBoss.ChargeBrokenDamage : 1d);
+
+        /// <summary>핵을 충전하는 중인가.</summary>
+        public bool Charging => chargeStart >= 0d;
+
+        /// <summary>충전을 끊어 받는 피해가 2배인 동안인가.</summary>
+        public bool ChargeBroken(double t) => t < brokenUntil;
+
+        /// <summary>충전을 끊는 데 필요한 피해(최대 체력의 8%, 핵 교란 연구로 줄어든다).</summary>
+        public double ChargeThreshold(CleanupGrid grid) => grid.BossMaxHealth * CleanupBoss.ChargeBreak * research.CoreBreakScale;
+
+        /// <summary>이번 충전을 끊기까지 채운 비율(0~1). 충전 중이 아니면 0.</summary>
+        public double ChargeProgress(CleanupGrid grid) =>
+            Charging ? System.Math.Min(1d, (grid.BossDamageTaken - chargeBase) / System.Math.Max(1e-9, ChargeThreshold(grid))) : 0d;
+
+        /// <summary>사격 뒤 부른다. 충전 중 준 피해가 기준을 넘었으면 충전을 끊고 시각 t부터 3초 동안 피해 2배. 끊었으면 true.</summary>
+        public bool ChargeHit(CleanupGrid grid, double t)
+        {
+            if (!Charging || !grid.HasBoss || grid.BossDamageTaken - chargeBase < ChargeThreshold(grid) * (1d - 1e-9))
+                return false;
+            chargeStart = -1d;
+            chargeIndex++;
+            brokenUntil = t + CleanupBoss.ChargeBrokenSeconds;
+            return true;
+        }
+
+        /// <summary>사격 뒤 부른다. 분열 보스가 체력 50% 아래로 내려왔으면 작은 보스 둘로 나눈다. 나눴으면 true.</summary>
+        public bool TrySplit(CleanupGrid grid)
+        {
+            if (!Has(BossKind.Split) || grid.IsSplit || !grid.HasBoss || grid.BossHealth > grid.BossMaxHealth * CleanupBoss.SplitAt)
+                return false;
+            double part = grid.BossHealth / 2d * research.SplitHealthScale;
+            return grid.Split(System.Math.Max(1d, part), out _, out _);
+        }
 
         /// <summary>from부터 to까지 보스가 회복하는 양(드론 수는 그동안 같다고 본다).</summary>
         public double HealBetween(CleanupGrid grid, double from, double to)
@@ -137,11 +183,16 @@ namespace SpaceJunkCleaner
 
         private static bool Before(Vector2Int a, Vector2Int b) => a.y < b.y || (a.y == b.y && a.x < b.x);
 
-        /// <summary>다음 시간 사건(폭탄 시간 끝, 좌우 이동) 시각. 없으면 무한대.</summary>
-        public double NextEvent => System.Math.Min(SwayAt, FirstBomb.At);
+        // 다음 충전 사건: 충전 중이면 실패 시각, 아니면 다음 충전 시작 시각.
+        private double ChargeAt => !Has(BossKind.Charge) ? double.PositiveInfinity
+            : Charging ? chargeStart + CleanupBoss.ChargeDuration
+            : CleanupBoss.ChargeFirst + chargeIndex * (double)CleanupBoss.ChargePeriod;
+
+        /// <summary>다음 시간 사건(폭탄 시간 끝, 좌우 이동, 충전 시작·실패) 시각. 없으면 무한대.</summary>
+        public double NextEvent => System.Math.Min(System.Math.Min(SwayAt, FirstBomb.At), ChargeAt);
 
         /// <summary>
-        /// 시각 t까지의 시간 사건을 차례대로 처리한다(같은 시각이면 이동 먼저). forbidden(로봇 칸과 가는 길)에는 잔해·보스를 두지 않는다.
+        /// 시각 t까지의 시간 사건을 차례대로 처리한다(같은 시각이면 이동, 충전, 폭탄 순). forbidden(로봇 칸과 가는 길)에는 잔해·보스를 두지 않는다.
         /// </summary>
         public Changes Advance(CleanupGrid grid, double t, ICollection<Vector2Int> forbidden)
         {
@@ -149,14 +200,19 @@ namespace SpaceJunkCleaner
             while (grid.HasBoss)
             {
                 double sway = SwayAt;
+                double charge = ChargeAt;
                 (double bombAt, Vector2Int bombCell) = FirstBomb;
-                double at = System.Math.Min(sway, bombAt);
+                double at = System.Math.Min(System.Math.Min(sway, bombAt), charge);
                 if (at > t || at >= TimeLimit)
                     break;
-                if (sway <= bombAt)
+                if (sway <= at)
                 {
                     swayStep++;
                     Sway(grid, forbidden, changes);
+                }
+                else if (charge <= at)
+                {
+                    Charge(grid, charge, forbidden, changes);
                 }
                 else
                 {
@@ -190,6 +246,24 @@ namespace SpaceJunkCleaner
             }
             grid.HealBoss(grid.BossMaxHealth * CleanupBoss.BombHeal);
             changes.Healed = true;
+        }
+
+        // 충전 시작, 또는 끊지 못한 충전의 끝(보스 회복 + 파편).
+        private void Charge(CleanupGrid grid, double at, ICollection<Vector2Int> forbidden, Changes changes)
+        {
+            if (!Charging)
+            {
+                chargeStart = at;
+                chargeBase = grid.BossDamageTaken;
+                changes.ChargeStarted = true;
+                return;
+            }
+            chargeStart = -1d;
+            chargeIndex++;
+            grid.HealBoss(grid.BossMaxHealth * CleanupBoss.ChargeHeal);
+            changes.Healed = true;
+            changes.ChargeFailed = true;
+            changes.Added.AddRange(CleanupBoss.Scatter(grid, stage, CleanupBoss.ChargeFragments, forbidden, chargeRandom));
         }
 
         // 좌우 이동: 지금 방향으로 한 칸. 끝이거나 막히면 반대로 한 칸, 그것도 막히면 제자리.

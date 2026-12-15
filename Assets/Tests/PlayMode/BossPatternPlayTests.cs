@@ -8,7 +8,7 @@ using UnityEngine.TestTools;
 
 namespace SpaceJunkCleaner.Tests
 {
-    /// <summary>목적지 보스 전용 패턴 1·2단계(12-15)를 화면 진행으로 확인한다: 첫 만남 설명, 장벽, 반사 파편, 폭주, 시한 폭탄, 중력장, 좌우 이동.</summary>
+    /// <summary>목적지 보스 전용 패턴 1~3단계(12-15)를 화면 진행으로 확인한다: 첫 만남 설명, 장벽, 반사 파편, 폭주, 시한 폭탄, 중력장, 좌우 이동, 분열, 충전 공격.</summary>
     internal sealed class BossPatternPlayTests
     {
         private const BindingFlags Private = BindingFlags.NonPublic | BindingFlags.Instance;
@@ -185,6 +185,54 @@ namespace SpaceJunkCleaner.Tests
             Vector3 expected = (Vector3)typeof(CleanupPrototype).GetMethod("ToWorld", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, new object[] { grid.BossCenter });
             Assert.Less(Mathf.Abs(view.transform.position.x - expected.x), 0.6f, "보스 그림이 새 자리를 따라가지 않았다.");
             AssertViewsMatch(prototype, "보스 이동");
+        }
+
+        [UnityTest]
+        public IEnumerator SaturnRingMinerSplitsIntoTwoViews()
+        {
+            yield return Start(50, 2);
+            var prototype = Object.FindFirstObjectByType<CleanupPrototype>();
+            var hud = Field<CleanupHud>(prototype, "hud");
+            yield return WaitBossTime(prototype, 0.01f);
+            StringAssert.StartsWith("분열:", hud.ExplainText);
+            var grid = Field<CleanupGrid>(prototype, "grid");
+            float until = Time.realtimeSinceStartup + 30f;
+            while (Time.realtimeSinceStartup < until && grid.HasBoss && !grid.IsSplit)
+                yield return null;
+            Assert.IsTrue(grid.IsSplit, "체력 절반에서 나뉘지 않았다(공격력 조정 필요).");
+            yield return null;
+            var parts = new List<Vector2Int>(grid.BossParts);
+            var first = Field<CleanupBossView>(prototype, "bossView");
+            var second = Field<CleanupBossView>(prototype, "twinView");
+            Assert.IsTrue(first, "작은 보스 화면이 없다.");
+            if (parts.Count == 2)
+                Assert.IsTrue(second, "두 번째 작은 보스 화면이 없다.");
+            Assert.Less(first.transform.localScale.x, 0.9f, "작은 보스는 작게 그린다.");
+            AssertViewsMatch(prototype, "분열");
+            // 끝까지 싸우면 둘 다 부서져 다음 스테이지로 가거나, 시간이 다 되어 실패한다. 어느 쪽이든 화면이 남지 않는다.
+            until = Time.realtimeSinceStartup + 40f;
+            while (Time.realtimeSinceStartup < until && Field<bool>(prototype, "bossEngaged"))
+                yield return null;
+            Assert.IsFalse(Field<CleanupBossView>(prototype, "twinView"), "끝난 뒤 작은 보스 화면이 남았다.");
+        }
+
+        [UnityTest]
+        public IEnumerator SaturnObservatoryChargesItsCore()
+        {
+            yield return Start(55, 8);
+            var prototype = Object.FindFirstObjectByType<CleanupPrototype>();
+            var hud = Field<CleanupHud>(prototype, "hud");
+            yield return WaitBossTime(prototype, 0.01f);
+            StringAssert.StartsWith("충전 공격:", hud.ExplainText);
+            StringAssert.Contains("반사막:", hud.ExplainText, "조합 보스는 두 패턴을 함께 설명한다.");
+            yield return WaitBossTime(prototype, CleanupBoss.ChargeFirst + 0.1f);
+            var grid = Field<CleanupGrid>(prototype, "grid");
+            Assert.IsTrue(grid.HasBoss, "보스가 너무 빨리 쓰러졌다(공격력 조정 필요).");
+            var fight = Field<CleanupBossFight>(prototype, "bossFight");
+            Assert.IsTrue(fight.Charging || fight.ChargeBroken(Field<float>(prototype, "bossTime")), "8초에 충전이 시작되지 않았다.");
+            yield return WaitBossTime(prototype, CleanupBoss.ChargeFirst + CleanupBoss.ChargeDuration + 0.2f);
+            Assert.IsFalse(fight.Charging, "3초가 지나도 충전이 끝나지 않았다.");
+            AssertViewsMatch(prototype, "충전 끝");
         }
     }
 }

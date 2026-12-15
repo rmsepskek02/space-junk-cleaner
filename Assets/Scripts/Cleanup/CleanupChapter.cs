@@ -69,6 +69,9 @@ namespace SpaceJunkCleaner
     {
         public string displayName;
         public BossKind pattern;
+        /// <summary>조합 보스(토성 관측 구역·해왕성)의 두 번째 패턴(12-15). hasSecondPattern이 꺼져 있으면 없다.</summary>
+        public bool hasSecondPattern;
+        public BossKind secondPattern;
         public Sprite body;
         public Sprite drill;
         public Sprite fragment;

@@ -287,6 +287,14 @@ namespace SpaceJunkCleaner
                     ApplyAutomaticSpending(run, ref result);
                     if (bossStart >= 0d && run.InBossFight && grid.HasBoss)
                     {
+                        // 충전 공격 끊기와 분열(온라인은 사격 뒤 같은 함수).
+                        fight.ChargeHit(grid, elapsed - bossStart);
+                        if (fight.TrySplit(grid))
+                        {
+                            run.AddDebris(1);
+                            retarget = true;
+                            break;
+                        }
                         // 반사막: 이 사격으로 맞힌 횟수만큼 반사 파편(온라인은 프레임마다 같은 함수).
                         forbidden.Clear();
                         forbidden.Add(cell);

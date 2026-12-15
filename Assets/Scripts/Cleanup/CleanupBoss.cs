@@ -47,6 +47,19 @@ namespace SpaceJunkCleaner
         /// <summary>폭주: 남은 시간 20초부터 초당 최대 체력 2% 회복.</summary>
         public const float RampageSeconds = 20f;
         public const double RampageHeal = 0.02d;
+        /// <summary>시한 폭탄: 7초마다 1초 예고 뒤 보스 둘레 바깥(보스 칸에서 2~3칸)에 폭탄 2개(최대 4). 시간 안에 터뜨리면 주변 8칸에 대형 잔해 체력 2배 피해.
+        /// 못 터뜨리면 그 자리와 옆 빈 칸 2곳에 대형 잔해가 생기고 보스가 최대 체력 5% 회복.</summary>
+        public const float BombInterval = 7f;
+        public const int BombsPerVolley = 2;
+        public const int MaxBombs = 4;
+        public const double BombBlastRatio = 2d;
+        public const double BombHeal = 0.05d;
+        public const int BombPileExtra = 2;
+        /// <summary>중력 끌어당김: 8초마다 1초 예고 뒤 보스에서 가까운 잔해 3개를 공격 자리로 끌어온다(중력 안정기로 줄어든다).</summary>
+        public const float GravityInterval = 8f;
+        public const int GravityPull = 3;
+        /// <summary>좌우 이동: 1.5초마다 한 칸 옆으로(추적 조준으로 느려진다). 막히거나 끝이면 방향을 바꾼다.</summary>
+        public const float SwayStep = 1.5f;
 
         private static readonly Dictionary<BossKind, int> firstChapters = new();
 
@@ -85,6 +98,9 @@ namespace SpaceJunkCleaner
             BossKind.Barrier => "암석 장벽 주의",
             BossKind.Reflect => "반사막 동안 파편",
             BossKind.Rampage => $"남은 {RampageSeconds:0}초부터 폭주",
+            BossKind.TimeBomb => "폭탄을 먼저",
+            BossKind.Gravity => "끌려오는 잔해 주의",
+            BossKind.Sway => "좌우로 움직여요",
             _ => "파편 주의"
         };
 
@@ -94,6 +110,9 @@ namespace SpaceJunkCleaner
             BossKind.Barrier => "암석 장벽: 단단한 장벽이 보스를 가려요. 관통 무기가 유리해요",
             BossKind.Reflect => "반사막: 막이 켜진 동안 때릴수록 파편이 튀어요",
             BossKind.Rampage => $"폭주: 남은 시간 {RampageSeconds:0}초부터 체력을 회복해요. 초반에 몰아치세요",
+            BossKind.TimeBomb => "시한 폭탄: 제때 터뜨리면 주변이 청소되고, 놓치면 잔해가 쌓이고 보스가 회복해요",
+            BossKind.Gravity => "중력: 주변 잔해를 끌어와 방패로 써요. 여러 곳을 치는 무기가 유리해요",
+            BossKind.Sway => "좌우 이동: 보스가 옆으로 움직여요. 멀리 닿는 무기가 유리해요",
             _ => null
         };
 
@@ -103,19 +122,26 @@ namespace SpaceJunkCleaner
             BossKind.Station => 0.8d,
             BossKind.Cargo => 0.85d,
             BossKind.Barrier or BossKind.Reflect or BossKind.Rampage => 0.9d,
+            BossKind.TimeBomb or BossKind.Gravity or BossKind.Sway => 0.9d,
             _ => 1d
         };
 
         /// <summary>파편·드론·장벽을 예고 뒤 떨어뜨리는 보스인가.</summary>
         public static bool HasVolleys(BossKind kind) =>
-            kind is BossKind.Satellite or BossKind.Cargo or BossKind.Barrier;
+            kind is BossKind.Satellite or BossKind.Cargo or BossKind.Barrier or BossKind.TimeBomb or BossKind.Gravity;
 
         private static float VolleyInterval(BossKind kind) => kind switch
         {
             BossKind.Cargo => 7f,
             BossKind.Barrier => BarrierInterval,
+            BossKind.TimeBomb => BombInterval,
+            BossKind.Gravity => GravityInterval,
             _ => 6f
         };
+
+        /// <summary>그 패턴의 낙하 수를 줄이는 연구 단계(폐위성 파편 방호, 중력 안정기).</summary>
+        public static int VolleyReduction(BossKind kind, CleanupResearch research) =>
+            kind == BossKind.Gravity ? research.GravityReduction : research.FragmentReduction;
 
         /// <summary>k번째(1부터) 낙하가 일어나는 보스전 경과 시간. 예고는 그보다 1초 앞선다. 낙하가 없는 보스는 무한대.</summary>
         public static float LandingTime(BossKind kind, int volley) =>
@@ -144,29 +170,36 @@ namespace SpaceJunkCleaner
             if (!grid.HasBoss || !HasVolleys(boss))
                 return picks;
             var empty = new List<Vector2Int>();
-            foreach (Vector2Int cell in AttackRing(grid))
-                if (grid.IsEmpty(cell) && !forbidden.Contains(cell))
-                    empty.Add(cell);
             int ringOpen = 0;
             foreach (Vector2Int cell in AttackRing(grid))
                 if (grid.IsEmpty(cell))
                     ringOpen++;
             bool drones = boss == BossKind.Cargo;
             bool barrier = boss == BossKind.Barrier;
+            bool bombs = boss == BossKind.TimeBomb;
+            bool gravity = boss == BossKind.Gravity;
+            // 폭탄은 공격 자리 바깥 둘레에, 나머지는 공격 자리에 떨어진다.
+            foreach (Vector2Int cell in bombs ? BombArea(grid) : AttackRing(grid))
+                if (grid.IsEmpty(cell) && !forbidden.Contains(cell))
+                    empty.Add(cell);
             int room = drones ? MaxDrones - grid.DroneCount
                 : barrier ? MaxBarriers - grid.BarrierCount
+                : bombs ? MaxBombs - grid.BombCount
+                : gravity ? GravityPull
                 : MaxFragments - grid.FragmentCount;
-            int capacity = Mathf.Min(room, Mathf.Min(empty.Count, ringOpen - 1));
+            int capacity = Mathf.Min(room, Mathf.Min(empty.Count, bombs ? empty.Count : ringOpen - 1));
             // 폐위성 파편 수는 파편 방호 연구만큼 줄어든다(난수는 같은 순서로 뽑는다).
             int min = definition?.minimumFragments ?? 2;
             int max = Mathf.Max(min, definition?.maximumFragments ?? 3);
-            int wanted = drones ? 2 : barrier ? BarrierPerVolley : Mathf.Max(0, random.Next(min, max + 1) - fragmentReduction);
+            int wanted = drones ? 2 : barrier ? BarrierPerVolley : bombs ? BombsPerVolley
+                : gravity ? Mathf.Max(0, GravityPull - fragmentReduction)
+                : Mathf.Max(0, random.Next(min, max + 1) - fragmentReduction);
             int count = Mathf.Min(wanted, capacity);
             for (int i = 0; i < count; i++)
             {
                 int index = random.Next(i, empty.Count);
                 (empty[i], empty[index]) = (empty[index], empty[i]);
-                var kind = drones ? CleanupBalance.DebrisKind.Light
+                var kind = drones || bombs || gravity ? CleanupBalance.DebrisKind.Light
                     : barrier ? CleanupBalance.DebrisKind.Heavy
                     : definition?.fragmentKind ?? (random.Next(0, 2) == 0 ? CleanupBalance.DebrisKind.Light : CleanupBalance.DebrisKind.Metal);
                 picks.Add((empty[i], kind));
@@ -187,21 +220,83 @@ namespace SpaceJunkCleaner
                 return landed;
             bool drones = boss == BossKind.Cargo;
             bool barrier = boss == BossKind.Barrier;
+            bool bombs = boss == BossKind.TimeBomb;
+            if (boss == BossKind.Gravity)
+                return landed;
             foreach ((Vector2Int cell, CleanupBalance.DebrisKind kind) in picks)
             {
                 if (!grid.IsEmpty(cell) || forbidden.Contains(cell))
                     continue;
                 if (drones ? grid.DroneCount >= MaxDrones
                     : barrier ? grid.BarrierCount >= MaxBarriers
+                    : bombs ? grid.BombCount >= MaxBombs
                     : grid.FragmentCount >= MaxFragments)
                     continue;
                 (double health, double reward) = CleanupStage.FragmentStats(kind, stage);
                 if (barrier)
                     health *= BarrierHealth * barrierHealthScale;
-                grid.Add(cell, kind, health, reward, fragment: !barrier, drone: drones, barrier: barrier);
+                grid.Add(cell, kind, health, reward, fragment: !barrier && !bombs, drone: drones, barrier: barrier,
+                    special: bombs ? DebrisSpecial.Bomb : DebrisSpecial.None);
                 landed.Add(cell);
             }
             return landed;
+        }
+
+        /// <summary>
+        /// 시한 폭탄을 던지는 칸: 보스 가운데에서 가로·세로 2~4칸 안의 격자 칸 가운데 공격 자리가 아닌 곳.
+        /// 보스 모서리에 붙은 칸(2,2)의 폭탄은 터질 때 보스도 맞힌다.
+        /// </summary>
+        public static IEnumerable<Vector2Int> BombArea(CleanupGrid grid)
+        {
+            var ring = new HashSet<Vector2Int>(AttackRing(grid));
+            Vector2Int center = grid.BossCenter;
+            for (int y = -4; y <= 4; y++)
+                for (int x = -4; x <= 4; x++)
+                {
+                    var cell = center + new Vector2Int(x, y);
+                    if (Mathf.Max(Mathf.Abs(x), Mathf.Abs(y)) >= 2 && !ring.Contains(cell) && grid.IsOpen(cell))
+                        yield return cell;
+                }
+        }
+
+        /// <summary>
+        /// 중력 끌어당김. 예고한 공격 자리(picks)마다 보스에서 가장 가까운 잔해(보스·공격 자리·forbidden 제외)를 옮겨 온다.
+        /// 빈 공격 자리를 하나 이상 남긴다. 옮긴 (원래 칸, 새 칸)을 돌려준다.
+        /// </summary>
+        public static List<(Vector2Int From, Vector2Int To)> Pull(CleanupGrid grid,
+            List<(Vector2Int Cell, CleanupBalance.DebrisKind Kind)> picks, ICollection<Vector2Int> forbidden)
+        {
+            var moves = new List<(Vector2Int, Vector2Int)>();
+            if (!grid.HasBoss)
+                return moves;
+            var ring = new HashSet<Vector2Int>(AttackRing(grid));
+            Vector2Int center = grid.BossCenter;
+            var sources = new List<Vector2Int>();
+            foreach (var entry in grid.DebrisCells)
+                if (!entry.Value.IsBoss && !ring.Contains(entry.Key) && !forbidden.Contains(entry.Key))
+                    sources.Add(entry.Key);
+            sources.Sort((a, b) =>
+            {
+                int da = Mathf.Max(Mathf.Abs(a.x - center.x), Mathf.Abs(a.y - center.y));
+                int db = Mathf.Max(Mathf.Abs(b.x - center.x), Mathf.Abs(b.y - center.y));
+                return da != db ? da.CompareTo(db) : a.y != b.y ? a.y.CompareTo(b.y) : a.x.CompareTo(b.x);
+            });
+            int next = 0;
+            foreach ((Vector2Int to, _) in picks)
+            {
+                if (next >= sources.Count)
+                    break;
+                int open = 0;
+                foreach (Vector2Int cell in ring)
+                    if (grid.IsEmpty(cell))
+                        open++;
+                if (open <= 1 || !grid.IsEmpty(to) || forbidden.Contains(to))
+                    continue;
+                Vector2Int from = sources[next++];
+                if (grid.MoveDebris(from, to))
+                    moves.Add((from, to));
+            }
+            return moves;
         }
 
         /// <summary>

@@ -68,7 +68,7 @@ MonoBehaviour:
       startWithCrate: 0
     boss:
       displayName: 화성 수송선 잔해
-      pattern: 2
+      pattern: 6
       body: {fileID: 21300000, guid: c49f7b1e4b4948a2a83d08db954e253f, type: 3}
       drill: {fileID: 0}
       fragment: {fileID: 0}

@@ -16,9 +16,9 @@ namespace SpaceJunkCleaner.Tests
             (4, "달", BossKind.Barrier, "고장 난 달 채굴기"),
             (5, "금성", BossKind.Reflect, "금성 관측소 모듈"),
             (6, "수성", BossKind.Rampage, "폭주 관측 위성"),
-            (7, "화성", BossKind.Cargo, "화성 수송선 잔해"),
-            (8, "소행성대", BossKind.Station, "폐선별기 모듈"),
-            (9, "목성", BossKind.Satellite, "목성 관측선"),
+            (7, "화성", BossKind.TimeBomb, "화성 수송선 잔해"),
+            (8, "소행성대", BossKind.Gravity, "폐선별기 모듈"),
+            (9, "목성", BossKind.Sway, "목성 관측선"),
             (10, "토성 고리", BossKind.Satellite, "폐채굴선"),
             (11, "토성 관측 구역", BossKind.Station, "폐관측소 모듈"),
             (12, "천왕성", BossKind.Station, "천왕성 중계 모듈"),
@@ -120,7 +120,6 @@ namespace SpaceJunkCleaner.Tests
 
         // ---- 목적지별 특징 ----
 
-        [TestCase(45, CleanupBalance.DebrisKind.Metal, TestName = "JupiterProbeDropsHullPlates")]
         [TestCase(50, CleanupBalance.DebrisKind.Light, TestName = "SaturnMinerDropsIceShards")]
         public void SatelliteBossDropsChapterFragments(int stage, CleanupBalance.DebrisKind kind)
         {

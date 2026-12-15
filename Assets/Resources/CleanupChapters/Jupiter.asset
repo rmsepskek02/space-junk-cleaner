@@ -68,7 +68,7 @@ MonoBehaviour:
       startWithCrate: 0
     boss:
       displayName: 목성 관측선
-      pattern: 0
+      pattern: 8
       body: {fileID: 21300000, guid: 39727d4f458c4450bfb8a0f791baa891, type: 3}
       drill: {fileID: 0}
       fragment: {fileID: 21300000, guid: e7350c27667145f79cd714ad4fbf2355, type: 3}

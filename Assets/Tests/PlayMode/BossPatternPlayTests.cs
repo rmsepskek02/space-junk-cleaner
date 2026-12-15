@@ -8,7 +8,7 @@ using UnityEngine.TestTools;
 
 namespace SpaceJunkCleaner.Tests
 {
-    /// <summary>목적지 보스 전용 패턴 1단계(12-15)를 화면 진행으로 확인한다: 첫 만남 설명, 장벽, 반사 파편, 폭주.</summary>
+    /// <summary>목적지 보스 전용 패턴 1·2단계(12-15)를 화면 진행으로 확인한다: 첫 만남 설명, 장벽, 반사 파편, 폭주, 시한 폭탄, 중력장, 좌우 이동.</summary>
     internal sealed class BossPatternPlayTests
     {
         private const BindingFlags Private = BindingFlags.NonPublic | BindingFlags.Instance;
@@ -82,10 +82,19 @@ namespace SpaceJunkCleaner.Tests
             var hud = Field<CleanupHud>(prototype, "hud");
             yield return WaitBossTime(prototype, 0.01f);
             StringAssert.StartsWith("반사막:", hud.ExplainText);
-            yield return WaitBossTime(prototype, CleanupBoss.ReflectPeriod - 0.1f);
+            yield return WaitBossTime(prototype, CleanupBoss.ReflectPeriod - CleanupBoss.ReflectDuration);
             var grid = Field<CleanupGrid>(prototype, "grid");
+            // 첫 반사막 3초 동안 로봇이 주변 잔해를 치우느라 보스를 못 맞힐 수 있어 두 번째 반사막까지 본다.
+            int fragments = 0;
+            float until = Time.realtimeSinceStartup + 20f;
+            while (Time.realtimeSinceStartup < until && grid.HasBoss && fragments == 0 &&
+                   Field<float>(prototype, "bossTime") < 2f * CleanupBoss.ReflectPeriod)
+            {
+                fragments = grid.FragmentCount;
+                yield return null;
+            }
             Assert.IsTrue(grid.HasBoss, "보스가 너무 빨리 쓰러졌다(공격력 조정 필요).");
-            Assert.Greater(grid.FragmentCount, 0, "반사막 동안 맞혔는데 파편이 생기지 않았다.");
+            Assert.Greater(fragments, 0, "반사막 동안 맞혔는데 파편이 생기지 않았다.");
         }
 
         [UnityTest]
@@ -99,6 +108,83 @@ namespace SpaceJunkCleaner.Tests
             Assert.IsFalse(Field<bool>(prototype, "rampageShown"));
             yield return WaitBossTime(prototype, CleanupBoss.TimeLimit - CleanupBoss.RampageSeconds + 0.5f);
             Assert.IsTrue(Field<bool>(prototype, "rampageShown"), "남은 20초에 폭주하지 않았다.");
+        }
+
+        // 화면의 잔해 그림이 격자의 잔해(보스 제외)와 칸마다 맞는가. 폭탄 무더기·끌어당김·보스 이동 뒤에도 어긋나지 않아야 한다.
+        private static void AssertViewsMatch(CleanupPrototype prototype, string when)
+        {
+            var grid = Field<CleanupGrid>(prototype, "grid");
+            var views = Field<Dictionary<Vector2Int, SpriteRenderer>>(prototype, "debrisViews");
+            var cells = new HashSet<Vector2Int>();
+            foreach (var entry in grid.DebrisCells)
+                if (!entry.Value.IsBoss)
+                    cells.Add(entry.Key);
+            CollectionAssert.AreEquivalent(cells, views.Keys, $"{when}: 잔해 그림이 격자와 다르다.");
+        }
+
+        [UnityTest]
+        public IEnumerator MarsCarrierThrowsTimeBombs()
+        {
+            yield return Start(35, 8);
+            var prototype = Object.FindFirstObjectByType<CleanupPrototype>();
+            var hud = Field<CleanupHud>(prototype, "hud");
+            yield return WaitBossTime(prototype, 0.01f);
+            StringAssert.StartsWith("시한 폭탄:", hud.ExplainText);
+            var grid = Field<CleanupGrid>(prototype, "grid");
+            int bombs = 0;
+            float landing = CleanupBoss.LandingTime(BossKind.TimeBomb, 1);
+            yield return WaitBossTime(prototype, landing - 0.05f);
+            float until = Time.realtimeSinceStartup + 5f;
+            while (Time.realtimeSinceStartup < until && Field<float>(prototype, "bossTime") < landing + 1f && bombs == 0)
+            {
+                bombs = grid.BombCount;
+                yield return null;
+            }
+            Assert.Greater(bombs, 0, "폭탄이 떨어지지 않았다.");
+            AssertViewsMatch(prototype, "폭탄 낙하");
+            yield return WaitBossTime(prototype, landing + 8.5f, 60f);
+            AssertViewsMatch(prototype, "폭탄 시간 끝");
+        }
+
+        [UnityTest]
+        public IEnumerator BeltSorterPullsDebrisIn()
+        {
+            yield return Start(40, 8);
+            var prototype = Object.FindFirstObjectByType<CleanupPrototype>();
+            var hud = Field<CleanupHud>(prototype, "hud");
+            yield return WaitBossTime(prototype, 0.01f);
+            StringAssert.StartsWith("중력:", hud.ExplainText);
+            var grid = Field<CleanupGrid>(prototype, "grid");
+            int before = grid.Remaining;
+            yield return WaitBossTime(prototype, CleanupBoss.LandingTime(BossKind.Gravity, 1) + 0.2f);
+            Assert.IsTrue(grid.HasBoss, "보스가 너무 빨리 쓰러졌다(공격력 조정 필요).");
+            Assert.LessOrEqual(grid.Remaining, before, "끌어당김은 잔해를 새로 만들지 않는다.");
+            AssertViewsMatch(prototype, "끌어당김");
+        }
+
+        [UnityTest]
+        public IEnumerator JupiterProbeSwaysAndViewFollows()
+        {
+            yield return Start(45, 8);
+            var prototype = Object.FindFirstObjectByType<CleanupPrototype>();
+            var hud = Field<CleanupHud>(prototype, "hud");
+            yield return WaitBossTime(prototype, 0.01f);
+            StringAssert.StartsWith("좌우 이동:", hud.ExplainText);
+            var grid = Field<CleanupGrid>(prototype, "grid");
+            Vector2Int start = grid.BossCenter;
+            bool moved = false;
+            float until = Time.realtimeSinceStartup + 20f;
+            while (Time.realtimeSinceStartup < until && grid.HasBoss && !moved)
+            {
+                moved = grid.BossCenter != start;
+                yield return null;
+            }
+            Assert.IsTrue(moved, "보스가 옆으로 움직이지 않았다.");
+            yield return WaitBossTime(prototype, Field<float>(prototype, "bossTime") + 0.4f);
+            var view = Field<CleanupBossView>(prototype, "bossView");
+            Vector3 expected = (Vector3)typeof(CleanupPrototype).GetMethod("ToWorld", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, new object[] { grid.BossCenter });
+            Assert.Less(Mathf.Abs(view.transform.position.x - expected.x), 0.6f, "보스 그림이 새 자리를 따라가지 않았다.");
+            AssertViewsMatch(prototype, "보스 이동");
         }
     }
 }

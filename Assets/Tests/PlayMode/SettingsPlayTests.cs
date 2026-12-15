@@ -47,6 +47,9 @@ namespace SpaceJunkCleaner.Tests
             CleanupSaveData data = CleanupSave.Capture(seedRun, grid, new List<Vector2Int>(), seedRun.Info.StartCell,
                 System.DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
             data.hintsSeen = 7;
+            // 저장 시각을 조금 뒤로 둔다. 장면을 읽는 동안 흐른 시간만큼 오프라인 정산이 돌면 복귀 요약이 떠
+            // 저장 초기화가 거절되기 때문이다(느린 전체 실행에서 간헐 실패).
+            data.savedAtUtcMs = System.DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + 60_000;
             Assert.IsTrue(new CleanupSaveSlots(Application.persistentDataPath).OpenActive().Write(data));
 
             SceneManager.LoadScene("Assets/Scenes/Main.unity");

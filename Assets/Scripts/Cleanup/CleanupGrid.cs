@@ -4,7 +4,7 @@ using UnityEngine;
 namespace SpaceJunkCleaner
 {
     /// <summary>특수 잔해. 연료통은 부서지면 주변 8칸에 폭발 피해, 보급 상자는 부품(처음 깨는 스테이지) 또는 고철을 준다.</summary>
-    internal enum DebrisSpecial { None, Fuel, Crate, DataChip }
+    internal enum DebrisSpecial { None, Fuel, Crate, DataChip, Bomb }
 
     /// <summary>
     /// 스테이지 격자. 칸마다 잔해 하나를 가리키며, 보스는 3×3칸 9칸이 같은 잔해 하나를 가리킨다(F6).
@@ -96,6 +96,53 @@ namespace SpaceJunkCleaner
             }
         }
 
+        /// <summary>남아 있는 시한 폭탄 수(화성 보스).</summary>
+        public int BombCount
+        {
+            get
+            {
+                int count = 0;
+                foreach (Debris value in debris.Values)
+                    if (value.Special == DebrisSpecial.Bomb)
+                        count++;
+                return count;
+            }
+        }
+
+        /// <summary>보스가 아닌 잔해를 빈 칸으로 옮긴다(남은 체력 유지, 중력 보스). 옮겼으면 true.</summary>
+        public bool MoveDebris(Vector2Int from, Vector2Int to)
+        {
+            if (!debris.TryGetValue(from, out Debris value) || value.IsBoss || !IsEmpty(to))
+                return false;
+            debris.Remove(from);
+            debris.Add(to, value.MovedTo(to));
+            return true;
+        }
+
+        /// <summary>보스가 center로 옮겨 갈 수 있는가(새 9칸이 격자 안이고 보스 자신 말고는 비어 있음).</summary>
+        public bool CanMoveBoss(Vector2Int center)
+        {
+            if (!HasBoss)
+                return false;
+            foreach (Vector2Int cell in BossCells(center))
+                if (!IsOpen(cell) || (debris.TryGetValue(cell, out Debris value) && !value.IsBoss))
+                    return false;
+            return true;
+        }
+
+        /// <summary>보스를 center로 옮긴다(좌우 이동 보스). 체력은 그대로.</summary>
+        public bool MoveBoss(Vector2Int center)
+        {
+            if (!CanMoveBoss(center))
+                return false;
+            foreach (Vector2Int cell in BossCells(boss.Origin))
+                debris.Remove(cell);
+            boss = boss.MovedTo(center);
+            foreach (Vector2Int cell in BossCells(center))
+                debris.Add(cell, boss);
+            return true;
+        }
+
         /// <summary>보스를 맞힌 횟수(이 격자에서 센 누적). 반사막 보스(금성)가 반사막 동안 맞은 횟수를 센다.</summary>
         public int BossHits { get; private set; }
 
@@ -123,9 +170,9 @@ namespace SpaceJunkCleaner
         }
 
         public void Add(Vector2Int cell, CleanupBalance.DebrisKind kind, double health, double reward, bool fragment = false,
-            bool drone = false, bool barrier = false)
+            bool drone = false, bool barrier = false, DebrisSpecial special = DebrisSpecial.None)
         {
-            debris.Add(cell, new Debris(kind, health, reward, cell, false, fragment, drone, barrier: barrier));
+            debris.Add(cell, new Debris(kind, health, reward, cell, false, fragment, drone, special, barrier));
             objects++;
         }
 
@@ -147,6 +194,7 @@ namespace SpaceJunkCleaner
 
         public void Block(Vector2Int cell) => walls.Add(cell);
         public bool ContainsDebris(Vector2Int cell) => debris.ContainsKey(cell);
+        public bool TryGetDebris(Vector2Int cell, out Debris value) => debris.TryGetValue(cell, out value);
         public bool IsBoss(Vector2Int cell) => debris.TryGetValue(cell, out Debris value) && value.IsBoss;
         /// <summary>두 칸이 같은 잔해(예: 같은 보스)를 가리키면 true.</summary>
         public bool SameTarget(Vector2Int a, Vector2Int b) =>
@@ -327,6 +375,10 @@ namespace SpaceJunkCleaner
             public bool IsBarrier { get; }
             public DebrisSpecial Special { get; }
             public void ResetHealth() => Health = MaxHealth;
+
+            /// <summary>같은 잔해를 다른 칸에 둔 사본(남은 체력 유지).</summary>
+            public Debris MovedTo(Vector2Int origin) =>
+                new(Kind, MaxHealth, Reward, origin, IsBoss, IsFragment, IsDrone, Special, IsBarrier) { Health = Health };
             public void Heal(double amount) => Health = System.Math.Min(MaxHealth, Health + amount);
 
             public bool TakeDamage(double damage)

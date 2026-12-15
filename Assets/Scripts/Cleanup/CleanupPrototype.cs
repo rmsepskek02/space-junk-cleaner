@@ -92,6 +92,9 @@ namespace SpaceJunkCleaner
         private CleanupBossFight bossFight;
         // 달 보스 장벽 잔해는 무거운 잔해 그림을 푸르스름한 돌빛으로 칠한다(전용 그림 전까지).
         private static readonly Color BarrierTint = new(0.72f, 0.78f, 0.95f);
+        private static readonly Color BombTint = new(1f, 0.45f, 0.4f);
+        // 시한 폭탄 그림의 원래 크기. 시간이 3초 남으면 부풀었다 줄어들며 깜빡인다.
+        private readonly Dictionary<Vector2Int, Vector3> bombScales = new();
         private bool reflectShown;
         private bool rampageShown;
         private CleanupBackdrop backdrop;
@@ -857,6 +860,7 @@ namespace SpaceJunkCleaner
             Destroy(view.gameObject);
             debrisViews.Remove(coordinate);
             hitViewColors.Remove(coordinate);
+            bombScales.Remove(coordinate);
         }
 
         /// <summary>새 스테이지를 시작할 때 부른다. 보스전이면 보스 화면과 시간을 준비하고 시작 띠를 보여 준다.</summary>
@@ -930,6 +934,12 @@ namespace SpaceJunkCleaner
             if (reflected.Count > 0)
                 ShowLanded(reflected, Sfx.Fragment);
 
+            // 시한 폭탄(화성)·좌우 이동(목성). 시간이 된 사건을 처리하고 화면을 고친다.
+            CleanupBossFight.Changes changes = bossFight.Advance(grid, bossTime, forbidden);
+            if (changes.Any)
+                ShowBossChanges(changes);
+            PulseBombs();
+
             // 폭주(수성). 남은 시간 20초부터 붉게 달아오른다.
             bool rampage = bossFight.Rampaging(bossTime);
             if (rampage != rampageShown)
@@ -962,7 +972,7 @@ namespace SpaceJunkCleaner
                 telegraphing = true;
                 arcsLaunched = false;
                 UpdateForbidden();
-                volleyPicks = CleanupBoss.PickVolley(run.Info, grid, forbidden, volleyRandom, run.Research.FragmentReduction);
+                volleyPicks = CleanupBoss.PickVolley(run.Info, grid, forbidden, volleyRandom, CleanupBoss.VolleyReduction(bossKind, run.Research));
                 foreach ((Vector2Int pick, _) in volleyPicks)
                     effects.PlayWarning(ToWorld(pick), CleanupBoss.Telegraph);
                 if (volleyPicks.Count > 0)
@@ -977,7 +987,11 @@ namespace SpaceJunkCleaner
                 arcsLaunched = true;
                 foreach ((Vector2Int pick, CleanupBalance.DebrisKind kind) in volleyPicks)
                 {
-                    Sprite art = bossKind == BossKind.Cargo ? CleanupArt.BossDrone : run.Info.Boss?.fragment;
+                    if (bossKind == BossKind.Gravity)
+                        continue;
+                    Sprite art = bossKind == BossKind.TimeBomb ? CleanupArt.DebrisFuel : null;
+                    if (!art)
+                        art = bossKind == BossKind.Cargo ? CleanupArt.BossDrone : run.Info.Boss?.fragment;
                     if (!art)
                         art = CleanupArt.Debris(kind, pick) ?? debrisSprite;
                     effects.PlayArc(ToWorld(grid.BossCenter), ToWorld(pick), art, ArcTime, DebrisArtScale);
@@ -989,11 +1003,93 @@ namespace SpaceJunkCleaner
             telegraphing = false;
             bossView.SetCharge(0f);
             UpdateForbidden();
+            if (bossKind == BossKind.Gravity)
+            {
+                volley++;
+                ShowPulled(CleanupBoss.Pull(grid, volleyPicks, forbidden));
+                return;
+            }
             List<Vector2Int> landed = CleanupBoss.Land(bossKind, grid, run.Info, volleyPicks, forbidden, run.Research.BarrierHealthScale);
+            bossFight.ArmBombs(grid, landed, bossTime);
             volley++;
             if (landed.Count == 0)
                 return;
             ShowLanded(landed, bossKind == BossKind.Cargo ? Sfx.DroneLaunch : Sfx.Fragment);
+        }
+
+        private void PulseBombs()
+        {
+            foreach (KeyValuePair<Vector2Int, double> bomb in bossFight.Bombs)
+            {
+                if (grid.SpecialAt(bomb.Key) != DebrisSpecial.Bomb || !debrisViews.TryGetValue(bomb.Key, out SpriteRenderer view))
+                    continue;
+                if (!bombScales.TryGetValue(bomb.Key, out Vector3 size))
+                    bombScales[bomb.Key] = size = view.transform.localScale;
+                double left = bomb.Value - bossTime;
+                float pulse = left < 3d ? 1f + 0.18f * Mathf.Abs(Mathf.Sin((float)left * (left < 1d ? 18f : 9f))) : 1f;
+                view.transform.localScale = size * pulse;
+            }
+        }
+
+        /// <summary>중력장(소행성대): 끌려온 잔해를 보스 둘레로 날려 옮긴다. 잔해 수는 그대로.</summary>
+        private void ShowPulled(IReadOnlyList<(Vector2Int From, Vector2Int To)> pulled)
+        {
+            if (pulled.Count == 0)
+                return;
+            foreach ((Vector2Int from, Vector2Int to) in pulled)
+            {
+                Sprite art = debrisViews.TryGetValue(from, out SpriteRenderer old) ? old.sprite : debrisSprite;
+                RemoveDebrisView(from);
+                if (grid.TryGetDebris(to, out CleanupGrid.Debris moved))
+                    CreateDebrisView(to, moved);
+                effects.PlayArc(ToWorld(from), ToWorld(to), art, 0.25f, DebrisArtScale);
+            }
+            CleanupAudio.Play(Sfx.Fragment);
+            fragmentsLanded = true;
+            RetargetIfLost();
+        }
+
+        /// <summary>시한 폭탄이 터져 쌓인 잔해, 보스 회복, 보스 이동을 화면에 반영한다.</summary>
+        private void ShowBossChanges(CleanupBossFight.Changes changes)
+        {
+            foreach (Vector2Int cell in changes.Removed)
+                RemoveDebrisView(cell);
+            foreach (Vector2Int cell in changes.Added)
+            {
+                if (grid.TryGetDebris(cell, out CleanupGrid.Debris debris))
+                    CreateDebrisView(cell, debris);
+                effects.PlayBreak(ToWorld(cell), CleanupBalance.DebrisKind.Heavy);
+            }
+            int net = changes.Added.Count - changes.Removed.Count;
+            if (net != 0)
+                run.AddDebris(net);
+            if (changes.Added.Count > 0)
+            {
+                CleanupAudio.Play(Sfx.Explosion);
+                fragmentsLanded = true;
+                hud.Refresh(run);
+            }
+            if (changes.Healed)
+                SetBossHealth();
+            if (changes.BossMoved)
+            {
+                bossView.MoveTo(ToWorld(grid.BossCenter));
+                if (grid.IsBoss(target) || !grid.ContainsDebris(target))
+                    fragmentsLanded = true;
+            }
+            RetargetIfLost();
+        }
+
+        // 조준하던 잔해가 사라졌거나(이동·폭발) 보스를 쏘던 중 주변이 바뀌면 다시 조준한다.
+        private void RetargetIfLost()
+        {
+            if (phase != Phase.Cleaning)
+                return;
+            if (!grid.ContainsDebris(target) || (fragmentsLanded && grid.IsBoss(target)))
+            {
+                phase = Phase.Departing;
+                timer = CleanupBalance.DepartureTime;
+            }
         }
 
         /// <summary>보스가 새로 놓은 잔해(파편·드론·장벽·반사 파편)를 그리고 셈에 넣는다.</summary>
@@ -1233,6 +1329,7 @@ namespace SpaceJunkCleaner
                 Destroy(view.gameObject);
             debrisViews.Clear();
             hitViewColors.Clear();
+            bombScales.Clear();
             if (backdrop)
                 backdrop.Show(run.Info.Definition);
             CreateDebrisViews();
@@ -1425,7 +1522,7 @@ namespace SpaceJunkCleaner
             };
             Sprite art = debris.Special switch
             {
-                DebrisSpecial.Fuel when CleanupArt.DebrisFuel => CleanupArt.DebrisFuel,
+                DebrisSpecial.Fuel or DebrisSpecial.Bomb when CleanupArt.DebrisFuel => CleanupArt.DebrisFuel,
                 DebrisSpecial.Crate when CleanupArt.DebrisCrate => CleanupArt.DebrisCrate,
                 DebrisSpecial.DataChip when CleanupArt.DebrisDataChip => CleanupArt.DebrisDataChip,
                 _ when debris.IsDrone => CleanupArt.BossDrone,
@@ -1436,7 +1533,7 @@ namespace SpaceJunkCleaner
             if (!art)
                 art = CleanupArt.Debris(debris.Kind, coordinate);
             SpriteRenderer view = art
-                ? CreateSprite("Debris", art, ToWorld(coordinate), Vector2.one * DebrisArtScale, debris.IsBarrier ? BarrierTint : Color.white, 2)
+                ? CreateSprite("Debris", art, ToWorld(coordinate), Vector2.one * DebrisArtScale, debris.IsBarrier ? BarrierTint : debris.Special == DebrisSpecial.Bomb ? BombTint : Color.white, 2)
                 : CreateSprite("Debris", debrisSprite, ToWorld(coordinate), Vector2.one * size, shell, 2);
             view.transform.Rotate(0f, 0f, (coordinate.x * 43 + coordinate.y * 19) % 360);
             debrisViews.Add(coordinate, view);

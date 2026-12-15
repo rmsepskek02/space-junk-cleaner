@@ -161,7 +161,7 @@ namespace SpaceJunkCleaner.Tests
             Assert.IsTrue(far.ResearchUnlocked(ResearchKind.Coolant));
             // 아직 배정되지 않은 패턴(2·3단계)의 약점은 끝까지 가도 보이지 않는다.
             CleanupRun end = TestRuns.Run(CleanupJourney.FinalStage);
-            Assert.IsFalse(end.ResearchUnlocked(ResearchKind.FuseDelay));
+            Assert.IsFalse(end.ResearchUnlocked(ResearchKind.SplitSuppress));
 
             var research = new CleanupResearch();
             Assert.AreEqual(12, research.Cost(ResearchKind.BarrierBreak));

@@ -598,13 +598,22 @@ namespace SpaceJunkCleaner
             }
             double credited = run.CreditCleanup(reward);
             onCleared?.Invoke(origin, kind, credited);
-            if (special == DebrisSpecial.Fuel)
+            if (special is DebrisSpecial.Fuel or DebrisSpecial.Bomb)
             {
                 // 연료통 폭발. 주변 8칸에 대형 잔해 체력의 60% 피해. 휘말린 연료통도 같은 함수로 터져 연쇄된다.
+                // 시한 폭탄(화성 보스, 12-15)은 시간 안에 터뜨리면 같은 방식으로 대형 잔해 체력의 2배 피해(옆 보스도 맞는다).
                 Exploded?.Invoke(origin);
-                run.NoteExplosion();
-                double blast = CleanupStage.Stats(CleanupBalance.DebrisKind.Heavy, run.Info).Health * CleanupStage.FuelBlastRatio *
-                    run.Research.FuelBlastMultiplier;
+                double heavy = CleanupStage.Stats(CleanupBalance.DebrisKind.Heavy, run.Info).Health;
+                double blast;
+                if (special == DebrisSpecial.Fuel)
+                {
+                    run.NoteExplosion();
+                    blast = heavy * CleanupStage.FuelBlastRatio * run.Research.FuelBlastMultiplier;
+                }
+                else
+                {
+                    blast = heavy * CleanupBoss.BombBlastRatio;
+                }
                 foreach (Vector2Int offset in Around)
                     Hit(grid, run, removed, weapon, origin, origin + offset, blast, null, onCleared);
             }

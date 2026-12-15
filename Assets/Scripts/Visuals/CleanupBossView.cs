@@ -40,10 +40,12 @@ namespace SpaceJunkCleaner
         private bool reflectOn;
         private bool rampage;
         private bool healing;
+        private Vector3 home;
 
         public void Build(Vector3 center, StageInfo stage, Sprite fallback)
         {
             transform.position = center;
+            home = center;
             tint = stage.Boss != null ? Color.white : ChapterTints[(stage.Chapter - 1) / 3 % ChapterTints.Length];
             body = new GameObject("Boss body").transform;
             body.SetParent(transform, false);
@@ -102,10 +104,14 @@ namespace SpaceJunkCleaner
         /// <summary>파편 발사 예고 동안 코어가 크게 충전된다(0~1).</summary>
         public void SetCharge(float amount) => charge = Mathf.Clamp01(amount);
 
+        /// <summary>좌우 이동(목성). 새 중심으로 0.3초 남짓 미끄러진다.</summary>
+        public void MoveTo(Vector3 center) => home = center;
+
         private void Update()
         {
             float delta = Time.deltaTime;
             age += delta;
+            transform.position = Vector3.MoveTowards(transform.position, home, delta * 6f);
             flash = Mathf.Max(0f, flash - delta);
             body.localPosition = new Vector3(0f, 0.06f * Mathf.Sin(age * 1.7f), 0f);
             body.localRotation = Quaternion.Euler(0f, 0f, 2.5f * Mathf.Sin(age * 1.1f));

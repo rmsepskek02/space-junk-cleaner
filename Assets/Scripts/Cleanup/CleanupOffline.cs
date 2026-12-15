@@ -213,6 +213,29 @@ namespace SpaceJunkCleaner
                             failed = !outOfTime;
                             break;
                         }
+                        // 시간 사건(폭탄 시간 끝, 좌우 이동). 낙하보다 먼저 오면 먼저 처리한다(온라인은 프레임마다 같은 함수).
+                        double eventAt = bossStart + fight.NextEvent;
+                        if (next >= eventAt && eventAt <= landing)
+                        {
+                            if (eventAt > seconds)
+                            {
+                                outOfTime = true;
+                                break;
+                            }
+                            Heal(grid, eventAt);
+                            elapsed = eventAt;
+                            forbidden.Clear();
+                            forbidden.Add(cell);
+                            bool aimingBoss = grid.IsBoss(target);
+                            CleanupBossFight.Changes changes = fight.Advance(grid, eventAt - bossStart, forbidden);
+                            run.AddDebris(changes.Added.Count - changes.Removed.Count);
+                            if (!grid.ContainsDebris(target) || (changes.BossMoved && aimingBoss) || (changes.Added.Count > 0 && aimingBoss))
+                            {
+                                retarget = true;
+                                break;
+                            }
+                            continue;
+                        }
                         if (next >= landing)
                         {
                             if (landing > seconds)
@@ -224,12 +247,22 @@ namespace SpaceJunkCleaner
                             elapsed = landing;
                             forbidden.Clear();
                             forbidden.Add(cell);
-                            var picks = CleanupBoss.PickVolley(run.Info, grid, forbidden, random, run.Research.FragmentReduction);
-                            int landed = CleanupBoss.Land(bossKind, grid, run.Info, picks, forbidden, run.Research.BarrierHealthScale).Count;
-                            run.AddDebris(landed);
+                            var picks = CleanupBoss.PickVolley(run.Info, grid, forbidden, random, CleanupBoss.VolleyReduction(bossKind, run.Research));
+                            int landed;
+                            if (bossKind == BossKind.Gravity)
+                            {
+                                landed = CleanupBoss.Pull(grid, picks, forbidden).Count;
+                            }
+                            else
+                            {
+                                List<Vector2Int> cells = CleanupBoss.Land(bossKind, grid, run.Info, picks, forbidden, run.Research.BarrierHealthScale);
+                                fight.ArmBombs(grid, cells, landing - bossStart);
+                                landed = cells.Count;
+                                run.AddDebris(landed);
+                            }
                             volley++;
                             // 보스를 쏘던 중 파편이 떨어지면 주변 잔해부터 다시 조준한다(온라인과 같다).
-                            if (landed > 0 && grid.IsBoss(target))
+                            if (landed > 0 && (grid.IsBoss(target) || !grid.ContainsDebris(target)))
                             {
                                 retarget = true;
                                 break;

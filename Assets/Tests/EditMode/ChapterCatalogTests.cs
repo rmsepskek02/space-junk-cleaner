@@ -13,9 +13,9 @@ namespace SpaceJunkCleaner.Tests
     {
         private static readonly (int Chapter, string Name, BossKind Kind, string Boss)[] Destinations =
         {
-            (4, "달", BossKind.Satellite, "고장 난 달 채굴기"),
-            (5, "금성", BossKind.Station, "금성 관측소 모듈"),
-            (6, "수성", BossKind.Satellite, "폭주 관측 위성"),
+            (4, "달", BossKind.Barrier, "고장 난 달 채굴기"),
+            (5, "금성", BossKind.Reflect, "금성 관측소 모듈"),
+            (6, "수성", BossKind.Rampage, "폭주 관측 위성"),
             (7, "화성", BossKind.Cargo, "화성 수송선 잔해"),
             (8, "소행성대", BossKind.Station, "폐선별기 모듈"),
             (9, "목성", BossKind.Satellite, "목성 관측선"),
@@ -120,7 +120,6 @@ namespace SpaceJunkCleaner.Tests
 
         // ---- 목적지별 특징 ----
 
-        [TestCase(30, CleanupBalance.DebrisKind.Light, TestName = "MercurySatelliteDropsReflectorShards")]
         [TestCase(45, CleanupBalance.DebrisKind.Metal, TestName = "JupiterProbeDropsHullPlates")]
         [TestCase(50, CleanupBalance.DebrisKind.Light, TestName = "SaturnMinerDropsIceShards")]
         public void SatelliteBossDropsChapterFragments(int stage, CleanupBalance.DebrisKind kind)

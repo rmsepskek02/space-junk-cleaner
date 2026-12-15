@@ -15,7 +15,10 @@ namespace SpaceJunkCleaner
         PulseTrait = 24, FocusedTrait = 25, ChainTrait = 26, TwinTrait = 27, CutterTrait = 28,
         MissileTrait = 29, RailgunTrait = 30, DroneTrait = 31, PlasmaTrait = 32,
         // 12-15 워프 좌표(귀환 뒤 출발 챕터)와 좌표 기록 장치(건너뛴 스테이지 칩·부품 회수).
-        Warp = 33, WarpRecord = 34
+        Warp = 33, WarpRecord = 34,
+        // 12-15 목적지 보스 전용 패턴 약점(패턴 순서). 그 패턴 보스를 처음 만난 뒤 열린다.
+        BarrierBreak = 35, ReflectAbsorb = 36, Coolant = 37, FuseDelay = 38, GravityAnchor = 39,
+        TrackingAim = 40, SplitSuppress = 41, CoreJam = 42
     }
 
     /// <summary>
@@ -25,7 +28,7 @@ namespace SpaceJunkCleaner
     /// </summary>
     internal sealed class CleanupResearch
     {
-        public const int Count = 35;
+        public const int Count = 43;
         /// <summary>무기 특화 연구가 시작하는 번호(보조 무기 번호를 더한다).</summary>
         public const int MasteryOffset = 9;
         /// <summary>무기 고유 특성 연구가 시작하는 번호(보조 무기 번호를 더한다).</summary>
@@ -77,6 +80,8 @@ namespace SpaceJunkCleaner
             ResearchKind.Analysis, ResearchKind.Launch, ResearchKind.Warp, ResearchKind.WarpRecord, ResearchKind.PartsWorkshop, ResearchKind.ChipAmplifier,
             ResearchKind.SpecialDebris,
             ResearchKind.BossTime, ResearchKind.ShieldBreak, ResearchKind.DroneJam, ResearchKind.FragmentGuard,
+            ResearchKind.BarrierBreak, ResearchKind.ReflectAbsorb, ResearchKind.Coolant, ResearchKind.FuseDelay,
+            ResearchKind.GravityAnchor, ResearchKind.TrackingAim, ResearchKind.SplitSuppress, ResearchKind.CoreJam,
             ResearchKind.AutoUpgrade, ResearchKind.LongSettle, ResearchKind.Thruster
         };
 
@@ -89,6 +94,13 @@ namespace SpaceJunkCleaner
         public static bool IsTrait(ResearchKind kind) => kind >= ResearchKind.PulseTrait && kind <= ResearchKind.PlasmaTrait;
         public static CleanupWeapon TraitWeapon(ResearchKind kind) => (CleanupWeapon)((int)kind - TraitOffset);
         public static ResearchKind TraitOf(CleanupWeapon weapon) => (ResearchKind)((int)weapon + TraitOffset);
+        /// <summary>목적지 보스 전용 패턴의 약점 연구인가(12-15).</summary>
+        public static bool IsPatternWeakness(ResearchKind kind) => kind >= ResearchKind.BarrierBreak && kind <= ResearchKind.CoreJam;
+        /// <summary>약점 연구가 대응하는 패턴(새 패턴 순서와 같다).</summary>
+        public static BossKind WeaknessPattern(ResearchKind kind) => (BossKind)((int)kind - (int)ResearchKind.BarrierBreak + (int)BossKind.Barrier);
+        /// <summary>목적지 약점 연구 단계 수(Lv.2까지).</summary>
+        public const int PatternWeaknessLevels = 2;
+
         /// <summary>특성 연구 효과가 붙는 레벨 특성 단계(Lv.9 = 3단계). 이 단계에 이른 무기만 연구 단계를 더한다.</summary>
         public const int TraitResearchFromTier = 3;
 
@@ -112,6 +124,14 @@ namespace SpaceJunkCleaner
             ResearchKind.DroneJam => "드론 교란",
             ResearchKind.FragmentGuard => "파편 방호",
             ResearchKind.LongSettle => "장기 정산",
+            ResearchKind.BarrierBreak => "장벽 분쇄",
+            ResearchKind.ReflectAbsorb => "반사 흡수",
+            ResearchKind.Coolant => "냉각제",
+            ResearchKind.FuseDelay => "신관 지연",
+            ResearchKind.GravityAnchor => "중력 안정기",
+            ResearchKind.TrackingAim => "추적 조준",
+            ResearchKind.SplitSuppress => "분열 억제",
+            ResearchKind.CoreJam => "핵 교란",
             _ => "자동 강화 장치"
         };
 
@@ -121,6 +141,7 @@ namespace SpaceJunkCleaner
             _ when IsMastery(kind) || IsTrait(kind) => "무기 특화",
             ResearchKind.AutoUpgrade or ResearchKind.LongSettle or ResearchKind.Thruster => "편의",
             ResearchKind.BossTime or ResearchKind.ShieldBreak or ResearchKind.DroneJam or ResearchKind.FragmentGuard => "보스 대응",
+            _ when IsPatternWeakness(kind) => "보스 대응",
             _ => "자원"
         };
 
@@ -131,6 +152,7 @@ namespace SpaceJunkCleaner
             ResearchKind.BossTime => BossTimeCosts.Length,
             ResearchKind.LongSettle => LongSettleCosts.Length,
             ResearchKind.ShieldBreak or ResearchKind.DroneJam or ResearchKind.FragmentGuard => WeaknessCosts.Length,
+            _ when IsPatternWeakness(kind) => PatternWeaknessLevels,
             ResearchKind.PartsWorkshop => WorkshopCosts.Length,
             ResearchKind.ChipAmplifier => AmplifierCosts.Length,
             ResearchKind.SpecialDebris => SpecialDebrisCosts.Length,
@@ -169,6 +191,8 @@ namespace SpaceJunkCleaner
                 ResearchKind.BossTime => BossTimeCosts[next - 1],
                 ResearchKind.LongSettle => LongSettleCosts[next - 1],
                 ResearchKind.ShieldBreak or ResearchKind.DroneJam or ResearchKind.FragmentGuard => WeaknessCosts[next - 1],
+                // 목적지 약점(12-15 임시): Lv.1 = 그 패턴 첫 보스 챕터 × 3(첫 격파 칩), Lv.2 = 챕터 × 8.
+                _ when IsPatternWeakness(kind) => CleanupBoss.FirstChapter(WeaknessPattern(kind)) * (next == 1 ? 3 : 8),
                 _ when IsMastery(kind) => 2 * next,
                 ResearchKind.Thruster => 2 * next,
                 ResearchKind.PartsWorkshop => WorkshopCosts[next - 1],
@@ -198,6 +222,24 @@ namespace SpaceJunkCleaner
         public double DroneHealScale => 1d - 0.3d * levels[(int)ResearchKind.DroneJam];
         /// <summary>폐위성이 한 번에 떨어뜨리는 파편 감소 수.</summary>
         public int FragmentReduction => levels[(int)ResearchKind.FragmentGuard];
+        // 목적지 보스 약점(12-15 임시 값).
+        /// <summary>장벽 잔해 체력 배율. 장벽 분쇄 한 레벨마다 −25%.</summary>
+        public double BarrierHealthScale => 1d - 0.25d * levels[(int)ResearchKind.BarrierBreak];
+        /// <summary>반사 파편 배율. 반사 흡수 한 레벨마다 −30%.</summary>
+        public double ReflectScale => 1d - 0.3d * levels[(int)ResearchKind.ReflectAbsorb];
+        /// <summary>폭주 회복 배율. 냉각제 한 레벨마다 −30%.</summary>
+        public double RampageHealScale => 1d - 0.3d * levels[(int)ResearchKind.Coolant];
+        /// <summary>시한 폭탄 시간(초). 신관 지연 한 레벨마다 +2초.</summary>
+        public float BombSeconds => 8f + 2f * levels[(int)ResearchKind.FuseDelay];
+        /// <summary>중력으로 끌려오는 잔해 감소 수.</summary>
+        public int GravityReduction => levels[(int)ResearchKind.GravityAnchor];
+        /// <summary>좌우 이동 속도 배율. 추적 조준 한 레벨마다 −25%.</summary>
+        public double SwaySpeedScale => 1d - 0.25d * levels[(int)ResearchKind.TrackingAim];
+        /// <summary>분열한 작은 보스 체력 배율. 분열 억제 한 레벨마다 −15%.</summary>
+        public double SplitHealthScale => 1d - 0.15d * levels[(int)ResearchKind.SplitSuppress];
+        /// <summary>충전을 끊는 데 필요한 피해 배율. 핵 교란 한 레벨마다 −25%.</summary>
+        public double CoreBreakScale => 1d - 0.25d * levels[(int)ResearchKind.CoreJam];
+
         /// <summary>보조 무기 특화 피해 배율(기본 레이저는 1).</summary>
         public double WeaponMultiplier(CleanupWeapon weapon) =>
             weapon == CleanupWeapon.Laser ? 1d : Math.Pow(MasteryPerLevel, levels[(int)MasteryOf(weapon)]);
@@ -263,6 +305,15 @@ namespace SpaceJunkCleaner
                     $"화물선 드론 회복 {Percent(DroneHealScale)} → {Percent(DroneHealScale - 0.3d)}",
                 ResearchKind.FragmentGuard => maxed ? $"폐위성 파편 {Fragments(level)}개(최대)" :
                     $"폐위성 파편 {Fragments(level)} → {Fragments(level + 1)}개",
+                ResearchKind.BarrierBreak => Step("달 장벽 체력", BarrierHealthScale, -0.25d, maxed),
+                ResearchKind.ReflectAbsorb => Step("금성 반사 파편", ReflectScale, -0.3d, maxed),
+                ResearchKind.Coolant => Step("수성 폭주 회복", RampageHealScale, -0.3d, maxed),
+                ResearchKind.FuseDelay => maxed ? $"화성 폭탄 {BombSeconds:0}초(최대)" : $"화성 폭탄 {BombSeconds:0} → {BombSeconds + 2f:0}초",
+                ResearchKind.GravityAnchor => maxed ? $"끌려오는 잔해 −{GravityReduction}개(최대)" :
+                    $"끌려오는 잔해 −{GravityReduction} → −{GravityReduction + 1}개",
+                ResearchKind.TrackingAim => Step("목성 보스 이동 속도", SwaySpeedScale, -0.25d, maxed),
+                ResearchKind.SplitSuppress => Step("작은 보스 체력", SplitHealthScale, -0.15d, maxed),
+                ResearchKind.CoreJam => Step("충전 끊기 필요 피해", CoreBreakScale, -0.25d, maxed),
                 ResearchKind.LongSettle => maxed ? $"오프라인 정산 최대 {Duration(OfflineCapSeconds)}(최대)" :
                     $"오프라인 정산 최대 {Duration(OfflineCapSeconds)} → {Duration(OfflineCapSeconds + SettlePerLevel)}",
                 _ => maxed ? "가장 싼 강화부터 자동 구매" : "가장 싼 강화부터 자동 구매(켜기/끄기)"
@@ -281,6 +332,10 @@ namespace SpaceJunkCleaner
         }
 
         private static string Percent(double value) => $"{Math.Round(value * 100d):0}%";
+
+        /// <summary>"이름 100% → 75%" 꼴의 약점 연구 효과 글.</summary>
+        private static string Step(string name, double now, double step, bool maxed) =>
+            maxed ? $"{name} {Percent(now)}(최대)" : $"{name} {Percent(now)} → {Percent(now + step)}";
 
         private static string Fragments(int reduction) => $"{Math.Max(0, 2 - reduction)}~{Math.Max(0, 3 - reduction)}";
     }

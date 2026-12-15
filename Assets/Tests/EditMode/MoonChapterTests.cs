@@ -90,53 +90,60 @@ namespace SpaceJunkCleaner.Tests
         // ---- MOON-03 고장 난 달 채굴기 ----
 
         [Test]
-        public void MinerUsesSatellitePatternWithRockVolleys()
+        public void MinerUsesBarrierPattern()
         {
+            // 12-15 목적지 보스 전용 패턴: 달 채굴기는 암석 장벽.
             var info = new StageInfo(Landing);
             Assert.IsTrue(info.IsBossStage);
             Assert.AreEqual("고장 난 달 채굴기", CleanupBoss.Name(info));
-            Assert.AreEqual(BossKind.Satellite, CleanupBoss.Kind(info));
+            Assert.AreEqual(BossKind.Barrier, CleanupBoss.Kind(info));
             Assert.IsNotNull(info.Boss);
-            Assert.AreEqual(CleanupBalance.DebrisKind.Heavy, info.Boss.fragmentKind);
-            Assert.AreEqual(1, info.Boss.minimumFragments);
-            Assert.AreEqual(2, info.Boss.maximumFragments);
 
-            // 6초 주기, 1초 예고 뒤 낙하. 60초 안에 9번(7, 13, … 55초).
+            // 10초 주기, 1초 예고 뒤 장벽. 60초 안에 5번(11, 21, … 51초).
             Assert.AreEqual(60f, CleanupBoss.TimeLimit);
-            Assert.AreEqual(1f, CleanupBoss.Telegraph);
-            var landings = Enumerable.Range(1, 10).Select(k => CleanupBoss.LandingTime(BossKind.Satellite, k)).ToArray();
-            CollectionAssert.AreEqual(new[] { 7f, 13f, 19f, 25f, 31f, 37f, 43f, 49f, 55f, 61f }, landings);
-            Assert.AreEqual(9, landings.Count(t => t < CleanupBoss.TimeLimit));
+            var landings = Enumerable.Range(1, 6).Select(k => CleanupBoss.LandingTime(BossKind.Barrier, k)).ToArray();
+            CollectionAssert.AreEqual(new[] { 11f, 21f, 31f, 41f, 51f, 61f }, landings);
             var run = new CleanupRun(SaveAt(Landing, info.LayoutVersion, 1, Landing - 1), 0);
             Assert.AreEqual(CleanupBoss.TimeLimit, run.Research.BossTimeLimit, 1e-6, "연구 없는 제한 시간이 60초가 아니다.");
         }
 
         [Test]
-        public void MinerDropsOneOrTwoRocksAwayFromRobotAndKeepsAnAttackCell()
+        public void MinerRaisesHardBarriersAwayFromRobotAndKeepsAnAttackCell()
         {
             var info = new StageInfo(Landing);
-            var counts = new HashSet<int>();
-            for (int seed = 0; seed < 200; seed++)
+            double heavy = CleanupStage.FragmentStats(CleanupBalance.DebrisKind.Heavy, info).Health;
+            for (int seed = 0; seed < 50; seed++)
             {
                 CleanupGrid grid = CleanupStage.Build(Landing);
                 List<Vector2Int> ring = CleanupBoss.AttackRing(grid).ToList();
                 Vector2Int robot = ring.First(grid.IsEmpty);
                 var forbidden = new HashSet<Vector2Int> { robot };
                 var random = new System.Random(seed);
-                var picks = CleanupBoss.PickVolley(info, grid, forbidden, random);
-                counts.Add(picks.Count);
-                Assert.That(picks.Count, Is.InRange(1, 2), $"seed {seed}: 암석 수가 1~2개가 아니다.");
-                foreach ((Vector2Int cell, CleanupBalance.DebrisKind kind) in picks)
+                for (int volley = 0; volley < 3; volley++)
                 {
-                    Assert.AreNotEqual(robot, cell, $"seed {seed}: 로봇 칸에 떨어진다.");
-                    Assert.AreEqual(CleanupBalance.DebrisKind.Heavy, kind, $"seed {seed}: 암석이 아니다.");
-                    CollectionAssert.Contains(ring, cell);
+                    var picks = CleanupBoss.PickVolley(info, grid, forbidden, random);
+                    Assert.LessOrEqual(picks.Count, CleanupBoss.BarrierPerVolley);
+                    foreach ((Vector2Int cell, CleanupBalance.DebrisKind kind) in picks)
+                    {
+                        Assert.AreNotEqual(robot, cell, $"seed {seed}: 로봇 칸에 장벽이 선다.");
+                        Assert.AreEqual(CleanupBalance.DebrisKind.Heavy, kind);
+                        CollectionAssert.Contains(ring, cell);
+                    }
+                    List<Vector2Int> landed = CleanupBoss.Land(BossKind.Barrier, grid, info, picks, forbidden);
+                    foreach (Vector2Int cell in landed)
+                    {
+                        Assert.IsTrue(grid.IsBarrier(cell));
+                        Assert.AreEqual(heavy * CleanupBoss.BarrierHealth, grid.HealthAt(cell), 1e-6);
+                    }
+                    Assert.LessOrEqual(grid.BarrierCount, CleanupBoss.MaxBarriers);
+                    Assert.GreaterOrEqual(ring.Count(grid.IsEmpty), 1, $"seed {seed}: 공격 자리가 남지 않았다.");
                 }
-                var landed = CleanupBoss.Land(BossKind.Satellite, grid, info, picks, forbidden);
-                Assert.AreEqual(picks.Count, landed.Count);
-                Assert.GreaterOrEqual(ring.Count(grid.IsEmpty), 1, $"seed {seed}: 공격 자리가 남지 않았다.");
+                Assert.AreEqual(0, grid.FragmentCount, "장벽은 파편 수에 들지 않는다.");
             }
-            CollectionAssert.AreEquivalent(new[] { 1, 2 }, counts, "1개와 2개가 모두 나오지 않았다.");
+            // 첫 장벽은 3개 선다(빈 공격 자리가 충분할 때).
+            CleanupGrid first = CleanupStage.Build(Landing);
+            Assert.AreEqual(CleanupBoss.BarrierPerVolley,
+                CleanupBoss.PickVolley(info, first, new HashSet<Vector2Int>(), new System.Random(1)).Count);
         }
 
         [Test]

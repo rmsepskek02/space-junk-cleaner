@@ -14,6 +14,9 @@ namespace SpaceJunkCleaner
         private static readonly Color CoreColor = new(1f, 0.45f, 0.3f);
         private static readonly Color ShieldColor = new(0.45f, 0.85f, 1f);
         private static readonly Color HealColor = new(0.34f, 0.95f, 0.55f);
+        // 반사막(금성)은 보호막 고리를 금빛으로, 폭주(수성)는 몸체를 붉게 달군다(12-15).
+        private static readonly Color ReflectColor = new(1f, 0.82f, 0.4f);
+        private static readonly Color RampageColor = new(1f, 0.32f, 0.25f);
         // 보스 세 종류가 한 바퀴 돌 때마다 같은 그림에 색을 바꾼다(1~3장 원색, 4~6장 따뜻한 색, 7~9장 차가운 색, 이후 반복).
         private static readonly Color[] ChapterTints =
         {
@@ -34,6 +37,8 @@ namespace SpaceJunkCleaner
         private SpriteRenderer shieldFill;
         private float shieldAmount;
         private bool shieldOn;
+        private bool reflectOn;
+        private bool rampage;
         private bool healing;
 
         public void Build(Vector3 center, StageInfo stage, Sprite fallback)
@@ -85,6 +90,12 @@ namespace SpaceJunkCleaner
         /// <summary>보호막을 켜고 끈다(정거장 모듈).</summary>
         public void SetShield(bool on) => shieldOn = on;
 
+        /// <summary>반사막을 켜고 끈다(금성). 보호막 고리를 금빛으로 쓴다.</summary>
+        public void SetReflect(bool on) => reflectOn = on;
+
+        /// <summary>폭주(수성). 몸체가 붉게 맥동한다.</summary>
+        public void SetRampage(bool on) => rampage = on;
+
         /// <summary>수리 드론이 살아 있는 동안 코어가 초록빛으로 맥동한다(화물선).</summary>
         public void SetHealing(bool on) => healing = on;
 
@@ -105,14 +116,16 @@ namespace SpaceJunkCleaner
             }
             float pulse = 0.5f + 0.5f * Mathf.Sin(age * 5f);
             core.transform.localScale = Vector3.one * (0.95f + 0.25f * pulse + 0.9f * charge);
-            Color baseGlow = healing ? Color.Lerp(CoreColor, HealColor, 0.6f + 0.4f * Mathf.Sin(age * 9f)) : CoreColor;
+            Color baseGlow = rampage ? Color.Lerp(CoreColor, RampageColor, 0.5f + 0.5f * Mathf.Sin(age * 12f))
+                : healing ? Color.Lerp(CoreColor, HealColor, 0.6f + 0.4f * Mathf.Sin(age * 9f)) : CoreColor;
             Color glow = Color.Lerp(baseGlow, Color.white, 0.35f * charge);
             glow.a = 0.55f + 0.3f * pulse + 0.15f * charge;
             core.color = glow;
-            bodyView.color = flash > 0f ? Color.Lerp(tint, Color.white, shieldOn ? 0.2f : 0.55f) : tint;
+            Color bodyTint = rampage ? Color.Lerp(tint, RampageColor, 0.35f + 0.2f * Mathf.Sin(age * 12f)) : tint;
+            bodyView.color = flash > 0f ? Color.Lerp(bodyTint, Color.white, shieldOn || reflectOn ? 0.2f : 0.55f) : bodyTint;
 
             // 보호막은 0.2초 동안 부풀고 꺼질 때 0.2초 동안 줄어든다.
-            shieldAmount = Mathf.MoveTowards(shieldAmount, shieldOn ? 1f : 0f, delta / 0.2f);
+            shieldAmount = Mathf.MoveTowards(shieldAmount, shieldOn || reflectOn ? 1f : 0f, delta / 0.2f);
             bool shown = shieldAmount > 0.01f;
             shieldRing.enabled = shown && shieldRing.sprite;
             shieldFill.enabled = shown && shieldFill.sprite;
@@ -122,8 +135,9 @@ namespace SpaceJunkCleaner
             shieldRing.transform.localScale = Vector3.one * (3.6f * shieldAmount * wobble);
             shieldFill.transform.localScale = Vector3.one * (3.4f * shieldAmount);
             shieldRing.transform.localRotation = Quaternion.Euler(0f, 0f, age * 30f);
-            shieldRing.color = new Color(ShieldColor.r, ShieldColor.g, ShieldColor.b, 0.9f * shieldAmount);
-            shieldFill.color = new Color(ShieldColor.r, ShieldColor.g, ShieldColor.b, (0.22f + 0.06f * Mathf.Sin(age * 5f)) * shieldAmount);
+            Color ring = reflectOn ? ReflectColor : ShieldColor;
+            shieldRing.color = new Color(ring.r, ring.g, ring.b, 0.9f * shieldAmount);
+            shieldFill.color = new Color(ring.r, ring.g, ring.b, (0.22f + 0.06f * Mathf.Sin(age * 5f)) * shieldAmount);
         }
 
         private static SpriteRenderer AddSprite(string name, Transform parent, Sprite sprite, int order)

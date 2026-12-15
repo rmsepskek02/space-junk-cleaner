@@ -80,6 +80,25 @@ namespace SpaceJunkCleaner
 
         public bool IsDrone(Vector2Int cell) => debris.TryGetValue(cell, out Debris value) && value.IsDrone;
 
+        /// <summary>암석 장벽 보스(달)가 세운 장벽 잔해인가.</summary>
+        public bool IsBarrier(Vector2Int cell) => debris.TryGetValue(cell, out Debris value) && value.IsBarrier;
+
+        /// <summary>남아 있는 장벽 잔해 수.</summary>
+        public int BarrierCount
+        {
+            get
+            {
+                int count = 0;
+                foreach (Debris value in debris.Values)
+                    if (value.IsBarrier)
+                        count++;
+                return count;
+            }
+        }
+
+        /// <summary>보스를 맞힌 횟수(이 격자에서 센 누적). 반사막 보스(금성)가 반사막 동안 맞은 횟수를 센다.</summary>
+        public int BossHits { get; private set; }
+
         public DebrisSpecial SpecialAt(Vector2Int cell) => debris.TryGetValue(cell, out Debris value) ? value.Special : DebrisSpecial.None;
 
         /// <summary>스테이지를 만들 때 일반 잔해 하나를 특수 잔해로 바꾼다.</summary>
@@ -87,7 +106,7 @@ namespace SpaceJunkCleaner
         {
             if (!debris.TryGetValue(cell, out Debris old) || old.IsBoss)
                 return;
-            debris[cell] = new Debris(old.Kind, health, reward, cell, false, old.IsFragment, old.IsDrone, special);
+            debris[cell] = new Debris(old.Kind, health, reward, cell, false, old.IsFragment, old.IsDrone, special, old.IsBarrier);
         }
 
         /// <summary>떨어진 보스 파편 중 남아 있는 수.</summary>
@@ -104,9 +123,9 @@ namespace SpaceJunkCleaner
         }
 
         public void Add(Vector2Int cell, CleanupBalance.DebrisKind kind, double health, double reward, bool fragment = false,
-            bool drone = false)
+            bool drone = false, bool barrier = false)
         {
-            debris.Add(cell, new Debris(kind, health, reward, cell, false, fragment, drone));
+            debris.Add(cell, new Debris(kind, health, reward, cell, false, fragment, drone, barrier: barrier));
             objects++;
         }
 
@@ -190,7 +209,10 @@ namespace SpaceJunkCleaner
                 return false;
             origin = target.Origin;
             if (target.IsBoss)
+            {
                 damage *= BossDamageScale;
+                BossHits++;
+            }
             if (!target.TakeDamage(damage))
                 return false;
 
@@ -277,8 +299,9 @@ namespace SpaceJunkCleaner
         internal sealed class Debris
         {
             public Debris(CleanupBalance.DebrisKind kind, double health, double reward, Vector2Int origin, bool boss, bool fragment,
-                bool drone, DebrisSpecial special = DebrisSpecial.None)
+                bool drone, DebrisSpecial special = DebrisSpecial.None, bool barrier = false)
             {
+                IsBarrier = barrier;
                 Kind = kind;
                 MaxHealth = health;
                 Health = health;
@@ -300,6 +323,8 @@ namespace SpaceJunkCleaner
             public bool IsFragment { get; }
             /// <summary>화물선 보스의 수리 드론. 파편처럼 치울 수 있고, 살아 있는 동안 보스가 회복한다.</summary>
             public bool IsDrone { get; }
+            /// <summary>달 보스의 장벽 잔해. 파편처럼 보스전이 끝나면 사라지고, 파편 수에도 들어간다.</summary>
+            public bool IsBarrier { get; }
             public DebrisSpecial Special { get; }
             public void ResetHealth() => Health = MaxHealth;
             public void Heal(double amount) => Health = System.Math.Min(MaxHealth, Health + amount);

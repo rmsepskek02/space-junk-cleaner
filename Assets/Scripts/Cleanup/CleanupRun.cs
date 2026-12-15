@@ -76,6 +76,7 @@ namespace SpaceJunkCleaner
             RunCleared = Math.Max(saved?.runCleared ?? 0, Farming ? Stage : Stage - 1);
             WarpChapter = Math.Clamp(saved?.warpChapter ?? 0, 0, CleanupJourney.FinalChapter);
             ResetCount = Math.Max(0, saved?.resetCount ?? 0);
+            BossPatternsSeen = saved?.bossPatternsSeen ?? 0;
             Presets = new CleanupPresets(saved);
             if (saved != null && saved.bossReturnActive && saved.bossReturn != null && saved.bossReturn.Length == auxiliary.Length)
             {
@@ -85,6 +86,28 @@ namespace SpaceJunkCleaner
                         ? (CleanupWeapon)saved.bossReturn[i] : CleanupWeapon.Laser;
             }
             SyncBossLoadout();
+        }
+
+        /// <summary>첫 만남 설명을 본 보스 패턴(BossKind 비트, 12-15).</summary>
+        public int BossPatternsSeen { get; private set; }
+
+        /// <summary>
+        /// 지금 보스의 패턴 가운데 처음 만나는 것의 설명을 돌려주고 본 것으로 적는다(설명이 없거나 다 봤으면 null).
+        /// 화면으로 보스를 맞을 때만 부른다(오프라인 정산에서는 부르지 않는다).
+        /// </summary>
+        public string MeetBossPatterns()
+        {
+            string text = null;
+            foreach (BossKind kind in CleanupBoss.Patterns(Info))
+            {
+                string explain = CleanupBoss.Explain(kind);
+                int bit = 1 << (int)kind;
+                if (explain == null || (BossPatternsSeen & bit) != 0)
+                    continue;
+                BossPatternsSeen |= bit;
+                text = text == null ? explain : $"{text}\n{explain}";
+            }
+            return text;
         }
 
         // ---------- 무기·외형 프리셋(12-15) ----------
@@ -505,6 +528,9 @@ namespace SpaceJunkCleaner
             ResearchKind.Thruster => BestStage > CleanupStage.StagesPerChapter,
             ResearchKind.Critical or ResearchKind.Warp => CleanupStage.ChapterOf(BestStage) >= CleanupJourney.FirstDestinationChapter,
             ResearchKind.WarpRecord => Research.Level(ResearchKind.Warp) > 0,
+            // 목적지 약점(12-15): 그 패턴 보스를 처음 만난 뒤(보스 스테이지에 이른 뒤).
+            _ when CleanupResearch.IsPatternWeakness(kind) => CleanupBoss.FirstChapter(CleanupResearch.WeaknessPattern(kind)) is int chapter
+                && chapter > 0 && BestStage >= chapter * CleanupStage.StagesPerChapter,
             _ => true
         };
 

@@ -234,6 +234,7 @@ namespace SpaceJunkCleaner
             stripLabel = AddLabel(stripRect, "", 26, Gold, TextAlignmentOptions.Center, 0.5f, -26f, 26f, bold: true);
             stripLabel.font = UiFonts.BoldOutline;
             strip.alpha = 0f;
+            BuildBossExplain();
 
             // 하단 탭 패널.
             panel = AddFrame("Tab panel", safeAreaRoot);
@@ -579,6 +580,7 @@ namespace SpaceJunkCleaner
             AnimateOfflineReward(Time.unscaledDeltaTime);
             TickResetConfirm(Time.unscaledDeltaTime);
             TickPresetConfirm(Time.unscaledDeltaTime);
+            AnimateBossExplain(delta);
             AnimateBossBar(delta);
             // 셀이 오르내리면(상점·임무 상자·업적) 위쪽 셀 숫자를 바로 고친다.
             if (lastRun != null && lastRun.Wallet.Version != cellsDrawn)

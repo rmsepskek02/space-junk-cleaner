@@ -72,16 +72,18 @@ namespace SpaceJunkCleaner
             // 보스 도전을 시작한 시각(처음 보스를 조준한 때). 도전 전이면 음수.
             private double bossStart = -1d;
             private int volley = 1;
-            // 드론 회복을 마지막으로 반영한 시각.
+            // 회복(드론·폭주)을 마지막으로 반영한 시각.
             private double healClock;
+            // 지금 보스전의 규칙 상태(도전을 시작하면 만든다).
+            private CleanupBossFight fight;
             // 출격 부스터를 마지막으로 줄인 시각. 정산한 시간만큼 부스터도 함께 줄어든다.
             private double boostClock;
 
-            /// <summary>healClock부터 to까지 남은 드론 수만큼 보스를 회복시킨다.</summary>
+            /// <summary>healClock부터 to까지 보스를 회복시킨다(남은 드론, 폭주).</summary>
             private void Heal(CleanupGrid grid, double to)
             {
                 if (to > healClock)
-                    grid.HealBoss(CleanupBoss.HealRate(grid, run.Research.DroneHealScale) * (to - healClock));
+                    grid.HealBoss(fight.HealBetween(grid, healClock - bossStart, to - bossStart));
                 healClock = System.Math.Max(healClock, to);
             }
 
@@ -179,6 +181,7 @@ namespace SpaceJunkCleaner
                 {
                     bossStart = elapsed;
                     healClock = elapsed;
+                    fight = new CleanupBossFight(run.Info, run.Research, grid);
                 }
                 BossKind bossKind = CleanupBoss.Kind(run.Info);
 
@@ -222,7 +225,7 @@ namespace SpaceJunkCleaner
                             forbidden.Clear();
                             forbidden.Add(cell);
                             var picks = CleanupBoss.PickVolley(run.Info, grid, forbidden, random, run.Research.FragmentReduction);
-                            int landed = CleanupBoss.Land(bossKind, grid, run.Info, picks, forbidden).Count;
+                            int landed = CleanupBoss.Land(bossKind, grid, run.Info, picks, forbidden, run.Research.BarrierHealthScale).Count;
                             run.AddDebris(landed);
                             volley++;
                             // 보스를 쏘던 중 파편이 떨어지면 주변 잔해부터 다시 조준한다(온라인과 같다).
@@ -241,14 +244,30 @@ namespace SpaceJunkCleaner
                     }
                     if (bossStart >= 0d && run.InBossFight && grid.HasBoss)
                     {
-                        // 보스전: 드론 회복을 지금까지 반영하고, 이 사격 시각의 보호막 배율을 쓴다(온라인과 같다).
+                        // 보스전: 회복을 지금까지 반영하고, 이 사격 시각의 보호막 배율을 쓴다(온라인과 같다).
                         Heal(grid, next);
-                        grid.BossDamageScale = CleanupBoss.DamageScale(bossKind, next - bossStart, run.Research.ShieldDamageScale);
+                        grid.BossDamageScale = fight.DamageScale(next - bossStart);
                     }
                     elapsed = next;
                     shots.FireDue(elapsed, grid, run, removed, cell, target);
                     grid.BossDamageScale = 1d;
                     ApplyAutomaticSpending(run, ref result);
+                    if (bossStart >= 0d && run.InBossFight && grid.HasBoss)
+                    {
+                        // 반사막: 이 사격으로 맞힌 횟수만큼 반사 파편(온라인은 프레임마다 같은 함수).
+                        forbidden.Clear();
+                        forbidden.Add(cell);
+                        int reflected = fight.Reflect(grid, elapsed - bossStart, forbidden, random).Count;
+                        if (reflected > 0)
+                        {
+                            run.AddDebris(reflected);
+                            if (grid.IsBoss(target))
+                            {
+                                retarget = true;
+                                break;
+                            }
+                        }
+                    }
                 }
 
                 result.Debris += removed.Count - before;

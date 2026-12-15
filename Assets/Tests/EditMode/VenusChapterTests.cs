@@ -78,20 +78,27 @@ namespace SpaceJunkCleaner.Tests
         }
 
         [Test]
-        public void ObservatoryModuleUsesStationShield()
+        public void ObservatoryModuleUsesReflectPattern()
         {
+            // 12-15 목적지 보스 전용 패턴: 금성 관측소 모듈은 반사막.
             var info = new StageInfo(Boss);
             Assert.IsTrue(info.IsBossStage);
             Assert.AreEqual("금성 관측소 모듈", CleanupBoss.Name(info));
-            Assert.AreEqual(BossKind.Station, CleanupBoss.Kind(info));
-            Assert.AreEqual("보호막 주의", CleanupBoss.Hint(CleanupBoss.Kind(info)));
+            Assert.AreEqual(BossKind.Reflect, CleanupBoss.Kind(info));
+            Assert.AreEqual("반사막 동안 파편", CleanupBoss.Hint(CleanupBoss.Kind(info)));
             Assert.IsNotNull(info.Boss.body);
-            Assert.AreEqual(16d, CleanupStage.BossStats(info).Health / CleanupStage.Stats(CleanupBalance.DebrisKind.Heavy, info).Health, 0.01d);
+            Assert.AreEqual(18d, CleanupStage.BossStats(info).Health / CleanupStage.Stats(CleanupBalance.DebrisKind.Heavy, info).Health, 0.01d);
             Assert.IsFalse(CleanupBoss.HasVolleys(CleanupBoss.Kind(info)));
             CleanupGrid grid = CleanupStage.Build(Boss);
             Assert.IsTrue(grid.HasBoss);
             Assert.IsEmpty(CleanupBoss.PickVolley(info, grid, new HashSet<Vector2Int>(), new System.Random(1)));
-            Assert.IsTrue(CleanupBoss.ShieldUp(BossKind.Station, 6d));
+            var fight = new CleanupBossFight(info, new CleanupResearch(), grid);
+            Assert.IsFalse(fight.ReflectUp(5.9d));
+            Assert.IsTrue(fight.ReflectUp(6d));
+            Assert.IsTrue(fight.ReflectUp(8.9d));
+            Assert.IsFalse(fight.ReflectUp(9.1d));
+            Assert.IsFalse(fight.ShieldUp(6d), "반사막 보스는 보호막을 쓰지 않는다.");
+            Assert.AreEqual(1d, fight.DamageScale(7d), "반사막은 피해를 줄이지 않는다.");
         }
 
         [Test]

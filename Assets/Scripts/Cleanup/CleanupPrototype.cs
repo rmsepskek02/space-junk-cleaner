@@ -88,6 +88,12 @@ namespace SpaceJunkCleaner
         // 보스 도전은 로봇이 처음 보스를 조준할 때 시작한다. 그때부터 60초와 파편 낙하를 잰다.
         private bool bossEngaged;
         private BossKind bossKind;
+        // 지금 보스전의 규칙 상태(오프라인 정산과 같은 객체). 보스전이 아니면 null.
+        private CleanupBossFight bossFight;
+        // 달 보스 장벽 잔해는 무거운 잔해 그림을 푸르스름한 돌빛으로 칠한다(전용 그림 전까지).
+        private static readonly Color BarrierTint = new(0.72f, 0.78f, 0.95f);
+        private bool reflectShown;
+        private bool rampageShown;
         private CleanupBackdrop backdrop;
         private bool shieldShown;
         private float healSoundTime;
@@ -613,6 +619,9 @@ namespace SpaceJunkCleaner
                 // 주변 잔해를 다 치우고 처음 보스를 조준했다. 여기서부터 60초와 파편 낙하를 잰다.
                 bossEngaged = true;
                 hud.ShowStrip($"보스 도전!  {run.Research.BossTimeLimit:0}초 · {CleanupBoss.Hint(bossKind)}", Danger);
+                // 처음 만나는 패턴이면 띠 아래에 설명(12-15). 타이틀 화면이 덮고 있으면 다음 도전으로 미룬다.
+                if (!hud.QuietStrips)
+                    hud.ShowBossExplain(run.MeetBossPatterns());
                 CleanupAudio.Play(Sfx.BossWarning);
                 hud.SetBossTimer(run.Research.BossTimeLimit, run.Research.BossTimeLimit);
             }
@@ -862,8 +871,11 @@ namespace SpaceJunkCleaner
             fragmentsLanded = false;
             bossEngaged = false;
             shieldShown = false;
+            reflectShown = false;
+            rampageShown = false;
             grid.BossDamageScale = 1d;
             bossKind = CleanupBoss.Kind(run.Info);
+            bossFight = null;
             if (bossView)
                 Destroy(bossView.gameObject);
             bossView = null;
@@ -874,6 +886,7 @@ namespace SpaceJunkCleaner
             bossView = new GameObject("Cleanup boss").AddComponent<CleanupBossView>();
             bossView.transform.SetParent(transform, false);
             bossView.Build(ToWorld(grid.BossCenter), run.Info, pixel);
+            bossFight = new CleanupBossFight(run.Info, run.Research, grid);
             hud.ShowBossBar(CleanupBoss.Name(run.Info));
             SetBossHealth();
             hud.ShowStrip($"{run.Info.Name} 보스", Danger);
@@ -893,8 +906,9 @@ namespace SpaceJunkCleaner
             }
 
             // 보호막. 이 프레임의 사격에 배율이 적용된다(오프라인도 사격 시각의 배율을 쓴다).
-            bool shield = CleanupBoss.ShieldUp(bossKind, bossTime);
-            grid.BossDamageScale = CleanupBoss.DamageScale(bossKind, bossTime, run.Research.ShieldDamageScale);
+            bossFight ??= new CleanupBossFight(run.Info, run.Research, grid);
+            bool shield = bossFight.ShieldUp(bossTime);
+            grid.BossDamageScale = bossFight.DamageScale(bossTime);
             if (shield != shieldShown)
             {
                 shieldShown = shield;
@@ -903,13 +917,37 @@ namespace SpaceJunkCleaner
                 CleanupAudio.Play(shield ? Sfx.ShieldUp : Sfx.ShieldDown);
             }
 
-            // 드론 회복. 살아 있는 드론마다 초당 최대 체력의 1%.
-            int drones = grid.DroneCount;
-            bossView.SetHealing(drones > 0);
-            hud.SetBossState(shieldShown, drones > 0);
-            if (drones > 0)
+            // 반사막(금성). 켜지고 꺼질 때 보스 화면을 바꾸고, 지난 프레임 사격으로 맞힌 만큼 파편을 놓는다.
+            bool reflect = bossFight.ReflectUp(bossTime);
+            if (reflect != reflectShown)
             {
-                grid.HealBoss(CleanupBoss.HealRate(grid, run.Research.DroneHealScale) * delta);
+                reflectShown = reflect;
+                bossView.SetReflect(reflect);
+                CleanupAudio.Play(reflect ? Sfx.ShieldUp : Sfx.ShieldDown);
+            }
+            UpdateForbidden();
+            IReadOnlyList<Vector2Int> reflected = bossFight.Reflect(grid, bossTime, forbidden, volleyRandom);
+            if (reflected.Count > 0)
+                ShowLanded(reflected, Sfx.Fragment);
+
+            // 폭주(수성). 남은 시간 20초부터 붉게 달아오른다.
+            bool rampage = bossFight.Rampaging(bossTime);
+            if (rampage != rampageShown)
+            {
+                rampageShown = rampage;
+                bossView.SetRampage(rampage);
+                if (rampage)
+                    hud.ShowStrip("보스 폭주! 체력을 회복해요", Danger);
+            }
+
+            // 회복. 살아 있는 드론마다 초당 최대 체력의 0.5%, 폭주 중 초당 2%(연구로 줄어든다).
+            int drones = grid.DroneCount;
+            bossView.SetHealing(drones > 0 || rampage);
+            hud.SetBossState(shieldShown || reflectShown, drones > 0 || rampage);
+            double heal = bossFight.HealBetween(grid, bossTime - delta, bossTime);
+            if (heal > 0d)
+            {
+                grid.HealBoss(heal);
                 SetBossHealth();
                 if ((healSoundTime -= delta) <= 0f)
                 {
@@ -951,10 +989,16 @@ namespace SpaceJunkCleaner
             telegraphing = false;
             bossView.SetCharge(0f);
             UpdateForbidden();
-            List<Vector2Int> landed = CleanupBoss.Land(bossKind, grid, run.Info, volleyPicks, forbidden);
+            List<Vector2Int> landed = CleanupBoss.Land(bossKind, grid, run.Info, volleyPicks, forbidden, run.Research.BarrierHealthScale);
             volley++;
             if (landed.Count == 0)
                 return;
+            ShowLanded(landed, bossKind == BossKind.Cargo ? Sfx.DroneLaunch : Sfx.Fragment);
+        }
+
+        /// <summary>보스가 새로 놓은 잔해(파편·드론·장벽·반사 파편)를 그리고 셈에 넣는다.</summary>
+        private void ShowLanded(IReadOnlyList<Vector2Int> landed, Sfx sound)
+        {
             foreach (Vector2Int fragment in landed)
             {
                 foreach (var entry in grid.DebrisCells)
@@ -966,7 +1010,7 @@ namespace SpaceJunkCleaner
                 effects.PlayBreak(ToWorld(fragment), CleanupBalance.DebrisKind.Light);
             }
             run.AddDebris(landed.Count);
-            CleanupAudio.Play(bossKind == BossKind.Cargo ? Sfx.DroneLaunch : Sfx.Fragment);
+            CleanupAudio.Play(sound);
             fragmentsLanded = true;
             hud.Refresh(run);
             hud.SetBossTimer(run.Research.BossTimeLimit - bossTime, run.Research.BossTimeLimit);
@@ -1392,7 +1436,7 @@ namespace SpaceJunkCleaner
             if (!art)
                 art = CleanupArt.Debris(debris.Kind, coordinate);
             SpriteRenderer view = art
-                ? CreateSprite("Debris", art, ToWorld(coordinate), Vector2.one * DebrisArtScale, Color.white, 2)
+                ? CreateSprite("Debris", art, ToWorld(coordinate), Vector2.one * DebrisArtScale, debris.IsBarrier ? BarrierTint : Color.white, 2)
                 : CreateSprite("Debris", debrisSprite, ToWorld(coordinate), Vector2.one * size, shell, 2);
             view.transform.Rotate(0f, 0f, (coordinate.x * 43 + coordinate.y * 19) % 360);
             debrisViews.Add(coordinate, view);

@@ -89,6 +89,8 @@ namespace SpaceJunkCleaner
         public int bossPreset;
         public bool bossReturnActive;
         public int[] bossReturn;
+        // 12-15 목적지 보스 패턴. 첫 만남 설명을 본 패턴(BossKind 비트).
+        public int bossPatternsSeen;
         // 보스 전환과 반복 청소 상태.
         public bool farming;
         public bool upgradedSinceFail;
@@ -177,6 +179,7 @@ namespace SpaceJunkCleaner
             run.Presets.Capture(data);
             data.bossReturnActive = run.BossLoadoutActive;
             data.bossReturn = run.BossReturnLoadout;
+            data.bossPatternsSeen = run.BossPatternsSeen;
             return data;
         }
 

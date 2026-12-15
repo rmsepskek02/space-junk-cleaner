@@ -1,10 +1,19 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace SpaceJunkCleaner
 {
-    /// <summary>보스 종류. 챕터 번호로 돌아가며 정한다(1·4·7 폐위성, 2·5·8 정거장, 3·6·9 화물선).</summary>
-    internal enum BossKind { Satellite = 0, Station = 1, Cargo = 2 }
+    /// <summary>
+    /// 보스 공격 방식(패턴). 기초 3종(0~2)은 1~3챕터, 목적지 보스는 챕터 에셋 `ChapterBoss.pattern`으로 정한다(12-15).
+    /// 챕터 에셋에 숫자로 저장되므로 값을 바꾸지 않고 뒤에 붙인다.
+    /// </summary>
+    internal enum BossKind
+    {
+        Satellite = 0, Station = 1, Cargo = 2,
+        // 12-15 목적지 보스 전용 패턴.
+        Barrier = 3, Reflect = 4, Rampage = 5, TimeBomb = 6, Gravity = 7, Sway = 8, Split = 9, Charge = 10
+    }
 
     /// <summary>
     /// 보스전 규칙(F6). 60초 제한. 종류마다 공격 방식이 다르다.
@@ -25,6 +34,38 @@ namespace SpaceJunkCleaner
         /// <summary>드론 하나가 초당 회복시키는 최대 체력 비율.</summary>
         public const double HealPerDrone = 0.005d;
 
+        // ---- 목적지 보스 전용 패턴(12-15). 모두 임시 값, 밸런싱에서 정한다. ----
+        /// <summary>암석 장벽: 10초마다 1초 예고 뒤 공격 자리에 장벽 잔해 3개(남은 장벽 6개 이하). 체력은 같은 스테이지 무거운 파편의 4배.</summary>
+        public const float BarrierInterval = 10f;
+        public const int BarrierPerVolley = 3;
+        public const int MaxBarriers = 6;
+        public const double BarrierHealth = 4d;
+        /// <summary>반사막: 9초마다 3초. 그동안 보스를 3번 맞힐 때마다 공격 자리에 파편 1개.</summary>
+        public const float ReflectPeriod = 9f;
+        public const float ReflectDuration = 3f;
+        public const double HitsPerReflectFragment = 3d;
+        /// <summary>폭주: 남은 시간 20초부터 초당 최대 체력 2% 회복.</summary>
+        public const float RampageSeconds = 20f;
+        public const double RampageHeal = 0.02d;
+
+        private static readonly Dictionary<BossKind, int> firstChapters = new();
+
+        /// <summary>그 패턴을 쓰는 첫 여정 챕터(목적지 보스). 없으면 0. 약점 연구의 해금과 가격에 쓴다.</summary>
+        public static int FirstChapter(BossKind kind)
+        {
+            if (firstChapters.TryGetValue(kind, out int found))
+                return found;
+            int first = 0;
+            for (int chapter = CleanupJourney.FirstDestinationChapter; chapter <= CleanupJourney.FinalChapter && first == 0; chapter++)
+                if (Patterns(new StageInfo(chapter * CleanupStage.StagesPerChapter)).Contains(kind))
+                    first = chapter;
+            firstChapters[kind] = first;
+            return first;
+        }
+
+        /// <summary>그 보스 스테이지의 패턴들. 조합 보스는 둘(3단계에서 붙인다), 나머지는 하나.</summary>
+        public static IReadOnlyList<BossKind> Patterns(StageInfo stage) => new[] { Kind(stage) };
+
         public static BossKind Kind(StageInfo stage) => stage.Boss?.pattern ?? (BossKind)((stage.Chapter - 1) % 3);
 
         public static string Name(StageInfo stage) => stage.Boss?.displayName ?? Name(Kind(stage));
@@ -41,21 +82,40 @@ namespace SpaceJunkCleaner
         {
             BossKind.Station => "보호막 주의",
             BossKind.Cargo => "수리 드론 먼저",
+            BossKind.Barrier => "암석 장벽 주의",
+            BossKind.Reflect => "반사막 동안 파편",
+            BossKind.Rampage => $"남은 {RampageSeconds:0}초부터 폭주",
             _ => "파편 주의"
         };
 
-        /// <summary>같은 강화에서 잡는 시간이 비슷하도록 맞춘 체력 배율(폐위성 기준).</summary>
+        /// <summary>처음 만날 때 보스 시작 띠 아래에 붙이는 패턴 설명(12-15). 기초 3종은 없다.</summary>
+        public static string Explain(BossKind kind) => kind switch
+        {
+            BossKind.Barrier => "암석 장벽: 단단한 장벽이 보스를 가려요. 관통 무기가 유리해요",
+            BossKind.Reflect => "반사막: 막이 켜진 동안 때릴수록 파편이 튀어요",
+            BossKind.Rampage => $"폭주: 남은 시간 {RampageSeconds:0}초부터 체력을 회복해요. 초반에 몰아치세요",
+            _ => null
+        };
+
+        /// <summary>같은 강화에서 잡는 시간이 비슷하도록 맞춘 체력 배율(폐위성 기준). 새 패턴은 임시 값.</summary>
         public static double HealthScale(BossKind kind) => kind switch
         {
             BossKind.Station => 0.8d,
             BossKind.Cargo => 0.85d,
+            BossKind.Barrier or BossKind.Reflect or BossKind.Rampage => 0.9d,
             _ => 1d
         };
 
-        /// <summary>파편·드론을 떨어뜨리는 보스인가.</summary>
-        public static bool HasVolleys(BossKind kind) => kind != BossKind.Station;
+        /// <summary>파편·드론·장벽을 예고 뒤 떨어뜨리는 보스인가.</summary>
+        public static bool HasVolleys(BossKind kind) =>
+            kind is BossKind.Satellite or BossKind.Cargo or BossKind.Barrier;
 
-        private static float VolleyInterval(BossKind kind) => kind == BossKind.Cargo ? 7f : 6f;
+        private static float VolleyInterval(BossKind kind) => kind switch
+        {
+            BossKind.Cargo => 7f,
+            BossKind.Barrier => BarrierInterval,
+            _ => 6f
+        };
 
         /// <summary>k번째(1부터) 낙하가 일어나는 보스전 경과 시간. 예고는 그보다 1초 앞선다. 낙하가 없는 보스는 무한대.</summary>
         public static float LandingTime(BossKind kind, int volley) =>
@@ -92,41 +152,87 @@ namespace SpaceJunkCleaner
                 if (grid.IsEmpty(cell))
                     ringOpen++;
             bool drones = boss == BossKind.Cargo;
-            int room = drones ? MaxDrones - grid.DroneCount : MaxFragments - grid.FragmentCount;
+            bool barrier = boss == BossKind.Barrier;
+            int room = drones ? MaxDrones - grid.DroneCount
+                : barrier ? MaxBarriers - grid.BarrierCount
+                : MaxFragments - grid.FragmentCount;
             int capacity = Mathf.Min(room, Mathf.Min(empty.Count, ringOpen - 1));
             // 폐위성 파편 수는 파편 방호 연구만큼 줄어든다(난수는 같은 순서로 뽑는다).
             int min = definition?.minimumFragments ?? 2;
             int max = Mathf.Max(min, definition?.maximumFragments ?? 3);
-            int wanted = drones ? 2 : Mathf.Max(0, random.Next(min, max + 1) - fragmentReduction);
+            int wanted = drones ? 2 : barrier ? BarrierPerVolley : Mathf.Max(0, random.Next(min, max + 1) - fragmentReduction);
             int count = Mathf.Min(wanted, capacity);
             for (int i = 0; i < count; i++)
             {
                 int index = random.Next(i, empty.Count);
                 (empty[i], empty[index]) = (empty[index], empty[i]);
                 var kind = drones ? CleanupBalance.DebrisKind.Light
+                    : barrier ? CleanupBalance.DebrisKind.Heavy
                     : definition?.fragmentKind ?? (random.Next(0, 2) == 0 ? CleanupBalance.DebrisKind.Light : CleanupBalance.DebrisKind.Metal);
                 picks.Add((empty[i], kind));
             }
             return picks;
         }
 
-        /// <summary>예고한 칸에 파편이나 드론을 떨어뜨린다. 그 사이 막힌 칸은 건너뛴다. 실제로 생긴 칸을 돌려준다.</summary>
+        /// <summary>
+        /// 예고한 칸에 파편·드론·장벽을 떨어뜨린다. 그 사이 막힌 칸은 건너뛴다. 실제로 생긴 칸을 돌려준다.
+        /// barrierHealthScale은 장벽 분쇄 연구 배율(장벽 체력).
+        /// </summary>
         public static List<Vector2Int> Land(BossKind boss, CleanupGrid grid, StageInfo stage,
-            List<(Vector2Int Cell, CleanupBalance.DebrisKind Kind)> picks, ICollection<Vector2Int> forbidden)
+            List<(Vector2Int Cell, CleanupBalance.DebrisKind Kind)> picks, ICollection<Vector2Int> forbidden,
+            double barrierHealthScale = 1d)
         {
             var landed = new List<Vector2Int>();
             if (!grid.HasBoss)
                 return landed;
             bool drones = boss == BossKind.Cargo;
+            bool barrier = boss == BossKind.Barrier;
             foreach ((Vector2Int cell, CleanupBalance.DebrisKind kind) in picks)
             {
                 if (!grid.IsEmpty(cell) || forbidden.Contains(cell))
                     continue;
-                if (drones ? grid.DroneCount >= MaxDrones : grid.FragmentCount >= MaxFragments)
+                if (drones ? grid.DroneCount >= MaxDrones
+                    : barrier ? grid.BarrierCount >= MaxBarriers
+                    : grid.FragmentCount >= MaxFragments)
                     continue;
                 (double health, double reward) = CleanupStage.FragmentStats(kind, stage);
-                grid.Add(cell, kind, health, reward, fragment: true, drone: drones);
+                if (barrier)
+                    health *= BarrierHealth * barrierHealthScale;
+                grid.Add(cell, kind, health, reward, fragment: !barrier, drone: drones, barrier: barrier);
                 landed.Add(cell);
+            }
+            return landed;
+        }
+
+        /// <summary>
+        /// 반사막 파편을 바로 놓는다(예고 없음). 보스 둘레의 빈 공격 자리에서 forbidden을 빼고 고르며,
+        /// 빈 공격 자리를 하나 이상 남기고 남은 파편 8개를 넘지 않는다. 실제로 생긴 칸을 돌려준다.
+        /// </summary>
+        public static List<Vector2Int> Scatter(CleanupGrid grid, StageInfo stage, int count, ICollection<Vector2Int> forbidden,
+            System.Random random)
+        {
+            var landed = new List<Vector2Int>();
+            if (!grid.HasBoss || count <= 0)
+                return landed;
+            var empty = new List<Vector2Int>();
+            int ringOpen = 0;
+            foreach (Vector2Int cell in AttackRing(grid))
+            {
+                if (!grid.IsEmpty(cell))
+                    continue;
+                ringOpen++;
+                if (!forbidden.Contains(cell))
+                    empty.Add(cell);
+            }
+            count = Mathf.Min(count, Mathf.Min(MaxFragments - grid.FragmentCount, Mathf.Min(empty.Count, ringOpen - 1)));
+            CleanupBalance.DebrisKind kind = stage.Boss?.fragmentKind ?? CleanupBalance.DebrisKind.Light;
+            (double health, double reward) = CleanupStage.FragmentStats(kind, stage);
+            for (int i = 0; i < count; i++)
+            {
+                int index = random.Next(i, empty.Count);
+                (empty[i], empty[index]) = (empty[index], empty[i]);
+                grid.Add(empty[i], kind, health, reward, fragment: true);
+                landed.Add(empty[i]);
             }
             return landed;
         }

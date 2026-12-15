@@ -65,3 +65,7 @@
 - EditMode: 전체 385, 통과 375, 실패 0, 건너뜀 10. 건너뜀은 측정용 Explicit이고, 정산 시간 측정에 순찰 케이스 2개를 더해 8개에서 10개로 늘었다.
 - PlayMode(Android 대상): 10/10 통과. 새 테스트 `WalletIconPlayTests` 포함.
 - 정리: `Packages/packages-lock.json` 되돌림, `Assets/Resources/BillingMode.json`(.meta) 삭제, 임시 측정 스크립트 삭제.
+
+## 실기기 검증 (12-15, 사용자 PC Claude)
+
+- main `f5aed2f` 개발 APK, Galaxy Note10. T14·T14-2·T15·T15-2·T16·T17·T18·T19·T20·T21·T22 모두 통과. 8시간 정산 9,646 ms·9,605 ms(직전 약 80초). 결과: [재검증 문서](../../../Test/2026-12/15/12-15-12-40-device-issues-t14-t22-retest.md), [회차 보고서](../../../Test/2026-12/15/12-15-17-45-main-f5aed2f-additional-device-report.md).

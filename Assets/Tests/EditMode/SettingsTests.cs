@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using NUnit.Framework;
+using UnityEngine;
 
 namespace SpaceJunkCleaner.Tests
 {
@@ -110,6 +111,36 @@ namespace SpaceJunkCleaner.Tests
             Assert.AreEqual(0, data.hintsSeen);
             Assert.IsTrue(data.autoDraw);
             Assert.IsFalse(data.autoMerge);
+        }
+
+        [Test]
+        public void CloudPrefersProgressResetOnAnotherDevice()
+        {
+            CleanupSaveData old = TestRuns.Save(40);
+            old.savedAtUtcMs = 2000;
+            CleanupSaveData reset = TestRuns.Save(1);
+            reset.savedAtUtcMs = 1000;
+            reset.resetCount = 1;
+            Assert.IsTrue(CleanupCloudSave.PreferRemote(old, reset), "다른 기기에서 초기화한 진행이 옛 진행에 밀렸다.");
+            Assert.IsFalse(CleanupCloudSave.PreferRemote(reset, old), "옛 진행이 초기화한 진행을 덮으면 안 된다.");
+
+            // 초기화 횟수가 같으면 예전처럼 최고 스테이지가 앞선 쪽.
+            CleanupSaveData ahead = TestRuns.Save(41);
+            ahead.resetCount = 1;
+            reset.bestStage = 5;
+            Assert.IsTrue(CleanupCloudSave.PreferRemote(reset, ahead));
+        }
+
+        [Test]
+        public void ResetCountSurvivesCaptureAndReload()
+        {
+            CleanupSaveData data = TestRuns.Save(3);
+            data.resetCount = 2;
+            var run = new CleanupRun(data, 10);
+            Assert.AreEqual(2, run.ResetCount);
+            CleanupSaveData captured = CleanupSave.Capture(run, CleanupStage.Build(run.Stage), new List<Vector2Int>(), run.Info.StartCell, 1700000000000);
+            CleanupSaveData loaded = CleanupSave.Decode(UnityEngine.JsonUtility.ToJson(captured));
+            Assert.AreEqual(2, loaded.resetCount);
         }
     }
 }

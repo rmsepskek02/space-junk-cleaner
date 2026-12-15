@@ -75,7 +75,11 @@ namespace SpaceJunkCleaner
             // 형식 5 초기 저장에는 칸이 없다. 지금 스테이지 앞까지는 이미 깬 것으로 본다.
             RunCleared = Math.Max(saved?.runCleared ?? 0, Farming ? Stage : Stage - 1);
             WarpChapter = Math.Clamp(saved?.warpChapter ?? 0, 0, CleanupJourney.FinalChapter);
+            ResetCount = Math.Max(0, saved?.resetCount ?? 0);
         }
+
+        /// <summary>설정 창 저장 초기화 횟수(12-15). 초기화한 새 진행이 다른 기기의 옛 진행에 덮이지 않게 클라우드 비교에 쓴다.</summary>
+        public int ResetCount { get; private set; }
 
         /// <summary>마지막으로 고른 워프 출발 챕터. 0이면 아직 고르지 않았다(12-15).</summary>
         public int WarpChapter { get; private set; }

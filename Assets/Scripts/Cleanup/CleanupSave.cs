@@ -74,6 +74,8 @@ namespace SpaceJunkCleaner
         public int returns;
         // 형식 11(12-15). 마지막으로 고른 워프 출발 챕터(0 = 아직 없음).
         public int warpChapter;
+        // 형식 11(12-15). 설정 창 저장 초기화 횟수. 클라우드에서 이 값이 큰 쪽(다른 기기에서 초기화한 진행)을 우선한다.
+        public int resetCount;
         // 보스 전환과 반복 청소 상태.
         public bool farming;
         public bool upgradedSinceFail;
@@ -153,6 +155,7 @@ namespace SpaceJunkCleaner
                 bestStage = run.BestStage,
                 returns = run.Returns,
                 warpChapter = run.WarpChapter,
+                resetCount = run.ResetCount,
                 farming = run.Farming,
                 upgradedSinceFail = run.UpgradedSinceFail,
                 runCleared = run.RunCleared

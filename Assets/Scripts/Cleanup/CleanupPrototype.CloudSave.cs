@@ -160,9 +160,18 @@ namespace SpaceJunkCleaner
 
                 if (fingerprint != null)
                     CleanupCloudSave.Acknowledge(player, fingerprint);
+                bool resetElsewhere = remote.resetCount > run.ResetCount;
                 autoBackupNeedsSync = false;
                 lastAutoBackupAt = remote.savedAtUtcMs;
                 LoadAccountProgress(remote);
+                if (resetElsewhere)
+                {
+                    // 같은 계정의 다른 기기에서 저장을 초기화했다(12-15). 옛 진행 대신 새 진행을 받았음을 알린다.
+                    const string message = "다른 기기에서 초기화한 진행을 불러왔어요";
+                    Notify(message, new Color(1f, 0.55f, 0.6f));
+                    hud.ShowCloudSaveStatus(message);
+                    return (true, message);
+                }
                 hud.ShowCloudSaveStatus("저장 완료");
                 return (true, "저장 완료");
             }

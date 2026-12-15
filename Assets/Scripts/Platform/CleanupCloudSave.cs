@@ -30,6 +30,9 @@ namespace SpaceJunkCleaner
         {
             if (local == null)
                 return true;
+            // 다른 기기에서 저장을 초기화했다면(초기화 횟수가 더 크다) 최고 스테이지와 상관없이 그 진행을 받는다(12-15).
+            if (remote.resetCount != local.resetCount)
+                return remote.resetCount > local.resetCount;
             int stageOrder = remote.bestStage.CompareTo(local.bestStage);
             return stageOrder > 0 || (stageOrder == 0 && remote.savedAtUtcMs >= local.savedAtUtcMs);
         }

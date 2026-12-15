@@ -30,6 +30,8 @@ namespace SpaceJunkCleaner
                 return (false, "지금 하던 일이 끝난 뒤 다시 시도해 주세요.");
 
             CleanupSaveData fresh = NewAccountProgress();
+            // 초기화 표시. 같은 계정의 다른 기기가 옛 진행을 다시 올리지 않고 이 새 진행을 받게 한다.
+            fresh.resetCount = run.ResetCount + 1;
             string player = saveSlots.ActivePlayer;
             if (player.Length != 0)
             {

@@ -87,6 +87,7 @@ namespace SpaceJunkCleaner.Tests
                 yield return null;
             Assert.AreEqual(1, prototype.QaRun.Stage, "초기화 뒤 1-1 새 진행이어야 한다.");
             Assert.AreEqual(1, prototype.QaRun.BestStage);
+            Assert.AreEqual(1, prototype.QaRun.ResetCount, "초기화 표시(횟수)가 새 진행에 남아야 한다.");
         }
     }
 }

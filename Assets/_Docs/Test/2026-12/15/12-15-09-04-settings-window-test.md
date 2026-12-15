@@ -1,7 +1,8 @@
 # 테스트: 설정 창 (12-15)
 
 - 대상 Plan: [설정 창](../../../_Task/2026-12/15/12-15-02-50-design-settings-window.md)
-- 기준 빌드: 작업 브랜치 `claude/happy-darwin-gdkxis`의 설정 창 커밋(main 병합 전이면 그 브랜치, 병합 뒤면 main 최신).
+- 기준 빌드: main 최신(1786a1c 이후). 12-15에 main에 병합됐다.
+- 진행 순서: [무기 특성 연구](12-15-07-58-weapon-trait-research-test.md) → [워프 좌표 연구](12-15-08-39-warp-coordinate-research-test.md) → [설정 창](12-15-09-04-settings-window-test.md). 설정 창 D·E 구역의 저장 초기화가 진행을 지우므로 설정 창을 마지막에 한다. 세 문서는 같은 개발 빌드 하나로 진행한다.
 - 실행자: 다른 PC의 Claude 또는 Codex. 아래 프롬프트를 그대로 붙여 넣는다. E 구역(계정·클라우드)은 Codex가 맡는다(Plan의 Codex 할 일).
 
 ## 실행 프롬프트
@@ -12,7 +13,7 @@
 
 규칙
 - AGENTS.md 프로젝트 규칙 1~7번을 따른다. 플레이어에게 보이는 글은 한글, UI 글꼴은 메이플스토리 TMP 폰트여야 한다(다른 글꼴·□ 글자가 보이면 실패).
-- 시작 전에 origin 최신을 받는다. 강제 푸시·reset --hard 금지. 비밀 정보(키스토어, 각종 키)와 UNITY_EMAIL·UNITY_PASSWORD 값은 출력·커밋하지 않는다.
+- 시작 전에 origin/main 최신을 받는다. 강제 푸시·reset --hard 금지. 비밀 정보(키스토어, 각종 키)와 UNITY_EMAIL·UNITY_PASSWORD 값은 출력·커밋하지 않는다.
 - 게임 코드는 고치지 않는다. 버그는 결과 칸에 재현 절차와 함께 적는다. 확인용 일회용 스크립트는 끝나면 지우고 커밋하지 않는다.
 - Assets/Resources 폴더는 지우지 않는다. 테스트 뒤 Packages/packages-lock.json 변경은 되돌리고 Assets/Resources/BillingMode.json(.meta)이 생겼으면 지운다.
 - 기기에 있던 기존 저장이 소중할 수 있으니, 저장을 지우기 전에 사용자에게 묻거나 백업한다.

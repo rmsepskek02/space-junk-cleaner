@@ -865,9 +865,9 @@ namespace SpaceJunkCleaner
         {
             CleanupAudio.Play(Sfx.CrateOpen);
             bool chip = special == DebrisSpecial.DataChip;
-            string label = payout.Parts > 0 ? $"+{CleanupNumber.Format(payout.Parts)} 부품"
-                : payout.Chips > 0 ? $"+{CleanupNumber.Format(payout.Chips)} 칩"
-                : $"{(chip ? "칩" : "부품")} {payout.Charge}/{run.Research.RepeatChargeSteps}";
+            string label = payout.Parts > 0 ? UiIcons.Parts(payout.Parts, true)
+                : payout.Chips > 0 ? UiIcons.Chips(payout.Chips, true)
+                : $"{(chip ? UiIcons.Chip : UiIcons.Part)} {payout.Charge}/{run.Research.RepeatChargeSteps}";
             effects.PlayLabel(ToWorld(coordinate) + Vector3.up * 0.4f, label, chip ? DataChipColor : CratePartsColor);
         }
 

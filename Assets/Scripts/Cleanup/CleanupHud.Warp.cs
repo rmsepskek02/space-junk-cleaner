@@ -118,7 +118,7 @@ namespace SpaceJunkCleaner
             string chips = recovered <= 0 ? $"건너뛴 스테이지 칩 {missed}개를 받지 못해요" :
                 recovered >= missed ? $"건너뛴 스테이지 칩 {missed}개를 모두 받아요(좌표 기록 {percent}%)" :
                 $"건너뛴 스테이지 칩 {missed}개 중 {recovered}개만 받아요(좌표 기록 {percent}%)";
-            return $"<color=#FF8C99>{chips}</color>\n출발 고철 {CleanupNumber.Format(run.WarpStartScrap(chapter))}";
+            return $"<color=#FF8C99>{chips}</color>\n출발 {UiIcons.Scraps(run.WarpStartScrap(chapter))}";
         }
     }
 }

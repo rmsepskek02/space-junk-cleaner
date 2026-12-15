@@ -65,14 +65,14 @@ namespace SpaceJunkCleaner.Tests
             yield return null;
             Assert.AreEqual("1M", cells.text);
 
-            // 글자 안의 아이콘 태그가 스프라이트로 그려진다(셀, 조각).
+            // 글자 안의 아이콘 태그가 스프라이트로 그려진다(셀, 조각, 12-15부터 고철·칩·부품).
             Assert.IsNotNull(UiIcons.Asset);
             var probeCanvas = new GameObject("Icon probe canvas", typeof(Canvas));
             var probe = new GameObject("Icon probe", typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
             probe.transform.SetParent(probeCanvas.transform, false);
             probe.font = UiFonts.Bold;
             probe.spriteAsset = UiIcons.Asset;
-            probe.text = $"{UiIcons.Cells(5)} {UiIcons.Fragments(7)}";
+            probe.text = $"{UiIcons.Cells(5)} {UiIcons.Fragments(7)} {UiIcons.Scraps(1200)} {UiIcons.RunChips(3, true)} {UiIcons.Parts(9)}";
             probe.ForceMeshUpdate();
             var sprites = new List<string>();
             for (int i = 0; i < probe.textInfo.characterCount; i++)
@@ -82,7 +82,7 @@ namespace SpaceJunkCleaner.Tests
             dbg.Append($"text={probe.text} count={probe.textInfo.characterCount} table={UiIcons.Asset.spriteCharacterTable.Count} glyphs={UiIcons.Asset.spriteGlyphTable.Count} idx={UiIcons.Asset.GetSpriteIndexFromName("cell")} fb={UiIcons.Asset.fallbackSpriteAssets?.Count} mat={UiIcons.Asset.material} tex={UiIcons.Asset.spriteSheet} ;");
             for (int i = 0; i < probe.textInfo.characterCount; i++)
                 dbg.Append($"[{probe.textInfo.characterInfo[i].elementType}:{probe.textInfo.characterInfo[i].character}]");
-            CollectionAssert.AreEqual(new[] { "cell", "fragment" }, sprites, dbg.ToString());
+            CollectionAssert.AreEqual(new[] { "cell", "fragment", "scrap", "chip", "parts" }, sprites, dbg.ToString());
         }
     }
 }

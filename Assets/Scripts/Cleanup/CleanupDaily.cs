@@ -533,9 +533,9 @@ namespace SpaceJunkCleaner
         /// <summary>보상 한 줄 글("고철 30분", "적립 칩 6").</summary>
         public static string Text(CleanupRun run, DailyReward reward) => reward.Kind switch
         {
-            DailyRewardKind.ScrapMinutes => reward.Amount % 60 == 0 ? $"고철 {reward.Amount / 60}시간분" : $"고철 {reward.Amount}분",
-            DailyRewardKind.Parts => $"부품 {CleanupNumber.Format(reward.Amount)}",
-            DailyRewardKind.RunChips => $"적립 칩 {CleanupNumber.Format((long)reward.Amount * ChipUnit(run))}",
+            DailyRewardKind.ScrapMinutes => reward.Amount % 60 == 0 ? $"{UiIcons.Scrap} {reward.Amount / 60}시간분" : $"{UiIcons.Scrap} {reward.Amount}분",
+            DailyRewardKind.Parts => UiIcons.Parts(reward.Amount),
+            DailyRewardKind.RunChips => UiIcons.RunChips((double)reward.Amount * ChipUnit(run)),
             DailyRewardKind.Fragments => UiIcons.Fragments(reward.Amount),
             _ => UiIcons.Cells(reward.Amount)
         };

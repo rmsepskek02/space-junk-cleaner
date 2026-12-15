@@ -628,6 +628,9 @@ namespace SpaceJunkCleaner
             label.textWrappingMode = TextWrappingModes.NoWrap;
             label.rectTransform.sizeDelta = new Vector2(2f, 1f);
             label.sortingOrder = PopupOrder;
+            // 보급 상자·칩 보관함 "+N"에 부품·칩 아이콘을 쓴다(12-15 아이콘 통일).
+            if (UiIcons.Asset)
+                label.spriteAsset = UiIcons.Asset;
             return label;
         }
     }

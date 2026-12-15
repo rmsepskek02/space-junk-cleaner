@@ -40,9 +40,9 @@ namespace SpaceJunkCleaner
                     if (count == 0)
                         return null;
                     if (chips > 0)
-                        lines.Add($"+{CleanupNumber.Format(chips)} 칩");
+                        lines.Add(UiIcons.Chips(chips, true));
                     if (parts > 0)
-                        lines.Add($"+{CleanupNumber.Format(parts)} 부품");
+                        lines.Add(UiIcons.Parts(parts, true));
                     CleanupAudio.Play(Sfx.MissionClaim);
                     SpendAndAnnounce();
                     RefreshWeaponProgress();

@@ -23,6 +23,23 @@ namespace SpaceJunkCleaner
         public static string Cells(int amount) => $"{Cell}<space=0.15em>{CleanupNumber.Format(amount)}";
         public static string Fragments(int amount) => $"{Fragment}<space=0.15em>{CleanupNumber.Format(amount)}";
 
+        // 고철·연구 칩·무기 부품도 수량과 함께 보일 때는 아이콘으로 쓴다(12-15 아이콘 통일). 설명 문장 속 이름은 글자로 둔다.
+        /// <summary>고철 아이콘 태그(그림이 없으면 "고철 ").</summary>
+        public static string Scrap => Tag("scrap", "고철 ");
+        /// <summary>칩 아이콘 태그(그림이 없으면 "칩 "). 연구 칩과 적립 칩이 같은 그림이고 적립 칩은 앞에 "적립"을 붙인다.</summary>
+        public static string Chip => Tag("chip", "칩 ");
+        /// <summary>무기 부품 아이콘 태그(그림이 없으면 "부품 ").</summary>
+        public static string Part => Tag("parts", "부품 ");
+
+        /// <summary>아이콘 + 수(줄임 표기). plus면 "+N".</summary>
+        public static string Scraps(double amount, bool plus = false) => Amount(Scrap, amount, plus);
+        public static string Chips(double amount, bool plus = false) => Amount(Chip, amount, plus);
+        public static string Parts(double amount, bool plus = false) => Amount(Part, amount, plus);
+        public static string RunChips(double amount, bool plus = false) => "적립 " + Chips(amount, plus);
+
+        private static string Amount(string icon, double amount, bool plus) =>
+            $"{icon}<space=0.15em>{(plus ? "+" : "")}{CleanupNumber.Format(amount)}";
+
         /// <summary>코드로 만드는 TMP 라벨에 붙이는 스프라이트 에셋. 그림이 없으면 null.</summary>
         public static TMP_SpriteAsset Asset
         {
@@ -41,7 +58,11 @@ namespace SpaceJunkCleaner
 
         private static TMP_SpriteAsset Build()
         {
-            var icons = new List<(string Name, Sprite Sprite)> { ("cell", UiArt.IconCell), ("fragment", UiArt.IconFragment) };
+            var icons = new List<(string Name, Sprite Sprite)>
+            {
+                ("cell", UiArt.IconCell), ("fragment", UiArt.IconFragment),
+                ("scrap", UiArt.IconScrap), ("chip", UiArt.IconChip), ("parts", UiArt.IconParts)
+            };
             if (icons.Exists(icon => !icon.Sprite))
                 return null;
             Material baseMaterial = TMP_Settings.defaultSpriteAsset ? TMP_Settings.defaultSpriteAsset.material : null;

@@ -63,11 +63,11 @@ namespace SpaceJunkCleaner
 
         private static string OfflineBonusText(OfflineBonusOffer offer)
         {
-            string text = $"고철 +{CleanupNumber.Format(offer.Scrap)}";
+            string text = UiIcons.Scraps(offer.Scrap, true);
             if (offer.Parts > 0)
-                text += $" · 부품 +{CleanupNumber.Format(offer.Parts)}";
+                text += " · " + UiIcons.Parts(offer.Parts, true);
             if (offer.Chips > 0)
-                text += $" · 적립 칩 +{CleanupNumber.Format(offer.Chips)}";
+                text += " · " + UiIcons.RunChips(offer.Chips, true);
             return text + " 추가 받기";
         }
 

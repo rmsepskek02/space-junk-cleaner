@@ -30,7 +30,7 @@ namespace SpaceJunkCleaner
         public string Heading => title ? title.text : "";
 
         public void Play(int cleared, int total, int scrap) =>
-            Show("구역 청소 완료!", $"잔해 {cleared} / {total}   ·   고철 {scrap}", DefaultHold);
+            Show("구역 청소 완료!", $"잔해 {CleanupNumber.Format(cleared)} / {CleanupNumber.Format(total)}   ·   {UiIcons.Scraps(scrap)}", DefaultHold);
 
         /// <summary>배너를 hold초 동안 보여 준다. 보스 격파 축하와 오프라인 보스 격파 알림(F8)에 쓴다.</summary>
         public void Show(string heading, string line, float hold)
@@ -139,6 +139,9 @@ namespace SpaceJunkCleaner
             label.alignment = TextAlignmentOptions.Center;
             label.textWrappingMode = TextWrappingModes.NoWrap;
             label.raycastTarget = false;
+            // 재화 아이콘 태그(바퀴 완주 보상, 구역 청소 고철)를 쓴다(12-15 아이콘 통일).
+            if (UiIcons.Asset)
+                label.spriteAsset = UiIcons.Asset;
             return label;
         }
     }

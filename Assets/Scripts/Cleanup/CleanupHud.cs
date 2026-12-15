@@ -445,8 +445,8 @@ namespace SpaceJunkCleaner
             }
             returnDebris.text = awayCapped ? $"청소한 잔해 {CleanupNumber.Format(awayDebris)}   (최대 {CleanupResearch.Duration(awayCapMinutes * 60d)} 정산)" : $"청소한 잔해 {CleanupNumber.Format(awayDebris)}";
             returnScrap.text = awayChips > 0
-                ? $"+{CleanupNumber.Format(awayScrap)} 고철   <color=#A88CFF>적립 칩 +{CleanupNumber.Format(awayChips)}</color>"
-                : $"+{CleanupNumber.Format(awayScrap)} 고철";
+                ? $"{UiIcons.Scraps(awayScrap, true)}   <color=#A88CFF>{UiIcons.RunChips(awayChips, true)}</color>"
+                : UiIcons.Scraps(awayScrap, true);
             int newWeapons = 0;
             for (int i = 1; i <= CleanupCombat.AuxiliaryCount; i++)
                 if ((awayWeapons & (1 << i)) != 0)
@@ -454,7 +454,7 @@ namespace SpaceJunkCleaner
             // 무기 줄. 적립한 부품(연구 칩과 같은 수), 뽑기·합성 횟수, 새 무기, 가장 높이 오른 레벨(F7).
             var weaponLine = new System.Collections.Generic.List<string>();
             if (awayParts > 0)
-                weaponLine.Add($"부품 +{CleanupNumber.Format(awayParts)}");
+                weaponLine.Add(UiIcons.Parts(awayParts, true));
             if (awayDraws > 0)
                 weaponLine.Add($"뽑기 {CleanupNumber.Format(awayDraws)}회");
             if (newWeapons > 0)
@@ -468,7 +468,7 @@ namespace SpaceJunkCleaner
             // 자동 강화. 가장 많이 오른 업그레이드(예: 공격력 Lv 12 → 18).
             string upgrades = UpgradeChange(result.UpgradesBefore, upgradesAfter);
             if (upgrades.Length == 0 && awayUpgradeScrap > 0d)
-                upgrades = $"자동 강화 {CleanupNumber.Format(awayUpgradeScrap)} 고철";
+                upgrades = $"자동 강화 {UiIcons.Scraps(awayUpgradeScrap)}";
             returnUpgrades.text = upgrades;
             returnBoss.text = awayKills + awayFails == 0 ? "" :
                 awayFails == 0 ? $"보스 격파 {awayKills}" :
@@ -849,7 +849,7 @@ namespace SpaceJunkCleaner
             {
                 int cost = state.Cost(row.Kind);
                 interactable = run.CanBuyResearch(row.Kind);
-                row.Price.text = interactable ? $"<size=17>칩 {CleanupNumber.Format(cost)}</size>" : $"칩 {CleanupNumber.Format(cost)}\n<color=#FF8C99>부족 {CleanupNumber.Format(cost - run.Chips)}</color>";
+                row.Price.text = interactable ? $"<size=17>{UiIcons.Chips(cost)}</size>" : $"{UiIcons.Chips(cost)}\n<color=#FF8C99>부족 {CleanupNumber.Format(cost - run.Chips)}</color>";
                 fill = interactable ? Violet : Rail;
                 ink = interactable ? Ink : Muted;
             }
@@ -880,7 +880,7 @@ namespace SpaceJunkCleaner
                 return;
             }
             row.Price.text = canBuy
-                ? $"+{CleanupNumber.Format(count)} 레벨\n고철 {CleanupNumber.Format(cost)}"
+                ? $"+{CleanupNumber.Format(count)} 레벨\n{UiIcons.Scraps(cost)}"
                 : $"+{CleanupNumber.Format(count)} 레벨\n<color=#FF8C99>부족 {CleanupNumber.Format(cost - run.Scrap)}</color>";
             row.Button.interactable = canBuy;
             ((Image)row.Button.targetGraphic).color = canBuy ? Mint : Rail;
@@ -1468,7 +1468,7 @@ namespace SpaceJunkCleaner
             // 뽑기는 무기 부품으로 한다(F7, 12-14 개정). 모든 무기를 가진 뒤에는 합성 재료가 되는 복제 뽑기다.
             drawButton.Button.interactable = run.CanDraw;
             string drawText = run.UnlockedCount < CleanupCombat.AuxiliaryCount
-                ? $"뽑기  부품 {CleanupNumber.Format(run.DrawCost)}" : $"복제 뽑기  부품 {CleanupNumber.Format(run.DrawCost)}";
+                ? $"뽑기  {UiIcons.Parts(run.DrawCost)}" : $"복제 뽑기  {UiIcons.Parts(run.DrawCost)}";
             PaintWeaponTile(drawButton, drawText, run.CanDraw ? Mint : Rail, null);
             PaintWeaponTile(autoButton, $"자동 뽑기 {(run.AutoDraw ? "켜짐" : "꺼짐")}", run.AutoDraw ? Lilac : Rail, null);
             PaintWeaponTile(mergeToggle, $"자동 합성 {(run.AutoMerge ? "켜짐" : "꺼짐")}", run.AutoMerge ? Lilac : Rail, null);
@@ -1851,7 +1851,7 @@ namespace SpaceJunkCleaner
             claimMission?.Invoke(view.Repeat, view.Index);
             // 받은 줄 위에서 "+N 칩/부품"이 떠오른다.
             ShowMissionFloat(missionRows[index].Claim.transform.position,
-                view.Reward == MissionReward.Chips ? $"+{CleanupNumber.Format(view.Amount)} 칩" : $"+{CleanupNumber.Format(view.Amount)} 부품",
+                view.Reward == MissionReward.Chips ? UiIcons.Chips(view.Amount, true) : UiIcons.Parts(view.Amount, true),
                 view.Reward == MissionReward.Chips ? Violet : PartsColor);
         }
 

@@ -191,8 +191,8 @@ namespace SpaceJunkCleaner
                 return "보유";
             return offer.Kind switch
             {
-                ShopOfferKind.CosmeticCells or ShopOfferKind.InstantScrap or ShopOfferKind.Booster => $"셀 {CellPrice(offer):N0}",
-                ShopOfferKind.CosmeticFragments => $"조각 {FragmentPrice(offer, run):N0}",
+                ShopOfferKind.CosmeticCells or ShopOfferKind.InstantScrap or ShopOfferKind.Booster => UiIcons.Cells(CellPrice(offer)),
+                ShopOfferKind.CosmeticFragments => UiIcons.Fragments(FragmentPrice(offer, run)),
                 ShopOfferKind.DevCharge => DevChargeEnabled ? "무료" : "",
                 _ => offer.CashOnly ? "현금 · 준비 중" : "준비 중"
             };

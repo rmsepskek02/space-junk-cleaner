@@ -504,8 +504,8 @@ namespace SpaceJunkCleaner
             DailyRewardKind.ScrapMinutes => reward.Amount % 60 == 0 ? $"고철 {reward.Amount / 60}시간분" : $"고철 {reward.Amount}분",
             DailyRewardKind.Parts => $"부품 {reward.Amount}",
             DailyRewardKind.RunChips => $"적립 칩 {reward.Amount * ChipUnit(run)}",
-            DailyRewardKind.Fragments => $"조각 {reward.Amount}",
-            _ => $"셀 {reward.Amount}"
+            DailyRewardKind.Fragments => UiIcons.Fragments(reward.Amount),
+            _ => UiIcons.Cells(reward.Amount)
         };
 
         public static string Text(CleanupRun run, DailyReward[] rewards)

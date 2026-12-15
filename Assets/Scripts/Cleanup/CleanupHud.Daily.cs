@@ -302,9 +302,9 @@ namespace SpaceJunkCleaner
             {
                 page.ExtraText.text = daily.Premium
                     ? "프리미엄 보상 줄이 열렸어요. 상자마다 보라색 보상을 더 받아요."
-                    : $"프리미엄 보상 줄 · 이번 주 상자마다 고철·조각·적립 칩을 더 받아요.\n<size=12><color=#A8C7DE>에너지 셀 {run.Wallet.Cells:N0} 보유</color></size>";
+                    : $"프리미엄 보상 줄 · 이번 주 상자마다 고철·조각·적립 칩을 더 받아요.\n<size=12><color=#A8C7DE>보유 {UiIcons.Cells(run.Wallet.Cells)}</color></size>";
                 bool can = !daily.Premium && run.Wallet.Cells >= CleanupDaily.PremiumWeeklyCells;
-                SetExtra(page.ExtraA, page.ExtraALabel, daily.Premium ? "열림" : $"셀 {CleanupDaily.PremiumWeeklyCells}로 열기", can);
+                SetExtra(page.ExtraA, page.ExtraALabel, daily.Premium ? "열림" : $"{UiIcons.Cells(CleanupDaily.PremiumWeeklyCells)}으로 열기", can);
             }
             else
             {
@@ -338,7 +338,7 @@ namespace SpaceJunkCleaner
                 {
                     int cost = daily.RerollCost;
                     bool can = cost == 0 || run.Wallet.Cells >= cost;
-                    SetExtra(row.Action, row.ActionLabel, cost == 0 ? "무료 교체" : $"교체 셀 {cost}", can);
+                    SetExtra(row.Action, row.ActionLabel, cost == 0 ? "무료 교체" : $"교체 {UiIcons.Cells(cost)}", can);
                 }
                 else
                 {

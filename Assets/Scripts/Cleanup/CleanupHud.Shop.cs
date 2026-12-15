@@ -43,6 +43,10 @@ namespace SpaceJunkCleaner
         private readonly List<ShopRow> shopRows = new();
         private (int Wardrobe, int Wallet, int Best, ShopTab Tab, ShopOffer Selected, int BoostMinutes) shopDrawn;
 
+        /// <summary>지갑 줄. 셀·조각 아이콘과 숫자 두 칸(이름 글자는 뺀다, 12-15 지갑·재화 아이콘).</summary>
+        internal static string WalletText(CleanupWallet wallet) =>
+            $"{UiIcons.Cells(wallet.Cells)}<space=1.2em>{UiIcons.Fragments(wallet.Fragments)}";
+
         public bool IsShopOpen => shopOverlay && shopOverlay.activeSelf;
 
         private void BuildShopButton()
@@ -411,7 +415,7 @@ namespace SpaceJunkCleaner
             shopDrawn = drawn;
             CleanupWardrobe wardrobe = run.Wardrobe;
             int best = run.BestStage;
-            shopWallet.text = $"에너지 셀 {run.Wallet.Cells:N0} · 외형 조각 {run.Wallet.Fragments:N0}";
+            shopWallet.text = WalletText(run.Wallet);
             // 입어 보기: 지금 입은 외형 위에 고른 외형만 바꿔 입힌다.
             shopPreview.Dress(wardrobe, best);
             if (shopSelected != null)
@@ -473,16 +477,16 @@ namespace SpaceJunkCleaner
             switch (offer.Kind)
             {
                 case ShopOfferKind.CosmeticCells:
-                    SetBuy(can ? $"셀 {CleanupShop.CellPrice(offer):N0}으로 사기" : "에너지 셀이 모자라요", can);
+                    SetBuy(can ? $"{UiIcons.Cells(CleanupShop.CellPrice(offer))}으로 사기" : "에너지 셀이 모자라요", can);
                     break;
                 case ShopOfferKind.CosmeticFragments:
-                    SetBuy(can ? $"조각 {CleanupShop.FragmentPrice(offer, run):N0}으로 교환" : "외형 조각이 모자라요", can);
+                    SetBuy(can ? $"{UiIcons.Fragments(CleanupShop.FragmentPrice(offer, run))}으로 교환" : "외형 조각이 모자라요", can);
                     break;
                 case ShopOfferKind.InstantScrap:
-                    SetBuy(can ? $"셀 {CleanupShop.CellPrice(offer):N0}으로 받기" : "에너지 셀이 모자라요", can);
+                    SetBuy(can ? $"{UiIcons.Cells(CleanupShop.CellPrice(offer))}으로 받기" : "에너지 셀이 모자라요", can);
                     break;
                 case ShopOfferKind.Booster:
-                    SetBuy(can ? $"셀 {CleanupShop.CellPrice(offer):N0}으로 켜기"
+                    SetBuy(can ? $"{UiIcons.Cells(CleanupShop.CellPrice(offer))}으로 켜기"
                         : run.Wallet.Cells < CleanupShop.CellPrice(offer) ? "에너지 셀이 모자라요"
                         : $"최대 {CleanupResearch.Duration(CleanupPrices.BoosterMaxSeconds)}까지", can);
                     break;

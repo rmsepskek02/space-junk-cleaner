@@ -27,6 +27,7 @@ namespace SpaceJunkCleaner
         private static readonly Color Short = new(1f, 0.55f, 0.6f);
         private static readonly Color EquippedTile = new(0.27f, 0.24f, 0.42f);
         private static readonly Color PartsColor = new(1f, 0.72f, 0.36f);
+        private static readonly Color CellsColor = new(0.55f, 0.88f, 1f);
         // 레벨 글자 색. 특성 단계(기본, Lv.3, Lv.6, Lv.9)마다 바뀌고 Lv.12부터 금색.
         private static readonly Color[] GradeColors =
         {
@@ -75,6 +76,10 @@ namespace SpaceJunkCleaner
         private readonly Image soundIcon;
         private readonly Image musicIcon;
         private readonly RectTransform partsIcon;
+        // 에너지 셀. 부품 왼쪽에 아이콘과 줄인 숫자로 둔다(12-15 지갑·재화 아이콘).
+        private readonly TextMeshProUGUI cells;
+        private readonly RectTransform cellsIcon;
+        private int cellsDrawn = -1;
         private int awayDraws;
         private int awayMerges;
         private readonly UnityAction<int, CleanupWeapon> equip;
@@ -183,6 +188,15 @@ namespace SpaceJunkCleaner
             partsIcon = AddIcon(top, UiArt.IconParts, new Vector2(1f, 1f), new Vector2(-120f, -28f));
             if (partsIcon)
                 partsIcon.sizeDelta = new Vector2(26f, 26f);
+            cells = AddLabel(top, "", 20, CellsColor, TextAlignmentOptions.Right, 1f, -44f, -12f, bold: true);
+            cells.rectTransform.name = "Cells HUD";
+            cellsIcon = AddIcon(top, UiArt.IconCell, new Vector2(1f, 1f), new Vector2(-200f, -28f));
+            if (cellsIcon)
+                cellsIcon.sizeDelta = new Vector2(26f, 26f);
+            // 스테이지 글자는 오른쪽 재화와 겹치지 않게 Refresh에서 오른쪽 끝을 맞추고, 길면 글자를 줄인다(AND-T14).
+            stage.enableAutoSizing = true;
+            stage.fontSizeMin = 14;
+            stage.fontSizeMax = 26;
             progress = AddLabel(top, "", 17, Color.white, TextAlignmentOptions.Left, 1f, -72f, -48f);
             RectTransform progressRail = AddPanel("Progress rail", top, UiArt.BarRail ? Color.white : Rail, UiArt.BarRail);
             StretchRow(progressRail, 1f, -93f, -81f, 16f);
@@ -565,6 +579,9 @@ namespace SpaceJunkCleaner
             AnimateOfflineReward(Time.unscaledDeltaTime);
             TickResetConfirm(Time.unscaledDeltaTime);
             AnimateBossBar(delta);
+            // 셀이 오르내리면(상점·임무 상자·업적) 위쪽 셀 숫자를 바로 고친다.
+            if (lastRun != null && lastRun.Wallet.Version != cellsDrawn)
+                Refresh(lastRun, lastStalled);
             if (chipGainTime >= 0f)
             {
                 chipGainTime += delta;
@@ -737,6 +754,14 @@ namespace SpaceJunkCleaner
             parts.rectTransform.offsetMax = new Vector2(-partsRight, parts.rectTransform.offsetMax.y);
             if (partsIcon)
                 partsIcon.anchoredPosition = new Vector2(-partsRight - parts.preferredWidth - 4f, partsIcon.anchoredPosition.y);
+            cells.text = CleanupNumber.Format(run.Wallet.Cells);
+            cellsDrawn = run.Wallet.Version;
+            float cellsRight = partsRight + parts.preferredWidth + 4f + (partsIcon ? partsIcon.sizeDelta.x : 0f) + 14f;
+            cells.rectTransform.offsetMax = new Vector2(-cellsRight, cells.rectTransform.offsetMax.y);
+            float cellsLeft = cellsRight + cells.preferredWidth + 4f + (cellsIcon ? cellsIcon.sizeDelta.x : 0f);
+            if (cellsIcon)
+                cellsIcon.anchoredPosition = new Vector2(-cellsRight - cells.preferredWidth - 4f, cellsIcon.anchoredPosition.y);
+            stage.rectTransform.offsetMax = new Vector2(-(cellsLeft + 10f), stage.rectTransform.offsetMax.y);
             string count = $"{run.ClearedDebris} / {run.TotalDebris}";
             progress.text = stalled ? $"경로 없음  {count}" :
                 run.Farming ? $"<color=#FF8C99>반복 청소</color>  {count}" : $"청소  {count}";
@@ -1700,6 +1725,8 @@ namespace SpaceJunkCleaner
             missionFloatLabel = missionFloat.gameObject.AddComponent<TextMeshProUGUI>();
             missionFloatLabel.font = UiFonts.BoldOutline;
             missionFloatLabel.fontSize = 26;
+            if (UiIcons.Asset)
+                missionFloatLabel.spriteAsset = UiIcons.Asset;
             missionFloatLabel.alignment = TextAlignmentOptions.Center;
             missionFloatLabel.textWrappingMode = TextWrappingModes.NoWrap;
             missionFloatLabel.raycastTarget = false;
@@ -1974,6 +2001,9 @@ namespace SpaceJunkCleaner
             label.alignment = alignment;
             label.textWrappingMode = TextWrappingModes.NoWrap;
             label.overflowMode = TextOverflowModes.Overflow;
+            // 재화 아이콘 태그(<sprite name="cell">)를 쓸 수 있게 한다(12-15 지갑·재화 아이콘).
+            if (UiIcons.Asset)
+                label.spriteAsset = UiIcons.Asset;
             label.text = content;
             label.raycastTarget = false;
             return label;

@@ -299,7 +299,7 @@ namespace SpaceJunkCleaner
             if (wardrobeWalletDrawn != run.Wallet.Version)
             {
                 wardrobeWalletDrawn = run.Wallet.Version;
-                wardrobeWallet.text = $"에너지 셀 {run.Wallet.Cells:N0} · 외형 조각 {run.Wallet.Fragments:N0}";
+                wardrobeWallet.text = WalletText(run.Wallet);
             }
             CleanupWardrobe wardrobe = run.Wardrobe;
             int best = run.BestStage;

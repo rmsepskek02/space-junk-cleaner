@@ -3,7 +3,8 @@
     "rootNamespace": "SpaceJunkCleaner.Tests",
     "references": [
         "SpaceJunkCleaner",
-        "UnityEngine.TestRunner"
+        "UnityEngine.TestRunner",
+        "Unity.TextMeshPro"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

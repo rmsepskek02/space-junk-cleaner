@@ -265,9 +265,9 @@ namespace SpaceJunkCleaner
         {
             var parts = new List<string>();
             if (achievement.Cells > 0 && !skipCells)
-                parts.Add($"셀 {achievement.Cells}");
+                parts.Add(UiIcons.Cells(achievement.Cells));
             if (achievement.Fragments > 0 && !skipFragments)
-                parts.Add($"조각 {achievement.Fragments}");
+                parts.Add(UiIcons.Fragments(achievement.Fragments));
             if (achievement.Honor != null)
                 parts.Add($"칭호 「{achievement.Honor}」");
             return string.Join(" · ", parts);

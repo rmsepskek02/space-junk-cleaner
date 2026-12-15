@@ -80,9 +80,9 @@ namespace SpaceJunkCleaner
             AchievementClaimed?.Invoke(achievement.Id);
             var lines = new List<string>();
             if (achievement.Cells > 0)
-                lines.Add($"+{achievement.Cells} 셀");
+                lines.Add($"{UiIcons.Cell}+{achievement.Cells}");
             if (achievement.Fragments > 0)
-                lines.Add($"+{achievement.Fragments} 조각");
+                lines.Add($"{UiIcons.Fragment}+{achievement.Fragments}");
             if (achievement.Honor != null)
                 lines.Add($"칭호 「{achievement.Honor}」");
             ShowMissionFloat(missionRows[index].Claim.transform.position, string.Join("\n", lines), Gold);

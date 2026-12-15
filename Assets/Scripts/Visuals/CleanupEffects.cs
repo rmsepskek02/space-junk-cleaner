@@ -57,6 +57,7 @@ namespace SpaceJunkCleaner
 
         /// <summary>레이저 그림이 있으면 true. 없으면 호출자가 기존 막대 빔을 그린다.</summary>
         public bool HasLaserArt => CleanupArt.FxBeam;
+        private bool reducedSkip;
 
         private struct Particle
         {
@@ -380,6 +381,10 @@ namespace SpaceJunkCleaner
         private void Spawn(Kind kind, Sprite sprite, int order, Vector3 position, float rotation, Particle particle)
         {
             if (!sprite)
+                return;
+            // 연출 줄이기(설정, 12-15): 파편·불꽃·색종이·반짝이 입자를 하나 걸러 하나만 만든다.
+            if (kind is Kind.Shard or Kind.Spark or Kind.Confetti or Kind.Sparkle && CleanupSettings.Current.ReduceEffects &&
+                (reducedSkip = !reducedSkip))
                 return;
             if (!pools.TryGetValue(kind, out Stack<SpriteRenderer> pool))
                 pools[kind] = pool = new Stack<SpriteRenderer>();

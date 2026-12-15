@@ -48,12 +48,7 @@ namespace SpaceJunkCleaner
             openGoogleAccount = openGoogle;
             usingGoogleSave = isGoogle;
 
-            (Button button, _) = AddButton(safeAreaRoot, "Account button", Rail, ShowAccount);
-            var entry = (RectTransform)button.transform;
-            entry.anchorMin = entry.anchorMax = entry.pivot = Vector2.one;
-            entry.sizeDelta = new Vector2(54f, 44f);
-            entry.anchoredPosition = new Vector2(-14f, -182f);
-            AddLabel(entry, "계정", 16, Color.white, TextAlignmentOptions.Center, 0.5f, -14f, 14f, bold: true);
+            // 12-15: HUD "계정" 버튼은 "설정" 버튼으로 바뀌었다. 계정 창은 설정 창의 "계정 관리"로 연다(CleanupHud.Settings).
 
             RectTransform dim = AddPanel("Account overlay", safeAreaRoot, new Color(0.02f, 0.04f, 0.07f, 0.8f));
             dim.anchorMin = Vector2.zero;
@@ -112,6 +107,8 @@ namespace SpaceJunkCleaner
 
         public void RefreshAccountPanel()
         {
+            if (settingsAccountStatus && IsSettingsOpen)
+                settingsAccountStatus.text = AccountSummary();
             if (!accountOverlay || !accountOverlay.activeSelf)
                 return;
 

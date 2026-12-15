@@ -121,6 +121,10 @@ namespace SpaceJunkCleaner
                 return;
             }
 
+            // 설정 창의 프레임·화면 꺼짐 방지(12-15).
+            CleanupSettings.Current.ApplyDisplay();
+            CleanupSettings.Changed += OnSettingsChanged;
+
             // 시작 제목 화면. 가장 먼저 만들어 HUD와 오프라인 정산 화면을 덮는다(약 2초, 누르면 사라짐).
             splash = new GameObject("Cleanup splash").AddComponent<CleanupSplash>();
             splash.transform.SetParent(transform, false);
@@ -193,6 +197,7 @@ namespace SpaceJunkCleaner
             HookDaily();
             HookAchievements();
             hud.ConfigureQa(QaJump, QaStrengthen, QaResources, QaWeapons, QaRewind, QaResetHints);
+            hud.ConfigureSettings(ReplayHints, ResetProgress);
             var authentication = PlayGamesAuthentication.Instance;
             bool requiresLogin = authentication && (restored == null || saveSlots.ActivePlayer.Length == 0);
             hud.BuildAccountPanel(requiresLogin, splash, () =>
@@ -229,7 +234,7 @@ namespace SpaceJunkCleaner
             reveal.GradeColor = CleanupHud.GradeColor;
             reveal.Arrived += hud.WeaponArrived;
             reveal.Blocked = () => celebration.IsShowing || SplashShowing || hud.IsReturnSummaryOpen || hud.IsOfflineRewardDelivering ||
-                travelMapPending || hud.IsTravelMapOpen || hud.IsMissionOpen || hud.IsShopOpen || hud.IsOddsOpen || hud.IsQaOpen;
+                travelMapPending || hud.IsTravelMapOpen || hud.IsMissionOpen || hud.IsShopOpen || hud.IsOddsOpen || hud.IsQaOpen || hud.IsSettingsOpen;
             // 오프라인에서 보스를 격파했으면 복귀 요약을 닫은 뒤 배너만 짧게 띄운다(F8).
             hud.SummaryClosed += lastBoss =>
             {
@@ -350,6 +355,8 @@ namespace SpaceJunkCleaner
             if (phase == Phase.Warping)
                 return;
             FollowRobot(snap: false);
+            if (shakeTime > 0f && CleanupSettings.Current.ReduceEffects)
+                shakeTime = 0f;
             if (shakeTime > 0f)
             {
                 // 보스 격파 화면 흔들림 0.3초.
@@ -798,7 +805,8 @@ namespace SpaceJunkCleaner
             RemoveDebrisView(coordinate);
             Vector3 position = ToWorld(coordinate);
             effects.PlayBreak(position, kind);
-            effects.PlayScrap(position, reward);
+            if (!CleanupSettings.Current.HideNumbers)
+                effects.PlayScrap(position, reward);
             CleanupAudio.Play(CleanupAudio.BreakSound(kind));
             CleanupAudio.Play(Sfx.Scrap);
         }
@@ -1484,8 +1492,15 @@ namespace SpaceJunkCleaner
             return Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(.5f, .5f), size, 0, SpriteMeshType.FullRect);
         }
 
+        private void OnSettingsChanged()
+        {
+            CleanupSettings.Current.ApplyDisplay();
+            hud?.RefreshAudioToggles();
+        }
+
         private void OnDestroy()
         {
+            CleanupSettings.Changed -= OnSettingsChanged;
             ReleaseSprite(pixel);
             ReleaseSprite(debrisSprite);
             ReleaseSprite(hullSprite);

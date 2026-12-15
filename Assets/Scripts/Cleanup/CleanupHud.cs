@@ -314,6 +314,7 @@ namespace SpaceJunkCleaner
             gainDim.gameObject.SetActive(false);
 
             // 오프라인 정산을 여러 프레임에 나눠 계산하는 동안 보여 준다.
+            BuildSettingsButton();
             BuildMissionWindow();
             BuildShopWindow();
             BuildOddsWindow();
@@ -550,6 +551,7 @@ namespace SpaceJunkCleaner
             AnimateWardrobe(delta);
             TickBooster();
             AnimateOfflineReward(Time.unscaledDeltaTime);
+            TickResetConfirm(Time.unscaledDeltaTime);
             AnimateBossBar(delta);
             if (chipGainTime >= 0f)
             {

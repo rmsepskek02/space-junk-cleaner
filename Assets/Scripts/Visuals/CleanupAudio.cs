@@ -18,14 +18,12 @@ namespace SpaceJunkCleaner
     /// <summary>
     /// 효과음과 배경음악. 소리는 ArtSource/Audio/make-audio.py로 직접 합성한 WAV(Resources/Audio)다.
     /// 효과음 통로 여러 개를 돌려 쓰고, 자주 나는 소리(사격·고철·파괴)는 짧은 간격 안에 다시 내지 않으며 음높이를 조금씩 흔든다.
-    /// 효과음·배경음악 켜기/끄기는 기기에 남긴다. 게임 규칙에는 관여하지 않는다.
+    /// 볼륨과 음소거는 설정(<see cref="CleanupSettings"/>, 기기 저장)을 따른다. 게임 규칙에는 관여하지 않는다.
     /// </summary>
     internal sealed class CleanupAudio : MonoBehaviour
     {
         private const int Voices = 12;
         private const float MusicVolume = 0.5f;
-        private const string SfxKey = "audio_sfx_on";
-        private const string MusicKey = "audio_bgm_on";
 
         // 소리별 파일 이름, 음량, 다시 낼 수 있는 최소 간격(초), 음높이 흔들림.
         // 음량 기준(11-29 조정). 배경음악(0.5) 실효 크기 약 0.10에 맞춰, 자주 겹치는 전투 소리는 그 절반 아래,
@@ -76,10 +74,10 @@ namespace SpaceJunkCleaner
         private int nextVoice;
 
         public static CleanupAudio Instance { get; private set; }
-        public bool SfxOn { get; private set; }
+        public bool SfxOn => CleanupSettings.Current.SfxOn;
         /// <summary>잠시 효과음을 막는다(저장하지 않음). 시작 화면이 덮는 동안 배경음악만 들리게 한다.</summary>
         public bool Muted { get; set; }
-        public bool MusicOn { get; private set; }
+        public bool MusicOn => CleanupSettings.Current.MusicOn;
         /// <summary>검증용. 지금까지 실제로 재생한 효과음 수.</summary>
         public Dictionary<Sfx, int> PlayCounts { get; } = new();
 
@@ -101,15 +99,24 @@ namespace SpaceJunkCleaner
             music.clip = Resources.Load<AudioClip>("Audio/bgm_space_cleanup");
             music.loop = true;
             music.playOnAwake = false;
-            music.volume = MusicVolume;
-            SfxOn = Load(SfxKey);
-            MusicOn = Load(MusicKey);
-            if (MusicOn && music.clip)
+            CleanupSettings.Changed += ApplySettings;
+            ApplySettings();
+        }
+
+        /// <summary>설정의 배경음 볼륨·음소거를 적용한다. 효과음은 낼 때마다 설정 볼륨을 곱한다.</summary>
+        private void ApplySettings()
+        {
+            CleanupSettings settings = CleanupSettings.Current;
+            music.volume = MusicVolume * settings.MusicLevel;
+            if (settings.MusicOn && music.clip && !music.isPlaying)
                 music.Play();
+            else if (!settings.MusicOn && music.isPlaying)
+                music.Stop();
         }
 
         private void OnDestroy()
         {
+            CleanupSettings.Changed -= ApplySettings;
             if (Instance == this)
                 Instance = null;
         }
@@ -129,53 +136,20 @@ namespace SpaceJunkCleaner
             AudioSource voice = voices[nextVoice];
             nextVoice = (nextVoice + 1) % Voices;
             voice.pitch = 1f + Random.Range(-jitter, jitter);
-            voice.PlayOneShot(clip, baseVolume * volume);
+            voice.PlayOneShot(clip, baseVolume * volume * CleanupSettings.Current.SfxLevel);
             PlayCounts[sound] = PlayCounts.TryGetValue(sound, out int count) ? count + 1 : 1;
         }
 
+        /// <summary>HUD 효과음 아이콘: 음소거 켜기·끄기(볼륨은 기억한다).</summary>
         public void ToggleSfx()
         {
-            SfxOn = !SfxOn;
-            Save(SfxKey, SfxOn);
+            CleanupSettings.Current.ToggleSfx();
             if (SfxOn)
                 PlayInternal(Sfx.Click, 1f);
         }
 
-        public void ToggleMusic()
-        {
-            MusicOn = !MusicOn;
-            Save(MusicKey, MusicOn);
-            if (MusicOn && music.clip)
-                music.Play();
-            else
-                music.Stop();
-        }
-
-        // 설정 저장은 기기의 PlayerPrefs. 읽지 못하면 켜진 것으로 본다.
-        private static bool Load(string key)
-        {
-            try
-            {
-                return PlayerPrefs.GetInt(key, 1) == 1;
-            }
-            catch (System.Exception)
-            {
-                return true;
-            }
-        }
-
-        private static void Save(string key, bool on)
-        {
-            try
-            {
-                PlayerPrefs.SetInt(key, on ? 1 : 0);
-                PlayerPrefs.Save();
-            }
-            catch (System.Exception)
-            {
-                // 저장하지 못해도 이번 실행에서는 바뀐 설정을 쓴다.
-            }
-        }
+        /// <summary>HUD 배경음 아이콘: 음소거 켜기·끄기(볼륨은 기억한다).</summary>
+        public void ToggleMusic() => CleanupSettings.Current.ToggleMusic();
 
         public static Sfx BreakSound(CleanupBalance.DebrisKind kind) => kind switch
         {

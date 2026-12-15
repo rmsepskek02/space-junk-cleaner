@@ -37,7 +37,9 @@ namespace SpaceJunkCleaner
         internal static bool CanAutoWrite(string confirmed, string remoteFingerprint) =>
             string.Equals(confirmed, remoteFingerprint ?? "", StringComparison.Ordinal);
 
-        internal static async Task<(CleanupSaveData remote, string fingerprint)> Synchronize(CleanupSaveData local, bool automatic = false, bool compareChangedRecord = false)
+        /// <param name="overwrite">설정 창 저장 초기화(12-15): 원격이 더 앞선 진행이어도 local로 덮어쓴다.</param>
+        internal static async Task<(CleanupSaveData remote, string fingerprint)> Synchronize(CleanupSaveData local, bool automatic = false, bool compareChangedRecord = false,
+            bool overwrite = false)
         {
             var auth = AuthenticationService.Instance;
             string player = auth.PlayerId;
@@ -68,14 +70,14 @@ namespace SpaceJunkCleaner
                         Acknowledge(player, remoteFingerprint);
                         return (null, remoteFingerprint);
                     }
-                    if (PreferRemote(local, remote) || (automatic && !compareChangedRecord && !CanAutoWrite(confirmed, remoteFingerprint)))
+                    if (!overwrite && (PreferRemote(local, remote) || (automatic && !compareChangedRecord && !CanAutoWrite(confirmed, remoteFingerprint))))
                         return (remote, remoteFingerprint);
                     if (string.IsNullOrEmpty(serverItem.writeLock))
                         throw new InvalidOperationException("Cloud Save did not return a write lock.");
                 }
                 if (local == null)
                     return (null, null);
-                if (automatic && serverItem == null && !CanAutoWrite(confirmed, null))
+                if (!overwrite && automatic && serverItem == null && !CanAutoWrite(confirmed, null))
                     return (null, null);
 
                 // Omit writeLock when creating the record. An existing record must use its current lock.

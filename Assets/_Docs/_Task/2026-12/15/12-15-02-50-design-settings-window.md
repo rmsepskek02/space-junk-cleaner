@@ -43,3 +43,29 @@
 - 설정 버튼(계정 자리)으로 설정 창이 열리고, 모든 항목이 동작하며 앱을 다시 켜도 값이 유지된다.
 - HUD 아이콘 음소거와 슬라이더 볼륨이 맞물린다. 저장 초기화 뒤 1-1 새 진행으로 시작한다.
 - 전체 EditMode·PlayMode 통과, 테스트 문서에 화면 케이스 추가.
+
+## 2026-12-15 구현 Plan (클라우드 Claude)
+
+- 사용자 지시: "설정 창 구현 시작하자." 범위는 위 합의 그대로.
+- 코드 확인 뒤 세부 결정(합의 범위 안):
+  - 떠오르는 숫자는 잔해를 치울 때의 고철 숫자뿐이다(피해 숫자는 없다). "숫자 끄기"는 고철 숫자를 끈다. 보급 상자 "+1 부품", "치명타!"는 그대로.
+  - 계정 창(`CleanupHud.Account.cs`)은 첫 실행 로그인 화면에서도 쓰이므로 동작 코드를 그대로 둔다. HUD "계정" 버튼을 "설정" 버튼으로 바꾸고, 설정 창 계정 구역에 계정 상태 줄과 "계정 관리" 버튼(기존 계정 창 열기)을 둔다. 계정이 없는 빌드(에디터 등)에서는 구역을 숨긴다.
+  - 저장 초기화의 클라우드 덮어쓰기: `CleanupCloudSave.Synchronize`는 앞선 진행(원격)을 우선하므로 덮어쓰기 인자를 더한다. Google 계정 저장을 쓰는 중이면 클라우드를 먼저 새 진행으로 덮고, 성공했을 때만 기기 저장을 지운다(실패하면 초기화하지 않고 안내). 게스트 저장이면 기기만 지운다. 실기기 확인은 Codex.
+  - 볼륨 슬라이더는 uGUI `Slider`에 기존 막대 그림(BarRail·BarFill)을 쓴다. 스위치는 "켜짐/꺼짐" 글자 버튼, 프레임은 30·60 두 버튼. 새 그림은 만들지 않는다.
+  - 연출 줄이기: 화면 흔들림 끔, 파편·불꽃·반짝이 입자를 하나 걸러 하나만 만든다.
+  - 정보 구역 주소·메일 칸: `CleanupLinks`(Assets/Scripts/Cleanup/CleanupLinks.cs)의 상수 세 개. 비어 있으면 줄을 숨긴다.
+- 순서.
+  1. `CleanupSettings`(설정 값, PlayerPrefs, 이전 켜기 값 이행)와 테스트.
+  2. 소리: 볼륨·음소거를 `CleanupAudio`에 적용, HUD 아이콘 = 음소거.
+  3. 프레임·화면 꺼짐 방지·연출 줄이기·숫자 끄기 적용.
+  4. 설정 창(스크롤, 소리 → 화면·연출 → 계정 → 안내·저장 → 정보), "계정" 버튼 자리에 "설정".
+  5. 말풍선 다시 보기, 저장 초기화(확인 두 번, 두 번째 3초 뒤).
+  6. 전체 EditMode·PlayMode, 테스트 문서, 결과 기록.
+
+## 2026-12-15 검증 결과 (클라우드 Claude)
+
+- 구현: `CleanupSettings`(PlayerPrefs, 이전 `audio_sfx_on`·`audio_bgm_on` 이행), `CleanupAudio` 볼륨·음소거, 프레임·화면 꺼짐 방지(`ApplyDisplay`), 연출 줄이기(흔들림 끔, 파편·불꽃·색종이·반짝이 절반), 고철 숫자 끄기, 설정 창(`CleanupHud.Settings.cs`, 처음 열 때 만든다), 말풍선 다시 보기·저장 초기화(`CleanupPrototype.Settings.cs`), 클라우드 덮어쓰기 인자(`CleanupCloudSave.Synchronize(..., overwrite: true)`).
+- HUD "계정" 버튼 → "설정" 버튼(같은 자리). 계정 창 동작 코드는 그대로이고, 설정 창 계정 구역의 "계정 관리"로 연다. 계정 기능이 없는 빌드에서는 계정 구역을 만들지 않는다.
+- 자동 테스트: `SettingsTests` 5개(기본값, 이전 켜기 값 이행, 음소거·볼륨 기억·슬라이더 0, 저장·복원, 말풍선 초기화 범위), `SettingsPlayTests` 1개(Main 씬에서 설정 버튼 → 창, 슬라이더 → 값, 말풍선 다시 보기, 게스트 저장 초기화 확인 두 번·3초 대기 → 1-1). EditMode 전체 362 중 354 통과·0 실패·8 건너뜀, PlayMode 9/9 통과.
+- Codex 할 일 위치: 정보 구역 주소·메일은 `Assets/Scripts/Cleanup/CleanupLinks.cs`의 `TermsUrl`·`PrivacyUrl`·`ContactEmail`. 알림 스위치는 `CleanupSettings.NotificationsAvailable`을 true로 바꾸면 보인다(값은 `CleanupSettings.Notifications`).
+- 남은 항목: 화면 배치·소리·프레임·화면 꺼짐·연출 확인과 계정 구역·클라우드 초기화 실기기 확인은 [테스트 문서](../../../Test/2026-12/15/12-15-09-04-settings-window-test.md). E 구역(계정·클라우드)은 Codex.

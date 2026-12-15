@@ -11,9 +11,12 @@ namespace SpaceJunkCleaner
     internal sealed partial class CleanupPrototype
     {
         /// <summary>QA 동작을 적용한다. 정산 중이거나 QA를 쓸 수 없는 빌드면 false.</summary>
-        public bool ApplyQa(Action<CleanupSaveData> change)
+        public bool ApplyQa(Action<CleanupSaveData> change) => CleanupQa.Enabled && ReloadWith(change);
+
+        /// <summary>지금 진행을 저장 데이터로 받아 change로 고친 뒤 다시 읽는다. 정산 중이면 false.</summary>
+        private bool ReloadWith(Action<CleanupSaveData> change)
         {
-            if (!CleanupQa.Enabled || run == null || settling != null)
+            if (run == null || settling != null)
                 return false;
             long now = UtcNow();
             CleanupSaveData data = CleanupSave.Capture(run, grid, new List<UnityEngine.Vector2Int>(removed), cell, now);

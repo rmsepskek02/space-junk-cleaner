@@ -878,14 +878,10 @@ namespace SpaceJunkCleaner
         public bool AutoBuyUpgrades()
         {
             double before = Scrap;
-            int levelsBefore = 0;
-            foreach (int level in Upgrades.Levels)
-                levelsBefore += level;
+            int levelsBefore = Upgrades.TotalLevels;
             Scrap = Upgrades.BuyCheapestUntilBroke(Scrap);
             bool bought = Scrap < before;
-            int levelsAfter = 0;
-            foreach (int level in Upgrades.Levels)
-                levelsAfter += level;
+            int levelsAfter = Upgrades.TotalLevels;
             Missions.Add(MissionStat.Upgrades, levelsAfter - levelsBefore);
             NoteDaily(DailyStat.Upgrades, levelsAfter - levelsBefore);
             if (bought && Farming)

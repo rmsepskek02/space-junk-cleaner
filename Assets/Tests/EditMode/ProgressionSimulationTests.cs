@@ -163,6 +163,148 @@ namespace SpaceJunkCleaner.Tests
                 : chapter.ToString();
         }
 
+// 타겟 유저 모델(7일 곡선 설계 3절 + 보완): 귀환은 접속 중에만, 오프라인 정산은 상한까지만.
+        // 성실 유저 하루 4접속(08:00·12:30·18:30·22:30), 일반 유저 하루 2접속(08:00·22:30)·1접속(21:00).
+        // 각 접속 15분. 연구는 자동 강화 장치 → 장기 정산 우선 → 기존 8종 중 가장 싼 것부터.
+        // 무료 보상(임무·일일 상자)은 아직 넣지 않았다. 기준 측정용이며 수치는 바꾸지 않는다.
+        private static string SimulateTargetUser(string label, double[] sessionHours, double daysLimit, int stopAfter)
+        {
+            var seed = new CleanupSaveData
+            {
+                version = CleanupSave.Version, stage = 1, drawSeed = TestRuns.DrawSeed, autoDraw = true, autoMerge = true,
+                removed = new Vector2Int[0], auxiliary = new[] { CleanupWeapon.Laser, CleanupWeapon.Laser },
+                research = new int[CleanupResearch.Count],
+            };
+            CleanupGrid grid = CleanupStage.Build(1);
+            var run = new CleanupRun(seed, grid.Remaining);
+            var removed = new List<Vector2Int>();
+            Vector2Int cell = run.Info.StartCell;
+            var arrivals = new List<string>();
+            int reachedChapter = 0, bossFails = 0, best = run.BestStage, bestAtLastSession = best;
+            double realSeconds = 0d, lastProgressReal = 0d, maxStallHours = 0d, settleLossHours = 0d;
+            var failTimes = new List<double>();
+            var clock = Stopwatch.StartNew();
+            string stopReason = $"실제 날짜 상한 {daysLimit}일";
+
+            void Note()
+            {
+                int chapter = CleanupStage.ChapterOf(run.BestStage);
+                for (int c = reachedChapter + 1; c <= chapter; c++)
+                    arrivals.Add($"챕터 {c}: {realSeconds / 86400d:0.00}일 (귀환 {run.Returns}, 보스 실패 {bossFails})");
+                reachedChapter = System.Math.Max(reachedChapter, chapter);
+            }
+
+            void Play(double seconds)
+            {
+                run.AutoBuyUpgrades();
+                var session = new CleanupOffline.Session(grid, run, removed, cell, seconds);
+                session.Step(double.PositiveInfinity);
+                grid = session.Grid;
+                cell = session.Cell;
+                for (int i = 0; i < session.Result.BossFails; i++)
+                    failTimes.Add(realSeconds / 3600d);
+                bossFails += session.Result.BossFails;
+                if (run.InBossFight && grid.HasBoss &&
+                    (grid.Remaining != CleanupStage.Build(run.Stage, run.LayoutVersion).Remaining || removed.Count > 0))
+                {
+                    grid = CleanupStage.Build(run.Stage, run.LayoutVersion);
+                    run.RestartStage(grid.Remaining);
+                    removed.Clear();
+                    cell = run.Info.StartCell;
+                }
+                if (run.BestStage > best)
+                {
+                    best = run.BestStage;
+                    maxStallHours = System.Math.Max(maxStallHours, (realSeconds - lastProgressReal) / 3600d);
+                    lastProgressReal = realSeconds;
+                    Note();
+                }
+            }
+
+            void BuyResearch()
+            {
+                if (!run.Research.HasAutoUpgrade)
+                    run.TryBuyResearch(ResearchKind.AutoUpgrade);
+                if (!run.Research.HasAutoUpgrade)
+                    return;
+                while (run.CanBuyResearch(ResearchKind.LongSettle) && run.TryBuyResearch(ResearchKind.LongSettle))
+                {
+                }
+                while (true)
+                {
+                    ResearchKind? cheapest = null;
+                    foreach (ResearchKind kind in Spendable)
+                        if (run.CanBuyResearch(kind) && (cheapest == null || run.Research.Cost(kind) < run.Research.Cost(cheapest.Value)))
+                            cheapest = kind;
+                    if (cheapest == null)
+                        break;
+                    run.TryBuyResearch(cheapest.Value);
+                }
+            }
+
+            Note();
+            double previousSessionEnd = -1d;
+            for (int day = 0; day < daysLimit && run.BestStage <= stopAfter; day++)
+            {
+                foreach (double hour in sessionHours)
+                {
+                    if (run.BestStage > stopAfter || clock.Elapsed.TotalSeconds > WallLimitSeconds)
+                        break;
+                    double sessionStart = day * 86400d + hour * 3600d;
+                    if (previousSessionEnd >= 0d)
+                    {
+                        double gap = sessionStart - previousSessionEnd;
+                        double settled = System.Math.Min(gap, run.Research.OfflineCapSeconds);
+                        settleLossHours += (gap - settled) / 3600d;
+                        realSeconds = sessionStart;
+                        Play(settled);
+                    }
+                    else
+                    {
+                        realSeconds = sessionStart;
+                    }
+                    // 접속 중 귀환: 지난 접속 뒤 최고 스테이지가 안 올랐으면 귀환해 연구를 산다.
+                    if (run.BestStage <= bestAtLastSession && run.CanReturn)
+                    {
+                        grid = CleanupStage.Build(1);
+                        run.Return(grid.Remaining);
+                        removed.Clear();
+                        cell = run.Info.StartCell;
+                        BuyResearch();
+                        lastProgressReal = realSeconds;
+                    }
+                    realSeconds = sessionStart + 15d * 60d;
+                    Play(15d * 60d);
+                    bestAtLastSession = run.BestStage;
+                    previousSessionEnd = realSeconds;
+                }
+            }
+            if (run.BestStage > stopAfter)
+                stopReason = "목표 도달";
+            double retryInterval = failTimes.Count > 1
+                ? (failTimes[failTimes.Count - 1] - failTimes[0]) / (failTimes.Count - 1)
+                : 0d;
+            var text = new StringBuilder();
+            text.AppendLine($"[{label}] {stopReason}: 실제 {realSeconds / 86400d:0.00}일, 최고 스테이지 {run.BestStage}, 귀환 {run.Returns}, " +
+                $"보스 실패 {bossFails}, 재도전 간격 평균 {retryInterval:0.0}시간, 최장 정체 {maxStallHours:0.0}시간, 정산 손해 누적 {settleLossHours:0.0}시간, " +
+                $"장기 정산 Lv {run.Research.Level(ResearchKind.LongSettle)}");
+            foreach (string line in arrivals)
+                text.AppendLine(line);
+            return text.ToString();
+        }
+
+        [Test]
+        public void SimulateTargetUsers()
+        {
+            var clock = Stopwatch.StartNew();
+            var text = new StringBuilder();
+            text.Append(SimulateTargetUser("성실 하루 4접속", new[] { 8d, 12.5d, 18.5d, 22.5d }, 30, CleanupJourney.FinalStage));
+            text.Append(SimulateTargetUser("일반 하루 2접속", new[] { 8d, 22.5d }, 30, CleanupJourney.FinalStage));
+            text.Append(SimulateTargetUser("일반 하루 1접속", new[] { 21d }, 30, CleanupJourney.FinalStage));
+            TestContext.WriteLine(text.ToString());
+            UnityEngine.Debug.Log($"[SIM-TARGET] 계산 {clock.Elapsed.TotalSeconds:0}초\n{text}");
+        }
+
         [Test]
         public void SimulateSolarPatrol([Values(600d)] double hours)
         {

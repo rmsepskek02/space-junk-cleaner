@@ -26,6 +26,7 @@ namespace SpaceJunkCleaner
         };
 
         public int Level(UpgradeKind kind) => levels[(int)kind];
+        public int TotalLevels => levels[0] + levels[1] + levels[2] + levels[3];
         public int[] Levels => (int[])levels.Clone();
 
         public void Restore(int[] saved)

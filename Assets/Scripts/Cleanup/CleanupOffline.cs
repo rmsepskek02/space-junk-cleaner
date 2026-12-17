@@ -78,6 +78,16 @@ namespace SpaceJunkCleaner
             private CleanupBossFight fight;
             // 출격 부스터를 마지막으로 줄인 시각. 정산한 시간만큼 부스터도 함께 줄어든다.
             private double boostClock;
+            // 예산 검사(C): Step 예산을 사격 반복 안에서도 확인해, 넘으면 같은 목표를 다음 Step에서 이어 쏜다.
+            private double stepBudgetMs = double.PositiveInfinity;
+            private Vector2Int? resumeTarget;
+            private CleanupGrid resumeGrid;
+            private bool lastBudgetOut;
+            // 자동 소비 캐시(A): 소비 결과가 정해지는 입력이 지난 호출 뒤 그대로면 다시 부르지 않는다.
+            private bool spendCacheValid;
+            private double spendScrap;
+            private int spendParts, spendDrawCount, spendOwned, spendMergeable;
+            private bool spendPreparing, spendFarming, spendAutoDraw, spendAutoMerge, spendAutoUpgrades;
 
             /// <summary>healClock부터 to까지 보스를 회복시킨다(남은 드론, 폭주).</summary>
             private void Heal(CleanupGrid grid, double to)
@@ -125,6 +135,7 @@ namespace SpaceJunkCleaner
             /// <summary>최대 budgetMs 동안 계산한다. 정산이 끝났으면 true.</summary>
             public bool Step(double budgetMs)
             {
+                stepBudgetMs = budgetMs;
                 watch.Restart();
                 while (!Done && watch.Elapsed.TotalMilliseconds < budgetMs)
                     Done = !Advance();
@@ -151,7 +162,9 @@ namespace SpaceJunkCleaner
                 {
                     Grid = grid;
                     Cell = cell;
-                    ConsumeBoost(System.Math.Min(elapsed, seconds));
+                    // 예산으로 중간에 멈춘 구간에서는 부스터를 줄이지 않는다. 한 번에 계산할 때와 같은 시점에 줄여야 결과가 같다.
+                    if (!lastBudgetOut)
+                        ConsumeBoost(System.Math.Min(elapsed, seconds));
                 }
             }
 
@@ -164,6 +177,7 @@ namespace SpaceJunkCleaner
 
             private bool AdvanceOne(ref CleanupGrid grid, ref Vector2Int cell)
             {
+                lastBudgetOut = false;
                 if (grid.Remaining == 0)
                 {
                     elapsed += CleanupBalance.StageClearPause;
@@ -175,7 +189,11 @@ namespace SpaceJunkCleaner
                     return true;
                 }
 
-                if (!grid.TryFindTarget(cell, path, out Vector2Int target))
+                bool resuming = resumeTarget.HasValue && ReferenceEquals(resumeGrid, grid) && grid.ContainsDebris(resumeTarget.Value);
+                Vector2Int target = resuming ? resumeTarget.Value : default;
+                resumeTarget = null;
+                resumeGrid = null;
+                if (!resuming && !grid.TryFindTarget(cell, path, out target))
                     return false;
                 if (run.InBossFight && grid.HasBoss && bossStart < 0d && grid.IsBoss(target))
                 {
@@ -185,22 +203,37 @@ namespace SpaceJunkCleaner
                 }
                 BossKind bossKind = CleanupBoss.Kind(run.Info);
 
-                double stepTime = 1d / run.FlightSpeed;
-                while (path.Count > 0 && elapsed + stepTime <= seconds)
+                if (!resuming)
                 {
-                    cell = path.Dequeue();
-                    elapsed += stepTime;
-                }
-                if (path.Count > 0)
-                    return false;
+                    double stepTime = 1d / run.FlightSpeed;
+                    while (path.Count > 0 && elapsed + stepTime <= seconds)
+                    {
+                        cell = path.Dequeue();
+                        elapsed += stepTime;
+                    }
+                    if (path.Count > 0)
+                        return false;
 
-                shots.Begin(elapsed, run.AimTime);
+                    shots.Begin(elapsed, run.AimTime);
+                }
                 int before = removed.Count;
                 bool failed = false;
                 bool retarget = false;
                 bool outOfTime = false;
+                bool budgetOut = false;
+                int shotsSinceCheck = 0;
                 while (grid.ContainsDebris(target))
                 {
+                    // 사격이 많은 구간(보스전 등)에서도 프레임 예산을 넘기지 않는다. 같은 목표·같은 사격 일정으로 이어진다.
+                    if (++shotsSinceCheck >= 16)
+                    {
+                        shotsSinceCheck = 0;
+                        if (watch.Elapsed.TotalMilliseconds >= stepBudgetMs)
+                        {
+                            budgetOut = true;
+                            break;
+                        }
+                    }
                     double next = shots.Next(run);
                     if (bossStart >= 0d && run.InBossFight && grid.HasBoss)
                     {
@@ -324,62 +357,98 @@ namespace SpaceJunkCleaner
                 }
                 if (outOfTime)
                     return false;
+                lastBudgetOut = budgetOut;
+                if (budgetOut)
+                {
+                    resumeTarget = target;
+                    resumeGrid = grid;
+                    return true;
+                }
                 if (retarget)
                     return true;
                 elapsed += CleanupBalance.DepartureTime;
                 return true;
             }
-        }
 
-        private static void ClearStage(ref CleanupGrid grid, CleanupRun run, List<Vector2Int> removed,
-            ref Vector2Int cell, ref Result result)
-        {
-            if (run.Farming)
+            private void ClearStage(ref CleanupGrid grid, CleanupRun run, List<Vector2Int> removed,
+                ref Vector2Int cell, ref Result result)
             {
-                // 반복 청소 중. 보스 앞(N-4)이 아니면 다음 스테이지로 간다. 보스 앞이면 재도전 준비로 강화를 먼저 하고,
-                // 산 것이 있으면 재도전, 없으면 챕터 첫 스테이지로 돌아간다.
-                ApplyAutomaticSpending(run, ref result, preparingBossRetry: true);
-                if (!run.AtBossGate)
+                if (run.Farming)
                 {
-                    grid = CleanupStage.Build(run.Stage + 1);
-                    run.ContinueFarm(grid.Remaining);
-                }
-                else if (run.UpgradedSinceFail)
-                {
-                    grid = CleanupStage.Build(run.Stage + 1);
-                    run.AdvanceStage(grid.Remaining);
+                    // 반복 청소 중. 보스 앞(N-4)이 아니면 다음 스테이지로 간다. 보스 앞이면 재도전 준비로 강화를 먼저 하고,
+                    // 산 것이 있으면 재도전, 없으면 챕터 첫 스테이지로 돌아간다.
+                    ApplyAutomaticSpending(run, ref result, preparingBossRetry: true);
+                    if (!run.AtBossGate)
+                    {
+                        grid = CleanupStage.Build(run.Stage + 1);
+                        run.ContinueFarm(grid.Remaining);
+                    }
+                    else if (run.UpgradedSinceFail)
+                    {
+                        grid = CleanupStage.Build(run.Stage + 1);
+                        run.AdvanceStage(grid.Remaining);
+                    }
+                    else
+                    {
+                        grid = CleanupStage.Build(run.ChapterStart);
+                        run.RepeatFarm(grid.Remaining);
+                    }
                 }
                 else
                 {
-                    grid = CleanupStage.Build(run.ChapterStart);
-                    run.RepeatFarm(grid.Remaining);
+                    if (run.Info.IsBossStage)
+                    {
+                        result.BossKills++;
+                        result.LastBoss = run.Info.Name;
+                    }
+                    grid = CleanupStage.Build(run.Stage + 1);
+                    result.Chips += run.AdvanceStage(grid.Remaining);
+                    result.StagesCleared++;
                 }
+                removed.Clear();
+                cell = run.Info.StartCell;
             }
-            else
-            {
-                if (run.Info.IsBossStage)
-                {
-                    result.BossKills++;
-                    result.LastBoss = run.Info.Name;
-                }
-                grid = CleanupStage.Build(run.Stage + 1);
-                result.Chips += run.AdvanceStage(grid.Remaining);
-                result.StagesCleared++;
-            }
-            removed.Clear();
-            cell = run.Info.StartCell;
-        }
 
-        private static void FailBoss(ref CleanupGrid grid, CleanupRun run, List<Vector2Int> removed,
-            ref Vector2Int cell, ref Result result)
-        {
-            result.BossFails++;
-            grid = CleanupStage.Build(run.ChapterStart);
-            run.FailBoss(grid.Remaining);
-            // 보스 실패 직후에는 강화를 먼저 하고 남은 고철로 뽑기를 한다(F1·F4 합의).
-            ApplyAutomaticSpending(run, ref result, preparingBossRetry: true);
-            removed.Clear();
-            cell = run.Info.StartCell;
+            private void FailBoss(ref CleanupGrid grid, CleanupRun run, List<Vector2Int> removed,
+                ref Vector2Int cell, ref Result result)
+            {
+                result.BossFails++;
+                grid = CleanupStage.Build(run.ChapterStart);
+                run.FailBoss(grid.Remaining);
+                // 보스 실패 직후에는 강화를 먼저 하고 남은 고철로 뽑기를 한다(F1·F4 합의).
+                ApplyAutomaticSpending(run, ref result, preparingBossRetry: true);
+                removed.Clear();
+                cell = run.Info.StartCell;
+            }
+
+            // 자동 소비는 고철·부품·무기 보유/복제·뽑은 횟수와 자동 설정, 재도전 준비 여부로만 정해진다.
+            // 지난 호출 뒤 이 입력이 그대로면 살 수 있는 것이 남아 있지 않으므로(호출이 끝까지 소비한다) 건너뛴다. 결과는 같다.
+            private void ApplyAutomaticSpending(CleanupRun run, ref Result result, bool preparingBossRetry = false)
+            {
+                if (spendCacheValid
+                    && spendScrap == run.Scrap && spendParts == run.Parts
+                    && spendDrawCount == run.DrawCount && spendOwned == run.OwnedWeapons
+                    && spendMergeable == run.MergeableCount
+                    && spendPreparing == preparingBossRetry && spendFarming == run.Farming
+                    && spendAutoDraw == run.AutoDraw && spendAutoMerge == run.AutoMerge
+                    && spendAutoUpgrades == run.AutoUpgrades)
+                    return;
+                var spending = run.SpendAutomatically(preparingBossRetry);
+                result.Draws += spending.Draws;
+                result.Merges += spending.Merges;
+                result.UpgradeScrap += spending.UpgradeScrap;
+                spendCacheValid = true;
+                spendScrap = run.Scrap;
+                spendParts = run.Parts;
+                spendDrawCount = run.DrawCount;
+                spendOwned = run.OwnedWeapons;
+                spendMergeable = run.MergeableCount;
+                spendPreparing = preparingBossRetry;
+                spendFarming = run.Farming;
+                spendAutoDraw = run.AutoDraw;
+                spendAutoMerge = run.AutoMerge;
+                spendAutoUpgrades = run.AutoUpgrades;
+            }
         }
 
         public static int[] Levels(CleanupRun run)
@@ -390,12 +459,5 @@ namespace SpaceJunkCleaner
             return levels;
         }
 
-        private static void ApplyAutomaticSpending(CleanupRun run, ref Result result, bool preparingBossRetry = false)
-        {
-            var spending = run.SpendAutomatically(preparingBossRetry);
-            result.Draws += spending.Draws;
-            result.Merges += spending.Merges;
-            result.UpgradeScrap += spending.UpgradeScrap;
-        }
     }
 }

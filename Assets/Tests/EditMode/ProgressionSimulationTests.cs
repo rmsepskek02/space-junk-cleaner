@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.Reflection;
 using System.Text;
 using NUnit.Framework;
 using UnityEngine;
@@ -163,12 +164,32 @@ namespace SpaceJunkCleaner.Tests
                 : chapter.ToString();
         }
 
-// 타겟 유저 모델(7일 곡선 설계 3절 + 보완): 귀환은 접속 중에만, 오프라인 정산은 상한까지만.
-        // 성실 유저 하루 4접속(08:00·12:30·18:30·22:30), 일반 유저 하루 2접속(08:00·22:30)·1접속(21:00).
-        // 각 접속 15분. 연구는 자동 강화 장치 → 장기 정산 우선 → 기존 8종 중 가장 싼 것부터.
-        // 무료 보상(임무·일일 상자)은 아직 넣지 않았다. 기준 측정용이며 수치는 바꾸지 않는다.
-        private static string SimulateTargetUser(string label, double[] sessionHours, double daysLimit, int stopAfter)
+        // 타겟 유저 모델(7일 곡선 설계 3절 + 12-18 보완 S1~S6).
+        // - 날짜는 설치(첫 접속 시작) 기준이다. 도달·보스 실패는 정산 안의 실제 경과 시각으로 적는다(Session의 elapsed를 읽는다).
+        // - 귀환은 접속 중에만 한다. 기본은 "지난 접속 뒤 진행 없음"일 때, 공격적 변형은 접속마다 귀환한다.
+        // - 접속 중에는 임무·일일·주간 상자를 모두 받고(광고·셀 제외), 연구 칩이 있으면 바로 연구를 산다.
+        //   연구는 자동 강화 장치 → 장기 정산 → 기존 8종(워프 변형은 워프·좌표 기록 포함) 중 가장 싼 것부터.
+        // - 벽 대기: 최고 스테이지 보스에 처음 실패한 시각부터 그 보스를 깰 때까지. 접속당 실패는 복귀 요약에 보이는 수다.
+        // 기준 측정용이며 게임 수치는 바꾸지 않는다.
+        internal enum ReturnPolicy { Stalled, EverySession }
+
+        internal sealed class TargetUser
         {
+            public string Label;
+            public double[] SessionHours;
+            public double SessionMinutes = 15d;
+            public ReturnPolicy Policy = ReturnPolicy.Stalled;
+            public bool Warp;
+            public bool FreeRewards = true;
+        }
+
+        private const double TargetStepBudgetMs = 2d;
+        private static readonly FieldInfo SessionElapsed =
+            typeof(CleanupOffline.Session).GetField("elapsed", BindingFlags.NonPublic | BindingFlags.Instance);
+
+        internal static string SimulateTargetUser(TargetUser user, double daysLimit, int stopAfter)
+        {
+            Assert.IsNotNull(SessionElapsed, "Session.elapsed 필드를 찾지 못했다(시뮬레이터 갱신 필요).");
             var seed = new CleanupSaveData
             {
                 version = CleanupSave.Version, stage = 1, drawSeed = TestRuns.DrawSeed, autoDraw = true, autoMerge = true,
@@ -180,30 +201,66 @@ namespace SpaceJunkCleaner.Tests
             var removed = new List<Vector2Int>();
             Vector2Int cell = run.Info.StartCell;
             var arrivals = new List<string>();
-            int reachedChapter = 0, bossFails = 0, best = run.BestStage, bestAtLastSession = best;
-            double realSeconds = 0d, lastProgressReal = 0d, maxStallHours = 0d, settleLossHours = 0d;
-            var failTimes = new List<double>();
+            double install = user.SessionHours[0] * 3600d;
+            double now = install, waitStart = -1d, wallWait = 0d, maxWallWait = 0d, settleLoss = 0d, finalDays = -1d;
+            int reachedChapter = 0, bossFails = 0, best = run.BestStage, bestAtLastSession = best, sessions = 0, maxSessionFails = 0;
+            int settleCount = 0, settleFails = 0;
+            long missionChips = 0, chestChips = 0;
             var clock = Stopwatch.StartNew();
-            string stopReason = $"실제 날짜 상한 {daysLimit}일";
+            string stopReason = $"설치 뒤 {daysLimit}일 상한";
 
-            void Note()
+            double Days(double t) => (t - install) / 86400d;
+
+            void Progress(double t)
             {
-                int chapter = CleanupStage.ChapterOf(run.BestStage);
+                best = run.BestStage;
+                if (waitStart >= 0d)
+                {
+                    wallWait += t - waitStart;
+                    maxWallWait = System.Math.Max(maxWallWait, t - waitStart);
+                    waitStart = -1d;
+                }
+                if (finalDays < 0d && best > CleanupJourney.FinalStage)
+                    finalDays = Days(t);
+                int chapter = CleanupStage.ChapterOf(best);
                 for (int c = reachedChapter + 1; c <= chapter; c++)
-                    arrivals.Add($"챕터 {c}: {realSeconds / 86400d:0.00}일 (귀환 {run.Returns}, 보스 실패 {bossFails})");
+                    arrivals.Add($"챕터 {c}: {Days(t):0.00}일 (귀환 {run.Returns}, 누적 보스 실패 {bossFails}, 누적 벽 대기 {wallWait / 3600d:0.0}시간)");
                 reachedChapter = System.Math.Max(reachedChapter, chapter);
             }
 
-            void Play(double seconds)
+            void Play(double seconds, bool online)
             {
+                run.Online = online;
+                double start = now;
                 run.AutoBuyUpgrades();
                 var session = new CleanupOffline.Session(grid, run, removed, cell, seconds);
-                session.Step(double.PositiveInfinity);
+                int seen = 0;
+                while (true)
+                {
+                    bool done = session.Step(TargetStepBudgetMs);
+                    double t = start + (double)SessionElapsed.GetValue(session);
+                    int fails = session.Result.BossFails;
+                    if (fails > seen)
+                    {
+                        if (waitStart < 0d)
+                            waitStart = t;
+                        bossFails += fails - seen;
+                        seen = fails;
+                    }
+                    if (run.BestStage > best)
+                        Progress(t);
+                    if (done)
+                        break;
+                }
                 grid = session.Grid;
                 cell = session.Cell;
-                for (int i = 0; i < session.Result.BossFails; i++)
-                    failTimes.Add(realSeconds / 3600d);
-                bossFails += session.Result.BossFails;
+                if (!online)
+                {
+                    settleCount++;
+                    settleFails += seen;
+                    maxSessionFails = System.Math.Max(maxSessionFails, seen);
+                }
+                // 앱과 같이 보스전 도중에 끊기면 그 스테이지를 처음부터 다시 한다.
                 if (run.InBossFight && grid.HasBoss &&
                     (grid.Remaining != CleanupStage.Build(run.Stage, run.LayoutVersion).Remaining || removed.Count > 0))
                 {
@@ -212,13 +269,22 @@ namespace SpaceJunkCleaner.Tests
                     removed.Clear();
                     cell = run.Info.StartCell;
                 }
-                if (run.BestStage > best)
-                {
-                    best = run.BestStage;
-                    maxStallHours = System.Math.Max(maxStallHours, (realSeconds - lastProgressReal) / 3600d);
-                    lastProgressReal = realSeconds;
-                    Note();
-                }
+                if (online)
+                    for (double s = 0d; s < seconds; s += 60d)
+                        run.Daily.AddOnline(System.Math.Min(60d, seconds - s));
+                now = start + seconds;
+                run.Online = false;
+            }
+
+            void Claim()
+            {
+                if (!user.FreeRewards)
+                    return;
+                missionChips += run.Missions.ClaimAll(run).Chips;
+                foreach (bool weekly in new[] { false, true })
+                    foreach (DailyReward reward in run.Daily.ClaimAllChests(run, weekly))
+                        if (reward.Kind == DailyRewardKind.RunChips)
+                            chestChips += reward.Amount;
             }
 
             void BuyResearch()
@@ -233,7 +299,7 @@ namespace SpaceJunkCleaner.Tests
                 while (true)
                 {
                     ResearchKind? cheapest = null;
-                    foreach (ResearchKind kind in Spendable)
+                    foreach (ResearchKind kind in user.Warp ? Spendable.Concat(new[] { ResearchKind.Warp, ResearchKind.WarpRecord }) : Spendable)
                         if (run.CanBuyResearch(kind) && (cheapest == null || run.Research.Cost(kind) < run.Research.Cost(cheapest.Value)))
                             cheapest = kind;
                     if (cheapest == null)
@@ -242,65 +308,97 @@ namespace SpaceJunkCleaner.Tests
                 }
             }
 
-            Note();
-            double previousSessionEnd = -1d;
+            double previousEnd = -1d;
             for (int day = 0; day < daysLimit && run.BestStage <= stopAfter; day++)
             {
-                foreach (double hour in sessionHours)
+                foreach (double hour in user.SessionHours)
                 {
                     if (run.BestStage > stopAfter || clock.Elapsed.TotalSeconds > WallLimitSeconds)
                         break;
                     double sessionStart = day * 86400d + hour * 3600d;
-                    if (previousSessionEnd >= 0d)
+                    if (previousEnd >= 0d)
                     {
-                        double gap = sessionStart - previousSessionEnd;
+                        double gap = sessionStart - previousEnd;
                         double settled = System.Math.Min(gap, run.Research.OfflineCapSeconds);
-                        settleLossHours += (gap - settled) / 3600d;
-                        realSeconds = sessionStart;
-                        Play(settled);
+                        settleLoss += gap - settled;
+                        now = previousEnd;
+                        Play(settled, false);
                     }
-                    else
+                    now = sessionStart;
+                    sessions++;
+                    run.Daily.Roll((long)(now * 1000d));
+                    Claim();
+                    bool stalled = run.BestStage <= bestAtLastSession;
+                    if (run.CanReturn && (user.Policy == ReturnPolicy.EverySession || stalled))
                     {
-                        realSeconds = sessionStart;
-                    }
-                    // 접속 중 귀환: 지난 접속 뒤 최고 스테이지가 안 올랐으면 귀환해 연구를 산다.
-                    if (run.BestStage <= bestAtLastSession && run.CanReturn)
-                    {
-                        grid = CleanupStage.Build(1);
-                        run.Return(grid.Remaining);
+                        int chapter = user.Warp ? run.MaxWarpChapter : 1;
+                        grid = CleanupStage.Build(CleanupWarp.StartStage(chapter));
+                        run.Return(grid.Remaining, chapter);
                         removed.Clear();
                         cell = run.Info.StartCell;
-                        BuyResearch();
-                        lastProgressReal = realSeconds;
                     }
-                    realSeconds = sessionStart + 15d * 60d;
-                    Play(15d * 60d);
+                    BuyResearch();
+                    Play(user.SessionMinutes * 60d, true);
+                    Claim();
+                    BuyResearch();
                     bestAtLastSession = run.BestStage;
-                    previousSessionEnd = realSeconds;
+                    previousEnd = now;
                 }
             }
             if (run.BestStage > stopAfter)
                 stopReason = "목표 도달";
-            double retryInterval = failTimes.Count > 1
-                ? (failTimes[failTimes.Count - 1] - failTimes[0]) / (failTimes.Count - 1)
-                : 0d;
+            else if (clock.Elapsed.TotalSeconds > WallLimitSeconds)
+                stopReason = "계산 시간 상한";
+            if (waitStart >= 0d)
+            {
+                wallWait += now - waitStart;
+                maxWallWait = System.Math.Max(maxWallWait, now - waitStart);
+            }
+            double hours = (now - install) / 3600d;
             var text = new StringBuilder();
-            text.AppendLine($"[{label}] {stopReason}: 실제 {realSeconds / 86400d:0.00}일, 최고 스테이지 {run.BestStage}, 귀환 {run.Returns}, " +
-                $"보스 실패 {bossFails}, 재도전 간격 평균 {retryInterval:0.0}시간, 최장 정체 {maxStallHours:0.0}시간, 정산 손해 누적 {settleLossHours:0.0}시간, " +
-                $"장기 정산 Lv {run.Research.Level(ResearchKind.LongSettle)}");
+            text.AppendLine($"[{user.Label}] {stopReason}: 해왕성 격파 {(finalDays < 0d ? "미도달" : $"{finalDays:0.00}일")}, 마지막 기록 {Days(now):0.00}일, " +
+                $"최고 스테이지 {run.BestStage}, 접속 {sessions}, 귀환 {run.Returns}, 보스 실패 {bossFails}, " +
+                $"벽 대기 합계 {wallWait / 3600d:0.0}시간({(hours > 0d ? wallWait / 36d / hours : 0d):0}%), 최장 벽 대기 {maxWallWait / 3600d:0.0}시간, " +
+                $"벽 대기 중 재도전 주기 {(bossFails > 0 ? wallWait / 60d / bossFails : 0d):0.0}분, " +
+                $"정산당 보스 실패 평균 {(settleCount > 0 ? settleFails / (double)settleCount : 0d):0.0}·최대 {maxSessionFails}, " +
+                $"정산 손해 {settleLoss / 3600d:0.0}시간, 임무 칩 {missionChips}, 상자 적립 칩 {chestChips}(단위 수), " +
+                $"장기 정산 Lv {run.Research.Level(ResearchKind.LongSettle)}, 워프 Lv {run.Research.Level(ResearchKind.Warp)}, 영구 공격력 Lv {run.Research.Level(ResearchKind.Power)}");
             foreach (string line in arrivals)
                 text.AppendLine(line);
             return text.ToString();
         }
 
+        private static readonly double[] Diligent = { 8d, 12.5d, 18.5d, 22.5d };
+        private static readonly double[] TwiceDaily = { 8d, 22.5d };
+        private static readonly double[] OnceDaily = { 21d };
+
         [Test]
         public void SimulateTargetUsers()
         {
             var clock = Stopwatch.StartNew();
+            var users = new[]
+            {
+                new TargetUser { Label = "성실 4접속 · 기본", SessionHours = Diligent },
+                new TargetUser { Label = "성실 4접속 · 무료 보상 없음", SessionHours = Diligent, FreeRewards = false },
+                new TargetUser { Label = "성실 4접속 · 워프", SessionHours = Diligent, Warp = true },
+                new TargetUser { Label = "성실 4접속 · 접속마다 귀환", SessionHours = Diligent, Policy = ReturnPolicy.EverySession },
+                new TargetUser { Label = "일반 2접속 · 기본", SessionHours = TwiceDaily },
+                new TargetUser { Label = "일반 2접속 · 워프", SessionHours = TwiceDaily, Warp = true },
+                new TargetUser { Label = "일반 2접속 · 접속마다 귀환", SessionHours = TwiceDaily, Policy = ReturnPolicy.EverySession },
+                new TargetUser { Label = "일반 1접속 · 기본", SessionHours = OnceDaily },
+                new TargetUser { Label = "일반 1접속 · 워프", SessionHours = OnceDaily, Warp = true },
+                new TargetUser { Label = "일반 1접속 · 접속마다 귀환", SessionHours = OnceDaily, Policy = ReturnPolicy.EverySession },
+            };
             var text = new StringBuilder();
-            text.Append(SimulateTargetUser("성실 하루 4접속", new[] { 8d, 12.5d, 18.5d, 22.5d }, 30, CleanupJourney.FinalStage));
-            text.Append(SimulateTargetUser("일반 하루 2접속", new[] { 8d, 22.5d }, 30, CleanupJourney.FinalStage));
-            text.Append(SimulateTargetUser("일반 하루 1접속", new[] { 21d }, 30, CleanupJourney.FinalStage));
+            string first = null;
+            foreach (TargetUser user in users)
+            {
+                string result = SimulateTargetUser(user, 40, CleanupJourney.FinalStage);
+                first ??= result;
+                text.Append(result);
+            }
+            // 결정성: 같은 설정은 같은 결과여야 한다(S6).
+            Assert.AreEqual(first, SimulateTargetUser(users[0], 40, CleanupJourney.FinalStage), "같은 설정인데 결과가 다르다.");
             TestContext.WriteLine(text.ToString());
             UnityEngine.Debug.Log($"[SIM-TARGET] 계산 {clock.Elapsed.TotalSeconds:0}초\n{text}");
         }

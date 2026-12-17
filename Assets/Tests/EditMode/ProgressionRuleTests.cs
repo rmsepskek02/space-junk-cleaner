@@ -22,6 +22,26 @@ namespace SpaceJunkCleaner.Tests
         }
 
         [Test]
+        public void TuningBossScaleOverrideAppliesOnlyToItsChapter()
+        {
+            var moonBoss = new StageInfo(CleanupJourney.FirstDestinationChapter * CleanupStage.StagesPerChapter);
+            var venusBoss = new StageInfo((CleanupJourney.FirstDestinationChapter + 1) * CleanupStage.StagesPerChapter);
+            double moon = CleanupBoss.HealthScale(moonBoss), venus = CleanupBoss.HealthScale(venusBoss);
+            try
+            {
+                CleanupTuning.BossScaleOverrides[CleanupJourney.FirstDestinationChapter] = 2d;
+                Assert.AreEqual(2d, CleanupBoss.HealthScale(moonBoss), 1e-12);
+                Assert.AreEqual(venus, CleanupBoss.HealthScale(venusBoss), 1e-12);
+            }
+            finally
+            {
+                CleanupTuning.Reset();
+            }
+            Assert.AreEqual(moon, CleanupBoss.HealthScale(moonBoss), 1e-12);
+            Assert.IsTrue(CleanupTuning.IsDefault);
+        }
+
+        [Test]
         public void TuningStaysAtGameDefaults()
         {
             // 조정값(12-18)은 시뮬레이터 스윕 전용이다. 게임은 기본값(체력 ×1.44, 공격력 1+L, 선형 연구 비용)이어야 한다.

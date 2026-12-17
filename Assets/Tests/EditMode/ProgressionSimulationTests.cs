@@ -419,17 +419,19 @@ namespace SpaceJunkCleaner.Tests
             ("(다) 비용 지수 2.0", 1.44d, 1d, 2.0d),
         };
 
-        internal static string SweepOne(string label, double health, double compound, double exponent, TargetUser user, double daysLimit)
+        internal static string SweepOne(string label, double health, double compound, double exponent, TargetUser user, double daysLimit, double moonScale = 0d)
         {
             try
             {
                 CleanupTuning.HealthGrowth = health;
                 CleanupTuning.AttackCompound = compound;
                 CleanupTuning.ResearchCostExponent = exponent;
+                if (moonScale > 0d)
+                    CleanupTuning.BossScaleOverrides[CleanupJourney.FirstDestinationChapter] = moonScale;
                 string result = SimulateTargetUser(user, daysLimit, CleanupJourney.FinalStage);
                 string[] lines = result.Split('\n');
                 var keep = new StringBuilder();
-                keep.AppendLine($"### {label} (체력 {health}, 곱연산 {compound}, 비용 지수 {exponent})");
+                keep.AppendLine($"### {label} (체력 {health}, 곱연산 {compound}, 비용 지수 {exponent}, 달 보스 배율 {(moonScale > 0d ? moonScale.ToString() : "데이터 값")})");
                 keep.AppendLine(lines[0]);
                 foreach (string line in lines)
                     if (line.StartsWith("챕터 5:") || line.StartsWith("챕터 10:") || line.StartsWith("챕터 12:") || line.StartsWith("챕터 14:"))
@@ -477,6 +479,24 @@ namespace SpaceJunkCleaner.Tests
             Assert.IsTrue(CleanupTuning.IsDefault);
             TestContext.WriteLine(text.ToString());
             UnityEngine.Debug.Log($"[SIM-EXP] 계산 {clock.Elapsed.TotalSeconds:0}초\n{text}");
+        }
+
+        // 4차(12-18 테스트 지시): 연구 비용 지수 1.33 + 달 보스 체력 배율 후보, 세 유저. 달 격파(챕터 5 도착) ≈ 1일을 찾는다.
+        [Test, Timeout(int.MaxValue)]
+        public void SweepMoonWithExponent([Values(0d, 1.2d, 1.6d, 2.0d)] double moonScale)
+        {
+            var clock = Stopwatch.StartNew();
+            var text = new StringBuilder();
+            foreach (var user in new[]
+            {
+                new TargetUser { Label = "성실 4접속 · 기본", SessionHours = Diligent },
+                new TargetUser { Label = "일반 2접속 · 기본", SessionHours = TwiceDaily },
+                new TargetUser { Label = "일반 1접속 · 기본", SessionHours = OnceDaily },
+            })
+                text.Append(SweepOne("지수 1.33 · 달 배율 후보", CleanupTuning.DefaultHealthGrowth, 1d, 1.33d, user, 40, moonScale));
+            Assert.IsTrue(CleanupTuning.IsDefault);
+            TestContext.WriteLine(text.ToString());
+            UnityEngine.Debug.Log($"[SIM-MOON] 달 배율 {moonScale} 계산 {clock.Elapsed.TotalSeconds:0}초\n{text}");
         }
 
         private static void RunSweep((string Label, double Health, double Compound, double Exponent)[] configs, string tag)

@@ -140,7 +140,9 @@ namespace SpaceJunkCleaner
         /// 없으면 패턴 기본값.
         /// </summary>
         public static double HealthScale(StageInfo stage) =>
-            stage.Boss is { healthScale: > 0f } boss ? boss.healthScale : HealthScale(Kind(stage));
+            CleanupTuning.BossScaleOverrides.Count > 0 && CleanupTuning.BossScaleOverrides.TryGetValue(stage.Chapter, out double tuned)
+                ? tuned
+                : stage.Boss is { healthScale: > 0f } boss ? boss.healthScale : HealthScale(Kind(stage));
 
         /// <summary>같은 강화에서 잡는 시간이 비슷하도록 맞춘 체력 배율(폐위성 기준). 새 패턴은 임시 값.</summary>
         public static double HealthScale(BossKind kind) => kind switch

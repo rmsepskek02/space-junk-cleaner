@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace SpaceJunkCleaner
 {
@@ -19,15 +20,19 @@ namespace SpaceJunkCleaner
         /// <summary>영구 공격력·고철 분석 연구 비용의 레벨 지수(1이면 지금처럼 선형).</summary>
         public static double ResearchCostExponent = DefaultResearchCostExponent;
 
+        /// <summary>챕터 번호 → 그 챕터 보스 체력 배율(비어 있으면 챕터 데이터의 healthScale 그대로).</summary>
+        public static readonly Dictionary<int, double> BossScaleOverrides = new();
+
         public static bool IsDefault =>
             HealthGrowth == DefaultHealthGrowth && AttackCompound == DefaultAttackCompound &&
-            ResearchCostExponent == DefaultResearchCostExponent;
+            ResearchCostExponent == DefaultResearchCostExponent && BossScaleOverrides.Count == 0;
 
         public static void Reset()
         {
             HealthGrowth = DefaultHealthGrowth;
             AttackCompound = DefaultAttackCompound;
             ResearchCostExponent = DefaultResearchCostExponent;
+            BossScaleOverrides.Clear();
         }
 
         /// <summary>선형 비용 레벨 next에 지수를 적용한다(기본이면 그대로).</summary>

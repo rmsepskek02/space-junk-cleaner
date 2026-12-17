@@ -368,3 +368,8 @@ Editor에서 규칙이 확인된 항목(W-03 Lv.5 넘는 합성, AND-001 ×1 강
 - 이슈. AND-T23 보스용 전환 띠 안 보임, AND-T24 특성 열림 알림과 레벨 상승 제목 겹침, AND-T25 설정 창 소리 슬라이더를 만지면 창이 닫힘.
 - 문서. [T14~T22 재검증](Test/2026-12/15/12-15-12-40-device-issues-t14-t22-retest.md), [지갑 아이콘](Test/2026-12/15/12-15-12-50-wallet-icons-test.md), [프리셋](Test/2026-12/15/12-15-13-10-weapon-cosmetic-presets-test.md), [특성 연구](Test/2026-12/15/12-15-07-58-weapon-trait-research-test.md), [워프 좌표](Test/2026-12/15/12-15-08-39-warp-coordinate-research-test.md), [설정 창](Test/2026-12/15/12-15-09-04-settings-window-test.md)
 - 보고서. [12-15-17-45 main f5aed2f 추가 테스트 보고](Test/2026-12/15/12-15-17-45-main-f5aed2f-additional-device-report.md) (이슈 AND-T23~T25)
+
+## 2026-12-17 KST — 배치모드 전체 테스트 (main 291c91a)
+
+- 결과. EditMode 423/443 통과(밸런싱 Explicit 20 별도 실행 전부 통과), PlayMode 21/21 통과, 실패 0.
+- 문서. [배치모드 전체 테스트 보고](Test/2026-12/17/12-17-19-18-batchmode-full-test-report.md)

@@ -39,3 +39,11 @@ Claude에게 보고하는 문서다. 수치 변경·밸런싱 수정은 아직 �
 - 폰트 에셋 3개 수정(`Assets/Art/Fonts/Maplestory *.asset`, Unity 재임포트), `ProjectSettings/SceneTemplateSettings.json` 신규
 - 기존 미추적 `PerformanceTestRunInfo.json`, `PerformanceTestRunSettings.json`(+meta)이 실행 후 사라졌다.
 - 기존 로컬 변경(mcp-unity 패키지, BillingMode.json, McpUnitySettings 등)은 그대로다. 커밋에 포함하지 마.
+
+## 후속 조사 결과 (12-17, Claude)
+
+- [배치모드 보고 후속 조사](../../../_Task/2026-12/17/12-17-19-28-analyze-batchmode-report-followups.md)
+  - 순찰 정산 지연의 원인은 공격 속도에 비례하는 사격 수와 사격마다 하는 자동 소비다. 결과가 그대로인 최적화안 A·C가 있다.
+  - 보스 실패 수는 자동 재도전 규칙이 주원인이다. 시뮬레이션 정책을 바꿔도 6~13%만 준다.
+  - 천왕성 1.00배는 기초 패턴을 유지한 결과다.
+  - Explicit 다시 실행 결과는 보고서 수치와 같다.

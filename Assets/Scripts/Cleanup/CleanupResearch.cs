@@ -185,8 +185,8 @@ namespace SpaceJunkCleaner
             return kind switch
             {
                 ResearchKind.Pierce => PierceCosts[next - 1],
-                ResearchKind.Power => next,
-                ResearchKind.Analysis => 2 * next,
+                ResearchKind.Power => CleanupTuning.ScaledLevel(next),
+                ResearchKind.Analysis => 2 * CleanupTuning.ScaledLevel(next),
                 ResearchKind.Launch => 3 * next,
                 ResearchKind.BossTime => BossTimeCosts[next - 1],
                 ResearchKind.LongSettle => LongSettleCosts[next - 1],

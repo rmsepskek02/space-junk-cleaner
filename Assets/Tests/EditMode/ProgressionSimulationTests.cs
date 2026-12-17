@@ -372,7 +372,7 @@ namespace SpaceJunkCleaner.Tests
         private static readonly double[] TwiceDaily = { 8d, 22.5d };
         private static readonly double[] OnceDaily = { 21d };
 
-        [Test]
+        [Test, Timeout(int.MaxValue)]
         public void SimulateTargetUsers()
         {
             var clock = Stopwatch.StartNew();
@@ -401,6 +401,94 @@ namespace SpaceJunkCleaner.Tests
             Assert.AreEqual(first, SimulateTargetUser(users[0], 40, CleanupJourney.FinalStage), "같은 설정인데 결과가 다르다.");
             TestContext.WriteLine(text.ToString());
             UnityEngine.Debug.Log($"[SIM-TARGET] 계산 {clock.Elapsed.TotalSeconds:0}초\n{text}");
+        }
+
+        // 조정값 스윕(12-18): 성실 4접속 · 기본 유저로 한 가지씩 바꿔 본다. 게임 기본값은 바뀌지 않는다(끝나면 Reset).
+        // (가) 체력 성장, (나) 공격력 강화 곱연산, (다) 영구 공격력·고철 분석 연구 비용 지수.
+        private static readonly (string Label, double Health, double Compound, double Exponent)[] SweepConfigs =
+        {
+            ("기준", 1.44d, 1d, 1d),
+            ("(가) 체력 1.40", 1.40d, 1d, 1d),
+            ("(가) 체력 1.36", 1.36d, 1d, 1d),
+            ("(가) 체력 1.30", 1.30d, 1d, 1d),
+            ("(나) 곱연산 1.05", 1.44d, 1.05d, 1d),
+            ("(나) 곱연산 1.10", 1.44d, 1.10d, 1d),
+            ("(나) 곱연산 1.20", 1.44d, 1.20d, 1d),
+            ("(다) 비용 지수 1.3", 1.44d, 1d, 1.3d),
+            ("(다) 비용 지수 1.5", 1.44d, 1d, 1.5d),
+            ("(다) 비용 지수 2.0", 1.44d, 1d, 2.0d),
+        };
+
+        internal static string SweepOne(string label, double health, double compound, double exponent, TargetUser user, double daysLimit)
+        {
+            try
+            {
+                CleanupTuning.HealthGrowth = health;
+                CleanupTuning.AttackCompound = compound;
+                CleanupTuning.ResearchCostExponent = exponent;
+                string result = SimulateTargetUser(user, daysLimit, CleanupJourney.FinalStage);
+                string[] lines = result.Split('\n');
+                var keep = new StringBuilder();
+                keep.AppendLine($"### {label} (체력 {health}, 곱연산 {compound}, 비용 지수 {exponent})");
+                keep.AppendLine(lines[0]);
+                foreach (string line in lines)
+                    if (line.StartsWith("챕터 5:") || line.StartsWith("챕터 10:") || line.StartsWith("챕터 12:") || line.StartsWith("챕터 14:"))
+                        keep.AppendLine(line);
+                return keep.ToString();
+            }
+            finally
+            {
+                CleanupTuning.Reset();
+            }
+        }
+
+        // 2차(조합): (나) 곱연산으로 방치 중 성장을 만들고, (가) 체력 성장을 올려 상쇄하고, (다)로 기간을 맞춘다.
+        private static readonly (string Label, double Health, double Compound, double Exponent)[] ComboConfigs =
+        {
+            ("곱연산 1.05 · 체력 1.50", 1.50d, 1.05d, 1d),
+            ("곱연산 1.05 · 체력 1.56", 1.56d, 1.05d, 1d),
+            ("곱연산 1.05 · 체력 1.62", 1.62d, 1.05d, 1d),
+            ("곱연산 1.05 · 체력 1.56 · 지수 1.3", 1.56d, 1.05d, 1.3d),
+            ("곱연산 1.10 · 체력 1.56", 1.56d, 1.10d, 1d),
+            ("곱연산 1.10 · 체력 1.62", 1.62d, 1.10d, 1d),
+            ("곱연산 1.10 · 체력 1.70", 1.70d, 1.10d, 1d),
+            ("곱연산 1.10 · 체력 1.62 · 지수 1.3", 1.62d, 1.10d, 1.3d),
+        };
+
+        [Test, Timeout(int.MaxValue)]
+        public void SweepTuningCombos() => RunSweep(ComboConfigs, "[SIM-COMBO]");
+
+        [Test, Timeout(int.MaxValue)]
+        public void SweepTuning() => RunSweep(SweepConfigs, "[SIM-SWEEP]");
+
+        // 3차: 연구 비용 지수만 바꿨을 때 세 유저(성실·2접속·1접속 기본)의 해왕성 도달.
+        [Test, Timeout(int.MaxValue)]
+        public void SweepExponentUsers([Values(1.3d, 1.35d)] double exponent)
+        {
+            var clock = Stopwatch.StartNew();
+            var text = new StringBuilder();
+            foreach (var user in new[]
+            {
+                new TargetUser { Label = "성실 4접속 · 기본", SessionHours = Diligent },
+                new TargetUser { Label = "일반 2접속 · 기본", SessionHours = TwiceDaily },
+                new TargetUser { Label = "일반 1접속 · 기본", SessionHours = OnceDaily },
+            })
+                text.Append(SweepOne($"비용 지수 {exponent}", CleanupTuning.DefaultHealthGrowth, 1d, exponent, user, 40));
+            Assert.IsTrue(CleanupTuning.IsDefault);
+            TestContext.WriteLine(text.ToString());
+            UnityEngine.Debug.Log($"[SIM-EXP] 계산 {clock.Elapsed.TotalSeconds:0}초\n{text}");
+        }
+
+        private static void RunSweep((string Label, double Health, double Compound, double Exponent)[] configs, string tag)
+        {
+            var clock = Stopwatch.StartNew();
+            var user = new TargetUser { Label = "성실 4접속 · 기본", SessionHours = Diligent };
+            var text = new StringBuilder();
+            foreach (var config in configs)
+                text.Append(SweepOne(config.Label, config.Health, config.Compound, config.Exponent, user, 30));
+            Assert.IsTrue(CleanupTuning.IsDefault, "스윕 뒤 조정값이 기본으로 돌아오지 않았다.");
+            TestContext.WriteLine(text.ToString());
+            UnityEngine.Debug.Log($"{tag} 계산 {clock.Elapsed.TotalSeconds:0}초\n{text}");
         }
 
         [Test]

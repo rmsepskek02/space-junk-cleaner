@@ -36,7 +36,9 @@ namespace SpaceJunkCleaner
         }
 
         // 효과. 공격 속도·이동 속도는 레벨이 오를수록 효과가 줄어드는 나눗셈이라 0초가 되지 않는다.
-        public double DamageMultiplier => 1d + levels[(int)UpgradeKind.Attack];
+        public double DamageMultiplier => CleanupTuning.AttackCompound == 1d
+            ? 1d + levels[(int)UpgradeKind.Attack]
+            : (1d + levels[(int)UpgradeKind.Attack]) * Math.Pow(CleanupTuning.AttackCompound, levels[(int)UpgradeKind.Attack]);
         public double SpeedDivisor => 1d + 0.05d * levels[(int)UpgradeKind.AttackSpeed];
         public double MoveMultiplier => 1d + 0.06d * levels[(int)UpgradeKind.MoveSpeed];
         public double ScrapMultiplier => 1d + 0.10d * levels[(int)UpgradeKind.ScrapGain];

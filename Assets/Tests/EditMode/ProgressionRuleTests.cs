@@ -22,6 +22,19 @@ namespace SpaceJunkCleaner.Tests
         }
 
         [Test]
+        public void TuningStaysAtGameDefaults()
+        {
+            // 조정값(12-18)은 시뮬레이터 스윕 전용이다. 게임은 기본값(체력 ×1.44, 공격력 1+L, 선형 연구 비용)이어야 한다.
+            Assert.IsTrue(CleanupTuning.IsDefault);
+            Assert.AreEqual(1.44d, CleanupStage.HealthGrowth);
+            Assert.AreEqual(1, CleanupTuning.ScaledLevel(1));
+            Assert.AreEqual(7, CleanupTuning.ScaledLevel(7));
+            var upgrades = new CleanupUpgrades();
+            upgrades.Restore(new[] { 3, 0, 0, 0 });
+            Assert.AreEqual(4d, upgrades.DamageMultiplier, 1e-12);
+        }
+
+        [Test]
         public void ReclearingGivesNoChips()
         {
             CleanupRun run = TestRuns.Run(3, runCleared: 4);

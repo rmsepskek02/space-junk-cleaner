@@ -77,7 +77,7 @@ namespace SpaceJunkCleaner
         public const int StagesPerChapter = 5;
         public const int BaseDebris = 40;
         public const int DebrisStep = 8;
-        public const double HealthGrowth = 1.44;
+        public static double HealthGrowth => CleanupTuning.HealthGrowth;
         public const double RewardGrowth = 1.20;
         public const int Columns = 3;
         public const int BossClusters = 5;

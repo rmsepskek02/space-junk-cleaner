@@ -183,13 +183,17 @@ namespace SpaceJunkCleaner.Tests
             public bool FreeRewards = true;
         }
 
-        private const double TargetStepBudgetMs = 2d;
+        // 정산을 잔해 하나씩(Session.Advance) 진행해 사건 시각을 읽는다. 시간 예산(Step)으로 끊으면 끊는 지점이
+        // 기기 속도에 따라 달라져 기록 시각이 흔들린다(12-18 뮤즈 T4 결정성 실패). 결과 자체는 Step(∞)과 같다.
+        private static readonly MethodInfo SessionAdvance =
+            typeof(CleanupOffline.Session).GetMethod("Advance", BindingFlags.NonPublic | BindingFlags.Instance);
         private static readonly FieldInfo SessionElapsed =
             typeof(CleanupOffline.Session).GetField("elapsed", BindingFlags.NonPublic | BindingFlags.Instance);
 
         internal static string SimulateTargetUser(TargetUser user, double daysLimit, int stopAfter)
         {
             Assert.IsNotNull(SessionElapsed, "Session.elapsed 필드를 찾지 못했다(시뮬레이터 갱신 필요).");
+            Assert.IsNotNull(SessionAdvance, "Session.Advance 메서드를 찾지 못했다(시뮬레이터 갱신 필요).");
             var seed = new CleanupSaveData
             {
                 version = CleanupSave.Version, stage = 1, drawSeed = TestRuns.DrawSeed, autoDraw = true, autoMerge = true,
@@ -235,20 +239,24 @@ namespace SpaceJunkCleaner.Tests
                 run.AutoBuyUpgrades();
                 var session = new CleanupOffline.Session(grid, run, removed, cell, seconds);
                 int seen = 0;
+                var advance = (System.Func<bool>)System.Delegate.CreateDelegate(typeof(System.Func<bool>), session, SessionAdvance);
                 while (true)
                 {
-                    bool done = session.Step(TargetStepBudgetMs);
-                    double t = start + (double)SessionElapsed.GetValue(session);
+                    bool done = !advance();
                     int fails = session.Result.BossFails;
-                    if (fails > seen)
+                    if (fails > seen || run.BestStage > best)
                     {
-                        if (waitStart < 0d)
-                            waitStart = t;
-                        bossFails += fails - seen;
-                        seen = fails;
+                        double t = start + (double)SessionElapsed.GetValue(session);
+                        if (fails > seen)
+                        {
+                            if (waitStart < 0d)
+                                waitStart = t;
+                            bossFails += fails - seen;
+                            seen = fails;
+                        }
+                        if (run.BestStage > best)
+                            Progress(t);
                     }
-                    if (run.BestStage > best)
-                        Progress(t);
                     if (done)
                         break;
                 }
@@ -498,6 +506,10 @@ namespace SpaceJunkCleaner.Tests
             TestContext.WriteLine(text.ToString());
             UnityEngine.Debug.Log($"[SIM-MOON] 달 배율 {moonScale} 계산 {clock.Elapsed.TotalSeconds:0}초\n{text}");
         }
+
+        // 5차(12-18 뮤즈 보고 뒤): 달 배율 1.2~2.0으로는 성실 유저 달 격파가 0.44일까지만 늦어져 더 높은 후보를 본다.
+        [Test, Timeout(int.MaxValue)]
+        public void SweepMoonHighWithExponent([Values(3d, 4.5d, 6d)] double moonScale) => SweepMoonWithExponent(moonScale);
 
         private static void RunSweep((string Label, double Health, double Compound, double Exponent)[] configs, string tag)
         {

@@ -48,7 +48,8 @@ namespace SpaceJunkCleaner.Tests
             Assert.IsTrue(CleanupTuning.IsDefault);
             Assert.AreEqual(1.44d, CleanupStage.HealthGrowth);
             Assert.AreEqual(1, CleanupTuning.ScaledLevel(1));
-            Assert.AreEqual(7, CleanupTuning.ScaledLevel(7));
+            Assert.AreEqual(1.35d, CleanupTuning.DefaultResearchCostExponent);
+            Assert.AreEqual(14, CleanupTuning.ScaledLevel(7));
             var upgrades = new CleanupUpgrades();
             upgrades.Restore(new[] { 3, 0, 0, 0 });
             Assert.AreEqual(4d, upgrades.DamageMultiplier, 1e-12);
@@ -99,11 +100,11 @@ namespace SpaceJunkCleaner.Tests
         public void ResearchCostsChipsAndStopsAtMax()
         {
             CleanupSaveData save = TestRuns.Save(1);
-            save.chips = 3;
+            save.chips = 4;
             var run = new CleanupRun(save, 10);
             Assert.AreEqual(1, run.Research.Cost(ResearchKind.Power));
             Assert.IsTrue(run.TryBuyResearch(ResearchKind.Power));
-            Assert.AreEqual(2, run.Research.Cost(ResearchKind.Power));
+            Assert.AreEqual(3, run.Research.Cost(ResearchKind.Power));
             Assert.IsTrue(run.TryBuyResearch(ResearchKind.Power));
             Assert.AreEqual(0, run.Chips);
             Assert.IsFalse(run.TryBuyResearch(ResearchKind.Power), "칩이 모자란데 연구했다.");

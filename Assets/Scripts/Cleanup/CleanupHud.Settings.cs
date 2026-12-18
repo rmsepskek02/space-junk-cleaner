@@ -64,7 +64,11 @@ namespace SpaceJunkCleaner
         {
             RectTransform dim = Overlay("Settings overlay", 0.6f);
             settingsOverlay = dim.gameObject;
-            Button outside = dim.gameObject.AddComponent<Button>();
+            RectTransform backdrop = AddPanel("Settings backdrop", dim, Color.clear);
+            Stretch(backdrop, 0f, 0f);
+            backdrop.GetComponent<Image>().raycastTarget = true;
+            Button outside = backdrop.gameObject.AddComponent<Button>();
+            outside.navigation = new Navigation { mode = Navigation.Mode.None };
             outside.transition = Selectable.Transition.None;
             outside.onClick.AddListener(CloseSettings);
 

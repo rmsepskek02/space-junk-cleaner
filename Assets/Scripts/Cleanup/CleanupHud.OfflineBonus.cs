@@ -154,7 +154,6 @@ namespace SpaceJunkCleaner
             awayChips = 0;
             awayParts = 0;
             awayKills = 0;
-            awayFails = 0;
             awayFrom = null;
             awayLastBoss = null;
             ShowOfflineBonus(null);

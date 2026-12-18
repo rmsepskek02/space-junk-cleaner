@@ -525,9 +525,10 @@ namespace SpaceJunkCleaner
                 string from = settleFrom, to = run.Info.Name;
                 bool capped = settleCapped;
                 int capMinutes = (int)(run.Research.OfflineCapSeconds / 60d);
+                bool farming = run.Farming, canReturn = run.CanReturn;
                 pendingSummary = () =>
                 {
-                    hud.ShowReturnSummary(result, earned, upgradesAfter, levelsAfter, from, to, capped, capMinutes);
+                    hud.ShowReturnSummary(result, earned, upgradesAfter, levelsAfter, from, to, capped, capMinutes, farming, canReturn);
                     PresentOfflineBonus(System.Math.Max(0d, earned), result.Chips + result.CrateParts, result.Chips + result.CrateChips);
                 };
                 ShowPendingSummary();

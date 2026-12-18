@@ -95,7 +95,6 @@ namespace SpaceJunkCleaner
         private readonly TextMeshProUGUI returnBoss;
         private readonly Image progressFillImage;
         private int awayKills;
-        private int awayFails;
         private string awayLastBoss;
         private bool returnGlow;
         // 첫 회차 강화 안내(F2). 강조할 업그레이드 줄 번호, 없으면 -1.
@@ -277,6 +276,10 @@ namespace SpaceJunkCleaner
             returnUpgrades = AddLabel(summary, "", 16, Muted, TextAlignmentOptions.Center, 1f, -188f, -164f);
             returnWeapons = AddLabel(summary, "", 15, Lilac, TextAlignmentOptions.Center, 1f, -212f, -190f);
             returnBoss = AddLabel(summary, "", 17, Gold, TextAlignmentOptions.Center, 1f, -240f, -214f, bold: true);
+            returnBoss.rectTransform.name = "Offline boss summary";
+            returnBoss.enableAutoSizing = true;
+            returnBoss.fontSizeMin = 13f;
+            returnBoss.fontSizeMax = 17f;
             (returnContinue, _) = AddButton(summary, "Continue", Mint, () =>
             {
                 string lastBoss = awayLastBoss;
@@ -423,7 +426,8 @@ namespace SpaceJunkCleaner
         public int BuyCount => BuyCounts[buyMode];
 
         public void ShowReturnSummary(CleanupOffline.Result result, double earnedScrap, int[] upgradesAfter,
-            int[] gradesAfter, string fromStage, string toStage, bool capped, int capMinutes)
+            int[] gradesAfter, string fromStage, string toStage, bool capped, int capMinutes,
+            bool farming, bool canReturn)
         {
             awayDebris += result.Debris;
             awayScrap += earnedScrap;
@@ -434,7 +438,6 @@ namespace SpaceJunkCleaner
             awayParts += result.Chips + result.CrateParts;
             awayWeapons |= result.AcquiredWeapons;
             awayKills += result.BossKills;
-            awayFails += result.BossFails;
             awayLastBoss = result.LastBoss ?? awayLastBoss;
             awayFrom ??= fromStage;
             returnStage.text = awayFrom == toStage ? $"스테이지 {toStage}" : $"스테이지 {awayFrom} → {toStage}";
@@ -470,10 +473,13 @@ namespace SpaceJunkCleaner
             if (upgrades.Length == 0 && awayUpgradeScrap > 0d)
                 upgrades = $"자동 강화 {UiIcons.Scraps(awayUpgradeScrap)}";
             returnUpgrades.text = upgrades;
-            returnBoss.text = awayKills + awayFails == 0 ? "" :
-                awayFails == 0 ? $"보스 격파 {awayKills}" :
-                awayKills == 0 ? $"<color=#FF8C99>보스 도전 실패 {awayFails}</color>" :
-                $"보스 격파 {awayKills}   <color=#FF8C99>실패 {awayFails}</color>";
+            string bossSummary = awayKills > 0 ? $"보스 격파 {awayKills}" : "";
+            if (farming)
+            {
+                string guidance = canReturn ? "반복 청소 중 · 귀환해 영구 연구를 해요" : "반복 청소 중 · 공격력을 강화해요";
+                bossSummary = bossSummary.Length == 0 ? guidance : $"{bossSummary}   |   {guidance}";
+            }
+            returnBoss.text = bossSummary;
             returnOverlay.SetActive(true);
         }
 

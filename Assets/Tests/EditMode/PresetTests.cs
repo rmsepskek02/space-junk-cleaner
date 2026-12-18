@@ -27,6 +27,27 @@ namespace SpaceJunkCleaner.Tests
         }
 
         [Test]
+        public void BossRetryRequiresTenPercentMoreDamageAndSurvivesSave()
+        {
+            CleanupSaveData data = TestRuns.Save(5);
+            data.upgrades[(int)UpgradeKind.Attack] = 19;
+            data.scrapValue = 1e12;
+            var run = new CleanupRun(data, 10);
+            run.FailBoss(10);
+
+            Assert.IsFalse(run.CanRetryBoss);
+            Assert.AreEqual(1, run.TryBuyUpgrade(UpgradeKind.ScrapGain, 1));
+            Assert.IsFalse(run.CanRetryBoss);
+            Assert.AreEqual(1, run.TryBuyUpgrade(UpgradeKind.Attack, 1));
+            Assert.IsFalse(run.CanRetryBoss);
+
+            run = RoundTrip(run);
+            Assert.IsFalse(run.CanRetryBoss);
+            Assert.AreEqual(1, run.TryBuyUpgrade(UpgradeKind.Attack, 1));
+            Assert.IsTrue(run.CanRetryBoss);
+        }
+
+        [Test]
         public void NewRunHasTwoEmptySlotsOfEachKind()
         {
             var run = new CleanupRun(null, 10);

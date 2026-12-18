@@ -72,6 +72,7 @@ namespace SpaceJunkCleaner
             Returns = Math.Max(0, saved?.returns ?? 0);
             Farming = saved?.farming ?? false;
             UpgradedSinceFail = saved?.upgradedSinceFail ?? false;
+            FailedBossDamage = saved?.failedBossDamage ?? 0d;
             // 형식 5 초기 저장에는 칸이 없다. 지금 스테이지 앞까지는 이미 깬 것으로 본다.
             RunCleared = Math.Max(saved?.runCleared ?? 0, Farming ? Stage : Stage - 1);
             WarpChapter = Math.Clamp(saved?.warpChapter ?? 0, 0, CleanupJourney.FinalChapter);
@@ -474,6 +475,24 @@ namespace SpaceJunkCleaner
         public bool Farming { get; private set; }
         /// <summary>마지막 보스 실패 뒤 업그레이드를 하나라도 샀으면 true. 반복 스테이지를 깨면 재도전한다.</summary>
         public bool UpgradedSinceFail { get; private set; }
+        public double FailedBossDamage { get; private set; }
+
+        // 이전 저장에는 기준 피해가 없어 다음 실패까지 기존 강화 여부로 판정한다.
+        public bool CanRetryBoss => FailedBossDamage > 0d
+            ? BossDamagePerSecond(Presets.BossWeapons ?? auxiliary) / FailedBossDamage >= 1.10d - 1e-12d
+            : UpgradedSinceFail;
+
+        private double BossDamagePerSecond(CleanupWeapon[] loadout)
+        {
+            double damage = DamageFor(CleanupWeapon.Laser) / ShotInterval(CleanupWeapon.Laser);
+            for (int slot = 0; slot < loadout.Length; slot++)
+            {
+                CleanupWeapon weapon = loadout[slot];
+                if (weapon != CleanupWeapon.Laser && IsUnlocked(weapon) && Array.IndexOf(loadout, weapon) == slot)
+                    damage += DamageFor(weapon) / ShotInterval(weapon);
+            }
+            return damage;
+        }
         /// <summary>이번 회차에 처음 깬 가장 높은 스테이지. 이 번호 이하를 다시 깨도 칩을 주지 않는다.</summary>
         public int RunCleared { get; private set; }
         /// <summary>이번 회차에 도달한 가장 높은 스테이지. 보스 실패 뒤 반복 청소로 내려가도 줄지 않는다(AND-T06).</summary>
@@ -779,6 +798,7 @@ namespace SpaceJunkCleaner
             Upgrades.Restore(null);
             Farming = false;
             UpgradedSinceFail = false;
+            FailedBossDamage = 0d;
             RunCleared = start - 1;
             if (chapter > 1)
             {
@@ -804,6 +824,7 @@ namespace SpaceJunkCleaner
         /// <summary>보스 도전 실패. 챕터 첫 스테이지(farmDebris개)부터 보스 앞까지 반복 청소한다.</summary>
         public void FailBoss(int farmDebris)
         {
+            FailedBossDamage = BossDamagePerSecond(auxiliary);
             EnterStage(ChapterStart);
             Farming = true;
             UpgradedSinceFail = false;
@@ -821,7 +842,7 @@ namespace SpaceJunkCleaner
             SyncBossLoadout();
         }
 
-        /// <summary>보스 앞 스테이지를 깼지만 실패 뒤 업그레이드가 없어 챕터 첫 스테이지부터 다시 청소한다.</summary>
+        /// <summary>보스 앞 스테이지를 깼지만 실패 때보다 보스 피해 증가가 부족해 챕터 첫 스테이지부터 다시 청소한다.</summary>
         public void RepeatFarm(int farmDebris)
         {
             EnterStage(ChapterStart);

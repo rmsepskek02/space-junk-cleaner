@@ -47,6 +47,7 @@ namespace SpaceJunkCleaner
             data.runCleared = stage - 1;
             data.farming = false;
             data.upgradedSinceFail = false;
+            data.failedBossDamage = 0d;
             data.removed = Array.Empty<UnityEngine.Vector2Int>();
             data.cell = new StageInfo(stage, data.layoutVersion).StartCell;
         }

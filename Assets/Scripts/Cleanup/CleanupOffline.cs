@@ -376,14 +376,14 @@ namespace SpaceJunkCleaner
                 if (run.Farming)
                 {
                     // 반복 청소 중. 보스 앞(N-4)이 아니면 다음 스테이지로 간다. 보스 앞이면 재도전 준비로 강화를 먼저 하고,
-                    // 산 것이 있으면 재도전, 없으면 챕터 첫 스테이지로 돌아간다.
+                    // 예상 피해가 기준을 넘으면 재도전, 부족하면 챕터 첫 스테이지로 돌아간다.
                     ApplyAutomaticSpending(run, ref result, preparingBossRetry: true);
                     if (!run.AtBossGate)
                     {
                         grid = CleanupStage.Build(run.Stage + 1);
                         run.ContinueFarm(grid.Remaining);
                     }
-                    else if (run.UpgradedSinceFail)
+                    else if (run.CanRetryBoss)
                     {
                         grid = CleanupStage.Build(run.Stage + 1);
                         run.AdvanceStage(grid.Remaining);

@@ -582,7 +582,7 @@ namespace SpaceJunkCleaner
             if (grid.Remaining == 0)
             {
                 // 스테이지 완료. 띠를 잠깐 보여 준 뒤 다음으로 넘어간다.
-                // 반복 청소 중이면 실패 뒤 업그레이드를 샀을 때만 보스에 재도전하고, 아니면 같은 스테이지를 다시 청소한다.
+                // 반복 청소 중이면 피해량이 기준을 넘으면 보스에 재도전하고, 아니면 챕터의 반복 청소를 이어 간다.
                 phase = Phase.StageClear;
                 timer = CleanupBalance.StageClearPause;
                 engine.color = mint;
@@ -597,9 +597,10 @@ namespace SpaceJunkCleaner
                     }
                     else
                     {
-                        transition = run.UpgradedSinceFail ? Transition.RetryBoss : Transition.RepeatFarm;
-                        hud.ShowStrip(run.UpgradedSinceFail ? "보스 재도전!" : $"강화 부족 · {run.Info.ChapterStartName}부터 다시 청소",
-                            run.UpgradedSinceFail ? Gold : Danger);
+                        bool retryBoss = run.CanRetryBoss;
+                        transition = retryBoss ? Transition.RetryBoss : Transition.RepeatFarm;
+                        hud.ShowStrip(retryBoss ? "보스 재도전!" : $"강화 부족 · {run.Info.ChapterStartName}부터 다시 청소",
+                            retryBoss ? Gold : Danger);
                     }
                     CleanupAudio.Play(Sfx.StageClear);
                 }

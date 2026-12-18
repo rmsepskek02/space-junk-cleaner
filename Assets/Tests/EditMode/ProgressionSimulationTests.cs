@@ -511,6 +511,23 @@ namespace SpaceJunkCleaner.Tests
         [Test, Timeout(int.MaxValue)]
         public void SweepMoonHighWithExponent([Values(3d, 4.5d, 6d)] double moonScale) => SweepMoonWithExponent(moonScale);
 
+        [Test, Timeout(int.MaxValue)]
+        public void SweepDamageRetryWithMoon([Values(1.33d, 1.34d, 1.35d)] double exponent)
+        {
+            var text = new StringBuilder();
+            foreach (var user in new[]
+            {
+                new TargetUser { Label = "성실 4접속", SessionHours = Diligent },
+                new TargetUser { Label = "일반 2접속", SessionHours = TwiceDaily },
+                new TargetUser { Label = "일반 1접속", SessionHours = OnceDaily },
+            })
+                text.Append(SweepOne($"피해량 재도전 · 지수 {exponent}", CleanupTuning.DefaultHealthGrowth, 1d, exponent, user, 40, 2d));
+
+            Assert.IsTrue(CleanupTuning.IsDefault);
+            TestContext.WriteLine(text.ToString());
+            UnityEngine.Debug.Log($"[SIM-RETRY] {text}");
+        }
+
         private static void RunSweep((string Label, double Health, double Compound, double Exponent)[] configs, string tag)
         {
             var clock = Stopwatch.StartNew();

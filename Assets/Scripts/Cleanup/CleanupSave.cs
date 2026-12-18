@@ -94,6 +94,7 @@ namespace SpaceJunkCleaner
         // 보스 전환과 반복 청소 상태.
         public bool farming;
         public bool upgradedSinceFail;
+        public double failedBossDamage;
         public int runCleared;
         // 형식 1~3. 단일 480개 구역 시절 값이며 이행할 때만 읽는다.
         public int sector;
@@ -103,7 +104,7 @@ namespace SpaceJunkCleaner
 
     internal sealed class CleanupSave
     {
-        public const int Version = 11;
+        public const int Version = 12;
         private readonly string path;
         private bool loadedBackup;
 
@@ -173,6 +174,7 @@ namespace SpaceJunkCleaner
                 resetCount = run.ResetCount,
                 farming = run.Farming,
                 upgradedSinceFail = run.UpgradedSinceFail,
+                failedBossDamage = run.FailedBossDamage,
                 runCleared = run.RunCleared
             };
             run.Daily.Capture(data);
@@ -264,6 +266,11 @@ namespace SpaceJunkCleaner
             {
                 data.hintsSeen = CleanupHints.FromProgress(data);
                 data.version = 11;
+            }
+            if (data.version == 11)
+            {
+                data.failedBossDamage = 0d;
+                data.version = 12;
             }
         }
 

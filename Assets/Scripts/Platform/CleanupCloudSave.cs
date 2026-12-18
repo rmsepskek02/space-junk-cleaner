@@ -106,6 +106,28 @@ namespace SpaceJunkCleaner
             throw new InvalidOperationException("Cloud Save changed while synchronizing.");
         }
 
+        internal static async Task DeleteProgress(string player)
+        {
+            var auth = AuthenticationService.Instance;
+            using var request = UnityWebRequest.Delete(PlayerItemsUrl(player) + "/" + Key);
+            await Send(request, auth, player);
+            if (request.result == UnityWebRequest.Result.Success)
+                return;
+            if (request.responseCode != 404)
+                throw new InvalidOperationException($"Cloud Save deletion failed ({request.responseCode}).");
+
+            // 다시 시도할 때 이미 없으면 성공이다. 조회도 실패하면 계정을 계속 삭제하지 않는다.
+            using var read = UnityWebRequest.Get(PlayerItemsUrl(player) + "?keys=" + Key);
+            await Send(read, auth, player);
+            if (read.result != UnityWebRequest.Result.Success)
+                throw new InvalidOperationException($"Cloud Save deletion could not be verified ({read.responseCode}).");
+            var items = JsonUtility.FromJson<Items>(read.downloadHandler.text)?.results;
+            if (items == null || Array.Exists(items, item => item != null && item.key == Key))
+                throw new InvalidOperationException("The account still has a cloud save.");
+        }
+
+        internal static void ForgetBaseline(string player) => PlayerPrefs.DeleteKey(BaselineKey(player));
+
         private static string PlayerItemsUrl(string player) =>
             $"https://cloud-save.services.api.unity.com/v1/data/projects/{Uri.EscapeDataString(Application.cloudProjectId)}/players/{Uri.EscapeDataString(player)}/items";
 

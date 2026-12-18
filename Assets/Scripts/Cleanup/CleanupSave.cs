@@ -113,6 +113,14 @@ namespace SpaceJunkCleaner
 
         public bool HasFiles => File.Exists(path) || File.Exists(path + ".bak");
 
+        internal void DeleteFiles()
+        {
+            File.Delete(path + ".tmp");
+            File.Delete(path + ".bak");
+            File.Delete(path);
+            loadedBackup = false;
+        }
+
         /// <summary>저장을 읽어 최신 형식으로 맞춘다. 본 파일이 없거나 깨졌으면 백업을 읽는다.</summary>
         public CleanupSaveData Load()
         {

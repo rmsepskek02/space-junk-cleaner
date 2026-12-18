@@ -120,6 +120,11 @@ namespace SpaceJunkCleaner
             accountSync.interactable = !account.Busy;
             accountClose.gameObject.SetActive(!IsAccountChoicePending);
             accountClose.interactable = !connectingAccount;
+            if (deleteAccountButton)
+            {
+                deleteAccountButton.gameObject.SetActive(google && !IsAccountChoicePending);
+                deleteAccountButton.interactable = !connectingAccount && !account.Busy;
+            }
 
             string state = !online ? (IsAccountChoicePending ? "첫 로그인에는 인터넷 연결이 필요해요.\n연결되면 자동으로 로그인해요." : "오프라인 · 기기 저장 사용 중") :
                 connectingAccount || loginFailed ? loginNotice : syncStatus ?? "계정 확인 중…";

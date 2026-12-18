@@ -9,11 +9,51 @@ namespace SpaceJunkCleaner
     internal sealed class CleanupSaveSlots
     {
         private const string ActivePlayerKey = "cleanup.save.active-google-player";
+        private const string DeletingPlayerKey = "cleanup.save.deleting-player";
+        private const string DeletingProfileKey = "cleanup.save.deleting-profile";
+        private const string ServerDeletedKey = "cleanup.save.server-deleted";
+        private const string AwaitingNewGameKey = "cleanup.save.awaiting-new-game";
         private readonly string root;
 
         public CleanupSaveSlots(string root) => this.root = root;
 
         public string ActivePlayer => PlayerPrefs.GetString(ActivePlayerKey, "");
+
+        public string DeletingPlayer => PlayerPrefs.GetString(DeletingPlayerKey, "");
+        public string DeletingProfile => PlayerPrefs.GetString(DeletingProfileKey, "");
+        public bool ServerDeleted => PlayerPrefs.GetInt(ServerDeletedKey, 0) != 0;
+        public bool AwaitingNewGame => PlayerPrefs.GetInt(AwaitingNewGameKey, 0) != 0;
+        public bool AccountDeletionBlocksPlay => DeletingPlayer.Length != 0 || AwaitingNewGame;
+
+        public void BeginAccountDeletion(string player, string profile)
+        {
+            if (ActivePlayer != player || string.IsNullOrWhiteSpace(player) || DeletingPlayer.Length != 0)
+                throw new InvalidOperationException("The selected account cannot be deleted.");
+            PlayerPrefs.SetString(DeletingPlayerKey, player);
+            PlayerPrefs.SetString(DeletingProfileKey, profile);
+            PlayerPrefs.Save();
+        }
+
+        public void MarkServerDeleted()
+        {
+            PlayerPrefs.SetInt(ServerDeletedKey, 1);
+            PlayerPrefs.Save();
+        }
+
+        public void CompleteAccountDeletion(string player)
+        {
+            if (!ServerDeleted || DeletingPlayer != player || ActivePlayer != player)
+                throw new InvalidOperationException("The selected account changed.");
+            OpenGoogle(player).DeleteFiles();
+            PlayerPrefs.DeleteKey(ActivePlayerKey);
+            PlayerPrefs.DeleteKey(DeletingPlayerKey);
+            PlayerPrefs.DeleteKey(DeletingProfileKey);
+            PlayerPrefs.DeleteKey(ServerDeletedKey);
+            // 기존 공유 저장 파일을 다음 로그인에 연결하지 않는다.
+            PlayerPrefs.SetInt("cleanup.save.scoped", 1);
+            PlayerPrefs.SetInt(AwaitingNewGameKey, 1);
+            PlayerPrefs.Save();
+        }
 
         public bool HasUnassignedLegacy => PlayerPrefs.GetInt("cleanup.save.scoped", 0) == 0 &&
             new CleanupSave(root).HasFiles;
@@ -50,6 +90,7 @@ namespace SpaceJunkCleaner
             if (string.IsNullOrWhiteSpace(player))
                 throw new ArgumentException("A player ID is required.", nameof(player));
             PlayerPrefs.SetString(ActivePlayerKey, player);
+            PlayerPrefs.DeleteKey(AwaitingNewGameKey);
             PlayerPrefs.SetInt("cleanup.save.scoped", 1);
             PlayerPrefs.Save();
         }

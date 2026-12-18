@@ -217,12 +217,14 @@ namespace SpaceJunkCleaner
             hud.ConfigureQa(QaJump, QaStrengthen, QaResources, QaWeapons, QaRewind, QaResetHints);
             hud.ConfigureSettings(ReplayHints, ResetProgress);
             var authentication = PlayGamesAuthentication.Instance;
-            bool requiresLogin = authentication && (restored == null || saveSlots.ActivePlayer.Length == 0);
+            bool requiresLogin = authentication && !saveSlots.AccountDeletionBlocksPlay && (restored == null || saveSlots.ActivePlayer.Length == 0);
             hud.BuildAccountPanel(requiresLogin, splash, () =>
             {
                 if (settling == null)
                     SaveProgress(UtcNow());
             }, OpenPlayGamesAccount, SynchronizeAccountSave, () => saveSlots.ActivePlayer.Length != 0);
+            if (authentication)
+                ConfigureAccountDeletion();
             StartCoroutine(PlayUpdateCheck.Check(() => updateNoticePending = true));
             hud.RefreshAudioToggles();
             // 시작 화면은 HUD보다 먼저 떠 있다. 첫 프레임 전에 생기는 띠(예: "4-5 보스")도 막는다(AND-003).
@@ -232,7 +234,7 @@ namespace SpaceJunkCleaner
             // 시작 화면 동안에는 배경음악만 들린다. 사라지기 시작하면 게임 효과음이 함께 난다.
             if (CleanupAudio.Instance)
                 CleanupAudio.Instance.Muted = splash && splash.Covering;
-            if (restored != null && !requiresLogin)
+            if (restored != null && !requiresLogin && !saveSlots.AccountDeletionBlocksPlay)
                 ApplyOffline(restored.savedAtUtcMs, UtcNow());
             else
                 SaveProgress(UtcNow());
@@ -269,6 +271,11 @@ namespace SpaceJunkCleaner
         private void Update()
         {
             float delta = Time.deltaTime;
+            if (saveSlots.AccountDeletionBlocksPlay)
+            {
+                hud.Visible = !(splash && splash.Covering);
+                return;
+            }
             // 시작 화면 동안에는 띠를 띄우지 않고, 사라지면 미룬 복귀 요약을 연다(AND-003).
             hud.QuietStrips = SplashShowing;
             // 시작 화면이 덮고 있는 동안은 HUD를 그리지 않는다. 시작 화면이 사라지기 시작하면 함께 드러난다.
@@ -391,7 +398,7 @@ namespace SpaceJunkCleaner
 
         private void OnApplicationPause(bool paused)
         {
-            if (run == null || hud.IsAccountChoicePending || cloudSyncInProgress || showingRewardAd)
+            if (run == null || saveSlots.AccountDeletionBlocksPlay || hud.IsAccountChoicePending || cloudSyncInProgress || showingRewardAd)
                 return;
 
             if (paused)
@@ -542,7 +549,7 @@ namespace SpaceJunkCleaner
 
         private void SaveProgress(long now)
         {
-            if (!hud.IsAccountChoicePending && save.Write(run, grid, removed, cell, now))
+            if (!saveSlots.AccountDeletionBlocksPlay && !hud.IsAccountChoicePending && save.Write(run, grid, removed, cell, now))
                 lastLocalSaveAt = now;
         }
 

@@ -21,6 +21,41 @@ namespace SpaceJunkCleaner
 
         public static PlayGamesAuthentication Instance { get; private set; }
         public bool GoogleConnected => googleConnected;
+
+        public async Task DeleteGameAccount(string player, string profile)
+        {
+            if (busy)
+                throw new InvalidOperationException("Authentication is busy.");
+            busy = true;
+            localSessionEnabled = false;
+            try
+            {
+                await Initialize();
+                var auth = AuthenticationService.Instance;
+                if (auth.Profile != profile)
+                {
+                    if (auth.IsSignedIn)
+                        throw new InvalidOperationException("The authentication profile changed.");
+                    auth.SwitchProfile(profile);
+                }
+                if (!auth.IsAuthorized)
+                    await auth.SignInAnonymouslyAsync(new SignInOptions { CreateAccount = false });
+                if (!auth.IsAuthorized || auth.PlayerId != player ||
+                    string.IsNullOrEmpty((await auth.GetPlayerInfoAsync()).GetGooglePlayGamesId()))
+                    throw new InvalidOperationException("The signed-in account cannot be verified.");
+                await CleanupCloudSave.DeleteProgress(player);
+                if (!auth.IsAuthorized || auth.PlayerId != player)
+                    throw new InvalidOperationException("The signed-in account changed.");
+                await auth.DeleteAccountAsync();
+                googleConnected = false;
+                needsIdentity = false;
+                PlayProfileName = null;
+            }
+            finally
+            {
+                busy = false;
+            }
+        }
         public bool Busy => busy;
         public string PlayProfileName { get; private set; }
         public bool PlayGamesReady
@@ -186,7 +221,7 @@ namespace SpaceJunkCleaner
             }
         }
 #else
-        public Task<bool> WithPlayGamesAccount(bool interactive, bool checkLegacyOwner, Func<string, Task<bool>> activate) => Task.FromResult(false);
+        public Task<bool> WithPlayGamesAccount(bool interactive, bool checkLegacyOwner, Func<string, string, Task<bool>> activate) => Task.FromResult(false);
 #endif
 
         private static Task Initialize() => UnityServices.State == ServicesInitializationState.Initialized

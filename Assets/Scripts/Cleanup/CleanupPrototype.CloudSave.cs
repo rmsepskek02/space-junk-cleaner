@@ -30,7 +30,7 @@ namespace SpaceJunkCleaner
             if (Application.internetReachability == NetworkReachability.NotReachable && !verifiedPlayGamesAccount && !cloudSyncInProgress)
                 startupAccountChecked = false;
             var account = PlayGamesAuthentication.Instance;
-            if (startupAccountChecked || !account || account.Busy ||
+            if (saveSlots.AccountDeletionBlocksPlay || startupAccountChecked || !account || account.Busy ||
                 (SplashShowing && !hud.IsAccountChoicePending) || cloudSyncInProgress || settling != null || pausedAt.HasValue ||
                 phase == Phase.Warping || Application.internetReachability == NetworkReachability.NotReachable)
                 return;
@@ -189,10 +189,12 @@ namespace SpaceJunkCleaner
         }
         private async Task<(bool success, string message)> OpenPlayGamesAccount(bool interactive)
         {
+            if (saveSlots.DeletingPlayer.Length != 0 || (saveSlots.AwaitingNewGame && !interactive))
+                return (false, "계정 삭제 화면에서 계속해 주세요.");
             if (cloudSyncInProgress || autoBackupInProgress || settling != null || pausedAt.HasValue || phase == Phase.Warping)
                 return (false, "현재 작업이 끝난 뒤 다시 시도해 주세요.");
 
-            if (!hud.IsAccountChoicePending && !save.Write(run, grid, removed, cell, lastLocalSaveAt))
+            if (!saveSlots.AccountDeletionBlocksPlay && !hud.IsAccountChoicePending && !save.Write(run, grid, removed, cell, lastLocalSaveAt))
                 return (false, "현재 진행을 저장하지 못했어요.");
 
             cloudSyncInProgress = true;

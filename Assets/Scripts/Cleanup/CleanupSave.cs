@@ -95,6 +95,7 @@ namespace SpaceJunkCleaner
         public bool farming;
         public bool upgradedSinceFail;
         public double failedBossDamage;
+        public double bossFailWaitSeconds;
         public int runCleared;
         // 형식 1~3. 단일 480개 구역 시절 값이며 이행할 때만 읽는다.
         public int sector;
@@ -175,6 +176,7 @@ namespace SpaceJunkCleaner
                 farming = run.Farming,
                 upgradedSinceFail = run.UpgradedSinceFail,
                 failedBossDamage = run.FailedBossDamage,
+                bossFailWaitSeconds = run.BossFailWaitSeconds,
                 runCleared = run.RunCleared
             };
             run.Daily.Capture(data);
@@ -270,6 +272,7 @@ namespace SpaceJunkCleaner
             if (data.version == 11)
             {
                 data.failedBossDamage = 0d;
+                data.bossFailWaitSeconds = 0d;
                 data.version = 12;
             }
         }

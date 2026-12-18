@@ -73,6 +73,7 @@ namespace SpaceJunkCleaner
             Farming = saved?.farming ?? false;
             UpgradedSinceFail = saved?.upgradedSinceFail ?? false;
             FailedBossDamage = saved?.failedBossDamage ?? 0d;
+            BossFailWaitSeconds = Math.Max(0d, saved?.bossFailWaitSeconds ?? 0d);
             // 형식 5 초기 저장에는 칸이 없다. 지금 스테이지 앞까지는 이미 깬 것으로 본다.
             RunCleared = Math.Max(saved?.runCleared ?? 0, Farming ? Stage : Stage - 1);
             WarpChapter = Math.Clamp(saved?.warpChapter ?? 0, 0, CleanupJourney.FinalChapter);
@@ -476,11 +477,23 @@ namespace SpaceJunkCleaner
         /// <summary>마지막 보스 실패 뒤 업그레이드를 하나라도 샀으면 true. 반복 스테이지를 깨면 재도전한다.</summary>
         public bool UpgradedSinceFail { get; private set; }
         public double FailedBossDamage { get; private set; }
+        /// <summary>마지막 보스 실패 뒤 반복 청소로 지난 게임 시간(초). 온라인·오프라인 모두 같은 값에 누적한다.</summary>
+        public double BossFailWaitSeconds { get; private set; }
+        public const double BossRetryWaitFallbackSeconds = 30d * 60d;
 
-        // 이전 저장에는 기준 피해가 없어 다음 실패까지 기존 강화 여부로 판정한다.
-        public bool CanRetryBoss => FailedBossDamage > 0d
-            ? BossDamagePerSecond(Presets.BossWeapons ?? auxiliary) / FailedBossDamage >= 1.10d - 1e-12d
-            : UpgradedSinceFail;
+        // 피해가 10% 이상 올랐거나 실패 뒤 30분이 지나면 재도전한다. 이전 저장에는 기준 피해가 없어
+        // 다음 실패까지 기존 강화 여부와 같은 시간 폴백으로 판정한다.
+        public bool CanRetryBoss => BossFailWaitSeconds >= BossRetryWaitFallbackSeconds - 1e-9d
+            || (FailedBossDamage > 0d
+                ? BossDamagePerSecond(Presets.BossWeapons ?? auxiliary) / FailedBossDamage >= 1.10d - 1e-12d
+                : UpgradedSinceFail);
+
+        /// <summary>반복 청소 중 지난 게임 시간을 재도전 대기에 누적한다. 분할 정산에서도 구간 합이 같아 결과가 같다.</summary>
+        public void AdvanceBossRetryWait(double seconds)
+        {
+            if (Farming && seconds > 0d)
+                BossFailWaitSeconds += seconds;
+        }
 
         private double BossDamagePerSecond(CleanupWeapon[] loadout)
         {
@@ -799,6 +812,7 @@ namespace SpaceJunkCleaner
             Farming = false;
             UpgradedSinceFail = false;
             FailedBossDamage = 0d;
+            BossFailWaitSeconds = 0d;
             RunCleared = start - 1;
             if (chapter > 1)
             {
@@ -825,6 +839,7 @@ namespace SpaceJunkCleaner
         public void FailBoss(int farmDebris)
         {
             FailedBossDamage = BossDamagePerSecond(auxiliary);
+            BossFailWaitSeconds = 0d;
             EnterStage(ChapterStart);
             Farming = true;
             UpgradedSinceFail = false;

@@ -329,6 +329,7 @@ namespace SpaceJunkCleaner
                 return;
 
             combatTime += delta;
+            run.AdvanceBossRetryWait(delta);
             if (run.AutoDraw && run.CanDraw)
             {
                 SpendAndAnnounce();

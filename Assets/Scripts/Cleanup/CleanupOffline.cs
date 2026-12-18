@@ -69,6 +69,18 @@ namespace SpaceJunkCleaner
             private int crateStart;
             private int crateChipStart;
             private double elapsed;
+            // 정산 구간이 나뉘어도 지난 게임 시간의 합이 같으므로 재도전 대기 누적도 분할과 무관하다.
+            private double Elapsed
+            {
+                get => elapsed;
+                set
+                {
+                    double counted = System.Math.Min(value, seconds) - System.Math.Min(elapsed, seconds);
+                    if (counted > 0d)
+                        run.AdvanceBossRetryWait(counted);
+                    elapsed = value;
+                }
+            }
             // 보스 도전을 시작한 시각(처음 보스를 조준한 때). 도전 전이면 음수.
             private double bossStart = -1d;
             private int volley = 1;
@@ -147,7 +159,7 @@ namespace SpaceJunkCleaner
             // 잔해 하나(또는 스테이지 전환 하나)만큼 진행한다. 더 진행할 수 없으면 false.
             private bool Advance()
             {
-                if (elapsed >= seconds)
+                if (Elapsed >= seconds)
                 {
                     ConsumeBoost(seconds);
                     return false;
@@ -164,7 +176,7 @@ namespace SpaceJunkCleaner
                     Cell = cell;
                     // 예산으로 중간에 멈춘 구간에서는 부스터를 줄이지 않는다. 한 번에 계산할 때와 같은 시점에 줄여야 결과가 같다.
                     if (!lastBudgetOut)
-                        ConsumeBoost(System.Math.Min(elapsed, seconds));
+                        ConsumeBoost(System.Math.Min(Elapsed, seconds));
                 }
             }
 
@@ -180,8 +192,8 @@ namespace SpaceJunkCleaner
                 lastBudgetOut = false;
                 if (grid.Remaining == 0)
                 {
-                    elapsed += CleanupBalance.StageClearPause;
-                    if (elapsed > seconds)
+                    Elapsed += CleanupBalance.StageClearPause;
+                    if (Elapsed > seconds)
                         return false;
                     ClearStage(ref grid, run, removed, ref cell, ref result);
                     bossStart = -1d;
@@ -197,8 +209,8 @@ namespace SpaceJunkCleaner
                     return false;
                 if (run.InBossFight && grid.HasBoss && bossStart < 0d && grid.IsBoss(target))
                 {
-                    bossStart = elapsed;
-                    healClock = elapsed;
+                    bossStart = Elapsed;
+                    healClock = Elapsed;
                     fight = new CleanupBossFight(run.Info, run.Research, grid);
                 }
                 BossKind bossKind = CleanupBoss.Kind(run.Info);
@@ -206,15 +218,15 @@ namespace SpaceJunkCleaner
                 if (!resuming)
                 {
                     double stepTime = 1d / run.FlightSpeed;
-                    while (path.Count > 0 && elapsed + stepTime <= seconds)
+                    while (path.Count > 0 && Elapsed + stepTime <= seconds)
                     {
                         cell = path.Dequeue();
-                        elapsed += stepTime;
+                        Elapsed += stepTime;
                     }
                     if (path.Count > 0)
                         return false;
 
-                    shots.Begin(elapsed, run.AimTime);
+                    shots.Begin(Elapsed, run.AimTime);
                 }
                 int before = removed.Count;
                 bool failed = false;
@@ -242,7 +254,7 @@ namespace SpaceJunkCleaner
                         if (next >= deadline)
                         {
                             outOfTime = deadline > seconds;
-                            elapsed = System.Math.Min(deadline, seconds);
+                            Elapsed = System.Math.Min(deadline, seconds);
                             failed = !outOfTime;
                             break;
                         }
@@ -259,7 +271,7 @@ namespace SpaceJunkCleaner
                                 break;
                             }
                             Heal(grid, eventAt);
-                            elapsed = eventAt;
+                            Elapsed = eventAt;
                             forbidden.Clear();
                             forbidden.Add(cell);
                             bool aimingBoss = grid.IsBoss(target);
@@ -280,7 +292,7 @@ namespace SpaceJunkCleaner
                                 break;
                             }
                             Heal(grid, landing);
-                            elapsed = landing;
+                            Elapsed = landing;
                             forbidden.Clear();
                             forbidden.Add(cell);
                             var picks = CleanupBoss.PickVolley(run.Info, grid, forbidden, random, CleanupBoss.VolleyReduction(bossKind, run.Research));
@@ -317,14 +329,14 @@ namespace SpaceJunkCleaner
                         Heal(grid, next);
                         grid.BossDamageScale = fight.DamageScale(next - bossStart);
                     }
-                    elapsed = next;
-                    shots.FireDue(elapsed, grid, run, removed, cell, target);
+                    Elapsed = next;
+                    shots.FireDue(Elapsed, grid, run, removed, cell, target);
                     grid.BossDamageScale = 1d;
                     ApplyAutomaticSpending(run, ref result);
                     if (bossStart >= 0d && run.InBossFight && grid.HasBoss)
                     {
                         // 충전 공격 끊기와 분열(온라인은 사격 뒤 같은 함수).
-                        fight.ChargeHit(grid, elapsed - bossStart);
+                        fight.ChargeHit(grid, Elapsed - bossStart);
                         if (fight.TrySplit(grid))
                         {
                             run.AddDebris(1);
@@ -334,7 +346,7 @@ namespace SpaceJunkCleaner
                         // 반사막: 이 사격으로 맞힌 횟수만큼 반사 파편(온라인은 프레임마다 같은 함수).
                         forbidden.Clear();
                         forbidden.Add(cell);
-                        int reflected = fight.Reflect(grid, elapsed - bossStart, forbidden, random).Count;
+                        int reflected = fight.Reflect(grid, Elapsed - bossStart, forbidden, random).Count;
                         if (reflected > 0)
                         {
                             run.AddDebris(reflected);
@@ -366,7 +378,7 @@ namespace SpaceJunkCleaner
                 }
                 if (retarget)
                     return true;
-                elapsed += CleanupBalance.DepartureTime;
+                Elapsed += CleanupBalance.DepartureTime;
                 return true;
             }
 

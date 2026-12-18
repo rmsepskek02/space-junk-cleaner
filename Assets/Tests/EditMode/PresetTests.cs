@@ -48,6 +48,24 @@ namespace SpaceJunkCleaner.Tests
         }
 
         [Test]
+        public void BossRetryTimeFallbackAfterThirtyMinutesAndSurvivesSave()
+        {
+            CleanupSaveData data = TestRuns.Save(5);
+            data.upgrades[(int)UpgradeKind.Attack] = 19;
+            var run = new CleanupRun(data, 10);
+            run.FailBoss(10);
+            Assert.IsFalse(run.CanRetryBoss);
+
+            run.AdvanceBossRetryWait(CleanupRun.BossRetryWaitFallbackSeconds - 1d);
+            Assert.IsFalse(run.CanRetryBoss);
+
+            run = RoundTrip(run);
+            Assert.IsFalse(run.CanRetryBoss);
+            run.AdvanceBossRetryWait(1d);
+            Assert.IsTrue(run.CanRetryBoss);
+        }
+
+        [Test]
         public void NewRunHasTwoEmptySlotsOfEachKind()
         {
             var run = new CleanupRun(null, 10);

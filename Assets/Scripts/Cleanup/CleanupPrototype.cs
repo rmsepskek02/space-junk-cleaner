@@ -1613,6 +1613,18 @@ namespace SpaceJunkCleaner
                 cameraFocus = Vector2.SmoothDamp(cameraFocus, target, ref cameraVelocity, CameraSmoothTime,
                     Mathf.Infinity, Time.deltaTime);
             }
+            // Keep one world unit around the robot inside the visible playfield.
+            const float edgeClearance = 1f;
+            float limitX = Mathf.Max(0f, halfHeight * worldCamera.aspect - edgeClearance);
+            float limitY = Mathf.Max(0f, halfHeight * (1f - bottom - top) - edgeClearance);
+            var boundedFocus = new Vector2(
+                Mathf.Clamp(cameraFocus.x, target.x - limitX, target.x + limitX),
+                Mathf.Clamp(cameraFocus.y, target.y - limitY, target.y + limitY));
+            if (boundedFocus.x != cameraFocus.x)
+                cameraVelocity.x = 0f;
+            if (boundedFocus.y != cameraFocus.y)
+                cameraVelocity.y = 0f;
+            cameraFocus = boundedFocus;
             worldCamera.transform.position = new Vector3(cameraFocus.x, cameraFocus.y, -10f);
         }
 

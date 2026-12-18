@@ -226,12 +226,19 @@ namespace SpaceJunkCleaner
 
             // 스테이지 완료 띠. 잠깐 떴다 사라진다.
             RectTransform stripRect = AddFrame("Stage clear strip", safeAreaRoot);
-            stripRect.anchorMin = stripRect.anchorMax = new Vector2(0.5f, 0.7f);
-            stripRect.sizeDelta = new Vector2(300f, 58f);
+            stripRect.anchorMin = new Vector2(0f, 0.7f);
+            stripRect.anchorMax = new Vector2(1f, 0.7f);
+            stripRect.offsetMin = new Vector2(24f, -34f);
+            stripRect.offsetMax = new Vector2(-24f, 34f);
             strip = stripRect.gameObject.AddComponent<CanvasGroup>();
             strip.blocksRaycasts = false;
             stripLabel = AddLabel(stripRect, "", 26, Gold, TextAlignmentOptions.Center, 0.5f, -26f, 26f, bold: true);
             stripLabel.font = UiFonts.BoldOutline;
+            stripLabel.textWrappingMode = TextWrappingModes.Normal;
+            stripLabel.enableAutoSizing = true;
+            stripLabel.fontSizeMin = 16f;
+            stripLabel.fontSizeMax = 26f;
+            stripLabel.overflowMode = TextOverflowModes.Ellipsis;
             strip.alpha = 0f;
             BuildBossExplain();
 

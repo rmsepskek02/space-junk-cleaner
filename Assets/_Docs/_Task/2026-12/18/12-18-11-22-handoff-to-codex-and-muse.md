@@ -83,7 +83,7 @@
 
 | 번호 | 담당 | 작업 | 완료 기준 |
 | --- | --- | --- | --- |
-| 0 | Codex | 사용자 승인 뒤 `claude/happy-darwin-gdkxis`의 `e9c5624`(테스트 코드만)를 main에 병합한다. | EditMode `ProgressionSimulationTests.SimulateTargetUsers` 통과(결정성 포함) |
+| 0 | 완료 | 12-18 사용자 승인("병합하고 인수인계해서 작업진행할게")으로 Claude가 `e9c5624`를 main에 병합했다. 받은 쪽은 확인만 한다. | EditMode `ProgressionSimulationTests.SimulateTargetUsers` 통과(결정성 포함) |
 | 1 | Codex | 재도전 규칙 F. 반복 청소 중 보스 앞(N-4)에서 재도전 조건을 바꾼다. 지금은 "실패 뒤 강화를 하나라도 샀으면"(`UpgradedSinceFail`). 바꿀 조건: "실패 때보다 보스 피해가 10% 이상 올랐다" 또는 "마지막 실패 뒤 30분(게임 시간) 지났다". 온라인(`CleanupPrototype.cs` 600행 부근)과 오프라인(`CleanupOffline.cs` ClearStage)은 같은 함수로 판정한다. 저장이 필요하면 저장 형식 버전을 올리고 옛 저장은 기존 규칙값으로 채운다. 값(10%, 30분)은 사용자 확인 뒤 확정한다. | 온·오프라인 동일 판정 테스트, 분할 정산 동등성(`OfflineSettlementTests`) 통과, 타겟 유저 시뮬레이션에서 보스 실패 수 감소 확인 |
 | 2 | Codex(측정은 뮤즈 가능) | F를 넣은 상태에서 달 배율 2.0 × 지수 1.33·1.34·1.35를 세 유저로 잰다(`SweepOne` 사용, 달은 `CleanupTuning.BossScaleOverrides[4]`). 목표에 가장 가까운 지수를 보고하고 사용자와 확정한다. | 세 유저 해왕성 날짜 표, 목표 판정 |
 | 3 | Codex | 확정값을 게임에 적용한다. `CleanupTuning.DefaultResearchCostExponent`를 확정 지수로 바꾸고(영구 공격력·고철 분석 비용에 적용됨), `Assets/Resources/CleanupChapters/Moon.asset` healthScale을 2.0으로 바꾼다. `ProgressionRuleTests`의 비용 기대값(1, 2 → 1, 3 등)과 `TuningStaysAtGameDefaults`를 갱신하고, GameDesign 연구·보스 표와 ReleaseRoadmap을 고친다. 기존 저장의 연구 레벨은 유지한다(다음 레벨부터 새 비용). | EditMode·PlayMode 전체 통과, 시뮬레이션 재측정 표를 Plan에 기록 |
@@ -106,7 +106,7 @@
 
 ## 5. 사용자에게 물어야 할 것
 
-1. `e9c5624` 병합 승인.
+1. ~~`e9c5624` 병합 승인~~ → 12-18 승인·병합 완료.
 2. 재도전 규칙 F 값(피해 +10%, 30분)이 맞는지.
 3. 지수 최종값과 달 배율 2.0 적용(작업 2 결과를 보고).
 4. AND-T23~T25 수정 착수 여부.

@@ -173,7 +173,7 @@ namespace SpaceJunkCleaner
                 return;
             if (row.ConfirmLeft <= 0f)
             {
-                // 첫 번째: "덮어쓰기?"로 바꾸고 3초 안에 다시 누르면 저장(확인 한 번).
+                // 첫 탭 후 3초 안에 다시 누르면 선택한 칸에 저장한다.
                 row.ConfirmLeft = SaveConfirmSeconds;
             }
             else
@@ -258,7 +258,7 @@ namespace SpaceJunkCleaner
                 }
             }
             bool confirm = weaponPresets.ConfirmLeft > 0f;
-            weaponPresets.SaveLabel.text = confirm ? "덮어쓰기?" : "저장";
+            weaponPresets.SaveLabel.text = confirm ? "저장 확인" : "저장";
             ((Image)weaponPresets.Save.targetGraphic).color = confirm ? Gold : Rail;
             weaponPresets.SaveLabel.color = confirm ? Ink : Color.white;
             bool filled = presets.HasWeaponPreset(weaponPresets.Selected);
@@ -273,7 +273,7 @@ namespace SpaceJunkCleaner
             if (weaponPresets == null)
                 return null;
             if (weaponPresets.ConfirmLeft > 0f)
-                return $"한 번 더 누르면 지금 장착을 프리셋 {weaponPresets.Selected + 1}에 덮어써요";
+                return $"한 번 더 누르면 현재 장착을 {weaponPresets.Selected + 1}번에 저장해요";
             if (run.BossLoadoutActive)
                 return "보스전 중이라 보스용 무기를 장착했어요. 끝나면 원래 무기로 돌아와요";
             return weaponPresets.Note;
@@ -309,7 +309,7 @@ namespace SpaceJunkCleaner
                 button.Outline.enabled = slot == cosmeticPresets.Selected;
                 button.Outline.effectColor = Mint;
             }
-            cosmeticPresets.SaveLabel.text = confirm ? "덮어\n쓰기?" : "저장";
+            cosmeticPresets.SaveLabel.text = confirm ? "확인" : "저장";
             ((Image)cosmeticPresets.Save.targetGraphic).color = confirm ? Gold : Rail;
             cosmeticPresets.SaveLabel.color = confirm ? Ink : Color.white;
         }

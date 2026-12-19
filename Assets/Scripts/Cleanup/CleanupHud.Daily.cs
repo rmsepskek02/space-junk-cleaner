@@ -311,7 +311,7 @@ namespace SpaceJunkCleaner
                     ? "프리미엄 보상 줄이 열렸어요. 상자마다 보라색 보상을 더 받아요."
                     : $"프리미엄 보상 줄 · 이번 주 상자마다 고철·조각·적립 칩을 더 받아요.\n<size=12><color=#A8C7DE>보유 {UiIcons.Cells(run.Wallet.Cells)}</color></size>";
                 bool can = !daily.Premium && run.Wallet.Cells >= CleanupDaily.PremiumWeeklyCells;
-                SetExtra(page.ExtraA, page.ExtraALabel, daily.Premium ? "열림" : $"{UiIcons.Cells(CleanupDaily.PremiumWeeklyCells)}으로 열기", can);
+                SetExtra(page.ExtraA, page.ExtraALabel, daily.Premium ? "해금 완료" : $"해금 · {UiIcons.Cells(CleanupDaily.PremiumWeeklyCells)}", can);
             }
             else
             {

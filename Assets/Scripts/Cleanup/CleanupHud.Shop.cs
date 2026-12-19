@@ -479,23 +479,23 @@ namespace SpaceJunkCleaner
             switch (offer.Kind)
             {
                 case ShopOfferKind.CosmeticCells:
-                    SetBuy(can ? $"{UiIcons.Cells(CleanupShop.CellPrice(offer))}으로 사기" : "에너지 셀이 모자라요", can);
+                    SetBuy(can ? $"구매 · {UiIcons.Cells(CleanupShop.CellPrice(offer))}" : "에너지 셀이 모자라요", can);
                     break;
                 case ShopOfferKind.CosmeticFragments:
-                    SetBuy(can ? $"{UiIcons.Fragments(CleanupShop.FragmentPrice(offer, run))}으로 교환" : "외형 조각이 모자라요", can);
+                    SetBuy(can ? $"교환 · {UiIcons.Fragments(CleanupShop.FragmentPrice(offer, run))}" : "외형 조각이 모자라요", can);
                     break;
                 case ShopOfferKind.InstantScrap:
-                    SetBuy(can ? $"{UiIcons.Cells(CleanupShop.CellPrice(offer))}으로 받기" : "에너지 셀이 모자라요", can);
+                    SetBuy(can ? $"고철 구매 · {UiIcons.Cells(CleanupShop.CellPrice(offer))}" : "에너지 셀이 모자라요", can);
                     break;
                 case ShopOfferKind.Booster:
-                    SetBuy(can ? $"{UiIcons.Cells(CleanupShop.CellPrice(offer))}으로 켜기"
+                    SetBuy(can ? $"활성화 · {UiIcons.Cells(CleanupShop.CellPrice(offer))}"
                         : run.Wallet.Cells < CleanupShop.CellPrice(offer) ? "에너지 셀이 모자라요"
                         : $"최대 {CleanupResearch.Duration(CleanupPrices.BoosterMaxSeconds)}까지", can);
                     break;
                 case ShopOfferKind.WeaponPresetSlot:
                 case ShopOfferKind.CosmeticPresetSlot:
                     SetBuy(CleanupShop.SlotsMaxed(offer, run) ? $"최대 {CleanupPresets.MaxSlots}칸"
-                        : can ? $"{UiIcons.Cells(CleanupShop.CellPrice(offer))}으로 한 칸 늘리기" : "에너지 셀이 모자라요", can);
+                        : can ? $"1칸 추가 · {UiIcons.Cells(CleanupShop.CellPrice(offer))}" : "에너지 셀이 모자라요", can);
                     break;
                 case ShopOfferKind.DevCharge:
                     SetBuy("받기 (개발용)", can);

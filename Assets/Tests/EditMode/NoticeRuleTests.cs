@@ -2,7 +2,7 @@ using NUnit.Framework;
 
 namespace SpaceJunkCleaner.Tests
 {
-    /// <summary>알림 띠 순서 규칙(12-20): 보스용 전환 띠(AND-T23)와 무기 공개 카드 뒤 띠(AND-T24).</summary>
+    /// <summary>알림 띠 순서·높이 규칙(12-20): 보스용 전환 띠(AND-T23)와 무기 공개 카드를 피하는 띠(AND-T24).</summary>
     internal sealed class NoticeRuleTests
     {
         private static readonly object RunA = new();
@@ -78,6 +78,24 @@ namespace SpaceJunkCleaner.Tests
             var notice = new BossLoadoutNotice();
             Assert.IsNull(notice.Tick(before, before.BossLoadoutActive, false));
             Assert.AreEqual(BossLoadoutNotice.Swapped, notice.Tick(reloaded, reloaded.BossLoadoutActive, false));
+        }
+
+        // 기준 해상도 540 폭에서 화면비별 캔버스 높이: 16:9(960), 19:9(1140), 19.5:9(1170), 21:9(1260).
+        [TestCase(960f)]
+        [TestCase(1140f)]
+        [TestCase(1170f)]
+        [TestCase(1260f)]
+        public void RaisedStripSitsBetweenCardTitleAndBossBar(float canvasHeight)
+        {
+            // AND-T24: "보스 도전!"처럼 바로 뜨는 띠는 카드가 떠 있으면 올린 높이에 뜬다.
+            // 카드 제목 위쪽 끝보다 위, 보스 체력 바 아래 끝보다 아래여야 둘 다 읽힌다. 안전 영역 여백은 실기기에서 본다.
+            float titleTop = canvasHeight * CleanupWeaponReveal.CardAnchorY + CleanupWeaponReveal.TitleOffsetY +
+                             CleanupWeaponReveal.TextHeight / 2f;
+            float raisedCenter = canvasHeight * CleanupHud.StripRaisedAnchorY;
+            Assert.Greater(raisedCenter - CleanupHud.StripHalfHeight, titleTop, "올린 띠가 카드 제목 위에 있다.");
+            Assert.Less(raisedCenter + CleanupHud.StripHalfHeight, canvasHeight - CleanupHud.BossBarBottom, "올린 띠가 보스 체력 바 아래에 있다.");
+            Assert.Less(canvasHeight * CleanupHud.StripAnchorY - CleanupHud.StripHalfHeight, titleTop,
+                "원래 높이는 카드 제목과 겹친다(올려야 하는 이유).");
         }
 
         [TestCase(false, 0, false)]

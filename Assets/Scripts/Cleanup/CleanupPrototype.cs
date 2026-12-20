@@ -278,6 +278,8 @@ namespace SpaceJunkCleaner
             }
             // 시작 화면 동안에는 띠를 띄우지 않고, 사라지면 미룬 복귀 요약을 연다(AND-003).
             hud.QuietStrips = SplashShowing;
+            // 무기 공개 카드가 떠 있으면 바로 뜨는 띠(보스 도전·패턴 등)도 카드 제목 위로 올린다(12-20 AND-T24).
+            hud.StripRaised = reveal && reveal.IsShowing;
             // 시작 화면이 덮고 있는 동안은 HUD를 그리지 않는다. 시작 화면이 사라지기 시작하면 함께 드러난다.
             hud.Visible = !(splash && splash.Covering);
             // 시작 화면 동안에는 배경음악만 들린다. 사라지기 시작하면 게임 효과음이 함께 난다.

@@ -18,6 +18,10 @@ namespace SpaceJunkCleaner
         private const float FlyTime = 0.5f;
         private const int MaxPending = 3;
         private const float IconSize = 120f;
+        // 카드 위치(화면 높이 비율)와 제목 자리. 알림 띠가 카드 제목을 피하는 높이를 정할 때도 쓴다(12-20 AND-T24).
+        internal const float CardAnchorY = 0.57f;
+        internal const float TitleOffsetY = 108f;
+        internal const float TextHeight = 50f;
         private static readonly Color Gold = new(1f, 0.84f, 0.42f);
         private static readonly Color Soft = new(0.86f, 0.93f, 1f);
 
@@ -218,7 +222,7 @@ namespace SpaceJunkCleaner
 
             // 아래 패널을 펼쳐도 가리지 않는 높이. 보스 격파 배너와는 높이가 겹쳐 배너가 사라진 뒤에 띄운다.
             root = MakeRect("Reveal", canvasObject.transform);
-            root.anchorMin = root.anchorMax = new Vector2(0.5f, 0.57f);
+            root.anchorMin = root.anchorMax = new Vector2(0.5f, CardAnchorY);
             root.sizeDelta = Vector2.zero;
 
             rays = AddImage("Rays", root, CleanupArt.FxBurst, new Vector2(330f, 330f), Color.white, out raysImage);
@@ -229,7 +233,7 @@ namespace SpaceJunkCleaner
             RectTransform text = MakeRect("Text", root);
             text.sizeDelta = Vector2.zero;
             textGroup = text.gameObject.AddComponent<CanvasGroup>();
-            title = AddText("Title", text, UiFonts.BoldOutline, 34, Gold, new Vector2(0f, 108f));
+            title = AddText("Title", text, UiFonts.BoldOutline, 34, Gold, new Vector2(0f, TitleOffsetY));
             detail = AddText("Detail", text, UiFonts.BoldOutline, 24, Soft, new Vector2(0f, -100f));
             group.gameObject.SetActive(false);
         }
@@ -258,7 +262,7 @@ namespace SpaceJunkCleaner
         {
             RectTransform rect = MakeRect(name, parent);
             rect.anchoredPosition = position;
-            rect.sizeDelta = new Vector2(440f, 50f);
+            rect.sizeDelta = new Vector2(440f, TextHeight);
             var label = rect.gameObject.AddComponent<TextMeshProUGUI>();
             label.font = font;
             label.fontSize = size;

@@ -41,6 +41,13 @@ namespace SpaceJunkCleaner
         private const float ResearchRowHeight = 53f;
         private const float CollapsedHeight = 68f;
         private const float StripDuration = 1.3f;
+        // 띠 높이(안전 영역 높이 비율)와 크기. 무기 공개 카드가 떠 있으면 카드 제목 위로 올린다(12-20 AND-T24).
+        internal const float StripAnchorY = 0.7f;
+        internal const float StripRaisedAnchorY = 0.765f;
+        internal const float StripHalfHeight = 34f;
+        private const float StripMoveSpeed = 0.5f;
+        // 보스 체력 바 아래 끝(화면 위에서 잰 거리). 올린 띠가 이보다 아래에 있어야 한다.
+        internal const float BossBarBottom = 170f;
         private static readonly int[] BuyCounts = { 1, 10, 0 };
         private static readonly string[] BuyLabels = { "×1", "×10", "최대" };
 
@@ -143,6 +150,7 @@ namespace SpaceJunkCleaner
         private const float TilePulseTime = 0.6f;
         private int buyMode;
         private float stripTime;
+        private float stripAnchorY = StripAnchorY;
         private CleanupRun lastRun;
         private bool lastStalled;
         private Rect safeArea;
@@ -226,10 +234,10 @@ namespace SpaceJunkCleaner
 
             // 스테이지 완료 띠. 잠깐 떴다 사라진다.
             RectTransform stripRect = AddFrame("Stage clear strip", safeAreaRoot);
-            stripRect.anchorMin = new Vector2(0f, 0.7f);
-            stripRect.anchorMax = new Vector2(1f, 0.7f);
-            stripRect.offsetMin = new Vector2(24f, -34f);
-            stripRect.offsetMax = new Vector2(-24f, 34f);
+            stripRect.anchorMin = new Vector2(0f, StripAnchorY);
+            stripRect.anchorMax = new Vector2(1f, StripAnchorY);
+            stripRect.offsetMin = new Vector2(24f, -StripHalfHeight);
+            stripRect.offsetMax = new Vector2(-24f, StripHalfHeight);
             strip = stripRect.gameObject.AddComponent<CanvasGroup>();
             strip.blocksRaycasts = false;
             stripLabel = AddLabel(stripRect, "", 26, Gold, TextAlignmentOptions.Center, 0.5f, -26f, 26f, bold: true);
@@ -543,6 +551,9 @@ namespace SpaceJunkCleaner
         {
             if (QuietStrips)
                 return;
+            // 숨어 있던 띠는 지금 높이(카드가 있으면 올린 높이)에서 바로 뜬다.
+            if (!StripShowing)
+                PlaceStrip(StripRaised ? StripRaisedAnchorY : StripAnchorY);
             stripLabel.text = text;
             stripLabel.color = color;
             stripTime = StripDuration;
@@ -582,6 +593,28 @@ namespace SpaceJunkCleaner
             returnGlow = glow;
         }
 
+        /// <summary>
+        /// 무기 공개 카드("새 무기 획득!"·"레벨 상승!")가 떠 있는가. 참이면 띠를 카드 제목 위로 올린다(12-20 AND-T24).
+        /// "보스 도전!"처럼 바로 뜨는 띠도 카드와 겹치지 않는다. 프레임마다 게임이 정한다.
+        /// </summary>
+        public bool StripRaised { get; set; }
+
+        // 떠 있는 띠는 짧게 미끄러져 올라가고 내려온다. 숨은 띠는 바로 옮긴다.
+        private void MoveStrip(float delta)
+        {
+            float target = StripRaised ? StripRaisedAnchorY : StripAnchorY;
+            if (stripAnchorY != target)
+                PlaceStrip(StripShowing ? Mathf.MoveTowards(stripAnchorY, target, delta * StripMoveSpeed) : target);
+        }
+
+        private void PlaceStrip(float anchorY)
+        {
+            stripAnchorY = anchorY;
+            var rect = (RectTransform)strip.transform;
+            rect.anchorMin = new Vector2(0f, anchorY);
+            rect.anchorMax = new Vector2(1f, anchorY);
+        }
+
         public void ShowStageClear(string stageName) => ShowStrip($"{stageName} 완료!", Gold);
 
         /// <summary>매 프레임 호출. 스테이지 완료 띠를 사라지게 한다.</summary>
@@ -608,6 +641,7 @@ namespace SpaceJunkCleaner
             AnimateWeaponArrival(delta);
             AnimateMissions(delta);
             TickDaily();
+            MoveStrip(delta);
             if (stripTime <= 0f)
                 return;
             stripTime -= delta;
@@ -1611,7 +1645,7 @@ namespace SpaceJunkCleaner
         private void BuildBossBar()
         {
             bossBar = AddFrame("Boss bar", safeAreaRoot);
-            StretchRow(bossBar, 1f, -170f, -118f, 14f);
+            StretchRow(bossBar, 1f, -BossBarBottom, -118f, 14f);
             bossBar.offsetMax = new Vector2(-76f, -118f);
             bossName = AddLabel(bossBar, "", 18, Color.white, TextAlignmentOptions.Left, 1f, -28f, -4f, bold: true);
             bossName.font = UiFonts.BoldOutline;

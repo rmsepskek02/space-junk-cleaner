@@ -7,9 +7,8 @@ namespace SpaceJunkCleaner
     {
         private static readonly Color PresetNotice = new(1f, 0.55f, 0.6f);
         private static readonly Color Mint = new(0.43f, 1f, 0.85f);
-        // 마지막으로 본 보스용 상태. 바뀌면 띠로 알린다(정산 중에는 알리지 않고 상태만 맞춘다).
-        private bool bossLoadoutShown;
-        private CleanupRun bossLoadoutRun;
+        // 보스용 전환 띠 판정(AND-T23). 새로 읽은 진행이 보스용 장착이면 한 번 알린다.
+        private readonly BossLoadoutNotice bossLoadoutNotice = new();
 
         private void BindPresets()
         {
@@ -66,18 +65,10 @@ namespace SpaceJunkCleaner
         /// <summary>보스용 프리셋으로 바뀌거나 돌아왔으면 띠로 알리고 화면을 고친다(프레임마다).</summary>
         private void TickBossLoadout()
         {
-            bool active = run.BossLoadoutActive;
-            if (bossLoadoutRun != run || settling != null)
-            {
-                // 새로 읽은 진행이나 정산 중에는 알리지 않고 지금 상태를 기준으로 삼는다.
-                bossLoadoutRun = run;
-                bossLoadoutShown = active;
+            string notice = bossLoadoutNotice.Tick(run, run.BossLoadoutActive, settling != null);
+            if (notice == null)
                 return;
-            }
-            if (active == bossLoadoutShown)
-                return;
-            bossLoadoutShown = active;
-            Notify(active ? "보스용 무기로 바꿨어요" : "원래 무기로 돌아왔어요", PresetNotice);
+            Notify(notice, PresetNotice);
             hud.Refresh(run, stalled: phase == Phase.Stalled);
         }
     }

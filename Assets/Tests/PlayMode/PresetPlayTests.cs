@@ -84,7 +84,7 @@ namespace SpaceJunkCleaner.Tests
             // [저장]은 두 번 눌러야 저장된다.
             Click("Weapon preset save");
             Assert.IsFalse(run.Presets.HasWeaponPreset(0));
-            Assert.AreEqual("덮어쓰기?", Find("Weapon preset save").GetComponentInChildren<TextMeshProUGUI>().text);
+            Assert.AreEqual("저장 확인", Find("Weapon preset save").GetComponentInChildren<TextMeshProUGUI>().text);
             Click("Weapon preset save");
             Assert.IsTrue(run.Presets.HasWeaponPreset(0));
 

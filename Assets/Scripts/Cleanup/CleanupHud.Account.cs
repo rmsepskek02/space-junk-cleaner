@@ -25,6 +25,9 @@ namespace SpaceJunkCleaner
         private bool cloudSaveFailed;
         private bool loginFailed;
         private bool connectingAccount;
+        // 계정 삭제 뒤 다음 실행의 첫 로그인 화면. 자동 로그인 없이 "새 게임 시작"을 눌러야 로그인한다.
+        private bool newGameAfterDeletion;
+        private TextMeshProUGUI accountGoogleLabel;
         private UnityAction firstAccountChosen;
 
         public bool IsAccountChoicePending { get; private set; }
@@ -35,7 +38,7 @@ namespace SpaceJunkCleaner
             ClearReturnSummary();
         }
 
-        public void BuildAccountPanel(bool isFirstRun, CleanupSplash splash, UnityAction onFirstAccountChosen, Func<bool, Task<(bool success, string message)>> openGoogle,
+        public void BuildAccountPanel(bool isFirstRun, bool afterDeletion, CleanupSplash splash, UnityAction onFirstAccountChosen, Func<bool, Task<(bool success, string message)>> openGoogle,
             Func<Task<(bool success, string message)>> synchronize, Func<bool> isGoogle)
         {
             account = PlayGamesAuthentication.Instance;
@@ -43,6 +46,7 @@ namespace SpaceJunkCleaner
                 return;
 
             IsAccountChoicePending = isFirstRun;
+            newGameAfterDeletion = isFirstRun && afterDeletion;
             firstAccountChosen = onFirstAccountChosen;
             syncAccountSave = synchronize;
             openGoogleAccount = openGoogle;
@@ -66,7 +70,7 @@ namespace SpaceJunkCleaner
             accountStatus.overflowMode = TextOverflowModes.Ellipsis;
             (accountGoogle, _) = AddButton(panel, "Google Play Games", Mint, ConnectAccount);
             StretchRow((RectTransform)accountGoogle.transform, 0f, 73f, 118f, 28f);
-            AddLabel(accountGoogle.transform, "로그인 다시 시도", 20, Ink, TextAlignmentOptions.Center,
+            accountGoogleLabel = AddLabel(accountGoogle.transform, "로그인 다시 시도", 20, Ink, TextAlignmentOptions.Center,
                 0.5f, -20f, 20f, bold: true);
             (accountClose, _) = AddButton(panel, "Close account", Rail, CloseAccount);
             StretchRow((RectTransform)accountClose.transform, 0f, 20f, 65f, 28f);
@@ -114,7 +118,8 @@ namespace SpaceJunkCleaner
 
             bool online = Application.internetReachability != NetworkReachability.NotReachable;
             bool google = usingGoogleSave();
-            accountGoogle.gameObject.SetActive(online && loginFailed && !connectingAccount);
+            accountGoogle.gameObject.SetActive(online && (loginFailed || newGameAfterDeletion) && !connectingAccount);
+            accountGoogleLabel.text = newGameAfterDeletion && !loginFailed ? "새 게임 시작" : "로그인 다시 시도";
             accountGoogle.interactable = !account.Busy;
             accountSync.gameObject.SetActive(online && !IsAccountChoicePending && google && cloudSaveFailed && !loginFailed && !connectingAccount);
             accountSync.interactable = !account.Busy;
@@ -126,8 +131,11 @@ namespace SpaceJunkCleaner
                 deleteAccountButton.interactable = !connectingAccount && !account.Busy;
             }
 
-            string state = !online ? (IsAccountChoicePending ? "첫 로그인에는 인터넷 연결이 필요해요.\n연결되면 자동으로 로그인해요." : "오프라인 · 기기 저장 사용 중") :
-                connectingAccount || loginFailed ? loginNotice : syncStatus ?? "계정 확인 중…";
+            string state = !online ? (newGameAfterDeletion ? "게임 계정을 삭제했어요.\n인터넷에 연결한 뒤 새 게임을 시작해 주세요." :
+                    IsAccountChoicePending ? "첫 로그인에는 인터넷 연결이 필요해요.\n연결되면 자동으로 로그인해요." : "오프라인 · 기기 저장 사용 중") :
+                connectingAccount || loginFailed ? loginNotice :
+                newGameAfterDeletion ? "게임 계정을 삭제했어요.\n새 게임 시작을 누르면 Play Games 계정을 확인해요." :
+                syncStatus ?? "계정 확인 중…";
             string profile = string.IsNullOrWhiteSpace(account.PlayProfileName) ? "Play Games 계정" :
                 account.PlayProfileName.Replace('\r', ' ').Replace('\n', ' ');
             accountStatus.text = google && !IsAccountChoicePending ? $"{profile}\n{state}" : state;
@@ -181,6 +189,7 @@ namespace SpaceJunkCleaner
             if (IsAccountChoicePending)
             {
                 IsAccountChoicePending = false;
+                newGameAfterDeletion = false;
                 account.EnableLocalSession();
                 firstAccountChosen();
                 if (startupSplash)

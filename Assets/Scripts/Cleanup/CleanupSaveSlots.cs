@@ -24,6 +24,9 @@ namespace SpaceJunkCleaner
         public bool ServerDeleted => PlayerPrefs.GetInt(ServerDeletedKey, 0) != 0;
         public bool AwaitingNewGame => PlayerPrefs.GetInt(AwaitingNewGameKey, 0) != 0;
         public bool AccountDeletionBlocksPlay => DeletingPlayer.Length != 0 || AwaitingNewGame;
+        /// <summary>앞선 실행에서 계정 삭제를 마쳤다. 이번 실행은 설치 직후처럼 첫 로그인 화면으로 시작하되,
+        /// 지운 계정이 자동 로그인으로 다시 만들어지지 않게 사용자가 "새 게임 시작"을 눌러야 로그인한다(12-21).</summary>
+        public bool AwaitingNewGameOnStartup => AwaitingNewGame && DeletingPlayer.Length == 0;
 
         public void BeginAccountDeletion(string player, string profile)
         {

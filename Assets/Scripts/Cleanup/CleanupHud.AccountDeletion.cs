@@ -40,7 +40,8 @@ namespace SpaceJunkCleaner
                 0.5f, -20f, 20f, bold: true);
             RefreshAccountPanel();
 
-            if (pending() || awaiting())
+            // 삭제 완료 화면은 삭제한 그 실행에서만 보인다. 다음 실행은 첫 로그인 화면의 "새 게임 시작"으로 시작한다(12-21).
+            if (pending())
                 ShowAccountDeletion();
         }
 

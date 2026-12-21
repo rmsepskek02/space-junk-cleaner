@@ -46,6 +46,7 @@ namespace SpaceJunkCleaner.Tests
                 Assert.Throws<InvalidOperationException>(() => slots.BeginAccountDeletion(second, "wrong-profile"));
                 slots.BeginAccountDeletion(first, "qa-profile");
                 Assert.IsTrue(new CleanupSaveSlots(root).AccountDeletionBlocksPlay);
+                Assert.IsFalse(slots.AwaitingNewGameOnStartup, "삭제가 끝나지 않았으면 삭제 화면에서 이어 간다.");
                 Assert.Throws<InvalidOperationException>(() => slots.CompleteAccountDeletion(first));
                 Assert.IsTrue(File.Exists(firstPath));
 
@@ -60,9 +61,11 @@ namespace SpaceJunkCleaner.Tests
                 Assert.IsFalse(slots.HasUnassignedLegacy);
                 Assert.IsEmpty(slots.ActivePlayer);
                 Assert.IsTrue(slots.AwaitingNewGame);
+                Assert.IsTrue(slots.AwaitingNewGameOnStartup, "삭제를 마친 뒤 다음 실행은 첫 로그인 화면으로 시작한다.");
 
                 CleanupSaveSlots.ActivateGoogle(second);
                 Assert.IsFalse(slots.AccountDeletionBlocksPlay);
+                Assert.IsFalse(slots.AwaitingNewGameOnStartup);
                 Assert.IsTrue(slots.OpenActive().HasFiles);
             }
             finally

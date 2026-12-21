@@ -189,7 +189,9 @@ namespace SpaceJunkCleaner
             }
             saveSlots = new CleanupSaveSlots(Application.persistentDataPath);
             save = saveSlots.OpenActive();
-            CleanupSaveData restored = save.Load();
+            // 앞선 실행에서 계정 삭제를 마쳤으면 남은 손님 저장을 불러오지 않고 새 진행으로 첫 로그인 화면을 띄운다.
+            bool newGameAfterDeletion = saveSlots.AwaitingNewGameOnStartup;
+            CleanupSaveData restored = newGameAfterDeletion ? null : save.Load();
             lastLocalSaveAt = restored?.savedAtUtcMs ?? UtcNow();
             int stageIndex = restored?.stage ?? 1;
             grid = CleanupStage.Build(stageIndex, restored?.layoutVersion);
@@ -217,8 +219,9 @@ namespace SpaceJunkCleaner
             hud.ConfigureQa(QaJump, QaStrengthen, QaResources, QaWeapons, QaRewind, QaResetHints);
             hud.ConfigureSettings(ReplayHints, ResetProgress);
             var authentication = PlayGamesAuthentication.Instance;
-            bool requiresLogin = authentication && !saveSlots.AccountDeletionBlocksPlay && (restored == null || saveSlots.ActivePlayer.Length == 0);
-            hud.BuildAccountPanel(requiresLogin, splash, () =>
+            bool requiresLogin = authentication && (newGameAfterDeletion ||
+                (!saveSlots.AccountDeletionBlocksPlay && (restored == null || saveSlots.ActivePlayer.Length == 0)));
+            hud.BuildAccountPanel(requiresLogin, newGameAfterDeletion, splash, () =>
             {
                 if (settling == null)
                     SaveProgress(UtcNow());

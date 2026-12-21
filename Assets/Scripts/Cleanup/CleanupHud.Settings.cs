@@ -57,10 +57,7 @@ namespace SpaceJunkCleaner
             entry.anchorMin = entry.anchorMax = entry.pivot = Vector2.one;
             entry.sizeDelta = new Vector2(54f, 44f);
             entry.anchoredPosition = new Vector2(-14f, -182f);
-            Sprite gear = CleanupArt.Cosmetic(CleanupCosmetics.Find("emblem.gear"));
-            // The body decal occupies 54 px around (128, 176) on its 256 px canvas.
-            const float gearCanvasSize = 132f;
-            IconImage(entry, gear, gearCanvasSize, Vector2.up * (gearCanvasSize * 48f / 256f));
+            IconImage(entry, UiArt.IconSettings, 30f, Vector2.zero);
         }
 
         private void BuildSettingsWindow()

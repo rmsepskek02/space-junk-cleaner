@@ -24,6 +24,7 @@ namespace SpaceJunkCleaner
         [SerializeField] private Sprite iconSound;
         [SerializeField] private Sprite iconMusic;
         [SerializeField] private Sprite iconMission;
+        [SerializeField] private Sprite iconSettings;
         [SerializeField] private Sprite iconShop;
         // 에너지 셀·외형 조각(12-15 다듬기).
         [SerializeField] private Sprite iconCell;
@@ -46,6 +47,7 @@ namespace SpaceJunkCleaner
         public static Sprite IconSound => Instance ? Instance.iconSound : null;
         public static Sprite IconMusic => Instance ? Instance.iconMusic : null;
         public static Sprite IconMission => Instance ? Instance.iconMission : null;
+        public static Sprite IconSettings => Instance ? Instance.iconSettings : null;
         public static Sprite IconShop => Instance ? Instance.iconShop : null;
         public static Sprite IconCell => Instance ? Instance.iconCell : null;
         public static Sprite IconFragment => Instance ? Instance.iconFragment : null;

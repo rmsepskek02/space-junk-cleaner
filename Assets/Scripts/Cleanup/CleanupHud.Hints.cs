@@ -20,6 +20,8 @@ namespace SpaceJunkCleaner
         private Button hintFinal;
         private HintKind? hintKind;
         private float hintAge;
+        /// <summary>말풍선이 저절로 닫히기까지의 시간(초). 본 것으로 남는다.</summary>
+        internal const float HintAutoCloseSeconds = 10f;
 
         public bool IsHintOpen => hintKind != null;
         public HintKind? CurrentHint => hintKind;
@@ -151,6 +153,13 @@ namespace SpaceJunkCleaner
                 return;
             }
             hintAge += delta;
+            // 누르지 않아도 잠시 뒤 닫아 다음 안내가 막히지 않게 한다(12-22 F4: 강화 안내가 오래 남아 뽑기·임무 안내가 늦었다).
+            // 복귀 안내는 복귀 요약과 함께 닫힌다.
+            if (hintKind != HintKind.Offline && hintAge >= HintAutoCloseSeconds)
+            {
+                HideHint();
+                return;
+            }
             PlaceHint();
         }
 

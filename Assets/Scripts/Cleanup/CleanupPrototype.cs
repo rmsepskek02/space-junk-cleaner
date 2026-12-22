@@ -1528,10 +1528,27 @@ namespace SpaceJunkCleaner
         /// </summary>
         private void NoteTraitResearch(int[] before, int[] after)
         {
+            string text = TraitResearchNotice(before, after);
+            if (text != null)
+                Notify(text, new Color(0.84f, 0.62f, 1f));
+        }
+
+        /// <summary>
+        /// 새로 열린 특성 연구 알림 문구. 여러 무기가 한 번에 열리면 띠 하나로 묶는다(12-22 AND-T27: 알림 상한 6개에 걸려 일부가 사라짐).
+        /// 열린 것이 없으면 null.
+        /// </summary>
+        internal static string TraitResearchNotice(int[] before, int[] after)
+        {
+            string first = null;
+            int count = 0;
             for (int i = 0; i < after.Length; i++)
                 if (CleanupCombat.TraitTier(before[i]) < CleanupResearch.TraitResearchFromTier &&
                     CleanupCombat.TraitTier(after[i]) >= CleanupResearch.TraitResearchFromTier)
-                    Notify($"{CleanupCombat.Name((CleanupWeapon)(i + 1))} 특성 연구가 열렸어요", new Color(0.84f, 0.62f, 1f));
+                {
+                    first ??= CleanupCombat.Name((CleanupWeapon)(i + 1));
+                    count++;
+                }
+            return count == 0 ? null : count == 1 ? $"{first} 특성 연구가 열렸어요" : $"{first} 외 {count - 1}개 특성 연구가 열렸어요";
         }
 
         // 임무 창에서 보상 받기. 칩·부품을 더하고 저장한다(부품이 생기면 자동 뽑기가 바로 쓸 수 있다).

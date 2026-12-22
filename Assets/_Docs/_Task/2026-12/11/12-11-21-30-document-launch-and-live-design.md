@@ -507,3 +507,18 @@ Unity Editor에서 지구 3-5 격파 → 달 4-1~4-5 → 채굴기 실패·재�
   - 실기기에서 삭제 → 앱 종료 → 재실행 시 첫 로그인 화면과 "새 게임 시작"이 뜬다. 누르면 1-1 새 진행으로 시작하고 옛 진행은 돌아오지 않는다.
   - "새 게임 시작"을 누르기 전에 다시 종료했다 켜도 자동 로그인 없이 같은 화면이 뜬다.
 - 검증(2026-12-21, Claude): EditMode 477개 중 442개 통과, 실패 0(Explicit 35개 제외). `AccountDeletionSaveTests`에 `AwaitingNewGameOnStartup` 검증을 추가했다. PlayMode 26/26 통과. 실기기 확인은 [12-21 후속 회차 지시](../../../Test/2026-12/21/12-21-18-12-device-qa-followup-test.md)의 DEL-04a~d로 뮤즈에게 넘긴다.
+
+## 2026-12-22 실기기 이슈 — 삭제 뒤 다시 로그인해도 삭제 완료 화면이 남음
+
+- 제보(사용자, 실기기 직접 확인): 계정 삭제 뒤 다시 로그인해도 삭제 직후 화면이 계속 나온다.
+- 코드 분석(Claude):
+  - 삭제 완료 화면은 "새 게임 시작" 로그인(`OpenPlayGamesAccount(interactive: true)`)이 성공해야 닫힌다. 성공하면 `ActivateGoogle`이 삭제 대기 표시를 지운다. 실패하면 화면이 그대로 남고, 본문이 실패 문구로 바뀐다.
+  - 실패하면 삭제 대기 표시가 남는다. 옛 빌드(main)에서는 그래서 다시 켜도 삭제 완료 화면이 나온다. 증상은 "삭제 직후 같은 실행에서 다시 하는 Play Games 로그인이 실패한다"로 좁혀진다.
+  - 정적 분석으로는 실패 단계를 특정하지 못했다. 후보는 셋이다.
+    1. 같은 실행 안에서 다시 요청한 서버 인증 코드
+    2. 삭제 직후 `SignInWithGooglePlayGamesAsync` 거부
+    3. 진행 저장 조건(`lastLocalSaveAt`·`pausedAt`) 불일치
+- 조치(브랜치 `claude/happy-darwin-gdkxis`):
+  - 개발 빌드에서만 실패 단계를 logcat에 남긴다. 태그 문구는 "Play Games login stopped: …", "Account activation stopped: …", "Play Games activation error: …"다.
+  - 삭제 대기 중 실패 문구를 "Play Games 계정을 확인하지 못했어요. 잠시 뒤 다시 시도해 주세요."로 바꿨다. 기존 문구 "현재 진행은 유지돼요"는 삭제 뒤 상황에 맞지 않았다.
+- 다음: 실기기 재현 로그로 실패 단계를 확인한 뒤 원인을 고친다.

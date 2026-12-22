@@ -537,3 +537,27 @@ Unity Editor에서 지구 3-5 격파 → 달 4-1~4-5 → 채굴기 실패·재�
 - 2026-12-23 확인(뮤즈): 공개 페이지에 게스트·익명 문구가 아직 남아 있고 앱 버튼으로는 열린다. 편집은 사용자 편집 필요로 남겼다. [12-23 알림·말풍선 보완 검증 보고](../../../Test/2026-12/23/12-23-01-25-notice-hint-fixes-report.md)
 - 2026-12-23: 뮤즈가 편집 권한이 없어 개인정보처리방침을 반영하지 못했다(PRIV-1 사용자 편집 필요). 지시문 2부 문안대로 사용자가 편집하고 게시한다.
 - 2026-12-23 갱신: 사용자 지시로 뮤즈가 개인정보처리방침을 편집·게시했다(PRIV-1·2 통과). Claude가 공개 페이지에서 새 문구를 재확인했고 설계 문서 설명을 맞췄다.
+
+## 2026-12-23 결제 브랜치 상태 점검 (Claude)
+
+- **대상:** `origin/codex/iap-purchase-flow`(`3ecfb38`, 12-14). main과의 공통 조상은 `2ad798e`(12-13)이다. 브랜치에만 있는 커밋은 6개, main에만 있는 커밋은 155개다.
+- **브랜치 내용:**
+  - Alpha 테스트 결제(`test_purchase_credit`, 크레딧 1개). 구매 화면·현지 가격·미처리 주문 복구(`CleanupHud/CleanupPrototype.TestPurchase`, `GooglePlayTestPurchase` 상태 정리).
+  - Cloud Code 검증 모듈 `Server/CloudCode/PlayPurchaseValidation`과 서버 테스트.
+  - Alpha IAP AAB 빌드 메뉴(`AndroidBuild.BuildAlphaIap`).
+  - Android 버전 코드 1 → 2.
+  - 이 기능은 `SPACE_JUNK_IAP_TEST` 정의가 있는 Android 빌드에서만 켜진다(`TestPurchaseCloudCode.Enabled`). 일반·개발 빌드와 에디터에서는 꺼져 있다.
+  - main의 `GooglePlayTestPurchase`·`PurchaseFulfillment`는 지금 아무 데서도 쓰지 않는다.
+- **시험 병합(로컬만, 푸시 안 함):**
+  - 충돌은 `CleanupPrototype.cs` 두 곳(HUD 연결 줄, `OnDestroy`)과 이 Plan 문서 한 곳이다. 모두 양쪽을 그대로 두면 풀린다.
+  - 병합본으로 EditMode를 돌렸다: 485개 중 450개 통과, 실패 0(Explicit 35개 제외). 구매 테스트 4개가 늘었다.
+  - `SPACE_JUNK_IAP_TEST`를 켠 Android 빌드 컴파일과 PlayMode는 돌리지 않았다.
+- **비밀 정보:** 키, 서비스 계정, 토큰은 커밋돼 있지 않다. Secret Manager 이름만 있다. 문서에 UGS 프로젝트·환경 ID가 들어 있지만 비밀 값은 아니다.
+- **병합 전에 정할 것:**
+  1. **Android 버전 코드 2:** Alpha에 이미 코드 2를 올렸으므로, 앞으로 Play에 올릴 빌드는 3 이상이어야 한다. 병합 때 2로 둘지, 다음 업로드 때 올릴지 정한다.
+  2. **"구매 테스트" 버튼 위치:** 오른쪽 위 고정(-14, -232)이다. 그 뒤 main HUD(설정 버튼, 임무, 지갑)가 바뀌어 겹칠 수 있다. IAP 테스트 빌드에서만 보인다.
+  3. **외부 단계:** Play Console 상품 활성화, 서비스 계정 Secret 등록, Cloud Save 원장 초기화가 아직이다. development 모듈 배포는 12-13에 끝났다. 실제 구매 검증은 이 외부 단계가 끝나야 한다.
+- **권장:**
+  - 코드는 기본으로 꺼져 있고 테스트가 통과하므로 main에 병합해도 일반 빌드 동작은 바뀌지 않는다.
+  - 병합하면 큰 클래스 분리를 시작할 수 있다.
+  - 병합 뒤 IAP 테스트 빌드로 버튼 위치와 실제 구매를 검증한다(뮤즈, 외부 단계 완료 후).

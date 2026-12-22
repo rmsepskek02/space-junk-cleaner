@@ -55,6 +55,10 @@
 
 ## 2부. 계정 삭제 (지금 연결된 계정)
 
+**로그 수집 필수(12-22 추가).** 사용자가 실기기에서 "삭제 뒤 다시 로그인해도 삭제 완료 화면이 남는다"는 증상을 확인했다. 2부를 시작하기 전에 `adb logcat -c`로 로그를 비우고 `adb logcat -s Unity > del-log.txt`로 끝까지 기록한다. 다음 두 가지를 보고서에 옮겨 적는다(계정 ID·토큰은 지운다).
+- 개발 빌드가 남기는 줄: "Play Games login stopped", "Account activation stopped", "Play Games activation error", "Play Games account could not be activated"
+- "새 게임 시작"을 누른 뒤 화면 본문에 뜬 문구
+
 DEL-02의 "계정 B"는 기기에 두 번째 Google 계정이 있을 때만 진행한다. 없으면 B 부분은 미검증으로 적는다. 원본 DEL-04의 "장치 B" 부분은 기기가 한 대뿐이라 미검증이다. 원본 DEL-04의 기대 결과는 이번 변경에 맞춰 아래 DEL-04a~d로 바뀌었다. 원본 문서 DEL-04 결과 칸에는 DEL-04a~d 요약을 적는다.
 
 | 번호 | 절차 | 기대 결과 | 결과 |

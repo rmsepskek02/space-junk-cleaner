@@ -192,7 +192,10 @@ namespace SpaceJunkCleaner
             if (saveSlots.DeletingPlayer.Length != 0 || (saveSlots.AwaitingNewGame && !interactive))
                 return (false, "계정 삭제 화면에서 계속해 주세요.");
             if (cloudSyncInProgress || autoBackupInProgress || settling != null || pausedAt.HasValue || phase == Phase.Warping)
+            {
+                LoginStopped($"busy (sync {cloudSyncInProgress}, backup {autoBackupInProgress}, settling {settling != null}, paused {pausedAt.HasValue}, warping {phase == Phase.Warping})");
                 return (false, "현재 작업이 끝난 뒤 다시 시도해 주세요.");
+            }
 
             if (!saveSlots.AccountDeletionBlocksPlay && !hud.IsAccountChoicePending && !save.Write(run, grid, removed, cell, lastLocalSaveAt))
                 return (false, "현재 진행을 저장하지 못했어요.");
@@ -215,11 +218,12 @@ namespace SpaceJunkCleaner
                         local ??= CleanupSave.Capture(run, grid, removed, cell, lastLocalSaveAt);
                     var (remote, fingerprint) = await CleanupCloudSave.Synchronize(local, automatic: true, compareChangedRecord: true);
                     if (local != null && remote == null && fingerprint == null)
-                        return false;
+                        return LoginStopped("local save not uploaded");
                     var selected = remote ?? local ?? NewAccountProgress();
-                    if (!this || pausedAt.HasValue || settling != null || lastLocalSaveAt != checkpoint ||
-                        !target.Write(selected))
-                        return false;
+                    if (!this || pausedAt.HasValue || settling != null || lastLocalSaveAt != checkpoint)
+                        return LoginStopped($"state changed (paused {pausedAt.HasValue}, settling {settling != null}, saved {lastLocalSaveAt != checkpoint})");
+                    if (!target.Write(selected))
+                        return LoginStopped("account save write failed");
 
                     if (fingerprint != null)
                         CleanupCloudSave.Acknowledge(player, fingerprint);
@@ -232,12 +236,21 @@ namespace SpaceJunkCleaner
                     return true;
                 });
                 return success ? (true, "계정 진행을 불러왔어요.") :
-                    (false, "계정 진행을 열지 못했어요. 현재 진행은 유지돼요.");
+                    (false, saveSlots.AwaitingNewGame ? "Play Games 계정을 확인하지 못했어요.\n잠시 뒤 다시 시도해 주세요." :
+                        "계정 진행을 열지 못했어요. 현재 진행은 유지돼요.");
             }
             finally
             {
                 cloudSyncInProgress = false;
             }
+        }
+
+        /// <summary>계정 진행을 열지 못한 단계를 개발 빌드 로그에 남긴다(logcat의 "Account activation stopped").</summary>
+        private static bool LoginStopped(string step)
+        {
+            if (Debug.isDebugBuild)
+                Debug.LogWarning($"Account activation stopped: {step}.");
+            return false;
         }
 
         private CleanupSaveData NewAccountProgress()

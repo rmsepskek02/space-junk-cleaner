@@ -131,7 +131,7 @@ namespace SpaceJunkCleaner
         public async Task<bool> WithPlayGamesAccount(bool interactive, bool checkLegacyOwner, Func<string, string, Task<bool>> activate)
         {
             if (busy || !PlayGamesReady || Application.internetReachability == NetworkReachability.NotReachable)
-                return false;
+                return Fail($"not ready (busy {busy}, configured {PlayGamesReady})");
 
             busy = true;
             string previousProfile = null;
@@ -151,18 +151,19 @@ namespace SpaceJunkCleaner
                     else
                         platform.Authenticate(value => result.TrySetResult(value));
 
-                    if (await Task.WhenAny(result.Task, Task.Delay(30000)) != result.Task ||
-                        await result.Task != SignInStatus.Success)
-                        return false;
+                    if (await Task.WhenAny(result.Task, Task.Delay(30000)) != result.Task)
+                        return Fail("Play Games sign-in timed out");
+                    if (await result.Task != SignInStatus.Success)
+                        return Fail($"Play Games sign-in {await result.Task}");
                 }
 
                 var authorization = new TaskCompletionSource<string>();
                 platform.RequestServerSideAccess(false, code => authorization.TrySetResult(code));
                 if (await Task.WhenAny(authorization.Task, Task.Delay(30000)) != authorization.Task)
-                    return false;
+                    return Fail("server access timed out");
                 string authCode = await authorization.Task;
                 if (string.IsNullOrEmpty(authCode))
-                    return false;
+                    return Fail("server access returned no code");
 
                 previousProfile = auth.Profile;
                 string previousPlayer = null;
@@ -176,7 +177,7 @@ namespace SpaceJunkCleaner
                 string playId = platform.GetUserId();
                 string displayName = platform.GetUserDisplayName();
                 if (string.IsNullOrWhiteSpace(playId))
-                    return false;
+                    return Fail("no Play Games user");
                 string profile = CleanupSaveSlots.GoogleDirectoryName(playId).Substring(0, 25);
                 auth.SignOut();
                 switched = true;
@@ -185,6 +186,8 @@ namespace SpaceJunkCleaner
                 await auth.SignInWithGooglePlayGamesAsync(authCode);
 
                 committed = await activate(auth.PlayerId, previousPlayer);
+                if (!committed)
+                    Fail("save activation declined");
                 if (committed)
                 {
                     googleConnected = true;
@@ -197,6 +200,9 @@ namespace SpaceJunkCleaner
             catch (Exception error)
             {
                 Debug.LogWarning($"Play Games account could not be activated ({error.GetType().Name}).");
+                // 개발 빌드에서만 원인 문구를 남긴다(12-21 삭제 뒤 재로그인 실패 조사).
+                if (Debug.isDebugBuild)
+                    Debug.LogWarning($"Play Games activation error: {error.Message}");
                 return false;
             }
             finally
@@ -219,6 +225,13 @@ namespace SpaceJunkCleaner
                     busy = false;
                 }
             }
+        }
+        /// <summary>로그인 실패 단계를 개발 빌드 로그에 남긴다(logcat의 "Play Games login stopped").</summary>
+        private static bool Fail(string step)
+        {
+            if (Debug.isDebugBuild)
+                Debug.LogWarning($"Play Games login stopped: {step}.");
+            return false;
         }
 #else
         public Task<bool> WithPlayGamesAccount(bool interactive, bool checkLegacyOwner, Func<string, string, Task<bool>> activate) => Task.FromResult(false);

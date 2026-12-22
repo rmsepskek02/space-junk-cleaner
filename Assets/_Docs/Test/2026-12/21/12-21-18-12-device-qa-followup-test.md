@@ -20,9 +20,8 @@
 
 ## 대상
 
-- 빌드: **작업 브랜치 `claude/happy-darwin-gdkxis` 최신**으로 개발용 APK를 새로 만든다(`DevAndroidBuild.BuildDevApk`). 설치는 `adb install -r`로 한다.
-  - 이 브랜치에는 "계정 삭제 뒤 다음 실행을 첫 로그인 화면으로" 변경이 들어 있다. 이 변경은 아직 main에 없다. 관련 Plan: [출시·라이브 설계](../../../_Task/2026-12/11/12-11-21-30-document-launch-and-live-design.md)의 2026-12-21 작업 절.
-  - 브랜치는 로컬 변경과 섞이지 않게 별도 워크트리에서 받는다: `git fetch origin claude/happy-darwin-gdkxis && git worktree add <경로> FETCH_HEAD`.
+- 빌드: **main 최신**(`8c36b81` 이후)으로 개발용 APK를 새로 만든다(`DevAndroidBuild.BuildDevApk`). 설치는 `adb install -r`로 한다. 시작 전 `git pull`.
+  - main에는 "계정 삭제 뒤 다음 실행을 첫 로그인 화면으로" 변경과 재로그인 실패 단계 로그가 들어 있다(12-22 병합). 관련 Plan: [출시·라이브 설계](../../../_Task/2026-12/11/12-11-21-30-document-launch-and-live-design.md)의 2026-12-21 작업 절과 2026-12-22 실기기 이슈 절.
   - 기기 모델, 버전, 설치 시각, 빌드 커밋을 기록한다.
 - 원본 문서:
   - [설정 창·복귀 요약](../18/12-18-15-50-settings-and-return-summary-test.md): RET-01

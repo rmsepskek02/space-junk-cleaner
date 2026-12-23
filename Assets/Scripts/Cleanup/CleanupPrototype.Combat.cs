@@ -1,0 +1,329 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace SpaceJunkCleaner
+{
+    // 목표 선택·이동·발사와 잔해 연출 (12-23 큰 클래스 파일 분리).
+    internal sealed partial class CleanupPrototype
+    {
+        private void RestartStage()
+        {
+            grid = CleanupStage.Build(run.Stage, run.LayoutVersion);
+            run.RestartStage(grid.Remaining);
+            removed.Clear();
+            cell = run.Info.StartCell;
+        }
+        private static long UtcNow() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+
+        private void FindNextTarget()
+        {
+            fragmentsLanded = false;
+            if (grid.Remaining == 0)
+            {
+                // 스테이지 완료. 띠를 잠깐 보여 준 뒤 다음으로 넘어간다.
+                // 반복 청소 중이면 피해량이 기준을 넘으면 보스에 재도전하고, 아니면 챕터의 반복 청소를 이어 간다.
+                phase = Phase.StageClear;
+                timer = CleanupBalance.StageClearPause;
+                engine.color = mint;
+                if (run.Farming)
+                {
+                    // 보스 앞(N-4)이 아니면 다음 스테이지로, 보스 앞이면 재도전하거나 챕터 첫 스테이지부터 다시 청소한다.
+                    if (!run.AtBossGate)
+                    {
+                        transition = Transition.ContinueFarm;
+                        int left = CleanupStage.StagesPerChapter - 1 - run.Info.Sub;
+                        hud.ShowStrip($"{run.Info.Name} 완료 · 보스까지 {left}스테이지", Gold);
+                    }
+                    else
+                    {
+                        bool retryBoss = run.CanRetryBoss;
+                        transition = retryBoss ? Transition.RetryBoss : Transition.RepeatFarm;
+                        hud.ShowStrip(retryBoss ? "보스 재도전!" : $"강화 부족 · {run.Info.ChapterStartName}부터 다시 청소",
+                            retryBoss ? Gold : Danger);
+                    }
+                    CleanupAudio.Play(Sfx.StageClear);
+                }
+                else
+                {
+                    transition = Transition.Next;
+                    // 보스 격파 배너가 떠 있으면 완료 띠는 겹치므로 띄우지 않는다.
+                    if (!celebration.IsShowing)
+                    {
+                        hud.ShowStageClear(run.Info.Name);
+                        CleanupAudio.Play(Sfx.StageClear);
+                    }
+                }
+                return;
+            }
+
+            if (!grid.TryFindTarget(cell, path, out target))
+            {
+                phase = Phase.Stalled;
+                Debug.LogError("Cleanup Prototype has debris with no reachable attack position.");
+                hud.Refresh(run, stalled: true);
+                return;
+            }
+
+            if (run.InBossFight && !bossEngaged && grid.IsBoss(target))
+            {
+                // 주변 잔해를 다 치우고 처음 보스를 조준했다. 여기서부터 60초와 파편 낙하를 잰다.
+                bossEngaged = true;
+                hud.ShowStrip($"보스 도전!  {run.Research.BossTimeLimit:0}초 · {CleanupBoss.Hint(bossKind)}", Danger);
+                // 처음 만나는 패턴이면 띠 아래에 설명(12-15). 타이틀 화면이 덮고 있으면 다음 도전으로 미룬다.
+                if (!hud.QuietStrips)
+                    hud.ShowBossExplain(run.MeetBossPatterns());
+                CleanupAudio.Play(Sfx.BossWarning);
+                hud.SetBossTimer(run.Research.BossTimeLimit, run.Research.BossTimeLimit);
+            }
+
+            if (path.Count == 0)
+            {
+                BeginCleaning();
+                return;
+            }
+
+            waypoint = path.Dequeue();
+            phase = Phase.Flying;
+            engine.color = mint;
+        }
+
+        private void Fly(float distance)
+        {
+            while (distance > 0f)
+            {
+                Vector3 destination = ToWorld(waypoint);
+                Vector3 offset = destination - robot.position;
+                Face(offset);
+                if (offset.magnitude > distance)
+                {
+                    robot.position = Vector3.MoveTowards(robot.position, destination, distance);
+                    return;
+                }
+
+                distance -= offset.magnitude;
+                robot.position = destination;
+                cell = waypoint;
+                if (path.Count == 0)
+                {
+                    BeginCleaning();
+                    return;
+                }
+
+                waypoint = path.Dequeue();
+            }
+        }
+
+        private void BeginCleaning()
+        {
+            Face(ToWorld(target) - robot.position);
+            engine.color = new Color(0.19f, 0.42f, 0.51f);
+            phase = Phase.Cleaning;
+            shots.Begin(combatTime, run.AimTime);
+        }
+
+        private void Fire()
+        {
+            int clearedBefore = removed.Count;
+            // 특수 잔해 연출은 온라인 사격 동안에만 받는다(오프라인 정산에서는 비어 있다).
+            CleanupCombat.Exploded = ShowExplosion;
+            CleanupCombat.CrateOpened = ShowCrate;
+            CleanupCombat.CriticalFired = ShowCritical;
+            try
+            {
+                shots.FireDue(combatTime, grid, run, removed, cell, target, ShowHit, OnDebrisCleared, ShowPulse);
+            }
+            finally
+            {
+                // 예외가 나도 정적 연출 연결을 풀어, 사라진 화면을 오프라인 정산이 부르지 않게 한다.
+                CleanupCombat.Exploded = null;
+                CleanupCombat.CrateOpened = null;
+                CleanupCombat.CriticalFired = null;
+            }
+            if (removed.Count != clearedBefore)
+            {
+                SpendAndAnnounce();
+                RefreshWeaponProgress();
+                UpdateLens();
+            }
+            if (bossView && bossFight != null && bossEngaged && grid.HasBoss)
+            {
+                // 충전 끊기와 분열(오프라인은 사격 뒤 같은 함수).
+                if (bossFight.ChargeHit(grid, bossTime))
+                {
+                    hud.ShowStrip($"충전 차단! {CleanupBoss.ChargeBrokenSeconds:0}초 동안 피해 2배", mint);
+                    CleanupAudio.Play(Sfx.ShieldDown);
+                }
+                if (bossFight.TrySplit(grid))
+                    ShowSplit();
+            }
+            if (bossView)
+            {
+                if (grid.HasBoss)
+                    SetBossHealth();
+                else
+                    BossDefeated();
+            }
+            if (!grid.ContainsDebris(target))
+            {
+                phase = Phase.Departing;
+                timer = CleanupBalance.DepartureTime;
+            }
+            else if (fragmentsLanded && grid.IsBoss(target))
+            {
+                // 보스를 쏘는 동안 파편이 떨어지면 주변 잔해부터 치우도록 다시 조준한다.
+                phase = Phase.Departing;
+                timer = CleanupBalance.DepartureTime;
+            }
+        }
+
+        private void ShowHit(CleanupWeapon weapon, Vector2Int from, Vector2Int coordinate)
+        {
+            // 무기마다 다른 발사음. 관통·범위 공격처럼 한 번에 여러 곳을 맞혀도 같은 소리는 짧은 간격 안에 한 번만 난다.
+            CleanupAudio.Play(CleanupAudio.WeaponSound(weapon));
+            Vector3 end = ToWorld(coordinate);
+            // 보스는 잔해 화면이 없고 CleanupBossView가 맞은 표시를 한다.
+            if (debrisViews.TryGetValue(coordinate, out SpriteRenderer view))
+            {
+                hitViewColors.TryAdd(coordinate, view.color);
+                Color hitColor = view.sprite == debrisSprite ? Color.white : LaserHeat;
+                view.color = Color.Lerp(view.color, hitColor, 0.28f);
+            }
+            else if (bossView && grid.IsBoss(coordinate))
+            {
+                if (twinView && grid.IsSplit && coordinate == twinViewCell)
+                    twinView.Hit();
+                else
+                    bossView.Hit();
+            }
+            if (weapon == CleanupWeapon.Cutter)
+            {
+                // 한 번 휘두를 때 여러 잔해를 맞혀도 휩쓰는 연출은 한 번만 보여 준다.
+                if (cutterSweptFrame == Time.frameCount)
+                    return;
+                cutterSweptFrame = Time.frameCount;
+                if (effects.HasCutterArt)
+                {
+                    effects.PlayCutter(robot.position, robot.up, CutterColor, 0.24f);
+                    return;
+                }
+                cutterFlash.transform.position = robot.position;
+                cutterFlash.transform.rotation = robot.rotation;
+                cutterTime = PulseDuration;
+                cutterFlash.enabled = true;
+                return;
+            }
+
+            if (ShowArmsHit(weapon, from, coordinate))
+                return;
+
+            if (weapon == CleanupWeapon.Chain && effects.HasBoltArt)
+            {
+                // 연쇄 방전기는 로봇 발사구에서 첫 잔해로, 그다음 잔해끼리 번개가 이어진다.
+                Vector3 boltStart = from == cell ? robot.position + robot.up * 0.36f : ToWorld(from);
+                effects.PlayBolt(boltStart, end, ShotColor(weapon), 0.18f);
+                return;
+            }
+
+            if (weapon == CleanupWeapon.Laser && from != cell)
+            {
+                if (coordinate != pierceEnd)
+                {
+                    Vector3 direction = (end - robot.position).normalized;
+                    effects.PlayImpact(end - direction * 0.2f, direction);
+                }
+                return;
+            }
+
+            Vector3 start = from == cell ? robot.position + robot.up * 0.36f : ToWorld(from);
+            if (weapon == CleanupWeapon.Twin && from == cell)
+            {
+                // 쌍발 레이저는 로봇 양옆 두 발사구에서 번갈아 나간다.
+                twinSide = -twinSide;
+                start = robot.position + robot.up * 0.28f + robot.right * (0.22f * twinSide);
+            }
+            if (weapon == CleanupWeapon.Laser)
+                pierceEnd = CleanupCombat.PierceEnd(grid, cell, coordinate, run.Research.PierceCells);
+            Vector3 beamEnd = weapon == CleanupWeapon.Laser ? ToWorld(pierceEnd) : end;
+            Color shotColor = ShotColor(weapon);
+            if (effects.HasLaserArt)
+            {
+                effects.PlayLaser(start, beamEnd, BeamDuration, weapon == CleanupWeapon.Focused ? 4 : run.LaserTier, shotColor);
+                if (weapon == CleanupWeapon.Laser && pierceEnd != coordinate)
+                {
+                    Vector3 direction = (beamEnd - start).normalized;
+                    effects.PlayImpact(end - direction * 0.2f, direction);
+                }
+            }
+            else
+            {
+                Vector3 offset = beamEnd - start;
+                beam.transform.position = (start + beamEnd) * 0.5f;
+                beam.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(offset.y, offset.x) * Mathf.Rad2Deg);
+                beam.transform.localScale = new Vector3(offset.magnitude, 0.075f, 1f);
+                beam.color = shotColor;
+                beamTime = BeamDuration;
+                beam.enabled = true;
+            }
+        }
+
+        private void ShowPulse(Vector2Int coordinate)
+        {
+            if (CleanupArt.FxRing)
+            {
+                effects.PlayShockwave(ToWorld(coordinate), Lilac);
+                return;
+            }
+            pulseFlash.transform.position = ToWorld(coordinate);
+            pulseFlash.transform.localScale = Vector3.one * 0.8f;
+            pulseTime = PulseDuration;
+            pulseFlash.enabled = true;
+        }
+
+        private void OnDebrisCleared(Vector2Int coordinate, CleanupBalance.DebrisKind kind, double reward)
+        {
+            RemoveDebrisView(coordinate);
+            Vector3 position = ToWorld(coordinate);
+            effects.PlayBreak(position, kind);
+            if (!CleanupSettings.Current.HideNumbers)
+                effects.PlayScrap(position, reward);
+            CleanupAudio.Play(CleanupAudio.BreakSound(kind));
+            CleanupAudio.Play(Sfx.Scrap);
+        }
+
+        // 연료통 폭발: 주황 충격파 두 겹, 큰 파괴 연출, 짧은 화면 흔들림.
+        private void ShowExplosion(Vector2Int coordinate)
+        {
+            Vector3 position = ToWorld(coordinate);
+            effects.PlayShockwave(position, FuelBlast);
+            effects.PlayBreak(position, CleanupBalance.DebrisKind.Heavy);
+            CleanupAudio.Play(Sfx.Explosion);
+            shakeTime = Mathf.Max(shakeTime, 0.18f);
+        }
+
+        // 보급 상자 "+1 부품", 데이터 칩 보관함 "+N 칩". 반복 청소에서 게이지만 찼으면 "부품 2/4"처럼 보여 준다.
+        private void ShowCrate(Vector2Int coordinate, DebrisSpecial special, SpecialPayout payout)
+        {
+            CleanupAudio.Play(Sfx.CrateOpen);
+            bool chip = special == DebrisSpecial.DataChip;
+            string label = payout.Parts > 0 ? UiIcons.Parts(payout.Parts, true)
+                : payout.Chips > 0 ? UiIcons.Chips(payout.Chips, true)
+                : $"{(chip ? UiIcons.Chip : UiIcons.Part)} {payout.Charge}/{run.Research.RepeatChargeSteps}";
+            effects.PlayLabel(ToWorld(coordinate) + Vector3.up * 0.4f, label, chip ? DataChipColor : CratePartsColor);
+        }
+
+        private void ShowCritical(Vector2Int coordinate) =>
+            effects.PlayLabel(ToWorld(coordinate) + Vector3.up * 0.55f, "치명타!", new Color(1f, 0.45f, 0.35f));
+
+        private void RemoveDebrisView(Vector2Int coordinate)
+        {
+            if (!debrisViews.TryGetValue(coordinate, out SpriteRenderer view))
+                return;
+            Destroy(view.gameObject);
+            debrisViews.Remove(coordinate);
+            hitViewColors.Remove(coordinate);
+            bombScales.Remove(coordinate);
+        }
+    }
+}

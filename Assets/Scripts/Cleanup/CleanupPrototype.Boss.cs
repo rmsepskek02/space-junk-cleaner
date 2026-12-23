@@ -1,0 +1,367 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace SpaceJunkCleaner
+{
+    // 보스전 진행과 보스 연출 (12-23 큰 클래스 파일 분리).
+    internal sealed partial class CleanupPrototype
+    {
+        /// <summary>보스전 시간, 보호막(정거장), 드론 회복(화물선), 파편·드론 낙하(폐위성·화물선).</summary>
+        private void TickBoss(float delta)
+        {
+            bossTime += delta;
+            hud.SetBossTimer(run.Research.BossTimeLimit - bossTime, run.Research.BossTimeLimit);
+            if (bossTime >= run.Research.BossTimeLimit)
+            {
+                grid.BossDamageScale = 1d;
+                FailBossFight();
+                return;
+            }
+
+            // 보호막. 이 프레임의 사격에 배율이 적용된다(오프라인도 사격 시각의 배율을 쓴다).
+            bossFight ??= new CleanupBossFight(run.Info, run.Research, grid);
+            if (twinView)
+                twinView.Mirror(bossView);
+            bool shield = bossFight.ShieldUp(bossTime);
+            grid.BossDamageScale = bossFight.DamageScale(bossTime);
+            if (shield != shieldShown)
+            {
+                shieldShown = shield;
+                bossView.SetShield(shield);
+                hud.SetBossState(shield, grid.DroneCount > 0);
+                CleanupAudio.Play(shield ? Sfx.ShieldUp : Sfx.ShieldDown);
+            }
+
+            // 반사막(금성). 켜지고 꺼질 때 보스 화면을 바꾸고, 지난 프레임 사격으로 맞힌 만큼 파편을 놓는다.
+            bool reflect = bossFight.ReflectUp(bossTime);
+            if (reflect != reflectShown)
+            {
+                reflectShown = reflect;
+                bossView.SetReflect(reflect);
+                CleanupAudio.Play(reflect ? Sfx.ShieldUp : Sfx.ShieldDown);
+            }
+            UpdateForbidden();
+            IReadOnlyList<Vector2Int> reflected = bossFight.Reflect(grid, bossTime, forbidden, volleyRandom);
+            if (reflected.Count > 0)
+                ShowLanded(reflected, Sfx.Fragment);
+
+            // 시한 폭탄(화성)·좌우 이동(목성). 시간이 된 사건을 처리하고 화면을 고친다.
+            CleanupBossFight.Changes changes = bossFight.Advance(grid, bossTime, forbidden);
+            if (changes.Any)
+                ShowBossChanges(changes);
+            PulseBombs();
+
+            // 충전 공격. 핵 빛(끊기까지 채운 만큼 줄어든다)과 끊은 뒤 피해 2배 표시.
+            bossView.SetCoreCharge(bossFight.Charging, (float)bossFight.ChargeProgress(grid));
+            bossView.SetExposed(bossFight.ChargeBroken(bossTime));
+
+            // 폭주(수성). 남은 시간 20초부터 붉게 달아오른다.
+            bool rampage = bossFight.Rampaging(bossTime);
+            if (rampage != rampageShown)
+            {
+                rampageShown = rampage;
+                bossView.SetRampage(rampage);
+                if (rampage)
+                    hud.ShowStrip("보스 폭주! 체력을 회복해요", Danger);
+            }
+
+            // 회복. 살아 있는 드론마다 초당 최대 체력의 0.5%, 폭주 중 초당 2%(연구로 줄어든다).
+            int drones = grid.DroneCount;
+            bossView.SetHealing(drones > 0 || rampage);
+            hud.SetBossState(shieldShown || reflectShown, drones > 0 || rampage);
+            double heal = bossFight.HealBetween(grid, bossTime - delta, bossTime);
+            if (heal > 0d)
+            {
+                grid.HealBoss(heal);
+                SetBossHealth();
+                if ((healSoundTime -= delta) <= 0f)
+                {
+                    healSoundTime = 1f;
+                    CleanupAudio.Play(Sfx.Heal);
+                }
+            }
+
+            float landing = CleanupBoss.LandingTime(bossKind, volley);
+            if (!telegraphing && bossTime >= landing - CleanupBoss.Telegraph)
+            {
+                telegraphing = true;
+                arcsLaunched = false;
+                UpdateForbidden();
+                volleyPicks = CleanupBoss.PickVolley(run.Info, grid, forbidden, volleyRandom, CleanupBoss.VolleyReduction(bossKind, run.Research));
+                foreach ((Vector2Int pick, _) in volleyPicks)
+                    effects.PlayWarning(ToWorld(pick), CleanupBoss.Telegraph);
+                if (volleyPicks.Count > 0)
+                    CleanupAudio.Play(Sfx.BossWarning, 0.6f);
+            }
+            if (!telegraphing)
+                return;
+
+            bossView.SetCharge(1f - (landing - bossTime) / CleanupBoss.Telegraph);
+            if (!arcsLaunched && bossTime >= landing - ArcTime)
+            {
+                arcsLaunched = true;
+                foreach ((Vector2Int pick, CleanupBalance.DebrisKind kind) in volleyPicks)
+                {
+                    if (bossKind == BossKind.Gravity)
+                        continue;
+                    Sprite art = bossKind == BossKind.TimeBomb ? (CleanupArt.DebrisBomb ? CleanupArt.DebrisBomb : CleanupArt.DebrisFuel)
+                        : bossKind == BossKind.Barrier ? CleanupArt.DebrisBarrier : null;
+                    if (!art)
+                        art = bossKind == BossKind.Cargo ? CleanupArt.BossDrone : run.Info.Boss?.fragment;
+                    if (!art)
+                        art = CleanupArt.Debris(kind, pick) ?? debrisSprite;
+                    effects.PlayArc(ToWorld(grid.BossCenter), ToWorld(pick), art, ArcTime, DebrisArtScale);
+                }
+            }
+            if (bossTime < landing)
+                return;
+
+            telegraphing = false;
+            bossView.SetCharge(0f);
+            UpdateForbidden();
+            if (bossKind == BossKind.Gravity)
+            {
+                volley++;
+                ShowPulled(CleanupBoss.Pull(grid, volleyPicks, forbidden));
+                return;
+            }
+            List<Vector2Int> landed = CleanupBoss.Land(bossKind, grid, run.Info, volleyPicks, forbidden, run.Research.BarrierHealthScale);
+            bossFight.ArmBombs(grid, landed, bossTime);
+            volley++;
+            if (landed.Count == 0)
+                return;
+            ShowLanded(landed, bossKind == BossKind.Cargo ? Sfx.DroneLaunch : Sfx.Fragment);
+        }
+
+        private void PulseBombs()
+        {
+            foreach (KeyValuePair<Vector2Int, double> bomb in bossFight.Bombs)
+            {
+                if (grid.SpecialAt(bomb.Key) != DebrisSpecial.Bomb || !debrisViews.TryGetValue(bomb.Key, out SpriteRenderer view))
+                    continue;
+                if (!bombScales.TryGetValue(bomb.Key, out Vector3 size))
+                    bombScales[bomb.Key] = size = view.transform.localScale;
+                double left = bomb.Value - bossTime;
+                float pulse = left < 3d ? 1f + 0.18f * Mathf.Abs(Mathf.Sin((float)left * (left < 1d ? 18f : 9f))) : 1f;
+                view.transform.localScale = size * pulse;
+            }
+        }
+
+        /// <summary>중력장(소행성대): 끌려온 잔해를 보스 둘레로 날려 옮긴다. 잔해 수는 그대로.</summary>
+        private void ShowPulled(IReadOnlyList<(Vector2Int From, Vector2Int To)> pulled)
+        {
+            if (pulled.Count == 0)
+                return;
+            foreach ((Vector2Int from, Vector2Int to) in pulled)
+            {
+                Sprite art = debrisViews.TryGetValue(from, out SpriteRenderer old) ? old.sprite : debrisSprite;
+                RemoveDebrisView(from);
+                if (grid.TryGetDebris(to, out CleanupGrid.Debris moved))
+                    CreateDebrisView(to, moved);
+                effects.PlayArc(ToWorld(from), ToWorld(to), art, 0.25f, DebrisArtScale);
+            }
+            CleanupAudio.Play(Sfx.Fragment);
+            fragmentsLanded = true;
+            RetargetIfLost();
+        }
+
+        /// <summary>시한 폭탄이 터져 쌓인 잔해, 보스 회복, 보스 이동을 화면에 반영한다.</summary>
+        private void ShowBossChanges(CleanupBossFight.Changes changes)
+        {
+            if (changes.ChargeStarted && !hud.QuietStrips)
+            {
+                hud.ShowStrip("보스 충전! 세게 때려 끊어요", Danger);
+                CleanupAudio.Play(Sfx.BossWarning, 0.7f);
+            }
+            if (changes.ChargeFailed && !hud.QuietStrips)
+                hud.ShowStrip("충전 완료… 보스가 회복했어요", Danger);
+            foreach (Vector2Int cell in changes.Removed)
+                RemoveDebrisView(cell);
+            foreach (Vector2Int cell in changes.Added)
+            {
+                if (grid.TryGetDebris(cell, out CleanupGrid.Debris debris))
+                    CreateDebrisView(cell, debris);
+                effects.PlayBreak(ToWorld(cell), CleanupBalance.DebrisKind.Heavy);
+            }
+            int net = changes.Added.Count - changes.Removed.Count;
+            if (net != 0)
+                run.AddDebris(net);
+            if (changes.Added.Count > 0)
+            {
+                CleanupAudio.Play(Sfx.Explosion);
+                fragmentsLanded = true;
+                hud.Refresh(run);
+            }
+            if (changes.Healed)
+                SetBossHealth();
+            if (changes.BossMoved)
+            {
+                bossView.MoveTo(ToWorld(grid.BossCenter));
+                if (grid.IsBoss(target) || !grid.ContainsDebris(target))
+                    fragmentsLanded = true;
+            }
+            RetargetIfLost();
+        }
+
+        // 조준하던 잔해가 사라졌거나(이동·폭발) 보스를 쏘던 중 주변이 바뀌면 다시 조준한다.
+        private void RetargetIfLost()
+        {
+            if (phase != Phase.Cleaning)
+                return;
+            if (!grid.ContainsDebris(target) || (fragmentsLanded && grid.IsBoss(target)))
+            {
+                phase = Phase.Departing;
+                timer = CleanupBalance.DepartureTime;
+            }
+        }
+
+        /// <summary>보스가 새로 놓은 잔해(파편·드론·장벽·반사 파편)를 그리고 셈에 넣는다.</summary>
+        private void ShowLanded(IReadOnlyList<Vector2Int> landed, Sfx sound)
+        {
+            foreach (Vector2Int fragment in landed)
+            {
+                foreach (var entry in grid.DebrisCells)
+                    if (entry.Key == fragment)
+                    {
+                        CreateDebrisView(entry.Key, entry.Value);
+                        break;
+                    }
+                effects.PlayBreak(ToWorld(fragment), CleanupBalance.DebrisKind.Light);
+            }
+            run.AddDebris(landed.Count);
+            CleanupAudio.Play(sound);
+            fragmentsLanded = true;
+            hud.Refresh(run);
+            hud.SetBossTimer(run.Research.BossTimeLimit - bossTime, run.Research.BossTimeLimit);
+        }
+
+        // 파편이 떨어지면 안 되는 칸. 로봇이 있는 칸과 가는 길.
+        private void UpdateForbidden()
+        {
+            forbidden.Clear();
+            forbidden.Add(cell);
+            if (phase == Phase.Flying)
+                forbidden.Add(waypoint);
+            foreach (Vector2Int step in path)
+                forbidden.Add(step);
+        }
+
+        private void FailBossFight()
+        {
+            hud.EndBossTimer();
+            phase = Phase.StageClear;
+            timer = CleanupBalance.StageClearPause;
+            transition = Transition.Fail;
+            engine.color = mint;
+            hud.ShowStrip($"보스 도전 실패 · {run.Info.ChapterStartName}부터 다시 청소", Danger);
+            run.Hints.NoteBossFail();
+            CleanupAudio.Play(Sfx.BossFail);
+            stalledGlow = true;
+            hud.SetReturnGlow(run.CanReturn);
+        }
+
+        /// <summary>보스 균열(보스 화면)과 HUD 체력 바를 함께 고친다. 분열한 뒤에는 작은 보스마다 자기 체력, 쓰러진 쪽 화면은 치운다.</summary>
+        private void SetBossHealth()
+        {
+            double ratio = grid.BossHealth / grid.BossMaxHealth;
+            hud.SetBossHealth(ratio);
+            if (!grid.IsSplit)
+            {
+                bossView.SetHealth(ratio);
+                return;
+            }
+            if (twinView && !grid.IsBoss(twinViewCell))
+            {
+                BreakPartView(twinView);
+                twinView = null;
+            }
+            if (bossView && !grid.IsBoss(bossViewCell) && twinView)
+            {
+                BreakPartView(bossView);
+                bossView = twinView;
+                bossViewCell = twinViewCell;
+                twinView = null;
+            }
+            if (bossView && grid.IsBoss(bossViewCell))
+                bossView.SetHealth(grid.PartHealthRatio(bossViewCell));
+            if (twinView)
+                twinView.SetHealth(grid.PartHealthRatio(twinViewCell));
+        }
+
+        private void BreakPartView(CleanupBossView view)
+        {
+            Vector3 center = view.transform.position;
+            Destroy(view.gameObject);
+            for (int i = 0; i < 3; i++)
+                effects.PlayBreak(center + (Vector3)(UnityEngine.Random.insideUnitCircle * 0.5f), CleanupBalance.DebrisKind.Heavy);
+            CleanupAudio.Play(Sfx.BreakHeavy);
+            shakeTime = 0.15f;
+        }
+
+        private CleanupBossView CreateBossView(Vector2Int cell, float scale)
+        {
+            CleanupBossView view = new GameObject("Cleanup boss").AddComponent<CleanupBossView>();
+            view.transform.SetParent(transform, false);
+            view.Build(ToWorld(cell), run.Info, pixel, scale);
+            return view;
+        }
+
+        /// <summary>분열(토성 고리·해왕성): 큰 보스 화면을 깨고 작은 보스 둘을 그 자리에 세운다.</summary>
+        private void ShowSplit()
+        {
+            Vector3 center = bossView.transform.position;
+            Destroy(bossView.gameObject);
+            for (int i = 0; i < 5; i++)
+                effects.PlayBreak(center + (Vector3)(UnityEngine.Random.insideUnitCircle * 1.1f), CleanupBalance.DebrisKind.Heavy);
+            var parts = new List<Vector2Int>(grid.BossParts);
+            bossViewCell = parts[0];
+            bossView = CreateBossView(bossViewCell, SplitViewScale);
+            if (parts.Count > 1)
+            {
+                twinViewCell = parts[1];
+                twinView = CreateBossView(twinViewCell, SplitViewScale);
+                twinView.Mirror(bossView);
+            }
+            run.AddDebris(1);
+            CleanupAudio.Play(Sfx.Explosion);
+            shakeTime = 0.3f;
+            if (!hud.QuietStrips)
+                hud.ShowStrip("보스 분열! 둘 다 부숴요", Danger);
+            fragmentsLanded = true;
+            hud.Refresh(run);
+        }
+
+        private void BossDefeated()
+        {
+            hud.EndBossTimer();
+            Vector3 center = bossView.transform.position;
+            Destroy(bossView.gameObject);
+            bossView = null;
+            if (twinView)
+                Destroy(twinView.gameObject);
+            twinView = null;
+            hud.HideBossBar();
+            for (int i = 0; i < 6; i++)
+                effects.PlayBreak(center + (Vector3)(UnityEngine.Random.insideUnitCircle * 1.2f), CleanupBalance.DebrisKind.Heavy);
+            effects.PlayCelebration(center);
+            CleanupAudio.Play(Sfx.BossKill);
+            shakeTime = 0.3f;
+            // 창을 연 채 격파하면 배너는 띄우지 않는다(효과음·연출은 그대로, AND-T19).
+            if (!hud.IsWindowOpen)
+                celebration.Show("보스 격파!", $"{run.Info.Name}  {CleanupBoss.Name(run.Info)}", 1.6f);
+            hud.Refresh(run);
+        }
+
+        private void UpdateStallGlow()
+        {
+            float average = 0f;
+            foreach (float seconds in recentStages)
+                average += seconds;
+            average = recentStages.Count > 0 ? average / recentStages.Count : 0f;
+            bool slow = stageElapsed > SlowStageSeconds || (recentStages.Count == 3 && stageElapsed > 2f * average);
+            hud.SetReturnGlow(stalledGlow || slow);
+        }
+    }
+}

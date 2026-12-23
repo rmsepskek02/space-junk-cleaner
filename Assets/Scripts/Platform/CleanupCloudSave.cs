@@ -57,7 +57,7 @@ namespace SpaceJunkCleaner
                 {
                     await Send(read, auth, player);
                     if (read.result != UnityWebRequest.Result.Success)
-                        throw new InvalidOperationException($"Cloud Save read failed ({read.responseCode}).");
+                        throw new InvalidOperationException($"Cloud Save read failed ({Describe(read)}).");
                     var items = JsonUtility.FromJson<Items>(read.downloadHandler.text)?.results
                         ?? throw new InvalidOperationException("Cloud Save returned an invalid list.");
                     serverItem = Array.Find(items, item => item != null && item.key == Key);
@@ -100,7 +100,7 @@ namespace SpaceJunkCleaner
                     return (null, localFingerprint);
                 }
                 if (write.responseCode != 409)
-                    throw new InvalidOperationException($"Cloud Save write failed ({write.responseCode}).");
+                    throw new InvalidOperationException($"Cloud Save write failed ({Describe(write)}).");
             }
 
             throw new InvalidOperationException("Cloud Save changed while synchronizing.");
@@ -147,6 +147,13 @@ namespace SpaceJunkCleaner
             using var sha = SHA256.Create();
             return Convert.ToBase64String(sha.ComputeHash(Encoding.UTF8.GetBytes(value)));
         }
+
+        /// <summary>
+        /// 실패한 요청의 결과 종류, 응답 코드, 오류 문구를 적는다(12-23 동기화 실패 조사).
+        /// URL·토큰·Player ID는 넣지 않는다.
+        /// </summary>
+        internal static string Describe(UnityWebRequest request) =>
+            $"{request.responseCode}, {request.result}, {request.error ?? "no error"}";
 
         [Serializable]
         private sealed class NewItem

@@ -101,7 +101,7 @@ namespace SpaceJunkCleaner
             }
             catch (Exception error)
             {
-                Debug.LogWarning($"Automatic cloud backup failed ({error.GetType().Name}).");
+                Debug.LogWarning(SyncFailure("Automatic cloud backup failed", error));
                 if (this)
                 {
                     cloudCheckRequested = true;
@@ -177,7 +177,7 @@ namespace SpaceJunkCleaner
             }
             catch (Exception error)
             {
-                Debug.LogWarning($"Cloud save synchronization failed ({error.GetType().Name}).");
+                Debug.LogWarning(SyncFailure("Cloud save synchronization failed", error));
                 if (this)
                     hud.ShowCloudSaveStatus("저장 동기화에 실패했어요.", failed: true);
                 return (false, "저장 동기화에 실패했어요.");
@@ -244,6 +244,13 @@ namespace SpaceJunkCleaner
                 cloudSyncInProgress = false;
             }
         }
+
+        /// <summary>
+        /// 동기화 실패 로그 문구. 개발 빌드에서는 실패 단계와 응답 코드(예외 메시지)까지 남긴다(12-23 조사).
+        /// 배포 빌드는 예외 종류만 남긴다.
+        /// </summary>
+        internal static string SyncFailure(string what, Exception error) =>
+            Debug.isDebugBuild ? $"{what} ({error.GetType().Name}: {error.Message})" : $"{what} ({error.GetType().Name}).";
 
         /// <summary>계정 진행을 열지 못한 단계를 개발 빌드 로그에 남긴다(logcat의 "Account activation stopped").</summary>
         private static bool LoginStopped(string step)

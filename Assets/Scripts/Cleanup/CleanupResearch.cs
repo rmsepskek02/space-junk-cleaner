@@ -309,8 +309,8 @@ namespace SpaceJunkCleaner
                 ResearchKind.ReflectAbsorb => Step("금성 반사 파편", ReflectScale, -0.3d, maxed),
                 ResearchKind.Coolant => Step("수성 폭주 회복", RampageHealScale, -0.3d, maxed),
                 ResearchKind.FuseDelay => maxed ? $"화성 폭탄 {BombSeconds:0}초(최대)" : $"화성 폭탄 {BombSeconds:0} → {BombSeconds + 2f:0}초",
-                ResearchKind.GravityAnchor => maxed ? $"끌려오는 잔해 −{GravityReduction}개(최대)" :
-                    $"끌려오는 잔해 −{GravityReduction} → −{GravityReduction + 1}개",
+                ResearchKind.GravityAnchor => maxed ? $"끌려오는 잔해 -{GravityReduction}개(최대)" :
+                    $"끌려오는 잔해 -{GravityReduction} → -{GravityReduction + 1}개",
                 ResearchKind.TrackingAim => Step("목성 보스 이동 속도", SwaySpeedScale, -0.25d, maxed),
                 ResearchKind.SplitSuppress => Step("작은 보스 체력", SplitHealthScale, -0.15d, maxed),
                 ResearchKind.CoreJam => Step("충전 끊기 필요 피해", CoreBreakScale, -0.25d, maxed),

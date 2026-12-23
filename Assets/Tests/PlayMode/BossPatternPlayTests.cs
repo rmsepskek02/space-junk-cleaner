@@ -123,6 +123,36 @@ namespace SpaceJunkCleaner.Tests
         }
 
         [UnityTest]
+        public IEnumerator FuelChainShowsOneAfterAnother()
+        {
+            // AND-T31: 4-3의 맞닿은 연료통. 격자에서는 한 번에 사라지고, 휘말린 잔해 그림은 단계마다 0.1초씩 늦게 터진다.
+            yield return Start(18, 1);
+            Time.timeScale = 1f;
+            var prototype = Object.FindFirstObjectByType<CleanupPrototype>();
+            var shows = Field<List<(float wait, System.Action show, SpriteRenderer view)>>(prototype, "blastShows");
+            float until = Time.realtimeSinceStartup + 30f;
+            float latest = 0f;
+            while (Time.realtimeSinceStartup < until && latest < 0.11f)
+            {
+                yield return null;
+                foreach (var entry in shows)
+                    latest = Mathf.Max(latest, entry.wait);
+            }
+            Assert.Greater(latest, 0.11f, "연쇄가 두 단계로 늦춰지지 않았다.");
+            Assert.LessOrEqual(latest, 0.5f);
+            AssertViewsMatch(prototype, "연쇄 연출 중");
+            var held = new List<SpriteRenderer>();
+            foreach (var entry in shows)
+                if (entry.view)
+                    held.Add(entry.view);
+            Assert.IsNotEmpty(held, "휘말린 잔해 그림이 폭발 전에 사라졌다.");
+            yield return new WaitForSeconds(0.7f);
+            foreach (SpriteRenderer view in held)
+                Assert.IsFalse(view, "연출이 끝났는데 잔해 그림이 남았다.");
+            AssertViewsMatch(prototype, "연쇄 연출 뒤");
+        }
+
+        [UnityTest]
         public IEnumerator MarsCarrierThrowsTimeBombs()
         {
             yield return Start(35, 8);

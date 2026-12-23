@@ -67,7 +67,12 @@ namespace SpaceJunkCleaner.Tests
             var removed = new List<Vector2Int>();
             var explosions = new List<Vector2Int>();
             int before = grid.Remaining;
-            CleanupCombat.Exploded = explosions.Add;
+            var depths = new List<int>();
+            CleanupCombat.Exploded = cell =>
+            {
+                explosions.Add(cell);
+                depths.Add(CleanupCombat.BlastDepth);
+            };
             try
             {
                 CleanupCombat.Fire(grid, run, removed, CleanupWeapon.Laser, first + Vector2Int.left, first,
@@ -81,6 +86,10 @@ namespace SpaceJunkCleaner.Tests
             Assert.GreaterOrEqual(explosions.Count, 2, "연쇄 폭발이 일어나지 않았다.");
             Assert.AreEqual(first, explosions[0], "처음 터진 연료통이 맞힌 연료통이 아니다.");
             Assert.AreEqual(second, explosions[1], "맞닿은 두 번째 연료통이 바로 이어서 터지지 않았다.");
+            // AND-T31: 화면은 이 단계로 연쇄를 차례로 보여 준다.
+            Assert.AreEqual(0, depths[0], "직접 맞힌 연료통은 바로 터져야 한다.");
+            Assert.AreEqual(1, depths[1], "휘말린 연료통은 한 단계 늦어야 한다.");
+            Assert.AreEqual(0, CleanupCombat.BlastDepth, "사격이 끝나면 단계가 0으로 돌아와야 한다.");
             CollectionAssert.Contains(removed, first);
             CollectionAssert.Contains(removed, second);
             Assert.Greater(removed.Count, 2, "폭발에 휘말린 주변 잔해가 없다.");

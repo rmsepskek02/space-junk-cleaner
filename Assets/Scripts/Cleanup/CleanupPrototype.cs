@@ -25,6 +25,8 @@ namespace SpaceJunkCleaner
         private readonly Queue<Vector2Int> path = new();
         private Vector2Int pierceEnd;
         private readonly Dictionary<Vector2Int, SpriteRenderer> debrisViews = new();
+        /// <summary>연료통 연쇄로 늦춰 보여 줄 연출(남은 시간, 연출, 그때 지울 잔해 그림).</summary>
+        private readonly List<(float wait, Action show, SpriteRenderer view)> blastShows = new();
         private readonly Dictionary<Vector2Int, Color> hitViewColors = new();
         private readonly Color mint = new(0.43f, 1f, 0.85f);
         private const float DebrisArtScale = 0.8f;
@@ -314,6 +316,7 @@ namespace SpaceJunkCleaner
 
             if (cutterFlash.enabled && (cutterTime -= delta) <= 0f)
                 cutterFlash.enabled = false;
+            TickBlastShows(delta);
 
             hud.UpdateSafeArea();
             hud.Tick(delta);

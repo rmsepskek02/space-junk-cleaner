@@ -190,6 +190,7 @@ namespace SpaceJunkCleaner
             int tier = run.TraitTier(weapon);
             bool enhanced = tier >= 1;
             struck.Clear();
+            BlastDepth = 0;
             if (weapon == CleanupWeapon.Laser)
             {
                 bool hasPrimary = grid.ContainsDebris(primary);
@@ -614,8 +615,10 @@ namespace SpaceJunkCleaner
                 {
                     blast = heavy * CleanupBoss.BombBlastRatio;
                 }
+                BlastDepth++;
                 foreach (Vector2Int offset in Around)
                     Hit(grid, run, removed, weapon, origin, origin + offset, blast, null, onCleared);
+                BlastDepth--;
             }
             return true;
         }
@@ -630,6 +633,11 @@ namespace SpaceJunkCleaner
         /// 온라인 사격 동안에만 설정하고 오프라인 정산에서는 비워 둔다(규칙에는 관여하지 않는다).
         /// </summary>
         public static Action<Vector2Int> Exploded;
+        /// <summary>
+        /// 지금 부르는 onCleared·Exploded·CrateOpened가 몇 번째 폭발에 휘말린 것인지(직접 맞힌 대상은 0).
+        /// 규칙은 한 번에 계산하고, 화면만 이 값으로 연쇄를 차례로 보여 준다(AND-T31).
+        /// </summary>
+        public static int BlastDepth { get; private set; }
         public static Action<Vector2Int, DebrisSpecial, SpecialPayout> CrateOpened;
         /// <summary>치명타가 난 발사의 첫 대상 칸(화면에서 "치명타" 글을 띄운다).</summary>
         public static Action<Vector2Int> CriticalFired;

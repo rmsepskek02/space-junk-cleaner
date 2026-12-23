@@ -127,8 +127,8 @@ namespace SpaceJunkCleaner
         {
             int clearedBefore = removed.Count;
             // 특수 잔해 연출은 온라인 사격 동안에만 받는다(오프라인 정산에서는 비어 있다).
-            CleanupCombat.Exploded = ShowExplosion;
-            CleanupCombat.CrateOpened = ShowCrate;
+            CleanupCombat.Exploded = coordinate => ShowAfterBlast(() => ShowExplosion(coordinate));
+            CleanupCombat.CrateOpened = (coordinate, special, payout) => ShowAfterBlast(() => ShowCrate(coordinate, special, payout));
             CleanupCombat.CriticalFired = ShowCritical;
             try
             {
@@ -281,9 +281,60 @@ namespace SpaceJunkCleaner
             pulseFlash.enabled = true;
         }
 
+        // 연료통 연쇄를 차례로 보여 주는 간격과 가장 늦은 시점(AND-T31). 피해·보상은 이미 한 번에 끝났고 화면과 소리만 늦춘다.
+        private const float BlastStepDelay = 0.1f;
+        private const float BlastDelayMax = 0.5f;
+
+        /// <summary>폭발에 휘말린 단계만큼 연출을 늦춘다. 직접 맞힌 대상은 바로 보여 준다.</summary>
+        private void ShowAfterBlast(Action show, SpriteRenderer view = null)
+        {
+            float delay = Mathf.Min(CleanupCombat.BlastDepth * BlastStepDelay, BlastDelayMax);
+            if (delay > 0f)
+                blastShows.Add((delay, show, view));
+            else
+                show();
+        }
+
+        private void TickBlastShows(float delta)
+        {
+            for (int i = 0; i < blastShows.Count; i++)
+            {
+                (float wait, Action show, SpriteRenderer view) = blastShows[i];
+                if ((wait -= delta) > 0f)
+                {
+                    blastShows[i] = (wait, show, view);
+                    continue;
+                }
+                blastShows.RemoveAt(i--);
+                if (view)
+                    Destroy(view.gameObject);
+                show();
+            }
+        }
+
+        /// <summary>스테이지 화면을 새로 만들 때 남은 연출과 떼어 둔 잔해 그림을 버린다.</summary>
+        private void ClearBlastShows()
+        {
+            foreach ((_, _, SpriteRenderer view) in blastShows)
+                if (view)
+                    Destroy(view.gameObject);
+            blastShows.Clear();
+        }
+
         private void OnDebrisCleared(Vector2Int coordinate, CleanupBalance.DebrisKind kind, double reward)
         {
-            RemoveDebrisView(coordinate);
+            if (CleanupCombat.BlastDepth == 0)
+            {
+                RemoveDebrisView(coordinate);
+                ShowCleared(coordinate, kind, reward);
+                return;
+            }
+            // 격자에서는 이미 사라진 칸이다. 같은 칸에 새 잔해가 와도 부딪치지 않게 그림을 목록에서 떼어 두고 터질 때 지운다.
+            ShowAfterBlast(() => ShowCleared(coordinate, kind, reward), DetachDebrisView(coordinate));
+        }
+
+        private void ShowCleared(Vector2Int coordinate, CleanupBalance.DebrisKind kind, double reward)
+        {
             Vector3 position = ToWorld(coordinate);
             effects.PlayBreak(position, kind);
             if (!CleanupSettings.Current.HideNumbers)
@@ -318,12 +369,19 @@ namespace SpaceJunkCleaner
 
         private void RemoveDebrisView(Vector2Int coordinate)
         {
-            if (!debrisViews.TryGetValue(coordinate, out SpriteRenderer view))
-                return;
-            Destroy(view.gameObject);
-            debrisViews.Remove(coordinate);
+            SpriteRenderer view = DetachDebrisView(coordinate);
+            if (view)
+                Destroy(view.gameObject);
+        }
+
+        /// <summary>잔해 그림을 화면에 둔 채 목록에서만 뺀다. 없으면 null.</summary>
+        private SpriteRenderer DetachDebrisView(Vector2Int coordinate)
+        {
+            if (!debrisViews.Remove(coordinate, out SpriteRenderer view))
+                return null;
             hitViewColors.Remove(coordinate);
             bombScales.Remove(coordinate);
+            return view;
         }
     }
 }

@@ -125,6 +125,22 @@ namespace SpaceJunkCleaner.Tests
             Assert.AreEqual(0, saved.dailyLastRemoved);
         }
 
+        [Test]
+        public void ResearchTextsAvoidGlyphsMissingFromFont()
+        {
+            // AND-T30: 메이플스토리 폰트에는 빼기 기호(U+2212)가 없어 네모로 보인다.
+            foreach (int level in new[] { 0, 1, 99 })
+            {
+                var levels = new int[CleanupResearch.Count];
+                foreach (ResearchKind kind in System.Enum.GetValues(typeof(ResearchKind)))
+                    levels[(int)kind] = level;
+                var research = new CleanupResearch();
+                research.Restore(levels);
+                foreach (ResearchKind kind in System.Enum.GetValues(typeof(ResearchKind)))
+                    StringAssert.DoesNotContain("\u2212", research.EffectText(kind), kind.ToString());
+            }
+        }
+
         [TestCase(60, 10d)]
         [TestCase(30, 20d)]
         [TestCase(0, 10d)]

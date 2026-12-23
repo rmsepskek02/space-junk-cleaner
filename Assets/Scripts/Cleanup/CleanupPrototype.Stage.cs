@@ -199,6 +199,7 @@ namespace SpaceJunkCleaner
             foreach (SpriteRenderer view in debrisViews.Values)
                 Destroy(view.gameObject);
             debrisViews.Clear();
+            ClearBlastShows();
             hitViewColors.Clear();
             bombScales.Clear();
             if (backdrop)

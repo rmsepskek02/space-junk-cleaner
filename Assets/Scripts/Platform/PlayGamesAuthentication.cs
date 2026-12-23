@@ -6,6 +6,7 @@ using GooglePlayGames.BasicApi;
 #endif
 using Unity.Services.Authentication;
 using Unity.Services.Core;
+using Unity.Services.Core.Environments;
 using UnityEngine;
 
 namespace SpaceJunkCleaner
@@ -239,6 +240,6 @@ namespace SpaceJunkCleaner
 
         private static Task Initialize() => UnityServices.State == ServicesInitializationState.Initialized
             ? Task.CompletedTask
-            : UnityServices.InitializeAsync();
+            : UnityServices.InitializeAsync(TestPurchaseCloudCode.Enabled ? new InitializationOptions().SetEnvironmentName(TestPurchaseCatalog.EnvironmentName) : new InitializationOptions());
     }
 }

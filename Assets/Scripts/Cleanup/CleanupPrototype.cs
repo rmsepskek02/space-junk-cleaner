@@ -218,6 +218,8 @@ namespace SpaceJunkCleaner
             HookAchievements();
             hud.ConfigureQa(QaJump, QaStrengthen, QaResources, QaWeapons, QaRewind, QaResetHints);
             hud.ConfigureSettings(ReplayHints, ResetProgress);
+            if (TestPurchaseCloudCode.Enabled)
+                hud.BuildTestPurchase(BuyTestCredit, RetryTestPurchase);
             var authentication = PlayGamesAuthentication.Instance;
             bool requiresLogin = authentication && (newGameAfterDeletion ||
                 (!saveSlots.AccountDeletionBlocksPlay && (restored == null || saveSlots.ActivePlayer.Length == 0)));
@@ -318,6 +320,7 @@ namespace SpaceJunkCleaner
             hud.RefreshAccountPanel();
             TryShowUpdateNotice();
             CheckPlayGamesAccountOnStartup();
+            TickTestPurchase();
             if (!hud.IsAccountChoicePending)
                 TryAutoBackup();
             if (hud.IsAccountChoicePending || cloudSyncInProgress)
@@ -1805,6 +1808,7 @@ namespace SpaceJunkCleaner
         private void OnDestroy()
         {
             CleanupSettings.Changed -= OnSettingsChanged;
+            testPurchase?.Dispose();
             ReleaseSprite(pixel);
             ReleaseSprite(debrisSprite);
             ReleaseSprite(hullSprite);

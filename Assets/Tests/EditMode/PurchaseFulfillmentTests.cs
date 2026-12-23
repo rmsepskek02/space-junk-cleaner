@@ -24,6 +24,23 @@ namespace SpaceJunkCleaner.Tests
         }
 
         [Test]
+        public async Task ConfirmationWaitsForServerGrant()
+        {
+            var verification = new TaskCompletionSource<PurchaseGrantResult>();
+            bool confirmed = false;
+            Task<PurchaseGrantResult> completion = PurchaseFulfillment.Finish(() => verification.Task, () =>
+            {
+                confirmed = true;
+                return Task.CompletedTask;
+            });
+
+            Assert.IsFalse(confirmed);
+            verification.SetResult(PurchaseGrantResult.Granted);
+            Assert.AreEqual(PurchaseGrantResult.Granted, await completion);
+            Assert.IsTrue(confirmed);
+        }
+
+        [Test]
         public void ServerErrorLeavesOrderUnconfirmed()
         {
             int confirmations = 0;

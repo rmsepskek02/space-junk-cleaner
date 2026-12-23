@@ -561,3 +561,88 @@ Unity Editor에서 지구 3-5 격파 → 달 4-1~4-5 → 채굴기 실패·재�
   - 코드는 기본으로 꺼져 있고 테스트가 통과하므로 main에 병합해도 일반 빌드 동작은 바뀌지 않는다.
   - 병합하면 큰 클래스 분리를 시작할 수 있다.
   - 병합 뒤 IAP 테스트 빌드로 버튼 위치와 실제 구매를 검증한다(뮤즈, 외부 단계 완료 후).
+#### 결제 후속 작업 — main과 분리
+
+- 최신 main에서 `codex/iap-purchase-flow`를 시작한다. 외부 서비스와 무관하게 Unity IAP에서 받는 현지 가격과 상품·주문 상태를 정리한다. 구매창 실행을 중복으로 누를 수 없도록 하고, 지급 및 완료 응답에 맞춰 상태를 갱신한다.
+- Play 테스트 SKU, 라이선스 테스터와 트랙, Google Play Developer API 권한, UGS 환경 및 서버 비밀 설정 확인 전에는 실제 결제 버튼을 노출하거나 주문 확인 서버를 배포하지 않는다.
+
+#### 결제 브랜치 진행 및 외부 설정 대기
+
+- 현지 가격과 결제 상태 변경을 Unity IAP 어댑터가 제공한다. 상품·주문 조회, 결제창 호출, 취소, 대기, 서버 확인, 스토어 완료 콜백을 구분한다. 확인 중인 테스트 주문이 있으면 새 결제창 호출을 보류한다.
+- 기존 지급 판정 테스트 6건을 다시 실행했다. API 이벤트와 가격 필드는 공식 IAP 5.3.1 소스에서 확인했다. 수정한 어댑터의 Unity 프로젝트 전체 컴파일 및 실제 주문 검증은 미검증이다.
+- 외부 설정 대기 — 확정된 테스트 상품 ID와 활성 상태, 라이선스 테스터·트랙, Google 구매 검증 API 권한, UGS 개발 환경의 검증 엔드포인트·비밀 참조 방식을 확인한다. 이후 게임 구매 버튼, 대기 주문 복구 UI와 지급 서버를 연결한다.
+
+### 2026-12-13 KST — 첫 테스트 결제 및 광고 패스 결정
+
+- 사용자가 첫 상품 `test_purchase_credit`과 테스트 크레딧 1개 지급, 비공개 테스트 트랙과 라이선스 테스터 이용, UGS Cloud Code 우선 검증을 승인했다.
+- 구매 대상은 구매 시작 당시의 인증된 UGS Player ID다. 계정 전환 중 미처리 주문은 원래 계정의 세션에서 복구한다.
+- 유효한 기간제 광고 패스를 먼저 사용하고, 기간제가 없으면 횟수제를 적용한다. 같은 보상의 지급 성공 시에만 횟수 1회를 차감한다. 출시 가격·기간·횟수와 실제 보상량은 후속 밸런싱에서 정한다.
+- 수익화 기획서, 계정·네트워크 기술서와 출시 로드맵을 갱신한다. 실제 상품 등록·서버 배포와 구매 UI 연결은 외부 설정 확인 뒤 진행한다.
+
+### 2026-12-13 KST — Alpha 테스트 결제 구현
+
+- 확정한 소모성 상품 test_purchase_credit으로 테스트 크레딧 1개를 지급한다. 비공개 Alpha 라이선스 테스터와 UGS development 환경을 사용한다. Play Games 단일 로그인을 유지한다.
+- 구매 UI, 현지 가격 표시, 시작·재인증 후 미처리 주문 복구를 연결한다. Android 배포 빌드는 전용 IAP 테스트 빌드 옵션으로 활성화하고 Android 버전 코드는 2로 올린다.
+- Cloud Code C# 모듈에서 Secret Manager의 서비스 계정 자격증명을 사용하고 Google API에서 테스트 여부, 계정, SKU, 수량, 구매 상태를 확인한다. 구매 토큰의 해시와 지급을 Cloud Save 비공개 원장의 같은 쓰기에 기록하고 충돌 후 재조회한다.
+- 검증 범위는 지급 테스트, Cloud Code 소스 빌드, Unity 및 Android 빌드 가능성, AAB 매니페스트 확인이다. 키 등록, Cloud Code 배포, 원장 초기화, Play Console 상품 활성화와 실제 구매는 외부 단계가 갖춰지면 확인한다.
+
+#### Alpha 설치본 및 실기기 체크리스트
+
+1. UGS development에 모듈 PlayPurchaseValidation을 배포한다. Secret Manager에 PLAY_PURCHASE_SERVICE_ACCOUNT를 등록하고 해당 비밀에 Cloud Code 읽기 접근을 허용한다. Secret 값이나 구매 토큰은 로그와 저장소에 기록하지 않는다.
+2. Cloud Save 비공개 Custom Item에서 ID iap-development, 키 test-purchase-ledger를 처음 한 번 준비한다. 값은 JSON 문자열 `{"Owners":{}}`이다. 기존 원장을 덮어쓰지 않는다. 원장 항목의 쓰기 잠금을 사용해 지급과 토큰 중복 기록을 한 쓰기로 처리한다. 테스트 원장은 최대 2,000건이며 실제 상품에는 별도의 운영 원장을 검토한다.
+3. Unity의 Tools → Android → Build Alpha IAP AAB로 빌드한다. 버전 코드는 2 이상이며 Android 개발 빌드 설정과 무관하게 이 메뉴가 IAP 테스트 플래그를 적용한다. AAB의 base 모듈에서 com.android.vending.BILLING, 버전 코드, 사용한 서명을 확인한다. 사용자 확인 후에만 배포·상품 활성화를 진행한다.
+4. Alpha의 라이선스 테스터로 설치한 뒤 Play Games에 로그인하고 구매 테스트 화면의 크레딧과 현지 가격을 확인한다. Google 결제창에서 테스트 결제 수단을 확인한 뒤 승인·취소·지연 승인·재실행을 각각 검증한다.
+5. 앱 종료 또는 통신 끊김 후 같은 계정에서 다시 들어왔을 때 미처리 주문이 한 번만 지급되고 완료되는지 확인한다. 다른 계정에서는 그 주문이 지급되지 않아야 한다. 일반 빌드에서는 테스트 구매 메뉴를 확인할 수 없어야 한다.
+6. 출시 상품 권한 복원, 광고 패스 만료, 환불과 RTDN 처리는 첫 회차 성공 뒤 검토한다. 현재 서버 검증 응답과 비공개 원장 기록을 기준으로 이후 환불·취소 처리 경로를 별도로 설계할 수 있다. 이번 범위에 게스트 구매는 없다.
+
+#### 결과와 남은 확인
+
+- Android 런타임·에디터 조건으로 게임 C# 및 Alpha 빌드 명령을 컴파일했다. Unity 측 NUnit 검사 9건을 로컬 하네스로 실행했고 Cloud Code 모듈 빌드와 서버 측 테스트 10건도 통과했다.
+- Unity IAP 5.3.1의 Android 의존성은 Play Billing 8.3.0이며, 라이브러리 AAR 매니페스트에서 com.android.vending.BILLING을 확인했다. AAB 빌드 첫 시도는 Unity Package Manager 초기화 뒤 진행이 멈췄고 격리 캐시 재시도는 Editor가 종료 코드 1로 끝났다. AAB가 생성되지 않아 병합 매니페스트·업로드 서명은 미검증이다.
+- Cloud Code 모듈과 비공개 원장 준비는 소스 단계까지다. 서비스 계정 키 등록·모듈 배포·원장 초기화 이후 실제 검증을 진행한다. 콘솔 상품 등록 및 AAB 업로드는 수행하지 않았다.
+
+### 2026-12-13 KST — Alpha 인앱결제 배포 준비 및 AAB 검증
+
+- development 모듈의 Secret 참조, 기존 Cloud Save 원장 형식, 중복 지급 방지와 주문 완료 순서를 대조한다.
+- 서버 단위 테스트와 Unity EditMode를 실행하고, 버전 코드 2 이상의 서명된 Alpha AAB에서 BILLING 권한을 확인한다.
+- 모듈 배포와 Play Console 업로드는 사용자 확인을 기다린다. 실기기 구매 검증 항목을 정리한다.
+
+#### 모듈 배포 및 구매 확인
+
+- Linux x64 ReadyToRun 패키지를 `Builds/CloudCode/PlayPurchaseValidation.ccm`에 생성했다. Secret 이름, development 한정 실행, 비공개 Custom Item의 ID·키·문자열 형식을 코드와 대조했다. 토큰 해시와 지급 계정을 같은 원장 항목에 잠금과 함께 기록한다. 잠금 충돌이나 응답 유실 시 원장을 다시 읽는다. 클라이언트는 Granted 또는 AlreadyGranted에서만 주문을 완료한다. Play Games 인증이 완료된 활성 UGS 계정만 구매할 수 있다.
+- 배포 권한이 있는 UGS CLI에서 프로젝트 루트 기준 `ugs deploy Builds/CloudCode/PlayPurchaseValidation.ccm --project-id <UGS_PROJECT_ID> --environment-name development`을 사용한다. 사용자 승인 후 실행한다. Muse가 배포된 모듈에서 GetTestCredits와 VerifyTestPurchase를 확인한다.
+- 서버 테스트 11건과 Unity 구매 EditMode 테스트 메서드의 로컬 하네스 실행 10건이 통과했다.
+- 실기기 1단계 — Alpha 업데이트를 설치하고 허용된 라이선스 테스터로 로그인한다. 설정에서 상품명·현지 가격·현재 테스트 크레딧 표시를 확인한다. 결제 시트에서 테스트 결제 수단을 확인한다.
+- 실기기 2단계 — 구매 취소와 테스트 승인 거절에서 크레딧이 증가하지 않는지 확인한다. 테스트 승인에서는 테스트 크레딧 1개가 지급되고 다시 구매할 수 있는지 확인한다.
+- 실기기 3단계 — 결제 후 서버 응답 전에 앱을 닫거나 연결을 끊는다. 재접속 후 미완료 주문이 복구되고 같은 주문으로 크레딧이 한 번만 증가하는지 확인한다. 별개 계정으로 로그인하면 해당 계정의 크레딧만 표시되는지 확인한다.
+- 환불·취소 알림은 후속 작업이다. 현재 원장은 토큰 해시로 기존 지급을 찾을 수 있다. RTDN을 붙일 때 이벤트 중복 처리, 지급 취소 상태, 원장 보존 기간을 별도로 설계한다.
+
+#### 2026-12-13 KST — 인앱결제 작업 복구와 재검증
+
+- 디스크 정리 뒤 기존 로컬 브랜치와 배포 파일이 사라졌다. main 이력, D 드라이브 빌드 사본, 이전 작업 기록에서 소스와 테스트를 별도 브랜치에 복구했다. 커밋 ID는 새로 생성된다.
+- D 드라이브 원본 AAB와 복구한 서명용 AAB는 각각 이전 SHA-256과 일치했다. 버전 코드 2 비개발 빌드를 재사용하며 기존 업로드 키로 다시 서명한다.
+- 복구한 서버 모듈은 .NET 10 Linux x64 ReadyToRun으로 패키징했다. 사용자 승인에 따라 development만 대상으로 배포했다. UGS CLI 2.0.0은 Created 또는 Up to date를 반환했으나 실제 모듈 목록은 비어 있고 함수 명세는 오류 9006으로 반환됐다. 공식 CLI 공개 소스에도 UploadFromFile에서 실제 업로드 요청이 빠져 있다. Secret과 원장은 수정하지 않았다.
+- 실기기 검증은 등록된 Alpha 빌드와 상품, 배포된 모듈이 준비되면 승인 1크레딧, 취소·실패 미지급, 미처리 주문 복구, 중복 지급 방지 순서로 진행한다.
+- 복구한 서버 단위 테스트 11건이 통과했다. Android AAB는 기존 검증을 마친 동일 바이너리를 사용한다.
+- 복구한 AAB를 기존 업로드 키로 다시 서명했다. jarsigner와 bundletool 검증이 통과했다. 버전 0.1.0, 코드 2, BILLING 권한, 기존 버전 코드 1 AAB와 업로드 인증서 일치를 확인했다. Play Console 업로드는 Muse 인계 단계다.
+#### 2026-12-13 KST — Cloud Code 배포 경로 재검토
+
+- Git 프로젝트 연결 정보와 CLI 조회 대상, 기존 패키지의 모듈·함수 메타데이터 및 소스 기준을 대조한다.
+- UGS CLI 구현과 Unity Editor 호환 경로를 확인한다. 재배포는 새 승인 이후 development에서만 진행한다.
+
+- 대상 확인 — Unity 연결 정보는 Gorounity / Space Junk Cleaner이고 프로젝트 ID는 d116c77f-c40d-4a99-84c4-09a1d78e3056이다. 기존 CLI 명령에는 해당 프로젝트 ID와 development가 명시됐다. development ID는 46d5af37-f220-4be0-ad2f-0b640405b679이다. 읽기 전용 목록에서 development와 production 모두 모듈 0개였고, development 함수 명세 조회는 9006이었다.
+- 파일 확인 — .ccm 내부 PlayPurchaseValidation.dll의 .NET 메타데이터에서 함수 두 개와 등록 이름을 확인했다. 내부 DLL은 로컬 Linux x64 .NET 10 게시 산출물과 해시가 같았고, 모듈 빌드 입력 파일 5개는 복구 브랜치 기준 1a57808과 일치했다. .ccm SHA-256은 FCD5ED1B280E9B7B37B046010202628A96EDAAEDFB7A7018BD39853E1B08DD3A이다.
+- 원인 판단 — CLI 명령과 파일 형식은 문서와 일치한다. C# 모듈은 생성 시 바로 게시된다. CLI 공개 소스의 UploadFromFile에는 업로드 호출이 보이지 않아 성공 메시지와 원격 상태가 불일치하는 현상과 일치한다. 설치된 바이너리의 정확한 내부 동작까지 확인한 것은 아니다.
+- 권장 경로 — Unity 6000.3.10f1의 별도 배포 사본에서 Cloud Code 2.9.0과 호환 Deployment 패키지, 모듈 전용 .sln, .NET 10 Linux x64 게시 프로필, 해당 .sln을 가리키는 .ccmr을 준비한다. 확인한 Editor 패키지의 업로드 코드는 프로젝트 ID와 환경 ID를 포함해 CreateModuleAsync를 호출한다. 로컬 준비 및 게시 빌드를 확인하고 승인 후 Services → Deployment에서 development와 모듈 하나를 선택해 Deploy Selected를 실행한다. CLI 목록과 함수 명세로 확인한다.
+- 이번 회차에서는 원격 배포를 실행하지 않았다.
+
+#### 2026-12-13 KST — 승인된 Unity Editor 배포
+
+- 조직과 프로젝트 연결을 유지한 별도 Unity 사본에서 모듈 한 개만 development로 배포한다.
+- 원격 목록과 함수 명세가 일치하면 결과를 기록하고 Muse에게 전달한다.
+
+- 배포 결과 — 2026-12-13 23:20:45 KST에 Gorounity / Space Junk Cleaner의 development에 PlayPurchaseValidation을 등록했다. Unity 6000.3.10f1에서 Cloud Code 2.9.0과 Deployment 1.7.2를 사용하고 Deployment 창에서 모듈 하나의 Deploy Selected를 실행했다.
+- 처음에는 모듈 컴파일과 ZIP 생성이 성공한 뒤 업로드가 67%에서 Curl 오류 28과 상태 코드 0 0으로 중단됐다. 재시도에서 서버가 요청 읽기 시간 초과를 반환했다. 배포 전용 사본에서 모듈 multipart 전송을 .NET HTTP로 바꾸고 HTTPS와 승인된 프로젝트·환경 ID를 확인한 뒤 같은 Editor 배포를 다시 실행해 등록에 성공했다. 해당 전송 변경은 로컬 배포 사본에만 있다.
+- UGS CLI 2.0.0의 development 모듈 목록은 PlayPurchaseValidation 한 개를 반환했다. get-spec의 OpenAPI 1.0.0에서 GetTestCredits와 VerifyTestPurchase 두 POST 경로를 확인했다. production 목록은 읽기 전용 검증에서 0개였다.
+- Muse는 Dashboard의 development에서 모듈과 두 함수를 재확인한다. 실제 함수 호출과 구매 검증은 Alpha 배포 및 테스트 상품 활성화 뒤 허용된 라이선스 테스터로 진행한다. Secret과 Cloud Save 원장은 수정하지 않았다.
+- 확인 보완 — 최종 전송 후 Editor 창도 Failed를 표시했다. 서버에는 모듈이 생성됐지만, 로컬 전송 코드가 서버 응답을 처리하는 중 NullReferenceException을 일으켜 Editor가 성공 상태를 표시하지 못했다. 실제 배포 여부는 development의 CLI 모듈 목록과 두 함수의 명세로 검증했다.

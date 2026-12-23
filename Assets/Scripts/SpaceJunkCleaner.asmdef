@@ -6,6 +6,7 @@
         "UnityEngine.UI",
         "Unity.InputSystem",
         "Unity.Services.Core",
+        "Unity.Services.Core.Environments",
         "Unity.Services.Authentication",
         "Google.Play.Games",
         "Unity.Purchasing"

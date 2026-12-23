@@ -146,3 +146,31 @@
 - 실기기 검증(2026-12-23, 뮤즈): T27-1·T27-3·BOSS-1·A4·N2 통과, T27-2 미검증(QA로 단일 조건을 만들 수 없음). [12-23 알림·말풍선 보완 검증 보고](../../../Test/2026-12/23/12-23-01-25-notice-hint-fixes-report.md)
 - 2026-12-23 Claude 확인: [12-23 알림·말풍선 보완 검증 보고](../../../Test/2026-12/23/12-23-01-25-notice-hint-fixes-report.md) 검토. 실패 없음, 브랜치 변경은 병합 조건 충족(사용자 지시 대기).
 - 2026-12-23: 사용자 지시로 `76f7e66`을 main에 병합했다(`6b50b7a`).
+
+## 2026-12-23 작업 — 저장 동기화 실패 문구 조사 (Claude)
+
+- **배경:** 12-18 Note10+에서 설정 계정 상태에 "저장 동기화에 실패했어요."가 떴다가 "저장 확인 중"을 거쳐 다시 실패로 표시됐다. 이후 회차에서는 "저장 완료"였다. 사용자가 조사를 지시했다.
+- **범위:** 원인 후보를 코드에서 찾고, 실패 단계와 응답 정보를 개발 빌드 logcat에 남긴다. 동기화 동작(시간 제한, 재시도)은 바꾸지 않는다. 바꾸려면 사용자에게 따로 확인받는다.
+- **코드 확인:**
+  - 이 문구는 `CleanupPrototype.CloudSave`의 두 `catch`(자동 백업, 계정 동기화)에서만 나온다. 즉 `CleanupCloudSave.Synchronize`가 예외를 던진 경우다.
+  - 예외는 다섯 가지다.
+    1. 읽기 실패
+    2. 쓰기 실패(409 아님)
+    3. 409가 두 번 연속
+    4. 원격 저장을 이 버전이 읽지 못함
+    5. 요청 전후로 로그인 계정이 바뀜
+  - 그런데 지금까지 로그에는 예외 종류(`InvalidOperationException`)만 남아 이 다섯을 구분할 수 없었다.
+  - 실패하면 60초 뒤 다시 시도한다(`nextCloudBackup` +60초, `cloudCheckRequested`). 그래서 "실패 → 확인 중 → 실패 → 완료" 순서는 일시적인 실패가 두 번 이어진 경우와 맞는다.
+- **유력 후보:**
+  1. **5초 시간 제한:** `Send`가 요청마다 `timeout = 5`를 쓴다. 오래 쉬다가 첫 요청을 보내면 DNS·TLS 연결부터 새로 맺는다. 약한 Wi‑Fi나 scrcpy 미러링으로 기기가 바쁠 때 5초를 넘기기 쉽다. 이때 결과는 `ConnectionError`, 응답 코드는 0이다.
+  2. **백그라운드 복귀 직후의 만료 토큰:** Authentication SDK는 만료 300초 전에 갱신을 예약한다. 1시간 넘게 백그라운드에 있다가 돌아오면 갱신이 바로 시작되는데, `Refreshing` 상태도 `IsAuthorized`가 참이다. 그래서 갱신이 끝나기 전에 옛 토큰으로 요청하면 401이 날 수 있고, 다음 시도에서는 갱신된 토큰으로 성공한다.
+  - 409 연속 충돌이나 버전 불일치는 실패가 이어지는 쪽이라, 나중에 저장 완료로 바뀐 관찰과 맞지 않는다.
+- **진단 로그(이번 커밋, 개발 빌드만):**
+  - 실패 로그에 단계(읽기·쓰기), 응답 코드, `UnityWebRequest.Result`, 오류 문구를 남긴다. URL, 토큰, Player ID는 넣지 않는다.
+    - 예: `Automatic cloud backup failed (InvalidOperationException: Cloud Save read failed (0, ConnectionError, Request timeout)).`
+  - 배포 빌드는 지금처럼 예외 종류만 남긴다.
+  - 테스트 `CloudSaveDiagnosticsTests` 2건을 추가했다.
+- **다음 판단(재현되면):** logcat에서 `cloud backup failed` 또는 `synchronization failed`를 찾는다.
+  - `0, ConnectionError, Request timeout`이면 1번이다. 시간 제한을 15초로 늘리는 수정을 제안한다.
+  - `401`이면 2번이다. 401을 받으면 토큰 갱신을 기다렸다가 한 번 다시 시도하는 수정을 제안한다.
+- **테스트:** `CloudSaveDiagnosticsTests`와 `AccountDeletionSaveTests` 3/3 통과(Android 대상 컴파일 정상). 실기기 재현은 하지 않았다. 코드는 작업 브랜치에만 있다.

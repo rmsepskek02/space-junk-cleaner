@@ -646,3 +646,4 @@ Unity Editor에서 지구 3-5 격파 → 달 4-1~4-5 → 채굴기 실패·재�
 - UGS CLI 2.0.0의 development 모듈 목록은 PlayPurchaseValidation 한 개를 반환했다. get-spec의 OpenAPI 1.0.0에서 GetTestCredits와 VerifyTestPurchase 두 POST 경로를 확인했다. production 목록은 읽기 전용 검증에서 0개였다.
 - Muse는 Dashboard의 development에서 모듈과 두 함수를 재확인한다. 실제 함수 호출과 구매 검증은 Alpha 배포 및 테스트 상품 활성화 뒤 허용된 라이선스 테스터로 진행한다. Secret과 Cloud Save 원장은 수정하지 않았다.
 - 확인 보완 — 최종 전송 후 Editor 창도 Failed를 표시했다. 서버에는 모듈이 생성됐지만, 로컬 전송 코드가 서버 응답을 처리하는 중 NullReferenceException을 일으켜 Editor가 성공 상태를 표시하지 못했다. 실제 배포 여부는 development의 CLI 모듈 목록과 두 함수의 명세로 검증했다.
+- 2026-12-23: 사용자 지시로 결제 브랜치를 main에 병합했다(`6963dfb`). 충돌은 양쪽 유지, 버전 코드 2. 병합본 코드는 시험 병합과 같으며 EditMode 450/485 통과(실패 0)를 확인했다. 다음 Play 업로드는 버전 코드 3 이상으로 올린다. IAP 테스트 빌드의 버튼 위치와 실제 구매는 외부 단계(상품 활성화, Secret 등록, 원장 초기화) 뒤 검증한다.

@@ -174,3 +174,4 @@
   - `0, ConnectionError, Request timeout`이면 1번이다. 시간 제한을 15초로 늘리는 수정을 제안한다.
   - `401`이면 2번이다. 401을 받으면 토큰 갱신을 기다렸다가 한 번 다시 시도하는 수정을 제안한다.
 - **테스트:** `CloudSaveDiagnosticsTests`와 `AccountDeletionSaveTests` 3/3 통과(Android 대상 컴파일 정상). 실기기 재현은 하지 않았다. 코드는 작업 브랜치에만 있다.
+- 2026-12-23: 사용자 지시로 main에 병합했다(`f49ac9d`). 다음 개발 빌드부터 logcat에 실패 단계·응답 코드가 남는다.

@@ -29,6 +29,7 @@ namespace SpaceJunkCleaner
         private (Button Button, TextMeshProUGUI Label) notifySwitch;
         private TextMeshProUGUI settingsAccountStatus;
         private TextMeshProUGUI settingsMessage;
+        private Action toggleNotice;
         private Func<bool> replayHints;
         private Func<Task<(bool success, string message)>> resetProgress;
         private GameObject resetOverlay;
@@ -42,9 +43,10 @@ namespace SpaceJunkCleaner
 
         public bool IsSettingsOpen => settingsOverlay && settingsOverlay.activeSelf;
 
-        /// <summary>설정 창 동작을 잇는다. 말풍선 다시 보기(성공 여부)와 저장 초기화.</summary>
-        public void ConfigureSettings(Func<bool> onReplayHints, Func<Task<(bool success, string message)>> onReset)
+        /// <summary>설정 창 동작을 잇는다. 말풍선 다시 보기(성공 여부), 저장 초기화, 알림 스위치.</summary>
+        public void ConfigureSettings(Func<bool> onReplayHints, Func<Task<(bool success, string message)>> onReset, Action onToggleNotice)
         {
+            toggleNotice = onToggleNotice;
             replayHints = onReplayHints;
             resetProgress = onReset;
         }
@@ -120,8 +122,7 @@ namespace SpaceJunkCleaner
             reduceSwitch = SwitchRow("연출 줄이기", () => CleanupSettings.Current.SetReduceEffects(!CleanupSettings.Current.ReduceEffects));
             numbersSwitch = SwitchRow("고철 숫자 표시", () => CleanupSettings.Current.SetHideNumbers(!CleanupSettings.Current.HideNumbers));
             awakeSwitch = SwitchRow("화면 꺼짐 방지", () => CleanupSettings.Current.SetKeepAwake(!CleanupSettings.Current.KeepAwake));
-            if (CleanupSettings.NotificationsAvailable)
-                notifySwitch = SwitchRow("알림", () => CleanupSettings.Current.SetNotifications(!CleanupSettings.Current.Notifications));
+            notifySwitch = SwitchRow("오프라인 보상 알림", () => toggleNotice?.Invoke());
 
             // 계정 구역. 계정 기능이 없는 빌드(에디터 등)에서는 만들지 않는다. 창은 처음 열 때 만들어 계정 유무가 정해져 있다.
             if (account)
@@ -278,11 +279,17 @@ namespace SpaceJunkCleaner
             PaintSwitch(reduceSwitch, settings.ReduceEffects);
             PaintSwitch(numbersSwitch, !settings.HideNumbers);
             PaintSwitch(awakeSwitch, settings.KeepAwake);
-            if (notifySwitch.Button)
-                PaintSwitch(notifySwitch, settings.Notifications);
+            RefreshNoticeSwitch();
 
             if (settingsAccountStatus)
                 settingsAccountStatus.text = AccountSummary();
+        }
+
+        /// <summary>알림 스위치. 기기에서 알림을 막았으면 꺼짐으로 보인다.</summary>
+        public void RefreshNoticeSwitch()
+        {
+            if (IsSettingsOpen)
+                PaintSwitch(notifySwitch, CleanupSettings.Current.Notifications && NoticeDevice.Current.Allowed);
         }
 
         private void PaintSwitch((Button Button, TextMeshProUGUI Label) entry, bool on)

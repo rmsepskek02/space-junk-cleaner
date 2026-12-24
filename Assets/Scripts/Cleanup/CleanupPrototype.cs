@@ -222,8 +222,8 @@ namespace SpaceJunkCleaner
             BindPresets();
             HookDaily();
             HookAchievements();
-            hud.ConfigureQa(QaJump, QaStrengthen, QaResources, QaWeapons, QaRewind, QaResetHints);
-            hud.ConfigureSettings(ReplayHints, ResetProgress);
+            hud.ConfigureQa(QaJump, QaStrengthen, QaResources, QaWeapons, QaRewind, QaNotice, QaResetHints);
+            hud.ConfigureSettings(ReplayHints, ResetProgress, ToggleNotice);
             if (TestPurchaseCloudCode.Enabled)
                 hud.BuildTestPurchase(BuyTestCredit, RetryTestPurchase);
             var authentication = PlayGamesAuthentication.Instance;
@@ -272,7 +272,10 @@ namespace SpaceJunkCleaner
                 offlineBonus = null;
                 if (lastBoss != null)
                     celebration.Show($"보스 {lastBoss} 격파!", "자리를 비운 동안", 2f);
+                AskNoticeAfterReward();
             };
+            // 앞선 실행에서 예약한 알림을 정리한다.
+            NoteNoticePause(false);
             phase = Phase.Seeking;
             BeginStage();
             hud.Refresh(run);
@@ -415,6 +418,10 @@ namespace SpaceJunkCleaner
 
         private void OnApplicationPause(bool paused)
         {
+            if (run != null)
+                NoteNoticePause(paused);
+            if (!paused && hud != null)
+                hud.RefreshNoticeSwitch();
             if (run == null || saveSlots.AccountDeletionBlocksPlay || hud.IsAccountChoicePending || cloudSyncInProgress || showingRewardAd)
                 return;
 
@@ -457,6 +464,11 @@ namespace SpaceJunkCleaner
                 return;
 
             pausedAt = null;
+            if (TakeNoticeDialog(UtcNow() - since))
+            {
+                ResumeAfterOffline();
+                return;
+            }
             ApplyOffline(since, UtcNow());
             RequestCloudCheck();
             if (settling == null)

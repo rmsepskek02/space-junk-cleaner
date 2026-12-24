@@ -9,7 +9,8 @@
         "Unity.Services.Core.Environments",
         "Unity.Services.Authentication",
         "Google.Play.Games",
-        "Unity.Purchasing"
+        "Unity.Purchasing",
+        "Unity.Notifications.Android"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

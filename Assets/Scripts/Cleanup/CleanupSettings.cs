@@ -61,8 +61,6 @@ namespace SpaceJunkCleaner
     internal sealed class CleanupSettings
     {
         public const int DefaultFrameRate = 60;
-        /// <summary>알림 발송(Codex 플랫폼 작업)이 생기기 전에는 설정 창에 알림 스위치를 보이지 않는다.</summary>
-        public const bool NotificationsAvailable = false;
 
         private const string SfxVolumeKey = "settings.sfx-volume";
         private const string MusicVolumeKey = "settings.music-volume";

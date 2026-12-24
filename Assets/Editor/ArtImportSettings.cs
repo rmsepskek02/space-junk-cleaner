@@ -43,6 +43,8 @@ namespace SpaceJunkCleaner.Editor
                 icon.mipmapEnabled = false;
                 icon.npotScale = TextureImporterNPOTScale.None;
                 icon.textureCompression = TextureImporterCompression.Uncompressed;
+                // 알림 아이콘은 알림 패키지가 빌드 때 픽셀을 읽는다.
+                icon.isReadable = assetPath.Contains("Notice");
                 return;
             }
 

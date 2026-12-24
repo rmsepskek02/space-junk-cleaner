@@ -27,7 +27,7 @@ namespace SpaceJunkCleaner.Tests
         private static T Field<T>(object target, string name) => (T)target.GetType().GetField(name, Private).GetValue(target);
 
         /// <summary>stage(보스 스테이지)에서 시작한다. 보스를 레이저 약 20발에 잡을 공격력의 1/divide로 싸운다.</summary>
-        private static IEnumerator Start(int stage, int divide)
+        private static IEnumerator Start(int stage, int divide, float speed = 8f)
         {
             var seed = new CleanupSaveData { version = CleanupSave.Version, stage = 1, drawSeed = 20261214, autoDraw = false, autoMerge = true };
             CleanupGrid grid = CleanupStage.Build(1, 0);
@@ -38,6 +38,8 @@ namespace SpaceJunkCleaner.Tests
             CleanupQa.Strengthen(data);
             data.upgrades[(int)UpgradeKind.Attack] = Mathf.Max(1, data.upgrades[(int)UpgradeKind.Attack] / divide);
             data.hintsSeen = ~0;
+            // 장면을 불러오는 1초 안팎이 오프라인 정산으로 지나가면 지켜보기 전에 잔해가 치워진다. 저장 시각을 앞으로 둬 정산을 막는다.
+            data.savedAtUtcMs += 60000;
             Assert.IsTrue(new CleanupSaveSlots(Application.persistentDataPath).OpenActive().Write(data));
             SceneManager.LoadScene("Assets/Scenes/Main.unity");
             yield return null;
@@ -46,7 +48,7 @@ namespace SpaceJunkCleaner.Tests
             foreach (CleanupSplash splash in Object.FindObjectsByType<CleanupSplash>(FindObjectsSortMode.None))
                 splash.Skip();
             yield return null;
-            Time.timeScale = 8f;
+            Time.timeScale = speed;
         }
 
         /// <summary>보스전 경과 시간이 seconds가 될 때까지(최대 realSeconds 실제 초) 기다린다.</summary>
@@ -122,15 +124,40 @@ namespace SpaceJunkCleaner.Tests
             CollectionAssert.AreEquivalent(cells, views.Keys, $"{when}: 잔해 그림이 격자와 다르다.");
         }
 
+        /// <summary>터지면 두 단계로 이어지는 연료통(옆 연료통 둘레에 첫 폭발이 닿지 않는 잔해가 있는 것)을 조준시킨다.</summary>
+        private static void AimAtFuelPair(CleanupPrototype prototype)
+        {
+            var grid = Field<CleanupGrid>(prototype, "grid");
+            static bool Near(Vector2Int a, Vector2Int b) => a != b && Mathf.Abs(a.x - b.x) <= 1 && Mathf.Abs(a.y - b.y) <= 1;
+            var cells = new List<Vector2Int>();
+            foreach (var entry in grid.DebrisCells)
+                cells.Add(entry.Key);
+            foreach (Vector2Int first in cells)
+                foreach (Vector2Int second in cells)
+                {
+                    if (!Near(first, second) || grid.SpecialAt(first) != DebrisSpecial.Fuel || grid.SpecialAt(second) != DebrisSpecial.Fuel ||
+                        !cells.Exists(cell => Near(second, cell) && cell != first && !Near(first, cell)))
+                        continue;
+                    typeof(CleanupPrototype).GetField("target", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(prototype, first);
+                    typeof(CleanupPrototype).GetMethod("BeginCleaning", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(prototype, null);
+                    return;
+                }
+            Assert.Fail("맞닿은 연료통이 없다.");
+        }
+
         [UnityTest]
         public IEnumerator FuelChainShowsOneAfterAnother()
         {
             // AND-T31: 4-3의 맞닿은 연료통. 격자에서는 한 번에 사라지고, 휘말린 잔해 그림은 단계마다 0.1초씩 늦게 터진다.
-            yield return Start(18, 1);
-            Time.timeScale = 1f;
+            // 연료통은 시작 칸 바로 위에 있어 금방 터진다. 조준할 때까지 시간을 멈춘다.
+            Time.timeScale = 0f;
+            yield return Start(18, 1, 0f);
             var prototype = Object.FindFirstObjectByType<CleanupPrototype>();
             var shows = Field<List<(float wait, System.Action show, SpriteRenderer view)>>(prototype, "blastShows");
-            float until = Time.realtimeSinceStartup + 30f;
+            // 로봇이 둘레를 먼저 치우면 한 단계로 끝나므로, 잔해가 다 있을 때 맞닿은 연료통을 바로 조준하게 한다.
+            AimAtFuelPair(prototype);
+            Time.timeScale = 1f;
+            float until = Time.realtimeSinceStartup + 10f;
             float latest = 0f;
             while (Time.realtimeSinceStartup < until && latest < 0.11f)
             {

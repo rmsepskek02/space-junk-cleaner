@@ -5,8 +5,8 @@ namespace SpaceJunkCleaner
     /// </summary>
     internal static class CleanupLinks
     {
-        public const string TermsUrl = "";
-        public const string PrivacyUrl = "";
+        public const string TermsUrl = "https://sites.google.com/view/space-junk-cleaner-terms/%ED%99%88";
+        public const string PrivacyUrl = "https://sites.google.com/view/space-junk-cleaner-privacy/%ED%99%88";
         public const string ContactEmail = "";
         public const string AccountDeletionHelpUrl = "https://sites.google.com/view/space-junk-cleaner-privacy/%ED%99%88";
     }

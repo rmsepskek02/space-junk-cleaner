@@ -7,7 +7,7 @@ namespace SpaceJunkCleaner
     {
         public const string TermsUrl = "https://sites.google.com/view/space-junk-cleaner-terms/%ED%99%88";
         public const string PrivacyUrl = "https://sites.google.com/view/space-junk-cleaner-privacy/%ED%99%88";
-        public const string ContactEmail = "";
+        public const string ContactEmail = "rmsepskek02@gmail.com";
         public const string AccountDeletionHelpUrl = "https://sites.google.com/view/space-junk-cleaner-privacy/%ED%99%88";
     }
 }

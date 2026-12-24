@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using NUnit.Framework;
+using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -65,6 +66,14 @@ namespace SpaceJunkCleaner.Tests
             Assert.IsFalse(hud.CanShowHint, "설정 창이 열려 있으면 말풍선을 띄우지 않는다.");
             Assert.IsNotNull(GameObject.Find("효과음 slider"));
             Assert.IsNotNull(GameObject.Find("배경음 slider"));
+            // 문의 줄은 메일 주소가 길어도 한 줄로 버튼 안에 들어가고, 폰트에 없는 글자가 없어야 한다.
+            GameObject contact = GameObject.Find($"문의 {CleanupLinks.ContactEmail} button");
+            Assert.IsNotNull(contact, "문의 줄이 없다.");
+            var contactLabel = contact.GetComponentInChildren<TextMeshProUGUI>();
+            Canvas.ForceUpdateCanvases();
+            Assert.LessOrEqual(contactLabel.GetPreferredValues(contactLabel.text, float.PositiveInfinity, 32f).x,
+                ((RectTransform)contact.transform).rect.width, "문의 줄 글자가 버튼보다 길다.");
+            Assert.IsTrue(contactLabel.font.HasCharacters(contactLabel.text, out uint[] _, true, false), "폰트에 없는 글자가 있다.");
 
             // 슬라이더 → 설정 값.
             GameObject.Find("효과음 slider").GetComponent<Slider>().value = 0.25f;

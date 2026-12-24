@@ -77,3 +77,5 @@
 ## 2026-12-15 실기기 검증 (사용자 PC Claude)
 
 - main `f5aed2f` 개발 APK, Galaxy Note10. A1~A3·B2~B6 통과, B1 부분 통과(열림 알림이 레벨 상승 카드 제목과 겹침, AND-T24), C1~C8 미실시. 결과: [특성 연구 테스트](../../../Test/2026-12/15/12-15-07-58-weapon-trait-research-test.md), [회차 보고서](../../../Test/2026-12/15/12-15-17-45-main-f5aed2f-additional-device-report.md).
+
+- 2026-12-24 실기기(Note10, main `732e6e9` 개발 빌드): C1~C8 확인. 플라즈마 5단계 장판이 잔해를 가리고(AND-T35), 회전 커터 5단계 연출이 앞쪽만 그려진다(AND-T36). 집중 레이저의 두 칸 관통은 화면으로 구분하지 못했다. [테스트](../../../Test/2026-12/15/12-15-07-58-weapon-trait-research-test.md)

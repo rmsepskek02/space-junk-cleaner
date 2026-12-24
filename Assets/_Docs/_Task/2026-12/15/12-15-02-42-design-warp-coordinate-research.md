@@ -73,3 +73,5 @@
 ## 2026-12-15 실기기 검증 (사용자 PC Claude)
 
 - main `f5aed2f` 개발 APK, Galaxy Note10. 14개 중 12개 통과, C3 부분 통과, B1 미실시. 새 이슈 없음. 결과: [워프 좌표 테스트](../../../Test/2026-12/15/12-15-08-39-warp-coordinate-research-test.md), [회차 보고서](../../../Test/2026-12/15/12-15-17-45-main-f5aed2f-additional-device-report.md).
+
+- 2026-12-24 실기기(Note10, main `732e6e9` 개발 빌드): B1과 좌표 기록 10단계(100%) 통과. [테스트](../../../Test/2026-12/15/12-15-08-39-warp-coordinate-research-test.md)

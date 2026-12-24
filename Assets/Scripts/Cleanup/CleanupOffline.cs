@@ -275,9 +275,10 @@ namespace SpaceJunkCleaner
                             forbidden.Clear();
                             forbidden.Add(cell);
                             bool aimingBoss = grid.IsBoss(target);
-                            CleanupBossFight.Changes changes = fight.Advance(grid, eventTime, forbidden);
+                            CleanupBossFight.Changes changes = fight.Advance(grid, eventTime, forbidden, cell);
+                            cell = changes.RobotMovedTo ?? cell;
                             run.AddDebris(changes.Added.Count - changes.Removed.Count);
-                            if (!grid.ContainsDebris(target) || (changes.BossMoved && aimingBoss) || (changes.Added.Count > 0 && aimingBoss))
+                            if (!grid.ContainsDebris(target) || changes.RobotMovedTo.HasValue || (changes.BossMoved && aimingBoss) || (changes.Added.Count > 0 && aimingBoss))
                             {
                                 retarget = true;
                                 break;
@@ -299,7 +300,9 @@ namespace SpaceJunkCleaner
                             int landed;
                             if (bossKind == BossKind.Gravity)
                             {
-                                landed = CleanupBoss.Pull(grid, picks, forbidden).Count;
+                                var pulled = CleanupBoss.Pull(grid, run.Info, picks, forbidden);
+                                landed = pulled.Moves.Count + pulled.Added.Count;
+                                run.AddDebris(pulled.Added.Count);
                             }
                             else
                             {

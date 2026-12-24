@@ -185,10 +185,18 @@ namespace SpaceJunkCleaner.Tests
             yield return WaitBossTime(prototype, 0.01f);
             StringAssert.StartsWith("중력:", hud.ExplainText);
             var grid = Field<CleanupGrid>(prototype, "grid");
-            int before = grid.Remaining;
-            yield return WaitBossTime(prototype, CleanupBoss.LandingTime(BossKind.Gravity, 1) + 0.2f);
+            Assert.AreEqual(1, grid.Remaining, "로봇은 주변을 다 치운 뒤 보스에 도전한다.");
+            float landing = CleanupBoss.LandingTime(BossKind.Gravity, 1);
+            yield return WaitBossTime(prototype, landing - 0.05f);
+            int pulled = 0;
+            float until = Time.realtimeSinceStartup + 5f;
+            while (Time.realtimeSinceStartup < until && Field<float>(prototype, "bossTime") < landing + 1f && pulled == 0)
+            {
+                pulled = grid.Remaining - 1;
+                yield return null;
+            }
             Assert.IsTrue(grid.HasBoss, "보스가 너무 빨리 쓰러졌다(공격력 조정 필요).");
-            Assert.LessOrEqual(grid.Remaining, before, "끌어당김은 잔해를 새로 만들지 않는다.");
+            Assert.Greater(pulled, 0, "보스를 가리는 잔해가 오지 않았다(AND-T32).");
             AssertViewsMatch(prototype, "끌어당김");
         }
 
@@ -201,15 +209,21 @@ namespace SpaceJunkCleaner.Tests
             yield return WaitBossTime(prototype, 0.01f);
             StringAssert.StartsWith("좌우 이동:", hud.ExplainText);
             var grid = Field<CleanupGrid>(prototype, "grid");
-            Vector2Int start = grid.BossCenter;
-            bool moved = false;
-            float until = Time.realtimeSinceStartup + 20f;
-            while (Time.realtimeSinceStartup < until && grid.HasBoss && !moved)
+            // AND-T33: 로봇이 따라붙어도 양쪽 끝에 모두 닿는다. 로봇은 보스 칸에 들어가지 않는다.
+            Time.timeScale = 4f;
+            int left = grid.BossCenter.x, right = left;
+            float until = Time.realtimeSinceStartup + 25f;
+            while (Time.realtimeSinceStartup < until && grid.HasBoss && Field<float>(prototype, "bossTime") < 50f &&
+                   (left > 2 || right < grid.Width - 3))
             {
-                moved = grid.BossCenter != start;
+                left = Mathf.Min(left, grid.BossCenter.x);
+                right = Mathf.Max(right, grid.BossCenter.x);
+                Assert.IsFalse(grid.IsBoss(Field<Vector2Int>(prototype, "cell")), "로봇이 보스와 겹쳤다.");
                 yield return null;
             }
-            Assert.IsTrue(moved, "보스가 옆으로 움직이지 않았다.");
+            Assert.IsTrue(grid.HasBoss, "보스가 너무 빨리 쓰러졌다(공격력 조정 필요).");
+            Assert.AreEqual(2, left, "보스가 왼쪽 끝에 닿지 않았다.");
+            Assert.AreEqual(grid.Width - 3, right, "보스가 오른쪽 끝에 닿지 않았다.");
             yield return WaitBossTime(prototype, Field<float>(prototype, "bossTime") + 0.4f);
             var view = Field<CleanupBossView>(prototype, "bossView");
             Vector3 expected = (Vector3)typeof(CleanupPrototype).GetMethod("ToWorld", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, new object[] { grid.BossCenter });

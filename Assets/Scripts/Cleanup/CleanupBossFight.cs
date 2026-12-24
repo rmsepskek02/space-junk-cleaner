@@ -41,6 +41,8 @@ namespace SpaceJunkCleaner
             public readonly List<Vector2Int> Removed = new();
             public readonly List<Vector2Int> Added = new();
             public bool BossMoved;
+            /// <summary>움직이는 보스에 밀린 로봇의 새 칸(목성). 밀리지 않았으면 null.</summary>
+            public Vector2Int? RobotMovedTo;
             public bool Healed;
             public bool ChargeStarted;
             public bool ChargeFailed;
@@ -192,9 +194,10 @@ namespace SpaceJunkCleaner
         public double NextEvent => System.Math.Min(System.Math.Min(SwayAt, FirstBomb.At), ChargeAt);
 
         /// <summary>
-        /// 시각 t까지의 시간 사건을 차례대로 처리한다(같은 시각이면 이동, 충전, 폭탄 순). forbidden(로봇 칸과 가는 길)에는 잔해·보스를 두지 않는다.
+        /// 시각 t까지의 시간 사건을 차례대로 처리한다(같은 시각이면 이동, 충전, 폭탄 순). forbidden(로봇 칸과 가는 길)에는 잔해를 두지 않는다.
+        /// robot은 로봇 칸. 좌우로 움직이는 보스가 그 칸으로 가면 로봇을 한 칸 민다(Changes.RobotMovedTo).
         /// </summary>
-        public Changes Advance(CleanupGrid grid, double t, ICollection<Vector2Int> forbidden)
+        public Changes Advance(CleanupGrid grid, double t, ICollection<Vector2Int> forbidden, Vector2Int? robot = null)
         {
             var changes = new Changes();
             while (grid.HasBoss)
@@ -208,7 +211,8 @@ namespace SpaceJunkCleaner
                 if (sway <= at)
                 {
                     swayStep++;
-                    Sway(grid, forbidden, changes);
+                    Sway(grid, robot, changes);
+                    robot = changes.RobotMovedTo ?? robot;
                 }
                 else if (charge <= at)
                 {
@@ -267,27 +271,24 @@ namespace SpaceJunkCleaner
         }
 
         // 좌우 이동: 지금 방향으로 한 칸. 끝이거나 막히면 반대로 한 칸, 그것도 막히면 제자리.
-        private void Sway(CleanupGrid grid, ICollection<Vector2Int> forbidden, Changes changes)
+        // 가는 쪽에 로봇이 있으면 같은 방향으로 한 칸 민다. 로봇을 피해 돌아서면 따라붙은 로봇에 막혀 벽에서 멈춘다(AND-T33).
+        private void Sway(CleanupGrid grid, Vector2Int? robot, Changes changes)
         {
             for (int attempt = 0; attempt < 2; attempt++)
             {
                 Vector2Int center = grid.BossCenter + new Vector2Int(swayDirection, 0);
-                if (center.x >= 2 && center.x <= grid.Width - 3 && grid.CanMoveBoss(center) && !Touches(center, forbidden))
+                bool pushes = robot is Vector2Int at && Mathf.Abs(at.x - center.x) <= 1 && Mathf.Abs(at.y - center.y) <= 1;
+                Vector2Int pushed = pushes ? robot.Value + new Vector2Int(swayDirection, 0) : default;
+                if (center.x >= 2 && center.x <= grid.Width - 3 && grid.CanMoveBoss(center) && (!pushes || grid.IsEmpty(pushed)))
                 {
                     grid.MoveBoss(center);
+                    if (pushes)
+                        changes.RobotMovedTo = pushed;
                     changes.BossMoved = true;
                     return;
                 }
                 swayDirection = -swayDirection;
             }
-        }
-
-        private static bool Touches(Vector2Int center, ICollection<Vector2Int> forbidden)
-        {
-            foreach (Vector2Int cell in CleanupGrid.BossCells(center))
-                if (forbidden.Contains(cell))
-                    return true;
-            return false;
         }
 
         private static readonly Vector2Int[] Empty = System.Array.Empty<Vector2Int>();

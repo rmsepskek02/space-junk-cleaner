@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -48,7 +49,7 @@ namespace SpaceJunkCleaner
                 ShowLanded(reflected, Sfx.Fragment);
 
             // 시한 폭탄(화성)·좌우 이동(목성). 시간이 된 사건을 처리하고 화면을 고친다.
-            CleanupBossFight.Changes changes = bossFight.Advance(grid, bossTime, forbidden);
+            CleanupBossFight.Changes changes = bossFight.Advance(grid, bossTime, forbidden, cell);
             if (changes.Any)
                 ShowBossChanges(changes);
             PulseBombs();
@@ -102,9 +103,11 @@ namespace SpaceJunkCleaner
             if (!arcsLaunched && bossTime >= landing - ArcTime)
             {
                 arcsLaunched = true;
+                // 중력장은 남은 잔해를 먼저 옮긴다(낙하 때 ShowPulled). 모자란 자리만 새 파편이 화면 밖에서 날아온다.
+                int pulled = bossKind == BossKind.Gravity ? CleanupBoss.PullSources(grid, forbidden).Count : 0;
                 foreach ((Vector2Int pick, CleanupBalance.DebrisKind kind) in volleyPicks)
                 {
-                    if (bossKind == BossKind.Gravity)
+                    if (pulled-- > 0)
                         continue;
                     Sprite art = bossKind == BossKind.TimeBomb ? (CleanupArt.DebrisBomb ? CleanupArt.DebrisBomb : CleanupArt.DebrisFuel)
                         : bossKind == BossKind.Barrier ? CleanupArt.DebrisBarrier : null;
@@ -112,7 +115,9 @@ namespace SpaceJunkCleaner
                         art = bossKind == BossKind.Cargo ? CleanupArt.BossDrone : run.Info.Boss?.fragment;
                     if (!art)
                         art = CleanupArt.Debris(kind, pick) ?? debrisSprite;
-                    effects.PlayArc(ToWorld(grid.BossCenter), ToWorld(pick), art, ArcTime, DebrisArtScale);
+                    Vector3 center = ToWorld(grid.BossCenter);
+                    Vector3 origin = bossKind == BossKind.Gravity ? center + (ToWorld(pick) - center).normalized * GravityArcDistance : center;
+                    effects.PlayArc(origin, ToWorld(pick), art, ArcTime, DebrisArtScale);
                 }
             }
             if (bossTime < landing)
@@ -124,7 +129,13 @@ namespace SpaceJunkCleaner
             if (bossKind == BossKind.Gravity)
             {
                 volley++;
-                ShowPulled(CleanupBoss.Pull(grid, volleyPicks, forbidden));
+                var pulled = CleanupBoss.Pull(grid, run.Info, volleyPicks, forbidden);
+                ShowPulled(pulled.Moves);
+                if (pulled.Added.Count > 0)
+                {
+                    ShowLanded(pulled.Added, Sfx.Fragment);
+                    RetargetIfLost();
+                }
                 return;
             }
             List<Vector2Int> landed = CleanupBoss.Land(bossKind, grid, run.Info, volleyPicks, forbidden, run.Research.BarrierHealthScale);
@@ -201,8 +212,21 @@ namespace SpaceJunkCleaner
                 bossView.MoveTo(ToWorld(grid.BossCenter));
                 if (grid.IsBoss(target) || !grid.ContainsDebris(target))
                     fragmentsLanded = true;
+                Reroute(changes.RobotMovedTo);
             }
             RetargetIfLost();
+        }
+
+        // 보스가 옆으로 움직였다. 로봇이 밀렸거나 날아가던 길이 막혔으면 지금 칸으로 물러나 다시 조준한다.
+        private void Reroute(Vector2Int? pushed)
+        {
+            if (pushed is Vector2Int moved)
+                cell = moved;
+            else if (phase != Phase.Flying || (!grid.IsBoss(waypoint) && !path.Any(grid.IsBoss)))
+                return;
+            path.Clear();
+            phase = Phase.Departing;
+            timer = CleanupBalance.DepartureTime;
         }
 
         // 조준하던 잔해가 사라졌거나(이동·폭발) 보스를 쏘던 중 주변이 바뀌면 다시 조준한다.

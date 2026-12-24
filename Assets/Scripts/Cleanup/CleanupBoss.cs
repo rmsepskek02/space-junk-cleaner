@@ -55,10 +55,11 @@ namespace SpaceJunkCleaner
         public const double BombBlastRatio = 2d;
         public const double BombHeal = 0.05d;
         public const int BombPileExtra = 2;
-        /// <summary>중력 끌어당김: 8초마다 1초 예고 뒤 보스에서 가까운 잔해 3개를 공격 자리로 끌어온다(중력 안정기로 줄어든다).</summary>
+        /// <summary>중력 끌어당김: 8초마다 1초 예고 뒤 보스에서 가까운 잔해 3개를 공격 자리로 끌어온다(중력 안정기로 줄어든다).
+        /// 남은 잔해가 모자라면 그만큼 새 파편이 화면 밖에서 날아온다(AND-T32).</summary>
         public const float GravityInterval = 8f;
         public const int GravityPull = 3;
-        /// <summary>좌우 이동: 1.5초마다 한 칸 옆으로(추적 조준으로 느려진다). 막히거나 끝이면 방향을 바꾼다.</summary>
+        /// <summary>좌우 이동: 1.5초마다 한 칸 옆으로(추적 조준으로 느려진다). 로봇은 밀고 지나가고(AND-T33), 막히거나 끝이면 방향을 바꾼다.</summary>
         public const float SwayStep = 1.5f;
         /// <summary>분열: 체력 50%에서 작은 보스 둘로 나뉜다. 둘의 체력 합은 나뉠 때 남은 체력(분열 억제 연구로 줄어든다).</summary>
         public const double SplitAt = 0.5d;
@@ -228,7 +229,8 @@ namespace SpaceJunkCleaner
             {
                 int index = random.Next(i, empty.Count);
                 (empty[i], empty[index]) = (empty[index], empty[i]);
-                var kind = drones || bombs || gravity ? CleanupBalance.DebrisKind.Light
+                var kind = drones || bombs ? CleanupBalance.DebrisKind.Light
+                    : gravity ? definition?.fragmentKind ?? CleanupBalance.DebrisKind.Light
                     : barrier ? CleanupBalance.DebrisKind.Heavy
                     : definition?.fragmentKind ?? (random.Next(0, 2) == 0 ? CleanupBalance.DebrisKind.Light : CleanupBalance.DebrisKind.Metal);
                 picks.Add((empty[i], kind));
@@ -290,14 +292,46 @@ namespace SpaceJunkCleaner
 
         /// <summary>
         /// 중력 끌어당김. 예고한 공격 자리(picks)마다 보스에서 가장 가까운 잔해(보스·공격 자리·forbidden 제외)를 옮겨 온다.
-        /// 빈 공격 자리를 하나 이상 남긴다. 옮긴 (원래 칸, 새 칸)을 돌려준다.
+        /// 옮길 잔해가 모자라면 남은 자리에 새 파편을 놓는다(남은 파편 8개 이하). 보스전은 로봇이 주변을 다 치운 뒤 시작하므로
+        /// 보통은 새 파편이 온다(AND-T32). 빈 공격 자리를 하나 이상 남긴다. 옮긴 (원래 칸, 새 칸)과 새로 생긴 칸을 돌려준다.
         /// </summary>
-        public static List<(Vector2Int From, Vector2Int To)> Pull(CleanupGrid grid,
+        public static (List<(Vector2Int From, Vector2Int To)> Moves, List<Vector2Int> Added) Pull(CleanupGrid grid, StageInfo stage,
             List<(Vector2Int Cell, CleanupBalance.DebrisKind Kind)> picks, ICollection<Vector2Int> forbidden)
         {
             var moves = new List<(Vector2Int, Vector2Int)>();
+            var added = new List<Vector2Int>();
             if (!grid.HasBoss)
-                return moves;
+                return (moves, added);
+            var ring = new HashSet<Vector2Int>(AttackRing(grid));
+            List<Vector2Int> sources = PullSources(grid, forbidden);
+            int next = 0;
+            foreach ((Vector2Int to, CleanupBalance.DebrisKind kind) in picks)
+            {
+                int open = 0;
+                foreach (Vector2Int cell in ring)
+                    if (grid.IsEmpty(cell))
+                        open++;
+                if (open <= 1 || !grid.IsEmpty(to) || forbidden.Contains(to))
+                    continue;
+                if (next < sources.Count)
+                {
+                    Vector2Int from = sources[next++];
+                    if (grid.MoveDebris(from, to))
+                        moves.Add((from, to));
+                }
+                else if (grid.FragmentCount < MaxFragments)
+                {
+                    (double health, double reward) = CleanupStage.FragmentStats(kind, stage);
+                    grid.Add(to, kind, health, reward, fragment: true);
+                    added.Add(to);
+                }
+            }
+            return (moves, added);
+        }
+
+        /// <summary>중력장이 옮길 수 있는 잔해(보스·공격 자리·forbidden 제외). 보스에서 가까운 순서.</summary>
+        public static List<Vector2Int> PullSources(CleanupGrid grid, ICollection<Vector2Int> forbidden)
+        {
             var ring = new HashSet<Vector2Int>(AttackRing(grid));
             Vector2Int center = grid.BossCenter;
             var sources = new List<Vector2Int>();
@@ -310,22 +344,7 @@ namespace SpaceJunkCleaner
                 int db = Mathf.Max(Mathf.Abs(b.x - center.x), Mathf.Abs(b.y - center.y));
                 return da != db ? da.CompareTo(db) : a.y != b.y ? a.y.CompareTo(b.y) : a.x.CompareTo(b.x);
             });
-            int next = 0;
-            foreach ((Vector2Int to, _) in picks)
-            {
-                if (next >= sources.Count)
-                    break;
-                int open = 0;
-                foreach (Vector2Int cell in ring)
-                    if (grid.IsEmpty(cell))
-                        open++;
-                if (open <= 1 || !grid.IsEmpty(to) || forbidden.Contains(to))
-                    continue;
-                Vector2Int from = sources[next++];
-                if (grid.MoveDebris(from, to))
-                    moves.Add((from, to));
-            }
-            return moves;
+            return sources;
         }
 
         /// <summary>

@@ -127,8 +127,9 @@ namespace SpaceJunkCleaner.Tests
             var picks = CleanupBoss.PickVolley(info, grid, none, new System.Random(4));
             Assert.LessOrEqual(picks.Count, CleanupBoss.GravityPull);
             Assert.Greater(picks.Count, 0);
-            Assert.IsEmpty(CleanupBoss.Land(BossKind.Gravity, grid, info, picks, none), "중력장은 새 잔해를 만들지 않는다.");
-            var moves = CleanupBoss.Pull(grid, picks, none);
+            Assert.IsEmpty(CleanupBoss.Land(BossKind.Gravity, grid, info, picks, none), "중력장은 Land가 아니라 Pull로 처리한다.");
+            (List<(Vector2Int From, Vector2Int To)> moves, List<Vector2Int> added) = CleanupBoss.Pull(grid, info, picks, none);
+            Assert.IsEmpty(added, "옮길 잔해가 충분하면 새 파편은 없다.");
             Assert.AreEqual(picks.Count, moves.Count);
             Assert.AreEqual(nearest, Distance(moves[0].From));
             foreach ((Vector2Int from, Vector2Int to) in moves)
@@ -139,6 +140,36 @@ namespace SpaceJunkCleaner.Tests
             }
             Assert.AreEqual(before, grid.Remaining);
             Assert.IsTrue(ring.Any(grid.IsEmpty), "빈 공격 자리를 하나 남긴다.");
+        }
+
+        [Test]
+        public void GravityBringsNewFragmentsWhenNothingIsLeft()
+        {
+            // AND-T32: 보스전은 로봇이 주변을 다 치운 뒤 시작하므로 끌어올 잔해가 없어도 보스가 가려져야 한다.
+            var info = new StageInfo(Belt);
+            var none = new HashSet<Vector2Int>();
+            foreach (int left in new[] { 0, 1 })
+            {
+                var grid = new CleanupGrid(9, 9);
+                grid.AddBoss(new Vector2Int(4, 4), 100d, 1d);
+                if (left == 1)
+                    grid.Add(new Vector2Int(0, 0), CleanupBalance.DebrisKind.Metal, 7d, 1d);
+                var random = new System.Random(6);
+                var pulled = CleanupBoss.Pull(grid, info, CleanupBoss.PickVolley(info, grid, none, random), none);
+                Assert.AreEqual(left, pulled.Moves.Count);
+                Assert.AreEqual(CleanupBoss.GravityPull - left, pulled.Added.Count);
+                var ring = new HashSet<Vector2Int>(CleanupBoss.AttackRing(grid));
+                foreach (Vector2Int cell in pulled.Added)
+                {
+                    Assert.IsTrue(ring.Contains(cell));
+                    Assert.IsTrue(grid.TryGetDebris(cell, out CleanupGrid.Debris fragment) && fragment.IsFragment);
+                }
+                // 치우지 않으면 쌓이지만 파편 상한과 빈 공격 자리 한 칸은 지킨다.
+                for (int i = 0; i < 6; i++)
+                    CleanupBoss.Pull(grid, info, CleanupBoss.PickVolley(info, grid, none, random), none);
+                Assert.LessOrEqual(grid.FragmentCount, CleanupBoss.MaxFragments);
+                Assert.IsTrue(ring.Any(grid.IsEmpty));
+            }
         }
 
         [Test]
@@ -180,21 +211,62 @@ namespace SpaceJunkCleaner.Tests
         }
 
         [Test]
-        public void SwayAvoidsDebrisAndTheRobot()
+        public void SwayTurnsBackAtDebris()
         {
             var grid = new CleanupGrid(9, 9);
             grid.AddBoss(new Vector2Int(4, 4), 100d, 1d);
             grid.Add(new Vector2Int(6, 4), CleanupBalance.DebrisKind.Light, 1d, 1d);
             var fight = new CleanupBossFight(new StageInfo(Jupiter), new CleanupResearch(), grid);
-            fight.Advance(grid, CleanupBoss.SwayStep, new HashSet<Vector2Int>());
+            var none = new HashSet<Vector2Int>();
+            fight.Advance(grid, CleanupBoss.SwayStep, none);
             Assert.AreEqual(new Vector2Int(3, 4), grid.BossCenter, "오른쪽이 막혀 왼쪽으로 간다.");
-            // 왼쪽에 로봇이 있고 오른쪽 원래 자리로는 갈 수 있다.
-            fight.Advance(grid, 2 * CleanupBoss.SwayStep, new HashSet<Vector2Int> { new(1, 4) });
-            Assert.AreEqual(new Vector2Int(4, 4), grid.BossCenter);
             // 양쪽 다 막히면 제자리.
-            var blocked = fight.Advance(grid, 3 * CleanupBoss.SwayStep, new HashSet<Vector2Int> { new(2, 4) });
-            Assert.IsFalse(blocked.BossMoved);
-            Assert.AreEqual(new Vector2Int(4, 4), grid.BossCenter);
+            grid.Add(new Vector2Int(1, 4), CleanupBalance.DebrisKind.Light, 1d, 1d);
+            grid.Add(new Vector2Int(5, 4), CleanupBalance.DebrisKind.Light, 1d, 1d);
+            Assert.IsFalse(fight.Advance(grid, 2 * CleanupBoss.SwayStep, none).BossMoved);
+            Assert.AreEqual(new Vector2Int(3, 4), grid.BossCenter);
+        }
+
+        [Test]
+        public void SwayPushesTheRobotAndKeepsCrossingTheMap()
+        {
+            // AND-T33: 로봇이 늘 보스 옆에 따라붙어도 벽에서 멈추지 않고 양쪽 끝을 오간다.
+            var grid = new CleanupGrid(9, 9);
+            grid.AddBoss(new Vector2Int(4, 4), 100d, 1d);
+            var fight = new CleanupBossFight(new StageInfo(Jupiter), new CleanupResearch(), grid);
+            var robot = new Vector2Int(6, 3);
+            var path = new List<int>();
+            int pushes = 0;
+            for (int step = 1; step <= 16; step++)
+            {
+                CleanupBossFight.Changes changes = fight.Advance(grid, step * CleanupBoss.SwayStep, new HashSet<Vector2Int> { robot }, robot);
+                Assert.IsTrue(changes.BossMoved, $"{step}번째에 멈췄다.");
+                if (changes.RobotMovedTo is Vector2Int moved)
+                {
+                    pushes++;
+                    Assert.AreEqual(1, Mathf.Abs(moved.x - robot.x));
+                    Assert.AreEqual(robot.y, moved.y);
+                    robot = moved;
+                }
+                Assert.IsTrue(grid.IsEmpty(robot), "로봇이 보스와 겹치거나 맵 밖으로 밀렸다.");
+                path.Add(grid.BossCenter.x);
+                // 로봇은 보스 오른쪽 옆으로 다시 따라붙는다.
+                robot = new Vector2Int(grid.BossCenter.x + 2, 3);
+            }
+            CollectionAssert.AreEqual(new[] { 5, 6, 5, 4, 3, 2, 3, 4, 5, 6, 5, 4, 3, 2, 3, 4 }, path);
+            Assert.AreEqual(8, pushes, "오른쪽으로 갈 때마다 로봇을 민다.");
+        }
+
+        [Test]
+        public void SwayTurnsBackWhenTheRobotCannotBePushed()
+        {
+            var grid = new CleanupGrid(9, 9);
+            grid.AddBoss(new Vector2Int(4, 4), 100d, 1d);
+            grid.Add(new Vector2Int(7, 4), CleanupBalance.DebrisKind.Light, 1d, 1d);
+            var fight = new CleanupBossFight(new StageInfo(Jupiter), new CleanupResearch(), grid);
+            var changes = fight.Advance(grid, CleanupBoss.SwayStep, new HashSet<Vector2Int>(), new Vector2Int(6, 4));
+            Assert.IsNull(changes.RobotMovedTo);
+            Assert.AreEqual(new Vector2Int(3, 4), grid.BossCenter);
         }
 
         [Test]

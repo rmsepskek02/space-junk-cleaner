@@ -17,6 +17,10 @@ namespace SpaceJunkCleaner
         private static readonly Color Danger = new(1f, 0.55f, 0.6f);
         // 파편은 예고 1초 가운데 마지막 0.4초 동안 포물선으로 날아간다.
         private const float ArcTime = 0.4f;
+        // 중력장(소행성대)의 새 파편은 보스 가운데에서 이만큼 떨어진 화면 밖에서 날아온다.
+        private const float GravityArcDistance = 9f;
+        // 옆으로 움직이는 보스(목성)에 밀린 로봇이 미끄러지는 속도(칸/초). 보스 그림(6)과 같다.
+        private const float PushSpeed = 6f;
         // 정체 판정(F2·F6). 한 스테이지가 2.5분을 넘거나 직전 세 스테이지 평균의 2배를 넘으면 귀환 버튼을 강조한다.
         private const float SlowStageSeconds = 150f;
 
@@ -380,6 +384,8 @@ namespace SpaceJunkCleaner
                         Fire();
                     break;
                 case Phase.Departing:
+                    // 보스에 밀렸으면 새 칸으로 미끄러진다. 평소에는 이미 그 칸에 있다.
+                    robot.position = Vector3.MoveTowards(robot.position, ToWorld(cell), PushSpeed * delta);
                     if ((timer -= delta) <= 0f)
                         FindNextTarget();
                     break;

@@ -447,3 +447,9 @@ Editor에서 규칙이 확인된 항목(W-03 Lv.5 넘는 합성, AND-001 ×1 강
 - 외형: 새 이슈 AND-T34(프리셋을 적용해도 이름 글이 그대로).
 - 게임 예외·크래시 0건. 소리는 듣지 못했다.
 - 문서. [모두 받기·미리보기](Test/2026-12/15/12-15-21-45-claim-all-short-numbers-preview-test.md), [무기 특성](Test/2026-12/15/12-15-07-58-weapon-trait-research-test.md), [워프](Test/2026-12/15/12-15-08-39-warp-coordinate-research-test.md), [설정](Test/2026-12/15/12-15-09-04-settings-window-test.md), [카드와 띠](Test/2026-12/20/12-20-11-33-boss-swap-and-trait-notice-test.md), [목적지 보스](Test/2026-12/15/12-15-17-15-destination-boss-patterns-test.md)
+
+## 2026-12-24 KST — AND-T34~T36 수정 재확인 (작업 브랜치 a868278 개발 빌드, SM-N971N)
+
+- 통과: 프리셋 이름 글, 초기화 뒤 외형 탭 갱신, 플라스마 7×7 장판, 회전 커터 둘레 베기. 게임 예외·크래시 0건.
+- 1시간 백그라운드 뒤 클라우드 동기화 통과(main 732e6e9 빌드).
+- 문서. [무기 특성](Test/2026-12/15/12-15-07-58-weapon-trait-research-test.md), [외형](Test/2026-12/15/12-15-21-45-claim-all-short-numbers-preview-test.md), [백그라운드 동기화](Test/2026-12/24/12-24-00-37-merged-main-and-destinations-device-test.md)

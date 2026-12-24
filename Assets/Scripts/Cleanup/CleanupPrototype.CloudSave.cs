@@ -289,6 +289,7 @@ namespace SpaceJunkCleaner
             hud.CloseReturnConfirm();
             offlineBonus = null;
             hud.DiscardAccountReturnSummary();
+            hud.ForgetWardrobeDrawn();
             ApplyOffline(progress.savedAtUtcMs, UtcNow());
             if (settling == null)
                 ResumeAfterOffline();

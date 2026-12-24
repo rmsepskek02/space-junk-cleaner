@@ -91,5 +91,80 @@ namespace SpaceJunkCleaner.Tests
             yield return null;
             Assert.IsFalse(hud.WardrobePreviewing, "가진 외형을 고르면 미리보기가 끝난다.");
         }
+
+        private static string HudText(CleanupHud hud, string field) =>
+            ((TMPro.TextMeshProUGUI)typeof(CleanupHud).GetField(field, BindingFlags.NonPublic | BindingFlags.Instance).GetValue(hud)).text;
+
+        private static void Call(object target, string method, params object[] arguments) =>
+            target.GetType().GetMethod(method, BindingFlags.NonPublic | BindingFlags.Instance).Invoke(target, arguments);
+
+        [UnityTest]
+        public IEnumerator CosmeticPresetShowsTheWornNameAgain()
+        {
+            CleanupRun run = null;
+            CleanupHud hud = null;
+            yield return Load((r, h) => { run = r; hud = h; });
+            var prototype = Object.FindFirstObjectByType<CleanupPrototype>();
+            hud.OpenWardrobeTab();
+            yield return null;
+            CosmeticItem worn = run.Wardrobe.Worn(CosmeticKind.Color, run.BestStage);
+            CosmeticItem locked = CleanupCosmetics.Of(CosmeticKind.Color).First(item => !run.Wardrobe.Owns(item, run.BestStage));
+
+            hud.TapWardrobe(locked);
+            Call(prototype, "ApplyCosmeticPreset", 0);
+            yield return null;
+            Assert.AreEqual(locked.Name, HudText(hud, "wardrobeName"), "빈 프리셋이면 고른 칸을 그대로 둔다.");
+
+            Assert.IsTrue(run.SaveCosmeticPreset(0));
+            Call(prototype, "ApplyCosmeticPreset", 0);
+            yield return null;
+            Assert.AreEqual(worn.Name, HudText(hud, "wardrobeName"));
+            Assert.AreEqual("착용 중", HudText(hud, "wardrobeHow"));
+            Assert.IsFalse(hud.WardrobePreviewing);
+        }
+
+        [UnityTest]
+        public IEnumerator LoadingAnotherProgressRedrawsTheOpenWardrobe()
+        {
+            CleanupRun run = null;
+            CleanupHud hud = null;
+            yield return Load((r, h) => { run = r; hud = h; });
+            var prototype = Object.FindFirstObjectByType<CleanupPrototype>();
+            hud.OpenWardrobeTab();
+            yield return null;
+            string empty = HudText(hud, "wardrobeWallet");
+            var rich = new CleanupSaveData { version = CleanupSave.Version, stage = 1, drawSeed = 1, energyCells = 30, cosmeticFragments = 80 };
+            rich.savedAtUtcMs = System.DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            CleanupGrid grid = CleanupStage.Build(1, 0);
+            var richRun = new CleanupRun(rich, grid.Remaining);
+            CleanupSaveData data = CleanupSave.Capture(richRun, grid, new List<Vector2Int>(), richRun.Info.StartCell, rich.savedAtUtcMs);
+            Call(prototype, "LoadAccountProgress", data);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(30, prototype.QaRun.Wallet.Cells);
+            StringAssert.Contains("30", HudText(hud, "wardrobeWallet"));
+            Assert.AreNotEqual(empty, HudText(hud, "wardrobeWallet"));
+        }
+
+        [UnityTest]
+        public IEnumerator FullCutterSweepsBehindTheRobot()
+        {
+            yield return Load((_, _) => { });
+            var effects = Object.FindFirstObjectByType<CleanupEffects>();
+            Vector3 center = new(50f, 50f, 0f);
+            foreach (bool full in new[] { false, true })
+            {
+                effects.PlayCutter(center, Vector3.up, Color.white, 0.4f, full);
+                bool behind = false;
+                for (float time = 0f; time < 0.35f; time += Time.deltaTime)
+                {
+                    yield return null;
+                    behind |= effects.GetComponentsInChildren<SpriteRenderer>()
+                        .Any(view => view.name == "Fx Saw" && (view.transform.position - center).magnitude < 3f && view.transform.position.y < center.y - 0.5f);
+                }
+                Assert.AreEqual(full, behind, full ? "둘레 베기는 로봇 뒤까지 돈다." : "기본 베기는 앞쪽만 지난다.");
+                yield return new WaitForSeconds(0.3f);
+            }
+        }
     }
 }

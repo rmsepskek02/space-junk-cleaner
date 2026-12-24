@@ -263,13 +263,25 @@ namespace SpaceJunkCleaner
                 new Particle { Life = 0.14f, ScaleFrom = 0.4f, ScaleTo = 0.9f, Color = color, Delay = 0.16f });
         }
 
-        /// <summary>플라스마 장판. center에 cells칸 지름의 웅덩이가 퍼졌다가 출렁이며 사라진다.</summary>
+        /// <summary>
+        /// 플라스마 장판. center에 cells칸 지름의 웅덩이가 퍼졌다가 출렁이며 사라진다.
+        /// 5×5부터는 웅덩이를 옅게 하고 가장자리 고리로 범위를 보여, 겹쳐 깔려도 잔해가 보인다(AND-T35).
+        /// </summary>
         public void PlayPlasma(Vector3 center, float cells, Color color)
         {
+            bool large = cells >= 5f;
+            color.a = cells >= 7f ? 0.16f : large ? 0.28f : 0.75f;
             Spawn(Kind.Plasma, CleanupArt.FxPlasma, 4, center, Random.value * 360f,
                 new Particle { Life = 0.9f, ScaleFrom = cells, Spin = Random.Range(-40f, 40f), Color = color });
+            if (large)
+            {
+                color.a = 0.55f;
+                Spawn(Kind.Plasma, CleanupArt.FxRing, 4, center, Random.value * 360f,
+                    new Particle { Life = 0.6f, ScaleFrom = cells * 1.12f, Spin = Random.Range(-40f, 40f), Color = color });
+            }
+            color.a = 1f;
             Spawn(Kind.Burst, CleanupArt.FxBurst, 6, center, Random.value * 90f,
-                new Particle { Life = 0.2f, ScaleFrom = 0.6f, ScaleTo = cells * 0.8f, Color = Color.Lerp(color, Color.white, 0.5f) });
+                new Particle { Life = 0.2f, ScaleFrom = 0.6f, ScaleTo = Mathf.Min(cells, 3.2f) * 0.8f, Color = Color.Lerp(color, Color.white, 0.5f) });
         }
 
         /// <summary>연쇄 방전기. start에서 target까지 깜박이는 지그재그 번개와 명중 불꽃.</summary>
@@ -290,14 +302,16 @@ namespace SpaceJunkCleaner
             PlayImpact(target - direction * 0.2f, direction);
         }
 
-        /// <summary>회전 커터. 로봇 앞(forward 방향)을 톱날이 반원으로 휩쓸고 베기 자국이 남는다.</summary>
-        public void PlayCutter(Vector3 center, Vector3 forward, Color color, float duration)
+        /// <summary>회전 커터. 로봇 앞(forward 방향)을 톱날이 휩쓸고 베기 자국이 남는다. full이면 둘레 전체를 한 바퀴 돈다(특성 연구 5단계, AND-T36).</summary>
+        public void PlayCutter(Vector3 center, Vector3 forward, Color color, float duration, bool full = false)
         {
             float angle = Mathf.Atan2(forward.y, forward.x) * Mathf.Rad2Deg;
-            Spawn(Kind.Slash, CleanupArt.FxSlash, 6, center, angle - 90f,
-                new Particle { Life = duration + 0.12f, ScaleFrom = 1.9f, Color = Color.Lerp(color, Color.white, 0.3f) });
+            // 베기 자국 그림 한 장이 120도다. 석 장을 돌려 놓으면 둘레가 이어진다.
+            for (int i = 0; i < (full ? 3 : 1); i++)
+                Spawn(Kind.Slash, CleanupArt.FxSlash, 6, center, angle - 90f - 120f * i,
+                    new Particle { Life = duration + 0.12f, ScaleFrom = 1.9f, Color = Color.Lerp(color, Color.white, 0.3f) });
             Spawn(Kind.Saw, CleanupArt.FxCutter, 9, center, 0f,
-                new Particle { Life = duration, ScaleFrom = 0.6f, Length = 1.35f, Origin = center, Target = new Vector3(angle, 0f, 0f),
+                new Particle { Life = duration, ScaleFrom = 0.6f, ScaleTo = full ? 180f : 60f, Length = 1.35f, Origin = center, Target = new Vector3(angle, 0f, 0f),
                     Spin = -1440f, Color = Color.white });
         }
 
@@ -529,8 +543,8 @@ namespace SpaceJunkCleaner
                     break;
                 case Kind.Saw:
                 {
-                    // 로봇 앞 120도를 왼쪽에서 오른쪽으로 휩쓴다.
-                    float sweep = (p.Target.x + Mathf.Lerp(60f, -60f, easeOut)) * Mathf.Deg2Rad;
+                    // 로봇 앞 120도(둘레 베기는 360도)를 왼쪽에서 오른쪽으로 휩쓴다. ScaleTo는 앞 방향에서 양쪽으로 벌어진 각도다.
+                    float sweep = (p.Target.x + Mathf.Lerp(p.ScaleTo, -p.ScaleTo, easeOut)) * Mathf.Deg2Rad;
                     view.position = p.Origin + new Vector3(Mathf.Cos(sweep), Mathf.Sin(sweep), 0f) * p.Length;
                     view.localScale = Vector3.one * p.ScaleFrom;
                     color.a = t < 0.8f ? 1f : 1f - (t - 0.8f) / 0.2f;
@@ -576,7 +590,7 @@ namespace SpaceJunkCleaner
                     float spread = Mathf.Min(1f, t / 0.15f);
                     float wobble = 1f + 0.05f * Mathf.Sin(t * 30f);
                     view.localScale = Vector3.one * (p.ScaleFrom * (0.4f + 0.6f * (1f - (1f - spread) * (1f - spread))) * wobble);
-                    color.a = 0.75f * (t < 0.6f ? 1f : 1f - (t - 0.6f) / 0.4f);
+                    color.a = p.Color.a * (t < 0.6f ? 1f : 1f - (t - 0.6f) / 0.4f);
                     break;
                 }
                 case Kind.Arc:

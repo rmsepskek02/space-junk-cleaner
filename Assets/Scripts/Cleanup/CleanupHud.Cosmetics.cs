@@ -65,6 +65,18 @@ namespace SpaceJunkCleaner
             ShowTab(Tab.Wardrobe);
         }
 
+        /// <summary>고른 칸을 비운다. 프리셋을 입으면 이름·상태 글이 실제 착용 외형을 따른다(AND-T34).</summary>
+        public void ClearWardrobeSelection() => wardrobeSelected = null;
+
+        /// <summary>다른 진행을 불러왔다(초기화·계정 전환). 변경 번호가 우연히 같아도 다음 갱신에서 외형 탭을 다시 그린다.</summary>
+        public void ForgetWardrobeDrawn()
+        {
+            wardrobeSelected = null;
+            wardrobeDrawn = (-1, 0, 0, null);
+            cosmeticPresetsDrawn = (-1, 0, 0, false, 0);
+            wardrobeWalletDrawn = -1;
+        }
+
         private void OpenedWardrobe()
         {
             wardrobeNew = false;

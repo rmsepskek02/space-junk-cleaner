@@ -205,7 +205,8 @@ namespace SpaceJunkCleaner
                 cutterSweptFrame = Time.frameCount;
                 if (effects.HasCutterArt)
                 {
-                    effects.PlayCutter(robot.position, robot.up, CutterColor, 0.24f);
+                    bool full = run.TraitTier(weapon) >= 5;
+                    effects.PlayCutter(robot.position, robot.up, CutterColor, full ? 0.36f : 0.24f, full);
                     return;
                 }
                 cutterFlash.transform.position = robot.position;

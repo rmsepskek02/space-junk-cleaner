@@ -49,6 +49,7 @@ namespace SpaceJunkCleaner
             if (skipped)
                 Notify("없는 외형은 그대로 뒀어요", PresetNotice);
             ApplyCosmetics();
+            hud.ClearWardrobeSelection();
             SaveProgress(UtcNow());
             hud.Refresh(run);
         }

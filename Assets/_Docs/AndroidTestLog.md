@@ -434,3 +434,8 @@ Editor에서 규칙이 확인된 항목(W-03 Lv.5 넘는 합성, AND-001 ×1 강
 
 - B5·B6 통과. AND-T32·T33 해결. 게임 예외·크래시 0건.
 - 문서. [목적지 보스 전용 패턴 테스트](Test/2026-12/15/12-15-17-15-destination-boss-patterns-test.md)
+
+## 2026-12-24 KST — 설정 창 정보 구역 링크 연결 (브랜치 muse/settings-policy-links 4a938fa 개발 빌드, SM-N971N)
+
+- A4 통과. 정보 구역에 이용약관·개인정보처리방침 버튼이 잘림·겹침 없이 보이고 문의 줄은 없음. 각 버튼이 맞는 페이지를 브라우저로 열었고 뒤로 돌아오면 게임 정상, Unity logcat 새 Exception 없음. 지시된 SM-S901N은 연결돼 있지 않아 SM-N971N으로 확인함.
+- 문서. [설정 창 테스트](Test/2026-12/15/12-15-09-04-settings-window-test.md)

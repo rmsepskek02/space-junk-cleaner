@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="224" height="224" viewBox="0 0 224 224">
+<!-- 명왕성 대형 잔해 2: 금박 단열재 몸체가 비쳐 보이는 얼음 덩어리. -->
+<g stroke="#283349" stroke-width="9" stroke-linejoin="round"><path d="M34 78L84 30 152 34 194 88 188 156 134 194 62 184 28 134Z" fill="#a9d4f2"/><path d="M76 76L146 68 156 138 88 150Z" fill="#d9a441"/><path d="M80 100L150 92M84 126L154 116" fill="none" stroke="#8f6420" stroke-width="6"/><path d="M146 80L186 66" fill="none"/></g><g fill="none" stroke="#6f9fc4" stroke-width="6" stroke-linejoin="round"><path d="M84 30L76 76 28 134M152 34L146 68 194 88M156 138L188 156M88 150L62 184M88 150L134 194"/></g><path d="M50 84l26 -26M170 104l4 26" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
+</svg>

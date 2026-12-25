@@ -28,7 +28,7 @@ namespace SpaceJunkCleaner.Tests
             Assert.IsTrue(Run(Moon, 0).ResearchUnlocked(ResearchKind.Warp));
             Assert.IsFalse(Run(Moon, 0).ResearchUnlocked(ResearchKind.WarpRecord));
             Assert.IsTrue(Run(Moon, 1).ResearchUnlocked(ResearchKind.WarpRecord));
-            Assert.AreEqual(12, CleanupResearch.MaxLevel(ResearchKind.Warp));
+            Assert.AreEqual(CleanupJourney.FinalChapter - 1, CleanupResearch.MaxLevel(ResearchKind.Warp), "마지막 여행 챕터까지.");
             Assert.AreEqual(10, CleanupResearch.MaxLevel(ResearchKind.WarpRecord));
             CollectionAssert.Contains(CleanupResearch.All, ResearchKind.Warp);
             CollectionAssert.Contains(CleanupResearch.All, ResearchKind.WarpRecord);
@@ -44,7 +44,7 @@ namespace SpaceJunkCleaner.Tests
             Assert.AreEqual(4, Run(Moon, 12).MaxWarpChapter, "역대 보스 기록 + 1을 넘었다.");
             Assert.AreEqual(4, Run(Moon + 4, 12).MaxWarpChapter, "4챕터 보스 전인데 5챕터가 열렸다.");
             Assert.AreEqual(5, Run(Moon + 5, 12).MaxWarpChapter);
-            Assert.AreEqual(13, Run(CleanupJourney.FinalStage + 30, 12).MaxWarpChapter, "순찰 안으로 건너뛰었다.");
+            Assert.AreEqual(CleanupJourney.FinalChapter, Run(CleanupJourney.FinalStage + 30, CleanupJourney.FinalChapter - 1).MaxWarpChapter, "순찰 안으로 건너뛰었다.");
         }
 
         [Test]

@@ -39,6 +39,7 @@ namespace SpaceJunkCleaner
             settleFrom = run.Info.Name;
             settleCredited = run.CreditedScrap;
             settleBest = run.BestStage;
+            settleJourney = run.JourneyBest;
             settleLevels = CleanupOffline.Levels(run);
             settleNow = now;
             settleCapped = elapsed > run.Research.OfflineCapSeconds;
@@ -70,7 +71,7 @@ namespace SpaceJunkCleaner
             run.ConsumeBoost(settleBoostOverflow);
             settleBoostOverflow = 0d;
             SaveProgress(settleNow);
-            NoteJourney(settleBest);
+            NoteJourney(settleJourney);
             NoteCosmetics(settleBest);
             bool spent = result.AcquiredWeapons != 0 || result.UpgradeScrap > 0d || result.Draws > 0 || result.Merges > 0;
             if (result.Debris > 0 || result.StagesCleared > 0 || result.BossFails > 0 || spent)

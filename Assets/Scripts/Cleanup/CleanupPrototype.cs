@@ -90,6 +90,8 @@ namespace SpaceJunkCleaner
         private CleanupBossView twinView;
         private Vector2Int bossViewCell;
         private Vector2Int twinViewCell;
+        // 언 보조 무기 표시(명왕성 보스).
+        private SpriteRenderer frost;
         private bool chargeShown;
         private float bossTime;
         private int volley;
@@ -373,6 +375,9 @@ namespace SpaceJunkCleaner
                         return;
                 }
             }
+
+            shots.FrozenSlot = bossEngaged && bossFight != null && grid.HasBoss ? bossFight.FrozenSlot : 0;
+            UpdateFrostView();
 
             switch (phase)
             {

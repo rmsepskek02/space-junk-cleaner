@@ -72,10 +72,10 @@ namespace SpaceJunkCleaner
             {
                 (10L, 0, 5, (string)null), (50L, 5, 10, "보스 사냥꾼"), (200L, 10, 20, null), (1_000L, 30, 40, "보스 천적"),
             });
-            Series(list, "chapter", "보스·여정", n => $"챕터 {n} 도달", run => Math.Min(CleanupJourney.FinalChapter, (run.BestStage - 1) / CleanupStage.StagesPerChapter + 1), new[]
+            Series(list, "chapter", "보스·여정", n => $"챕터 {n} 도달", run => Math.Min(CleanupJourney.FinalChapter, (run.JourneyBest - 1) / CleanupStage.StagesPerChapter + 1), new[]
             {
                 ((long)CleanupJourney.FirstDestinationChapter, 5, 10, "달 착륙"), (8L, 10, 10, (string)null),
-                ((long)CleanupJourney.FinalChapter, 20, 20, "해왕성 도달"),
+                ((long)CleanupJourney.LastPatrolChapter, 20, 20, "해왕성 도달"),
             });
             Series(list, "patrol", "보스·여정", n => $"순찰 {n}바퀴 완주", PatrolLaps, new[]
             {

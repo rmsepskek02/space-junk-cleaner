@@ -149,10 +149,15 @@ namespace SpaceJunkCleaner
             }
             if (bossView && bossFight != null && bossEngaged && grid.HasBoss)
             {
-                // 충전 끊기와 분열(오프라인은 사격 뒤 같은 함수).
+                // 충전 끊기, 빙결 풀기, 분열(오프라인은 사격 뒤 같은 함수).
                 if (bossFight.ChargeHit(grid, bossTime))
                 {
                     hud.ShowStrip($"충전 차단! {CleanupBoss.ChargeBrokenSeconds:0}초 동안 피해 2배", mint);
+                    CleanupAudio.Play(Sfx.ShieldDown);
+                }
+                if (bossFight.ThawHit(grid))
+                {
+                    hud.ShowStrip("해빙! 무기가 다시 움직여요", mint);
                     CleanupAudio.Play(Sfx.ShieldDown);
                 }
                 if (bossFight.TrySplit(grid))

@@ -178,8 +178,9 @@ namespace SpaceJunkCleaner
                     }
                     grid = CleanupStage.Build(run.Stage + 1);
                     int bestBefore = run.BestStage;
+                    int journeyBefore = run.JourneyBest;
                     run.AdvanceStage(grid.Remaining);
-                    NoteJourney(bestBefore);
+                    NoteJourney(journeyBefore);
                     NoteLap(bestBefore);
                     NoteCosmetics(bestBefore);
                     break;

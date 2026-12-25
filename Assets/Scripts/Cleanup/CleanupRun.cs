@@ -69,6 +69,10 @@ namespace SpaceJunkCleaner
             RunChips = Math.Max(0, saved?.runChips ?? 0);
             AutoUpgradeOn = saved?.autoUpgradeOn ?? false;
             BestStage = Math.Max(Stage, saved?.BestIndex ?? 1);
+            JourneyBest = CleanupJourney.IsPatrol(BestStage)
+                ? CleanupJourney.JourneyBest(saved.bestStage, saved.bestPatrolStage) : BestStage;
+            if (!CleanupJourney.IsPatrol(Stage))
+                JourneyBest = Math.Max(JourneyBest, Stage);
             Returns = Math.Max(0, saved?.returns ?? 0);
             Farming = saved?.farming ?? false;
             UpgradedSinceFail = saved?.upgradedSinceFail ?? false;
@@ -237,7 +241,7 @@ namespace SpaceJunkCleaner
         public int WarpChapter { get; private set; }
 
         /// <summary>귀환 뒤 고를 수 있는 가장 먼 출발 챕터(워프 연구가 없으면 1).</summary>
-        public int MaxWarpChapter => CleanupWarp.MaxChapter(Research, BestStage);
+        public int MaxWarpChapter => CleanupWarp.MaxChapter(Research, JourneyBest);
 
         /// <summary>귀환 확인 창의 기본 출발 챕터. 마지막에 고른 값, 처음이거나 넘으면 가장 먼 곳.</summary>
         public int DefaultWarpChapter => WarpChapter <= 0 ? MaxWarpChapter : Math.Min(WarpChapter, MaxWarpChapter);
@@ -470,6 +474,10 @@ namespace SpaceJunkCleaner
         public int RunChips { get; private set; }
         public bool AutoUpgradeOn { get; private set; }
         public int BestStage { get; private set; }
+        /// <summary>
+        /// 여행(순찰 제외) 최고 스테이지. 여정을 마치면 FinalStage + 1. 순찰 기록이 있어도 뒤에 늘어난 챕터는 직접 깨야 오른다.
+        /// </summary>
+        public int JourneyBest { get; private set; }
         public int Returns { get; private set; }
         public bool CanReturn => RunChips >= CleanupResearch.ReturnThreshold;
         /// <summary>보스에 실패해 그 챕터의 N-1~N-4를 반복 청소하는 중.</summary>
@@ -562,7 +570,7 @@ namespace SpaceJunkCleaner
             ResearchKind.WarpRecord => Research.Level(ResearchKind.Warp) > 0,
             // 목적지 약점(12-15): 그 패턴 보스를 처음 만난 뒤(보스 스테이지에 이른 뒤).
             _ when CleanupResearch.IsPatternWeakness(kind) => CleanupBoss.FirstChapter(CleanupResearch.WeaknessPattern(kind)) is int chapter
-                && chapter > 0 && BestStage >= chapter * CleanupStage.StagesPerChapter,
+                && chapter > 0 && JourneyBest >= chapter * CleanupStage.StagesPerChapter,
             _ => true
         };
 
@@ -704,7 +712,7 @@ namespace SpaceJunkCleaner
             }
             if (chip)
             {
-                int chips = Math.Max(1, Info.Chapter);
+                int chips = Math.Max(1, Info.RewardChapter);
                 GrantRunChips(chips);
                 CrateChips += chips;
                 return new SpecialPayout(first, 0, chips, 0);
@@ -773,6 +781,9 @@ namespace SpaceJunkCleaner
             EnterStage(Stage + 1);
             int bestBefore = BestStage;
             BestStage = Math.Max(BestStage, Stage);
+            // 순찰을 이어 가는 동안에는 여행 기록이 오르지 않는다(늘어난 챕터는 다음 귀환 뒤에 지난다).
+            if (Stage <= CleanupJourney.FinalStage + 1)
+                JourneyBest = Math.Max(JourneyBest, Stage);
             // 순찰 바퀴를 처음 완주하면 2바퀴 완주부터 칩(이번 회차)·부품을 더 준다. 1바퀴 완주 보상은 오라 외형이다.
             foreach (int lap in CleanupJourney.LapsCompleted(bestBefore, BestStage))
                 if (lap >= 2)

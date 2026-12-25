@@ -77,6 +77,34 @@ namespace SpaceJunkCleaner.Tests
         }
 
         [UnityTest]
+        public IEnumerator PlutoDrillerFreezesAWeaponUntilIceBreaks()
+        {
+            yield return Start(70, 10);
+            var prototype = Object.FindFirstObjectByType<CleanupPrototype>();
+            var hud = Field<CleanupHud>(prototype, "hud");
+            // 보조 무기가 있어야 언다. 피해가 약해 싸움 길이를 바꾸지 않는 1레벨 하나를 끼운다.
+            var auxiliary = Field<CleanupWeapon[]>(prototype.QaRun, "auxiliary");
+            auxiliary[0] = CleanupWeapon.Focused;
+            yield return WaitBossTime(prototype, 0.01f);
+            StringAssert.StartsWith("빙결:", hud.ExplainText);
+            auxiliary[0] = CleanupWeapon.Focused;
+            yield return WaitBossTime(prototype, CleanupBoss.FreezeFirst + 0.05f);
+            var fight = Field<CleanupBossFight>(prototype, "bossFight");
+            Assert.AreEqual(1, fight.FrozenSlot, "보조 무기 칸이 얼지 않았다.");
+            yield return null;
+            yield return null;
+            Assert.IsTrue(Field<SpriteRenderer>(prototype, "frost").enabled, "언 표시가 보이지 않는다.");
+            AssertViewsMatch(prototype, "얼음 조각이 떨어진 뒤");
+            float until = Time.realtimeSinceStartup + 20f;
+            while (fight.FrozenSlot != 0 && Time.realtimeSinceStartup < until)
+                yield return null;
+            Assert.AreEqual(0, fight.FrozenSlot, "풀리지 않았다.");
+            yield return null;
+            yield return null;
+            Assert.IsFalse(Field<SpriteRenderer>(prototype, "frost").enabled, "풀렸는데 언 표시가 남았다.");
+        }
+
+        [UnityTest]
         public IEnumerator VenusModuleReflectsFragments()
         {
             yield return Start(25, 8);

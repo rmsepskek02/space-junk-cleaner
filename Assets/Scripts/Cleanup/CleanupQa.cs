@@ -12,7 +12,7 @@ namespace SpaceJunkCleaner
         public static bool? EnabledOverride;
         public static bool Enabled => EnabledOverride ?? UnityEngine.Debug.isDebugBuild;
 
-        /// <summary>스테이지 이동 버튼. 지구 주변 1-1, 달~해왕성 첫 스테이지, 순찰 1·2바퀴 첫 스테이지.</summary>
+        /// <summary>스테이지 이동 버튼. 지구 주변 1-1, 달부터 마지막 여행 챕터까지 첫 스테이지, 순찰 1·2바퀴 첫 스테이지.</summary>
         public static int[] Destinations()
         {
             int count = CleanupJourney.FinalChapter - CleanupJourney.FirstDestinationChapter + 1;
@@ -42,7 +42,10 @@ namespace SpaceJunkCleaner
         {
             stage = Math.Max(1, stage);
             data.StageIndex = stage;
-            data.BestIndex = Math.Max(data.BestIndex, stage);
+            // 순찰 기록이 있는 저장에서 새 여행 챕터로 가도 그 챕터까지만 간 것으로 적는다.
+            int patrol = Math.Max(data.bestPatrolStage, CleanupJourney.PatrolStep(stage));
+            data.bestStage = Math.Max(CleanupJourney.JourneyBest(data.bestStage, data.bestPatrolStage), Math.Min(stage, CleanupJourney.FinalStage + 1));
+            data.bestPatrolStage = patrol;
             data.layoutVersion = CleanupChapter.LatestLayout(CleanupStage.ChapterOf(stage));
             data.RunClearedIndex = stage - 1;
             data.farming = false;

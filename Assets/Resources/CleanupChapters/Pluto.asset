@@ -1,0 +1,80 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e32ad118349e4d7f8f7fc258af451af4, type: 3}
+  m_Name: Pluto
+  m_EditorClassIdentifier:
+  chapter: 14
+  layoutVersion: 1
+  displayName: 명왕성
+  stages:
+  - backdrop: {fileID: 21300000, guid: e38d0a9f412145b9ac749313fe64d525, type: 3}
+    backdropHeight: 0.5
+    backdropOffset: {x: 0.17, y: 0.12}
+    heavyDebris: {fileID: 0}
+    debris:
+      weights: {x: 4, y: 4, z: 2}
+      firstRow: 2
+      rowSpacing: 6
+      adjacentFuel: 0
+      startWithCrate: 0
+  - backdrop: {fileID: 21300000, guid: e38d0a9f412145b9ac749313fe64d525, type: 3}
+    backdropHeight: 0.85
+    backdropOffset: {x: -0.13, y: 0.05}
+    heavyDebris: {fileID: 21300000, guid: 8475f21540d4478d9a731d536890f7b3, type: 3}
+    debris:
+      weights: {x: 3, y: 4, z: 3}
+      firstRow: 3
+      rowSpacing: 5
+      adjacentFuel: 0
+      startWithCrate: 0
+  - backdrop: {fileID: 21300000, guid: 51ff0817a7d143519c476be00d3cddf3, type: 3}
+    backdropHeight: 1.3
+    backdropOffset: {x: 0, y: 0.1}
+    heavyDebris: {fileID: 21300000, guid: dd2bed69fff749d48ad860232ceee4db, type: 3}
+    debris:
+      weights: {x: 3, y: 3, z: 4}
+      firstRow: 3
+      rowSpacing: 5
+      adjacentFuel: 1
+      startWithCrate: 0
+  - backdrop: {fileID: 21300000, guid: 66012678f3184d1b93f34cc7c75d2103, type: 3}
+    backdropHeight: 1.35
+    backdropOffset: {x: 0.12, y: 0.15}
+    heavyDebris: {fileID: 21300000, guid: 8475f21540d4478d9a731d536890f7b3, type: 3}
+    debris:
+      weights: {x: 3, y: 3, z: 4}
+      firstRow: 4
+      rowSpacing: 5
+      adjacentFuel: 0
+      startWithCrate: 1
+  - backdrop: {fileID: 21300000, guid: 66012678f3184d1b93f34cc7c75d2103, type: 3}
+    backdropHeight: 1.45
+    backdropOffset: {x: -0.2, y: 0.2}
+    heavyDebris: {fileID: 21300000, guid: dd2bed69fff749d48ad860232ceee4db, type: 3}
+    debris:
+      weights: {x: 2, y: 3, z: 5}
+      firstRow: 4
+      rowSpacing: 5
+      adjacentFuel: 0
+      startWithCrate: 0
+    boss:
+      displayName: 빙결 시추기
+      pattern: 11
+      hasSecondPattern: 0
+      secondPattern: 0
+      healthScale: 1.3
+      body: {fileID: 21300000, guid: a74ace3554c142d3a66eadd8586315fc, type: 3}
+      drill: {fileID: 0}
+      fragment: {fileID: 21300000, guid: 9aec1a1714534bb79ff5a1914a63dc5c, type: 3}
+      minimumFragments: 0
+      maximumFragments: 0
+      fragmentKind: 2

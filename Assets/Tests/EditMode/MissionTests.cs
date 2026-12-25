@@ -13,13 +13,13 @@ namespace SpaceJunkCleaner.Tests
             Views(run).Where(v => !v.Repeat && v.Index >= CleanupMissions.FirstDestinationGuide).ToArray();
 
         [Test]
-        public void DestinationGuidesCoverMoonToNeptune()
+        public void DestinationGuidesCoverMoonToPluto()
         {
-            Assert.AreEqual(CleanupMissions.FirstDestinationGuide + 10, CleanupMissions.GuideCount);
+            Assert.AreEqual(CleanupMissions.FirstDestinationGuide + 11, CleanupMissions.GuideCount);
             Assert.LessOrEqual(CleanupMissions.GuideCount, 31, "받은 안내 임무 비트는 int에 들어가야 한다.");
             CleanupRun run = TestRuns.Run(CleanupJourney.FinalStage + 1);
             MissionView[] views = Destination(run);
-            Assert.AreEqual(10, views.Length);
+            Assert.AreEqual(11, views.Length);
             Assert.IsTrue(views.All(v => v.State == MissionState.Claimable));
             MissionView moon = views.Single(v => v.Index == CleanupMissions.FirstDestinationGuide);
             Assert.AreEqual("고장 난 달 채굴기 격파 (4-5)", moon.Title);
@@ -28,6 +28,7 @@ namespace SpaceJunkCleaner.Tests
             MissionView neptune = views.Single(v => v.Index == CleanupMissions.FirstDestinationGuide + 9);
             Assert.AreEqual("외곽 관측 기지 코어 격파 (13-5)", neptune.Title);
             Assert.AreEqual(26, neptune.Amount);
+            Assert.AreEqual("빙결 시추기 격파 (14-5)", views.Single(v => v.Index == CleanupMissions.FirstDestinationGuide + 10).Title);
         }
 
         [Test]

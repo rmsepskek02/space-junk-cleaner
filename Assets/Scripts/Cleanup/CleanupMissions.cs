@@ -101,7 +101,7 @@ namespace SpaceJunkCleaner
             new("화물선 잔해 격파", run => run.Missions.Stat(MissionStat.CargoKills), 1, MissionReward.Chips, 6),
         };
 
-        /// <summary>기본 안내 임무 뒤에 목적지(달~해왕성) 보스 첫 격파 임무를 붙인다. 보상은 칩, 챕터 번호 × 2.</summary>
+        /// <summary>기본 안내 임무 뒤에 목적지(달부터 마지막 여행 챕터까지) 보스 첫 격파 임무를 붙인다. 보상은 칩, 챕터 번호 × 2.</summary>
         private static Guide[] BuildGuides()
         {
             var list = new List<Guide>(BaseGuides);
@@ -110,7 +110,7 @@ namespace SpaceJunkCleaner
                 int bossStage = chapter * CleanupStage.StagesPerChapter;
                 var info = new StageInfo(bossStage);
                 string boss = info.Boss?.displayName ?? info.ChapterName;
-                list.Add(new Guide($"{boss} 격파 ({info.Name})", run => run.BestStage > bossStage ? 1 : 0, 1,
+                list.Add(new Guide($"{boss} 격파 ({info.Name})", run => run.JourneyBest > bossStage ? 1 : 0, 1,
                     MissionReward.Chips, chapter * 2));
             }
             return list.ToArray();
@@ -126,10 +126,10 @@ namespace SpaceJunkCleaner
             if (GuideClaimed(index) || GuideView(run, index).State == MissionState.Claimable)
                 return true;
             int chapter = CleanupJourney.FirstDestinationChapter + index - FirstDestinationGuide;
-            return CleanupStage.ChapterOf(run.BestStage) >= chapter;
+            return CleanupStage.ChapterOf(run.JourneyBest) >= chapter;
         }
 
-        /// <summary>순찰 보스 반복 임무는 해왕성을 넘은 뒤에만 보인다.</summary>
+        /// <summary>순찰 보스 반복 임무는 순찰에 들어간 뒤에만 보인다.</summary>
         private static bool RepeatVisible(CleanupRun run, int kind) =>
             kind != PatrolRepeat || CleanupJourney.IsPatrol(run.BestStage);
 

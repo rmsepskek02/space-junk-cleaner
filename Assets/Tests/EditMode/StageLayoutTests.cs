@@ -64,7 +64,7 @@ namespace SpaceJunkCleaner.Tests
         /// 배치만의 지문(좌표, 종류, 특수 잔해, 보스). 체력·보상은 밸런싱으로 바뀌므로 넣지 않는다.
         /// 의도하지 않은 배치 변경을 잡는다. 배치를 일부러 바꿨다면 새 배치 버전을 만들고 이 표에 줄을 더한다.
         /// </summary>
-        private static string Fingerprint(int stage, int layoutVersion)
+        internal static string Fingerprint(int stage, int layoutVersion)
         {
             CleanupGrid grid = CleanupStage.Build(stage, layoutVersion);
             var text = new StringBuilder($"{grid.Width}x{grid.Height} boss={grid.HasBoss}@{grid.BossCenter}\n");

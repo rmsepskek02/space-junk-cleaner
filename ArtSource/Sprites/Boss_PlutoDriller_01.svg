@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="768" height="768" viewBox="0 0 768 768">
+<!-- 보스 14: 빙결 시추기. 3×3칸, 피벗 중앙. 냉매 탱크 두 개, 서리 낀 몸체, 아래 얼음 시추 날, 위 냉각 팬. 코어 빛은 코드에서 그린다. -->
+<defs><linearGradient id="b" x2="0" y2="1"><stop stop-color="#e6ddd2"/><stop offset="1" stop-color="#8d8390"/></linearGradient><linearGradient id="k" x2="1"><stop stop-color="#3f93cc"/><stop offset=".45" stop-color="#a9e2ff"/><stop offset="1" stop-color="#2b6ea6"/></linearGradient><linearGradient id="i" x2="0" y2="1"><stop stop-color="#e9f8ff"/><stop offset="1" stop-color="#7cc3ee"/></linearGradient></defs>
+<g stroke="#111a24" stroke-width="12" stroke-linejoin="round">
+<path d="M170 236 Q230 190 280 214 M598 236 Q538 190 488 214" fill="none" stroke-width="30"/><path d="M170 236 Q230 190 280 214 M598 236 Q538 190 488 214" fill="none" stroke="#c98a45" stroke-width="12"/>
+<rect x="56" y="226" width="128" height="312" rx="60" fill="url(#k)"/><rect x="584" y="226" width="128" height="312" rx="60" fill="url(#k)"/>
+<path d="M56 330H184M56 440H184M584 330H712M584 440H712" stroke-width="16"/>
+<path d="M296 92H472L500 168H268Z" fill="#55606e"/><ellipse cx="384" cy="92" rx="96" ry="34" fill="#2a3a4c"/><path d="M300 92H468M384 62V122" fill="none" stroke="#9fb3c4" stroke-width="10"/>
+<path d="M222 168H546L606 262V500L540 590H228L162 500V262Z" fill="url(#b)"/>
+<path d="M286 590H482L456 646H312Z" fill="#55606e"/><path d="M312 646H456L384 748Z" fill="url(#i)"/><path d="M336 680L424 662M356 708L412 696" fill="none" stroke-width="8"/>
+<circle cx="384" cy="384" r="102" fill="#2b6ea6"/><circle cx="384" cy="384" r="78" fill="#5a6d80"/><circle cx="384" cy="384" r="42" fill="#2a3a4c"/>
+</g>
+<g stroke="#111a24" stroke-width="8" stroke-linejoin="round" fill="url(#i)"><path d="M162 470 L188 556 206 500 232 622 256 540 276 590 L228 590 162 500Z"/><path d="M606 470 L584 548 562 508 540 612 514 548 496 590 L540 590 606 500Z"/><path d="M222 168 L546 168 536 196 512 182 494 222 468 186 440 206 410 184 380 214 350 186 322 204 296 184 272 224 250 184 232 198Z"/></g>
+<g fill="#e09a4a"><circle cx="236" cy="272" r="12"/><circle cx="532" cy="272" r="12"/></g>
+<g stroke="#ffffff" stroke-linecap="round" fill="none"><path d="M88 276V400M616 276V400" stroke-width="12" opacity=".8"/><path d="M196 288V440" stroke-width="10" opacity=".55"/></g>
+</svg>

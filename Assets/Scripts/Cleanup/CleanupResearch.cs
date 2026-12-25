@@ -18,7 +18,9 @@ namespace SpaceJunkCleaner
         Warp = 33, WarpRecord = 34,
         // 12-15 목적지 보스 전용 패턴 약점(패턴 순서). 그 패턴 보스를 처음 만난 뒤 열린다.
         BarrierBreak = 35, ReflectAbsorb = 36, Coolant = 37, FuseDelay = 38, GravityAnchor = 39,
-        TrackingAim = 40, SplitSuppress = 41, CoreJam = 42
+        TrackingAim = 40, SplitSuppress = 41, CoreJam = 42,
+        // 12-26 카이퍼대 보스 약점.
+        Deicer = 43
     }
 
     /// <summary>
@@ -28,15 +30,15 @@ namespace SpaceJunkCleaner
     /// </summary>
     internal sealed class CleanupResearch
     {
-        public const int Count = 43;
+        public const int Count = 44;
         /// <summary>무기 특화 연구가 시작하는 번호(보조 무기 번호를 더한다).</summary>
         public const int MasteryOffset = 9;
         /// <summary>무기 고유 특성 연구가 시작하는 번호(보조 무기 번호를 더한다).</summary>
         public const int TraitOffset = 23;
         /// <summary>특성 연구 단계별 가격(12-15 임시 값, 밸런싱에서 정한다). 단계 수 = 레벨 상한(4·5단계).</summary>
         private static readonly int[] TraitCosts = { 40, 120 };
-        /// <summary>워프 좌표 단계별 가격(12-15 임시 값). 단계 수 = 레벨 상한(12, 13챕터 출발).</summary>
-        private static readonly int[] WarpCosts = { 20, 40, 70, 110, 160, 230, 320, 440, 600, 800, 1050, 1350 };
+        /// <summary>워프 좌표 단계별 가격(12-15 임시 값, 14챕터부터는 카이퍼대 임시 값). 단계 수 = 레벨 상한(마지막 여행 챕터 출발).</summary>
+        private static readonly int[] WarpCosts = { 20, 40, 70, 110, 160, 230, 320, 440, 600, 800, 1050, 1350, 1700 };
         /// <summary>좌표 기록 장치 단계별 가격(12-15 임시 값). 뒤 단계일수록 비싸다.</summary>
         private static readonly int[] WarpRecordCosts = { 30, 60, 100, 150, 220, 300, 400, 550, 750, 1000 };
         /// <summary>좌표 기록 장치 한 단계마다 돌려받는 비율.</summary>
@@ -82,6 +84,7 @@ namespace SpaceJunkCleaner
             ResearchKind.BossTime, ResearchKind.ShieldBreak, ResearchKind.DroneJam, ResearchKind.FragmentGuard,
             ResearchKind.BarrierBreak, ResearchKind.ReflectAbsorb, ResearchKind.Coolant, ResearchKind.FuseDelay,
             ResearchKind.GravityAnchor, ResearchKind.TrackingAim, ResearchKind.SplitSuppress, ResearchKind.CoreJam,
+            ResearchKind.Deicer,
             ResearchKind.AutoUpgrade, ResearchKind.LongSettle, ResearchKind.Thruster
         };
 
@@ -95,7 +98,7 @@ namespace SpaceJunkCleaner
         public static CleanupWeapon TraitWeapon(ResearchKind kind) => (CleanupWeapon)((int)kind - TraitOffset);
         public static ResearchKind TraitOf(CleanupWeapon weapon) => (ResearchKind)((int)weapon + TraitOffset);
         /// <summary>목적지 보스 전용 패턴의 약점 연구인가(12-15).</summary>
-        public static bool IsPatternWeakness(ResearchKind kind) => kind >= ResearchKind.BarrierBreak && kind <= ResearchKind.CoreJam;
+        public static bool IsPatternWeakness(ResearchKind kind) => kind >= ResearchKind.BarrierBreak && kind <= ResearchKind.Deicer;
         /// <summary>약점 연구가 대응하는 패턴(새 패턴 순서와 같다).</summary>
         public static BossKind WeaknessPattern(ResearchKind kind) => (BossKind)((int)kind - (int)ResearchKind.BarrierBreak + (int)BossKind.Barrier);
         /// <summary>목적지 약점 연구 단계 수(Lv.2까지).</summary>
@@ -132,6 +135,7 @@ namespace SpaceJunkCleaner
             ResearchKind.TrackingAim => "추적 조준",
             ResearchKind.SplitSuppress => "분열 억제",
             ResearchKind.CoreJam => "핵 교란",
+            ResearchKind.Deicer => "해빙 장치",
             _ => "자동 강화 장치"
         };
 
@@ -164,7 +168,7 @@ namespace SpaceJunkCleaner
         };
 
         /// <summary>스테이지를 처음 깰 때 적립하는 칩. 일반 = 챕터 번호, 5번째(보스) = 챕터 번호 × 3.</summary>
-        public static int ChipsFor(StageInfo stage) => stage.IsBossStage ? stage.Chapter * 3 : stage.Chapter;
+        public static int ChipsFor(StageInfo stage) => stage.IsBossStage ? stage.RewardChapter * 3 : stage.RewardChapter;
 
         public int Level(ResearchKind kind) => levels[(int)kind];
         public int[] Levels => (int[])levels.Clone();
@@ -239,6 +243,8 @@ namespace SpaceJunkCleaner
         public double SplitHealthScale => 1d - 0.15d * levels[(int)ResearchKind.SplitSuppress];
         /// <summary>충전을 끊는 데 필요한 피해 배율. 핵 교란 한 레벨마다 −25%.</summary>
         public double CoreBreakScale => 1d - 0.25d * levels[(int)ResearchKind.CoreJam];
+        /// <summary>보조 무기가 어는 시간 배율. 해빙 장치 한 레벨마다 −25%.</summary>
+        public double FreezeScale => 1d - 0.25d * levels[(int)ResearchKind.Deicer];
 
         /// <summary>보조 무기 특화 피해 배율(기본 레이저는 1).</summary>
         public double WeaponMultiplier(CleanupWeapon weapon) =>
@@ -314,6 +320,7 @@ namespace SpaceJunkCleaner
                 ResearchKind.TrackingAim => Step("목성 보스 이동 속도", SwaySpeedScale, -0.25d, maxed),
                 ResearchKind.SplitSuppress => Step("작은 보스 체력", SplitHealthScale, -0.15d, maxed),
                 ResearchKind.CoreJam => Step("충전 끊기 필요 피해", CoreBreakScale, -0.25d, maxed),
+                ResearchKind.Deicer => Step("명왕성 무기 어는 시간", FreezeScale, -0.25d, maxed),
                 ResearchKind.LongSettle => maxed ? $"오프라인 정산 최대 {Duration(OfflineCapSeconds)}(최대)" :
                     $"오프라인 정산 최대 {Duration(OfflineCapSeconds)} → {Duration(OfflineCapSeconds + SettlePerLevel)}",
                 _ => maxed ? "가장 싼 강화부터 자동 구매" : "가장 싼 강화부터 자동 구매(켜기/끄기)"

@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="224" height="224" viewBox="0 0 224 224">
+<!-- 명왕성 대형 잔해 1: 얼음에 갇힌 탐사선 접시 안테나. -->
+<g stroke="#283349" stroke-width="9" stroke-linejoin="round"><path d="M42 92Q104 20 178 62Q150 138 72 142Q46 128 42 92Z" fill="#e4e0d6"/><path d="M42 92Q104 98 178 62" fill="none" stroke="#a89c8c" stroke-width="6"/><path d="M110 92L142 28" fill="none"/><circle cx="144" cy="26" r="9" fill="#e09a4a"/><path d="M28 146L70 108 120 126 168 98 198 138 184 184 116 202 48 188Z" fill="#a9d4f2" fill-opacity=".9"/><path d="M70 108L86 156 48 188M120 126L86 156 116 202M120 126L156 158 184 184M168 98L156 158" fill="none" stroke="#6f9fc4" stroke-width="6"/></g><path d="M46 146l22 -20M132 134l26 -16" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
+</svg>

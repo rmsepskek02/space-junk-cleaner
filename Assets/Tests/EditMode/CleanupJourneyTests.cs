@@ -6,30 +6,29 @@ namespace SpaceJunkCleaner.Tests
     internal sealed class CleanupJourneyTests
     {
         [Test]
-        public void FinalStageIsNeptuneBoss()
+        public void FinalStageIsTheLastKuiperBoss()
         {
-            Assert.AreEqual(65, CleanupJourney.FinalStage);
+            Assert.AreEqual(70, CleanupJourney.FinalStage);
             var info = new StageInfo(CleanupJourney.FinalStage);
             Assert.IsTrue(info.IsBossStage);
-            Assert.AreEqual("해왕성", info.ChapterName);
+            Assert.AreEqual("명왕성", info.ChapterName);
         }
 
-        [TestCase(65, 66, true)]
-        [TestCase(40, 70, true)]
-        [TestCase(64, 65, false)]
-        [TestCase(66, 67, false)]
-        [TestCase(66, 66, false)]
-        public void OpensOnlyWhenBestStageFirstPassesNeptune(int before, int after, bool expected)
+        [TestCase(0, 1, true)]
+        [TestCase(-25, 1, true)]
+        [TestCase(-1, 0, false)]
+        [TestCase(1, 1, false)]
+        public void OpensOnlyWhenJourneyFirstPassesTheLastBoss(int before, int after, bool expected)
         {
-            Assert.AreEqual(expected, CleanupJourney.Completed(before, after));
+            Assert.AreEqual(expected, CleanupJourney.Completed(CleanupJourney.FinalStage + before, CleanupJourney.FinalStage + after));
         }
 
         [Test]
-        public void StopsFollowTheLaunchRoute()
+        public void StopsFollowTheRoute()
         {
             CollectionAssert.AreEqual(new[]
             {
-                "지구 주변", "달", "금성", "수성", "화성", "소행성대", "목성", "토성 고리", "토성 관측 구역", "천왕성", "해왕성"
+                "지구 주변", "달", "금성", "수성", "화성", "소행성대", "목성", "토성 고리", "토성 관측 구역", "천왕성", "해왕성", "명왕성"
             }, CleanupJourney.Stops());
         }
 
@@ -38,17 +37,17 @@ namespace SpaceJunkCleaner.Tests
         {
             int final = CleanupJourney.FinalStage;
             CleanupRun first = TestRuns.Run(final);
-            int before = first.BestStage;
+            int before = first.JourneyBest;
             first.AdvanceStage(CleanupStage.Build(final + 1).Remaining);
-            Assert.IsTrue(CleanupJourney.Completed(before, first.BestStage), "처음 넘을 때 열리지 않는다.");
+            Assert.IsTrue(CleanupJourney.Completed(before, first.JourneyBest), "처음 넘을 때 열리지 않는다.");
 
-            // 귀환 뒤 다시 해왕성까지 온 회차. 최고 스테이지는 귀환해도 남는다.
+            // 귀환 뒤 다시 마지막 보스까지 온 회차. 최고 스테이지는 귀환해도 남는다.
             CleanupSaveData again = TestRuns.Save(final, runCleared: final - 1);
             again.BestIndex = final + 7;
             CleanupRun second = new(again, 10);
-            before = second.BestStage;
+            before = second.JourneyBest;
             second.AdvanceStage(CleanupStage.Build(final + 1).Remaining);
-            Assert.IsFalse(CleanupJourney.Completed(before, second.BestStage), "다시 깼는데 또 열린다.");
+            Assert.IsFalse(CleanupJourney.Completed(before, second.JourneyBest), "다시 깼는데 또 열린다.");
         }
     }
 }

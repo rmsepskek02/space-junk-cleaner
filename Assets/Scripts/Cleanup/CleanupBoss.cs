@@ -12,7 +12,9 @@ namespace SpaceJunkCleaner
     {
         Satellite = 0, Station = 1, Cargo = 2,
         // 12-15 목적지 보스 전용 패턴.
-        Barrier = 3, Reflect = 4, Rampage = 5, TimeBomb = 6, Gravity = 7, Sway = 8, Split = 9, Charge = 10
+        Barrier = 3, Reflect = 4, Rampage = 5, TimeBomb = 6, Gravity = 7, Sway = 8, Split = 9, Charge = 10,
+        // 12-26 카이퍼대. 명왕성(빙결).
+        Freeze = 11
     }
 
     /// <summary>
@@ -73,6 +75,12 @@ namespace SpaceJunkCleaner
         public const double ChargeBrokenDamage = 2d;
         public const double ChargeHeal = 0.1d;
         public const int ChargeFragments = 3;
+        /// <summary>빙결(명왕성, 12-26 임시 값): 5초에 처음, 10초마다 장착한 보조 무기 한 칸을 최대 8초 얼리고(해빙 장치로 줄어든다)
+        /// 공격 자리에 얼음 조각 하나(대형 파편 체력의 2배)를 놓는다. 얼음 조각을 부수면 바로 풀린다.</summary>
+        public const float FreezeFirst = 5f;
+        public const float FreezePeriod = 10f;
+        public const float FreezeDuration = 8f;
+        public const double IceHealth = 2d;
 
         private static readonly Dictionary<BossKind, int> firstChapters = new();
 
@@ -119,6 +127,7 @@ namespace SpaceJunkCleaner
             BossKind.Sway => "좌우로 움직여요",
             BossKind.Split => "절반에서 둘로 나뉘어요",
             BossKind.Charge => "충전을 끊으세요",
+            BossKind.Freeze => "얼음 조각을 부숴요",
             _ => "파편 주의"
         };
 
@@ -133,6 +142,7 @@ namespace SpaceJunkCleaner
             BossKind.Sway => "좌우 이동: 보스가 옆으로 움직여요. 멀리 닿는 무기가 유리해요",
             BossKind.Split => "분열: 체력 절반에서 작은 보스 둘로 나뉘어요. 둘 다 부숴야 이겨요",
             BossKind.Charge => "충전 공격: 핵이 빛날 때 세게 때려 끊어요. 못 끊으면 회복해요",
+            BossKind.Freeze => "빙결: 보조 무기 한 칸을 얼려요. 함께 떨어진 얼음 조각을 부수면 바로 풀려요",
             _ => null
         };
 
@@ -152,7 +162,7 @@ namespace SpaceJunkCleaner
             BossKind.Cargo => 0.85d,
             BossKind.Barrier or BossKind.Reflect or BossKind.Rampage => 0.9d,
             BossKind.TimeBomb or BossKind.Gravity or BossKind.Sway => 0.9d,
-            BossKind.Split or BossKind.Charge => 0.9d,
+            BossKind.Split or BossKind.Charge or BossKind.Freeze => 0.9d,
             _ => 1d
         };
 
@@ -378,6 +388,29 @@ namespace SpaceJunkCleaner
                 landed.Add(empty[i]);
             }
             return landed;
+        }
+
+        /// <summary>빙결 보스의 얼음 조각 하나를 빈 공격 자리에 놓는다(빈 자리를 하나 이상 남긴다). 놓았으면 true와 칸.</summary>
+        public static bool DropIce(CleanupGrid grid, StageInfo stage, ICollection<Vector2Int> forbidden, System.Random random,
+            out Vector2Int cell)
+        {
+            cell = default;
+            var empty = new List<Vector2Int>();
+            int ringOpen = 0;
+            foreach (Vector2Int next in AttackRing(grid))
+            {
+                if (!grid.IsEmpty(next))
+                    continue;
+                ringOpen++;
+                if (!forbidden.Contains(next))
+                    empty.Add(next);
+            }
+            if (empty.Count == 0 || ringOpen < 2)
+                return false;
+            cell = empty[random.Next(empty.Count)];
+            (double health, double reward) = CleanupStage.FragmentStats(CleanupBalance.DebrisKind.Heavy, stage);
+            grid.Add(cell, CleanupBalance.DebrisKind.Heavy, health * IceHealth, reward, special: DebrisSpecial.Ice);
+            return true;
         }
 
         /// <summary>보스 칸과 상하좌우로 맞닿은 격자 안 칸(공격 자리).</summary>

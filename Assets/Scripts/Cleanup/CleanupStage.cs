@@ -38,11 +38,16 @@ namespace SpaceJunkCleaner
             Width = CleanupStage.MapWidth;
             BossCenter = new Vector2Int(Width / 2, firstRow + Rows * rowSpacing + 2);
             Height = boss ? BossCenter.y + 4 : firstRow + Rows * rowSpacing + 1;
-            HealthMultiplier = System.Math.Pow(CleanupStage.HealthGrowth, Index - 1);
-            RewardMultiplier = System.Math.Pow(CleanupStage.RewardGrowth, Index - 1);
+            Level = CleanupJourney.Level(Index);
+            HealthMultiplier = System.Math.Pow(CleanupStage.HealthGrowth, Level - 1);
+            RewardMultiplier = System.Math.Pow(CleanupStage.RewardGrowth, Level - 1);
         }
 
         public int Index { get; }
+        /// <summary>난이도 번호(여행은 Index와 같고 순찰은 13-5 다음부터 센다).</summary>
+        public int Level { get; }
+        /// <summary>칩 보상에 쓰는 챕터 번호. 순찰은 난이도 번호로 센다.</summary>
+        public int RewardChapter => CleanupStage.ChapterOf(Level);
         public int LayoutVersion { get; }
         public string ChapterName { get; }
         public ChapterStage Definition { get; }
@@ -122,7 +127,7 @@ namespace SpaceJunkCleaner
         {
             var stage = new StageInfo(index, layoutVersion);
             var grid = new CleanupGrid(stage.Width, stage.Height);
-            var random = new System.Random(index * 7919 + 13);
+            var random = new System.Random(stage.Level * 7919 + 13);
             for (int i = 0; i < stage.Clusters; i++)
             {
                 int row = i / Columns;
@@ -133,10 +138,10 @@ namespace SpaceJunkCleaner
                 var origin = new Vector2Int(
                     1 + column * 5 + Mathf.RoundToInt(shift) + random.Next(0, 2) * (inRow == Columns ? 0 : 1),
                     stage.FirstRow + row * stage.RowSpacing + random.Next(0, 2));
-                bool mirror = (column + row + index) % 2 == 1;
+                bool mirror = (column + row + stage.Level) % 2 == 1;
                 AddCluster(grid, stage, origin, mirror, random);
             }
-            AddSpecials(grid, stage, index);
+            AddSpecials(grid, stage, stage.Level);
             if (stage.IsBossStage)
             {
                 (double health, double reward) = BossStats(stage);

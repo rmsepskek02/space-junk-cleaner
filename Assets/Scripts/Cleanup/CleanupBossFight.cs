@@ -13,6 +13,7 @@ namespace SpaceJunkCleaner
     /// - 좌우 이동(목성): 일정 간격으로 보스를 한 칸 옆으로 옮긴다(Advance).
     /// - 분열(토성 고리·해왕성): 체력 50%에서 작은 보스 둘로 나눈다(TrySplit, 사격 뒤).
     /// - 충전 공격(토성 관측·해왕성): 충전 시작·실패는 시간 사건(Advance), 끊기는 사격 뒤(ChargeHit).
+    /// - 빙결(명왕성): 보조 무기 한 칸을 얼리고 얼음 조각을 놓는다(Advance). 조각을 부수면 풀린다(ThawHit, 사격 뒤).
     /// 예고 뒤 떨어지는 파편·드론·장벽은 CleanupBoss.PickVolley/Land가 맡는다.
     /// </summary>
     internal sealed class CleanupBossFight
@@ -34,6 +35,11 @@ namespace SpaceJunkCleaner
         private double brokenUntil = double.NegativeInfinity;
         // 충전 실패 파편 자리. 온라인·오프라인이 같은 순서로 고르도록 스테이지로 정한 난수.
         private readonly System.Random chargeRandom;
+        // 빙결: 다음 차례(0부터), 풀리는 시각, 얼음 조각 칸. 칸과 조각 자리는 스테이지로 정한 난수로 골라 온라인·오프라인이 같다.
+        private int freezeIndex;
+        private double frozenUntil = double.PositiveInfinity;
+        private Vector2Int iceCell;
+        private readonly System.Random freezeRandom;
 
         /// <summary>Advance가 바꾼 것. 온라인은 화면을 고치고, 오프라인은 조준을 다시 한다.</summary>
         public sealed class Changes
@@ -46,7 +52,12 @@ namespace SpaceJunkCleaner
             public bool Healed;
             public bool ChargeStarted;
             public bool ChargeFailed;
-            public bool Any => Removed.Count > 0 || Added.Count > 0 || BossMoved || Healed || ChargeStarted || ChargeFailed;
+            /// <summary>새로 언 보조 무기 칸(1부터). 없으면 0.</summary>
+            public int FrozeSlot;
+            /// <summary>시간이 다 되어 언 칸이 풀렸다.</summary>
+            public bool Thawed;
+            public bool Any => Removed.Count > 0 || Added.Count > 0 || BossMoved || Healed || ChargeStarted || ChargeFailed ||
+                FrozeSlot > 0 || Thawed;
         }
 
         public CleanupBossFight(StageInfo stage, CleanupResearch research, CleanupGrid grid)
@@ -56,7 +67,8 @@ namespace SpaceJunkCleaner
             patterns = CleanupBoss.Patterns(stage);
             TimeLimit = research.BossTimeLimit;
             countedHits = grid?.BossHits ?? 0;
-            chargeRandom = new System.Random(stage.Index * 7919 + 17);
+            chargeRandom = new System.Random(stage.Level * 7919 + 17);
+            freezeRandom = new System.Random(stage.Level * 7919 + 29);
         }
 
         /// <summary>예고 뒤 떨어뜨리는 패턴(파편·드론·장벽). 기본 패턴.</summary>
@@ -109,6 +121,24 @@ namespace SpaceJunkCleaner
             chargeIndex++;
             brokenUntil = t + CleanupBoss.ChargeBrokenSeconds;
             return true;
+        }
+
+        /// <summary>지금 언 보조 무기 칸(1부터). 없으면 0.</summary>
+        public int FrozenSlot { get; private set; }
+
+        /// <summary>사격 뒤 부른다. 얼음 조각이 부서졌으면 언 칸을 바로 푼다. 풀었으면 true.</summary>
+        public bool ThawHit(CleanupGrid grid)
+        {
+            if (FrozenSlot == 0 || grid.SpecialAt(iceCell) == DebrisSpecial.Ice)
+                return false;
+            Thaw();
+            return true;
+        }
+
+        private void Thaw()
+        {
+            FrozenSlot = 0;
+            frozenUntil = double.PositiveInfinity;
         }
 
         /// <summary>사격 뒤 부른다. 분열 보스가 체력 50% 아래로 내려왔으면 작은 보스 둘로 나눈다. 나눴으면 true.</summary>
@@ -190,14 +220,19 @@ namespace SpaceJunkCleaner
             : Charging ? chargeStart + CleanupBoss.ChargeDuration
             : CleanupBoss.ChargeFirst + chargeIndex * (double)CleanupBoss.ChargePeriod;
 
-        /// <summary>다음 시간 사건(폭탄 시간 끝, 좌우 이동, 충전 시작·실패) 시각. 없으면 무한대.</summary>
-        public double NextEvent => System.Math.Min(System.Math.Min(SwayAt, FirstBomb.At), ChargeAt);
+        // 다음 빙결 사건: 언 칸이 풀리는 시각과 다음에 얼릴 시각 가운데 빠른 쪽.
+        private double FreezeAt => !Has(BossKind.Freeze) ? double.PositiveInfinity
+            : System.Math.Min(frozenUntil, CleanupBoss.FreezeFirst + freezeIndex * (double)CleanupBoss.FreezePeriod);
+
+        /// <summary>다음 시간 사건(폭탄 시간 끝, 좌우 이동, 충전 시작·실패, 빙결) 시각. 없으면 무한대.</summary>
+        public double NextEvent => System.Math.Min(System.Math.Min(System.Math.Min(SwayAt, FirstBomb.At), ChargeAt), FreezeAt);
 
         /// <summary>
-        /// 시각 t까지의 시간 사건을 차례대로 처리한다(같은 시각이면 이동, 충전, 폭탄 순). forbidden(로봇 칸과 가는 길)에는 잔해를 두지 않는다.
-        /// robot은 로봇 칸. 좌우로 움직이는 보스가 그 칸으로 가면 로봇을 한 칸 민다(Changes.RobotMovedTo).
+        /// 시각 t까지의 시간 사건을 차례대로 처리한다(같은 시각이면 이동, 충전, 빙결, 폭탄 순). forbidden(로봇 칸과 가는 길)에는 잔해를 두지 않는다.
+        /// loadout은 장착한 무기(빙결이 얼릴 칸을 고른다). robot은 로봇 칸. 좌우로 움직이는 보스가 그 칸으로 가면 로봇을 한 칸 민다(Changes.RobotMovedTo).
         /// </summary>
-        public Changes Advance(CleanupGrid grid, double t, ICollection<Vector2Int> forbidden, Vector2Int? robot = null)
+        public Changes Advance(CleanupGrid grid, double t, ICollection<Vector2Int> forbidden, Vector2Int? robot = null,
+            CleanupRun loadout = null)
         {
             var changes = new Changes();
             while (grid.HasBoss)
@@ -205,7 +240,8 @@ namespace SpaceJunkCleaner
                 double sway = SwayAt;
                 double charge = ChargeAt;
                 (double bombAt, Vector2Int bombCell) = FirstBomb;
-                double at = System.Math.Min(System.Math.Min(sway, bombAt), charge);
+                double freeze = FreezeAt;
+                double at = System.Math.Min(System.Math.Min(System.Math.Min(sway, bombAt), charge), freeze);
                 if (at > t || at >= TimeLimit)
                     break;
                 if (sway <= at)
@@ -217,6 +253,10 @@ namespace SpaceJunkCleaner
                 else if (charge <= at)
                 {
                     Charge(grid, charge, forbidden, changes);
+                }
+                else if (freeze <= at)
+                {
+                    Freeze(grid, freeze, forbidden, loadout, changes);
                 }
                 else
                 {
@@ -268,6 +308,33 @@ namespace SpaceJunkCleaner
             changes.Healed = true;
             changes.ChargeFailed = true;
             changes.Added.AddRange(CleanupBoss.Scatter(grid, stage, CleanupBoss.ChargeFragments, forbidden, chargeRandom));
+        }
+
+        // 시간이 다 된 칸을 풀거나, 장착한 보조 무기 한 칸을 얼리고 공격 자리에 얼음 조각을 놓는다.
+        // 보조 무기가 없거나 조각을 놓을 자리가 없으면 그 차례를 건너뛴다(풀 방법이 없는 빙결은 만들지 않는다).
+        private void Freeze(CleanupGrid grid, double at, ICollection<Vector2Int> forbidden, CleanupRun loadout, Changes changes)
+        {
+            if (frozenUntil <= at)
+            {
+                Thaw();
+                changes.Thawed = true;
+                return;
+            }
+            freezeIndex++;
+            var slots = new List<int>();
+            for (int slot = 1; loadout != null && slot < CleanupCombat.SlotCount; slot++)
+                if (loadout.WeaponAt(slot) != CleanupWeapon.Laser)
+                    slots.Add(slot);
+            if (slots.Count == 0 || FrozenSlot != 0)
+                return;
+            int picked = slots[freezeRandom.Next(slots.Count)];
+            if (!CleanupBoss.DropIce(grid, stage, forbidden, freezeRandom, out iceCell))
+                return;
+            FrozenSlot = picked;
+            frozenUntil = at + CleanupBoss.FreezeDuration * research.FreezeScale;
+            changes.FrozeSlot = picked;
+            changes.Thawed = false;
+            changes.Added.Add(iceCell);
         }
 
         // 좌우 이동: 지금 방향으로 한 칸. 끝이거나 막히면 반대로 한 칸, 그것도 막히면 제자리.

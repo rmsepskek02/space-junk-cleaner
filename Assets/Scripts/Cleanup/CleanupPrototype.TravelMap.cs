@@ -1,21 +1,22 @@
 namespace SpaceJunkCleaner
 {
     /// <summary>
-    /// 해왕성 외곽 관측 기지를 처음 넘으면 여행 지도를 띄운다(온라인 격파와 오프라인 정산 모두).
+    /// 마지막 여행 챕터 보스를 처음 넘으면 여행 지도를 띄운다(온라인 격파와 오프라인 정산 모두).
     /// 태양계 순찰 두 번째 바퀴부터는 바퀴 첫 스테이지에 처음 들어갈 때 바퀴 배너를 띄운다(첫 바퀴는 여행 지도가 대신한다).
     /// </summary>
     internal sealed partial class CleanupPrototype
     {
         private bool travelMapPending;
         private int settleBest;
+        private int settleJourney;
         /// <summary>오프라인 정산을 시작할 때 무기 레벨(특성 연구 해금 알림용).</summary>
         private int[] settleLevels;
         private int lapBannerPending;
 
-        /// <summary>진행 전 최고 스테이지와 비교해 여정을 처음 마쳤으면 지도를 예약한다.</summary>
-        private void NoteJourney(int bestBefore)
+        /// <summary>진행 전 여행 최고 기록과 비교해 여정을 처음 마쳤으면 지도를 예약한다.</summary>
+        private void NoteJourney(int journeyBefore)
         {
-            if (CleanupJourney.Completed(bestBefore, run.BestStage))
+            if (CleanupJourney.Completed(journeyBefore, run.JourneyBest))
                 travelMapPending = true;
         }
 

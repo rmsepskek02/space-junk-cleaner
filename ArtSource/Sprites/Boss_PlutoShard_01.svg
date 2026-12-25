@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="224" height="224" viewBox="0 0 224 224">
+<!-- 명왕성 보스의 얼음 조각. 부수면 언 무기가 풀린다. 다른 얼음 잔해와 구별되게 뾰족한 결정과 밝은 눈꽃을 쓴다. -->
+<circle cx="112" cy="112" r="104" fill="#7fd0ff" opacity=".22"/>
+<g stroke="#1d3f66" stroke-width="9" stroke-linejoin="round"><path d="M112 14L138 74 202 62 164 112 202 162 138 150 112 210 86 150 22 162 60 112 22 62 86 74Z" fill="#7fd4ff"/><path d="M112 58L154 84V140L112 166 70 140V84Z" fill="#dff5ff"/></g>
+<g stroke="#3f93cc" stroke-width="8" stroke-linecap="round"><path d="M112 78V146M83 95L141 129M141 95L83 129"/></g><path d="M100 40l-6 20" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
+</svg>

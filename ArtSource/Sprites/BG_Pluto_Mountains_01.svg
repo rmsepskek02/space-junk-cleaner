@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="640" viewBox="0 0 1024 640">
+<!-- 명왕성 얼음 산(14-4·14-5). 눈 덮인 물 얼음 산맥과 겹겹이 깔린 푸른 안개. -->
+<defs><linearGradient id="f" x2="0" y2="1"><stop stop-color="#9d8c8c"/><stop offset="1" stop-color="#4c4450"/></linearGradient><linearGradient id="n" x2="0" y2="1"><stop stop-color="#8a7168"/><stop offset="1" stop-color="#2c2530"/></linearGradient><linearGradient id="m" x2="0" y2="1"><stop stop-color="#8fc4ff" stop-opacity="0"/><stop offset="1" stop-color="#8fc4ff" stop-opacity=".45"/></linearGradient></defs>
+<path d="M0 130 H1024 V400 H0Z" fill="url(#m)"/><path d="M0 212 Q512 178 1024 212 M0 252 Q512 218 1024 252" stroke="#bfe0ff" stroke-width="5" fill="none" opacity=".3"/>
+<path d="M0 372 L90 300 150 336 260 226 340 306 420 262 520 344 620 250 700 318 800 220 900 312 960 280 1024 330 V640 H0Z" fill="url(#f)"/>
+<g fill="#f4f8ff" opacity=".9"><path d="M260 226 L212 274 240 268 256 288 280 262 306 272Z"/><path d="M420 262 L386 280 412 284 424 298 440 280 456 290Z"/><path d="M620 250 L574 298 604 288 620 308 640 284 662 286Z"/><path d="M800 220 L748 276 782 262 800 288 820 260 850 268Z"/><path d="M90 300 L56 328 84 322 100 332 118 318Z"/></g>
+<path d="M0 420 Q512 360 1024 420 V540 H0Z" fill="#9cccff" opacity=".22"/>
+<path d="M0 480 L130 380 220 440 330 390 470 476 600 420 740 490 880 390 1024 470 V640 H0Z" fill="url(#n)"/>
+<g fill="#fff8ea" opacity=".88"><path d="M130 380 L70 426 112 414 132 436 156 408 184 416Z"/><path d="M330 390 L272 416 316 420 334 440 362 416 392 428Z"/><path d="M880 390 L806 440 856 424 882 452 910 420 944 422Z"/><path d="M600 420 L552 444 592 442 606 456 630 440 652 446Z"/></g>
+<path d="M0 566 Q240 530 512 556 T1024 548 V640 H0Z" fill="#d9c8b4"/><path d="M0 566 Q240 530 512 556 T1024 548" stroke="#fffaf0" stroke-width="6" fill="none" opacity=".8"/>
+<path d="M120 604 L260 588 380 610 M560 590 L700 606 840 586" stroke="#8d7564" stroke-width="5" fill="none" opacity=".5" stroke-linecap="round"/>
+</svg>

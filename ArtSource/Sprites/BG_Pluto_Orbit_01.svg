@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<!-- 명왕성 원경(14-1·14-2). 붉은 갈색 원반, 오른쪽 아래의 밝은 하트 모양 얼음 평원, 옅은 푸른 안개 테두리. -->
+<defs><radialGradient id="g" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#e3c7a6"/><stop offset=".55" stop-color="#a87f62"/><stop offset="1" stop-color="#3a2a2e"/></radialGradient><radialGradient id="halo" r=".5"><stop offset=".83" stop-color="#8fc4ff" stop-opacity=".45"/><stop offset="1" stop-color="#8fc4ff" stop-opacity="0"/></radialGradient><linearGradient id="h" x2="1" y2="1"><stop stop-color="#fff8ea"/><stop offset="1" stop-color="#d9c8b4"/></linearGradient><clipPath id="p"><circle cx="512" cy="512" r="400"/></clipPath></defs>
+<circle cx="512" cy="512" r="480" fill="url(#halo)"/><circle cx="512" cy="512" r="400" fill="url(#g)"/>
+<g clip-path="url(#p)">
+<path d="M80 640 Q200 560 330 640 Q400 720 330 800 Q200 900 60 800Z" fill="#5a3530" opacity=".75"/>
+<path d="M250 200 Q420 120 640 170 Q760 200 800 260 Q600 230 440 260 Q320 280 250 200Z" fill="#f0dcc0" opacity=".45"/>
+<path d="M600 850 C470 740 400 650 420 550 C436 470 530 450 590 520 C640 430 760 420 800 510 C840 620 730 740 600 850Z" fill="url(#h)"/>
+<path d="M470 560 Q520 600 500 660 M560 540 Q590 610 560 690 M640 520 Q650 600 700 640 M600 700 Q640 720 620 780" stroke="#c9b49c" stroke-width="6" fill="none" opacity=".7" stroke-linecap="round"/>
+<path d="M420 550 Q396 620 440 700" stroke="#8a6350" stroke-width="16" fill="none" stroke-linecap="round" opacity=".6"/>
+<circle cx="300" cy="420" r="44" fill="#7c5a4a" opacity=".6"/><path d="M262 440 Q300 482 340 440" stroke="#f0dcc0" stroke-width="7" fill="none" opacity=".6"/>
+<circle cx="420" cy="350" r="22" fill="#7c5a4a" opacity=".55"/><circle cx="230" cy="540" r="18" fill="#6a473c" opacity=".6"/><circle cx="700" cy="330" r="30" fill="#8a6350" opacity=".5"/>
+<path d="M-120 1040 A560 560 0 0 0 1060 250 L1100 1100Z" fill="#120d18" opacity=".42"/></g>
+<circle cx="512" cy="512" r="402" fill="none" stroke="#a9d4ff" stroke-width="7" opacity=".55"/>
+</svg>

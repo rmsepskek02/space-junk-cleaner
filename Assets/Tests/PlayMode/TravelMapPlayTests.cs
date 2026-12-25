@@ -9,7 +9,7 @@ using UnityEngine.UI;
 namespace SpaceJunkCleaner.Tests
 {
     /// <summary>
-    /// 해왕성 외곽 관측 기지(13-5)를 처음 넘으면 여행 지도가 한 번 열리고 "순찰 시작"으로 닫힌 뒤 태양계 순찰 1(달)이 이어진다.
+    /// 마지막 여행 챕터 보스를 처음 넘으면 여행 지도가 한 번 열리고 "순찰 시작"으로 닫힌 뒤 태양계 순찰 1(달)이 이어진다.
     /// 오프라인 정산으로 넘었으면 복귀 요약을 닫은 뒤에 열린다. 순찰 첫 바퀴의 해왕성을 넘으면 "태양계 순찰 2바퀴" 배너가 뜬다.
     /// </summary>
     internal sealed class TravelMapPlayTests
@@ -93,10 +93,11 @@ namespace SpaceJunkCleaner.Tests
                 yield return null;
             }
             Time.timeScale = 1f;
-            Assert.AreEqual(CleanupJourney.FinalStage + 1, Run(prototype).BestStage, "13-5를 넘지 못했다.");
+            Assert.AreEqual(CleanupJourney.FinalStage + 1, Run(prototype).BestStage, "마지막 보스를 넘지 못했다.");
             Assert.IsTrue(hud.IsTravelMapOpen, "여행 지도가 열리지 않았다.");
-            Assert.IsNotNull(GameObject.Find("카이퍼대 · 준비 중"), "다음 목적지 예고가 없다.");
+            Assert.IsNotNull(GameObject.Find($"{CleanupJourney.NextDestination} · 준비 중"), "다음 목적지 예고가 없다.");
             Assert.IsNotNull(GameObject.Find("해왕성"));
+            Assert.IsNotNull(GameObject.Find("명왕성"));
             Assert.IsNotNull(GameObject.Find("지구 주변"));
 
             Press("Close travel map");
@@ -125,7 +126,7 @@ namespace SpaceJunkCleaner.Tests
                 yield return null;
             }
             Assert.IsTrue(hud.IsReturnSummaryOpen, "복귀 요약이 열리지 않았다.");
-            Assert.Greater(Run(prototype).BestStage, CleanupJourney.FinalStage, "오프라인에서 13-5를 넘지 못했다.");
+            Assert.Greater(Run(prototype).BestStage, CleanupJourney.FinalStage, "오프라인에서 마지막 보스를 넘지 못했다.");
             for (int i = 0; i < 30; i++)
             {
                 Assert.IsFalse(hud.IsTravelMapOpen, "복귀 요약이 열려 있는데 지도가 열렸다.");

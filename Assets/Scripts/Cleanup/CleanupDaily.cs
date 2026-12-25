@@ -505,7 +505,7 @@ namespace SpaceJunkCleaner
         }
 
         /// <summary>지금 챕터 일반 스테이지 하나의 적립 칩(챕터 번호, 최소 1). 보상 칩은 이 배수다.</summary>
-        public static int ChipUnit(CleanupRun run) => Math.Max(1, run.Info.Chapter);
+        public static int ChipUnit(CleanupRun run) => Math.Max(1, run.Info.RewardChapter);
 
         public static void Grant(CleanupRun run, DailyReward[] rewards)
         {

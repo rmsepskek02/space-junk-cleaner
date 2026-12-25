@@ -112,6 +112,7 @@ namespace SpaceJunkCleaner
                 DebrisSpecial.Crate when CleanupArt.DebrisCrate => CleanupArt.DebrisCrate,
                 DebrisSpecial.DataChip when CleanupArt.DebrisDataChip => CleanupArt.DebrisDataChip,
                 _ when debris.IsDrone => CleanupArt.BossDrone,
+                DebrisSpecial.Ice => run.Info.Boss?.fragment,
                 _ when debris.IsFragment => run.Info.Boss?.fragment,
                 _ when debris.Kind == CleanupBalance.DebrisKind.Heavy => run.Info.Definition?.heavyDebris,
                 _ => null

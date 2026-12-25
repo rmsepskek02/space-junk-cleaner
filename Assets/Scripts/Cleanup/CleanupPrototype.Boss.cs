@@ -48,8 +48,8 @@ namespace SpaceJunkCleaner
             if (reflected.Count > 0)
                 ShowLanded(reflected, Sfx.Fragment);
 
-            // 시한 폭탄(화성)·좌우 이동(목성). 시간이 된 사건을 처리하고 화면을 고친다.
-            CleanupBossFight.Changes changes = bossFight.Advance(grid, bossTime, forbidden, cell);
+            // 시한 폭탄(화성)·좌우 이동(목성)·빙결(명왕성). 시간이 된 사건을 처리하고 화면을 고친다.
+            CleanupBossFight.Changes changes = bossFight.Advance(grid, bossTime, forbidden, cell, run);
             if (changes.Any)
                 ShowBossChanges(changes);
             PulseBombs();
@@ -188,6 +188,14 @@ namespace SpaceJunkCleaner
             }
             if (changes.ChargeFailed && !hud.QuietStrips)
                 hud.ShowStrip("충전 완료… 보스가 회복했어요", Danger);
+            // 빙결은 단독 패턴이라 Added는 얼음 조각뿐이다.
+            if (changes.FrozeSlot > 0)
+            {
+                ShowFreeze(changes.Added, changes.FrozeSlot);
+                return;
+            }
+            if (changes.Thawed)
+                CleanupAudio.Play(Sfx.ShieldDown);
             foreach (Vector2Int cell in changes.Removed)
                 RemoveDebrisView(cell);
             foreach (Vector2Int cell in changes.Added)
@@ -215,6 +223,42 @@ namespace SpaceJunkCleaner
                 Reroute(changes.RobotMovedTo);
             }
             RetargetIfLost();
+        }
+
+        /// <summary>빙결(명왕성): 얼음 조각을 보스에서 날려 놓고 언 무기를 알린다.</summary>
+        private void ShowFreeze(IReadOnlyList<Vector2Int> ice, int slot)
+        {
+            foreach (Vector2Int cell in ice)
+                if (run.Info.Boss?.fragment is Sprite art && art)
+                    effects.PlayArc(ToWorld(grid.BossCenter), ToWorld(cell), art, 0.25f, DebrisArtScale);
+            ShowLanded(ice, Sfx.Fragment);
+            CleanupAudio.Play(Sfx.ShieldUp);
+            if (!hud.QuietStrips)
+                hud.ShowStrip($"{CleanupCombat.Name(run.WeaponAt(slot))} 빙결! 얼음 조각을 부숴요", Danger);
+            RetargetIfLost();
+        }
+
+        // 언 보조 무기가 있는 동안 로봇 옆에 얼음을 붙인다(왼쪽 = 첫째 칸, 오른쪽 = 둘째 칸).
+        private void UpdateFrostView()
+        {
+            int slot = shots.FrozenSlot;
+            if (slot == 0 || !robot)
+            {
+                if (frost)
+                    frost.enabled = false;
+                return;
+            }
+            if (!frost)
+            {
+                frost = new GameObject("Frost").AddComponent<SpriteRenderer>();
+                frost.transform.SetParent(robot, false);
+                frost.sortingOrder = 8;
+            }
+            frost.sprite = run.Info.Boss?.fragment;
+            frost.enabled = frost.sprite;
+            float pulse = 1f + 0.06f * Mathf.Sin(Time.time * 6f);
+            frost.transform.localPosition = new Vector3(slot == 1 ? -0.36f : 0.36f, 0f, 0f);
+            frost.transform.localScale = Vector3.one * (0.5f * pulse);
         }
 
         // 보스가 옆으로 움직였다. 로봇이 밀렸거나 날아가던 길이 막혔으면 지금 칸으로 물러나 다시 조준한다.

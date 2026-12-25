@@ -3,22 +3,28 @@ using System.Collections.Generic;
 namespace SpaceJunkCleaner
 {
     /// <summary>
-    /// 출시 여정(지구 주변 → 해왕성)과 그 뒤의 태양계 순찰. 해왕성 외곽 관측 기지(13-5)를 처음 넘으면 여행 지도를 한 번 보여 주고
-    /// 카이퍼대를 예고한다. 그다음 스테이지부터는 달~해왕성 챕터 데이터를 차례로 다시 쓰는 태양계 순찰이다(한 바퀴 50스테이지).
+    /// 여정(지구 주변 → 해왕성 → 카이퍼대)과 그 뒤의 태양계 순찰. 마지막 보스를 처음 넘으면 여행 지도를 한 번 보여 주고
+    /// 다음 목적지를 예고한다. 그다음 스테이지부터는 달~해왕성 챕터 데이터를 차례로 다시 쓰는 태양계 순찰이다(한 바퀴 50스테이지).
+    /// 순찰 구역과 순찰 난이도는 출시 때(해왕성이 끝) 기준으로 고정해, 여정에 챕터가 늘어도 같은 순찰 단계가 달라지지 않는다.
     /// 게임 안에서는 여행과 순찰을 이어진 번호 하나로 센다. 저장에는 여행 스테이지와 순찰 단계를 따로 적어(Split·Join, 형식 13)
     /// 해왕성 뒤에 새 챕터를 넣어도 순찰 기록이 밀리지 않게 한다.
     /// </summary>
     internal static class CleanupJourney
     {
-        public const int FinalChapter = 13;
-        /// <summary>챕터 데이터가 있는 첫 목적지(달). 순찰은 여기부터 FinalChapter까지 돈다.</summary>
+        public const int FinalChapter = 14;
+        /// <summary>챕터 데이터가 있는 첫 목적지(달). 순찰은 여기부터 해왕성까지 돈다.</summary>
         public const int FirstDestinationChapter = 4;
-        public const int PatrolChapters = FinalChapter - FirstDestinationChapter + 1;
+        /// <summary>순찰이 도는 마지막 챕터(해왕성). 여정이 늘어도 바꾸지 않는다.</summary>
+        public const int LastPatrolChapter = 13;
+        public const int PatrolChapters = LastPatrolChapter - FirstDestinationChapter + 1;
         public const string HomeName = "지구 주변";
-        public const string NextDestination = "카이퍼대";
+        public const string NextDestination = "아로코트";
 
-        /// <summary>여정의 마지막 보스 스테이지(13-5).</summary>
+        /// <summary>여정의 마지막 보스 스테이지.</summary>
         public static int FinalStage => FinalChapter * CleanupStage.StagesPerChapter;
+
+        /// <summary>첫 출시 버전의 마지막 여행 스테이지(13-5). 순찰 난이도와 옛 저장을 읽는 기준이라 바꾸지 않는다.</summary>
+        public const int LaunchFinalStage = LastPatrolChapter * CleanupStage.StagesPerChapter;
 
         public static int PatrolLapStages => PatrolChapters * CleanupStage.StagesPerChapter;
 
@@ -26,6 +32,19 @@ namespace SpaceJunkCleaner
 
         /// <summary>순찰 단계(해왕성 다음 스테이지가 1). 순찰이 아니면 0.</summary>
         public static int PatrolStep(int stage) => IsPatrol(stage) ? stage - FinalStage : 0;
+
+        /// <summary>
+        /// 체력·보상·칩과 배치 난수에 쓰는 난이도 번호. 여행은 스테이지 번호 그대로이고, 순찰 N은 늘 13-5 다음 N번째다.
+        /// 그래서 여정에 챕터가 늘어도 같은 순찰 단계는 난이도와 배치가 같다.
+        /// </summary>
+        public static int Level(int stage) => IsPatrol(stage) ? LaunchFinalStage + PatrolStep(stage) : stage;
+
+        /// <summary>
+        /// 저장의 여행 최고 기록을 읽는다(순찰 기록이 있을 때). 출시 버전은 순찰에 들어가면 13-5로 적었으므로 13-5를 깬 것(14-1)으로 본다.
+        /// 지금 버전은 여정을 마치면 FinalStage + 1로 적는다.
+        /// </summary>
+        public static int JourneyBest(int bestStage, int bestPatrol) =>
+            System.Math.Min(FinalStage + 1, bestPatrol > 0 && bestStage == LaunchFinalStage ? bestStage + 1 : bestStage);
 
         /// <summary>이어진 스테이지 번호를 저장용 여행 스테이지와 순찰 단계(순찰이 아니면 0)로 나눈다.</summary>
         public static (int Journey, int Patrol) Split(int stage) =>
@@ -82,7 +101,7 @@ namespace SpaceJunkCleaner
             ? chapter
             : FirstDestinationChapter + (chapter - FinalChapter - 1) % PatrolChapters;
 
-        /// <summary>이번 진행으로 최고 스테이지가 마지막 보스 스테이지를 처음 넘었는가.</summary>
+        /// <summary>이번 진행으로 여행 최고 기록(CleanupRun.JourneyBest)이 마지막 보스 스테이지를 처음 넘었는가.</summary>
         public static bool Completed(int bestBefore, int bestAfter) => bestBefore <= FinalStage && bestAfter > FinalStage;
 
         /// <summary>지나온 목적지. 1~3챕터는 지구 주변 하나로, 4챕터부터는 챕터 데이터의 이름을 쓴다.</summary>

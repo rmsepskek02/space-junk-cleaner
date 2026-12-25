@@ -6,7 +6,7 @@ using UnityEngine;
 namespace SpaceJunkCleaner.Tests
 {
     /// <summary>
-    /// 해왕성(13-5) 다음부터 이어지는 태양계 순찰. 달~해왕성 챕터 데이터를 차례로 다시 쓰고(한 바퀴 50스테이지),
+    /// 마지막 여행 챕터 다음부터 이어지는 태양계 순찰. 달~해왕성 챕터 데이터를 차례로 다시 쓰고(한 바퀴 50스테이지),
     /// HUD에는 "순찰 N · 구역 이름"으로 보인다. 저장 형식은 그대로이고 순찰 단계는 스테이지 번호로 계산한다.
     /// </summary>
     internal sealed class SolarPatrolTests
@@ -15,25 +15,26 @@ namespace SpaceJunkCleaner.Tests
         private static int Lap => CleanupJourney.PatrolLapStages;
 
         [Test]
-        public void PatrolStartsAfterNeptune()
+        public void PatrolStartsAfterTheJourney()
         {
-            Assert.AreEqual(65, Final);
+            Assert.AreEqual(CleanupJourney.FinalChapter * 5, Final);
             Assert.AreEqual(50, Lap);
             Assert.IsFalse(CleanupJourney.IsPatrol(Final));
-            Assert.AreEqual("13-5", new StageInfo(Final).Name);
+            Assert.AreEqual($"{CleanupJourney.FinalChapter}-5", new StageInfo(Final).Name);
             Assert.IsTrue(CleanupJourney.IsPatrol(Final + 1));
         }
 
-        [TestCase(66, "순찰 1", "달", 1)]
-        [TestCase(70, "순찰 5", "달", 1)]
-        [TestCase(71, "순찰 6", "금성", 1)]
-        [TestCase(102, "순찰 37", "토성 관측 구역", 1)]
-        [TestCase(115, "순찰 50", "해왕성", 1)]
-        [TestCase(116, "순찰 51", "달", 2)]
-        [TestCase(165, "순찰 100", "해왕성", 2)]
-        [TestCase(166, "순찰 101", "달", 3)]
-        public void PatrolNamesAndLaps(int stage, string name, string chapterName, int lap)
+        [TestCase(1, "순찰 1", "달", 1)]
+        [TestCase(5, "순찰 5", "달", 1)]
+        [TestCase(6, "순찰 6", "금성", 1)]
+        [TestCase(37, "순찰 37", "토성 관측 구역", 1)]
+        [TestCase(50, "순찰 50", "해왕성", 1)]
+        [TestCase(51, "순찰 51", "달", 2)]
+        [TestCase(100, "순찰 100", "해왕성", 2)]
+        [TestCase(101, "순찰 101", "달", 3)]
+        public void PatrolNamesAndLaps(int step, string name, string chapterName, int lap)
         {
+            int stage = Final + step;
             var info = new StageInfo(stage);
             Assert.AreEqual(name, info.Name);
             Assert.AreEqual(chapterName, info.ChapterName);
@@ -44,7 +45,7 @@ namespace SpaceJunkCleaner.Tests
         public void LapStartsOnlyAtPatrolMoon()
         {
             var starts = Enumerable.Range(1, 200).Where(CleanupJourney.StartsLap).ToArray();
-            CollectionAssert.AreEqual(new[] { 66, 116, 166 }, starts);
+            CollectionAssert.AreEqual(new[] { Final + 1, Final + 51, Final + 101 }, starts);
         }
 
         [Test]
@@ -139,7 +140,7 @@ namespace SpaceJunkCleaner.Tests
         [Test]
         public void RecordNamesShowPatrolLap()
         {
-            Assert.AreEqual("13-5", CleanupJourney.RecordName(Final));
+            Assert.AreEqual($"{CleanupJourney.FinalChapter}-5", CleanupJourney.RecordName(Final));
             Assert.AreEqual("순찰 1 (1바퀴)", CleanupJourney.RecordName(Final + 1));
             Assert.AreEqual("순찰 87 (2바퀴)", CleanupJourney.RecordName(Final + 87));
             CollectionAssert.AreEqual(new[] { 1, 2 }, CleanupJourney.LapsCompleted(Final + 10, Final + Lap * 2 + 1));
@@ -163,7 +164,7 @@ namespace SpaceJunkCleaner.Tests
         }
 
         [Test]
-        public void NeptuneClearEntersPatrolMoon()
+        public void LastBossClearEntersPatrolMoon()
         {
             CleanupRun run = TestRuns.Run(Final);
             run.AdvanceStage(CleanupStage.Build(Final + 1).Remaining);

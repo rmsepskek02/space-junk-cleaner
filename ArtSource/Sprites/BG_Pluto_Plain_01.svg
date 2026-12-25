@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="640" viewBox="0 0 1024 640">
+<!-- 명왕성 얼음 평원(14-3). 다각형으로 갈라진 크림색 질소 얼음과 지평선의 옅은 푸른 안개 층. -->
+<defs><linearGradient id="t" x2="0" y2="1"><stop stop-color="#efe2cf"/><stop offset="1" stop-color="#9c8676"/></linearGradient><linearGradient id="m" x2="0" y2="1"><stop stop-color="#8fc4ff" stop-opacity="0"/><stop offset="1" stop-color="#8fc4ff" stop-opacity=".42"/></linearGradient></defs>
+<path d="M0 190 H1024 V350 H0Z" fill="url(#m)"/><path d="M0 262 Q512 226 1024 262 M0 298 Q512 262 1024 298" stroke="#bfe0ff" stroke-width="5" fill="none" opacity=".35"/>
+<path d="M0 346 Q256 318 512 324 T1024 344 V640 H0Z" fill="url(#t)"/>
+<path d="M0 346 Q256 318 512 324 T1024 344" stroke="#fffaf0" stroke-width="7" fill="none" opacity=".85"/>
+<g stroke="#8d7564" stroke-width="6" fill="none" opacity=".6" stroke-linejoin="round" stroke-linecap="round"><path d="M0 392 L120 376 230 396 360 372 470 392 600 370 730 394 860 374 1024 396"/><path d="M120 376 L90 344 M360 372 L380 330 M600 370 L590 328 M860 374 L880 340"/><path d="M230 396 L190 460 M470 392 L450 462 M730 394 L750 460"/><path d="M0 476 L190 460 320 488 450 462 610 490 750 460 900 486 1024 466"/><path d="M320 488 L280 570 M610 490 L620 574 M900 486 L950 566"/><path d="M0 588 L120 566 280 570 440 600 620 574 790 602 950 566 1024 580"/><path d="M120 566 L70 640 M440 600 L430 640 M790 602 L810 640"/></g>
+<g fill="#fff8ea" opacity=".35"><path d="M20 404 L118 390 200 408 170 446 30 460Z"/><path d="M490 404 L600 386 708 406 726 446 612 472 474 450Z"/><path d="M300 506 L446 480 590 504 600 562 446 584 300 556Z"/></g>
+<g fill="#5c463f" opacity=".45"><circle cx="820" cy="430" r="7"/><circle cx="838" cy="438" r="5"/><circle cx="802" cy="440" r="5"/><circle cx="250" cy="528" r="8"/><circle cx="232" cy="540" r="5"/><circle cx="700" cy="540" r="7"/><circle cx="716" cy="552" r="5"/></g>
+</svg>

@@ -649,12 +649,16 @@ namespace SpaceJunkCleaner
         private readonly CleanupWeapon[] scheduled = new CleanupWeapon[CleanupCombat.SlotCount];
         private double aimedAt;
 
+        /// <summary>얼어서 쏘지 못하는 보조 무기 칸(명왕성 보스). 없으면 0.</summary>
+        public int FrozenSlot { get; set; }
+
         public void Begin(double now, double aimTime) => aimedAt = now + aimTime;
 
         public void Reset()
         {
             Array.Clear(availableAt, 0, availableAt.Length);
             Array.Clear(scheduled, 0, scheduled.Length);
+            FrozenSlot = 0;
         }
 
         public double Next(CleanupRun run)
@@ -663,7 +667,7 @@ namespace SpaceJunkCleaner
             for (int slot = 0; slot < CleanupCombat.SlotCount; slot++)
             {
                 CleanupWeapon weapon = run.WeaponAt(slot);
-                if (slot != 0 && weapon == CleanupWeapon.Laser)
+                if (slot != 0 && (weapon == CleanupWeapon.Laser || slot == FrozenSlot))
                     continue;
                 next = Math.Min(next, Math.Max(aimedAt, ReadyAt(slot, weapon)));
             }
@@ -679,7 +683,7 @@ namespace SpaceJunkCleaner
             for (int slot = 0; slot < CleanupCombat.SlotCount; slot++)
             {
                 CleanupWeapon weapon = run.WeaponAt(slot);
-                if ((slot != 0 && weapon == CleanupWeapon.Laser) || now < ReadyAt(slot, weapon))
+                if ((slot != 0 && (weapon == CleanupWeapon.Laser || slot == FrozenSlot)) || now < ReadyAt(slot, weapon))
                     continue;
                 scheduled[slot] = weapon;
                 availableAt[slot] = now + run.ShotInterval(weapon);

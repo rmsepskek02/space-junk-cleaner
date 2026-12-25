@@ -82,6 +82,8 @@ Android 정식 출시 요구사항이다. 서버는 Unity Gaming Services(UGS)�
 
 현재 개인정보처리방침(2026-12-23 갱신)은 Google Play Games 로그인, 기기와 Unity Cloud Save의 진행 저장, 앱 안 계정 삭제 경로와 삭제 범위, 앱을 쓸 수 없을 때의 삭제 요청 이메일을 설명한다. 게스트·익명 로그인 문구는 지웠다. 데이터 보안 미리보기에서 사용자 ID와 Play Games SDK 진단을 확인했다. 검토 제출 전에 실제 배포 빌드의 SDK와 선언, Play Console 데이터 보안의 계정 삭제 안내를 공개 문서와 대조한다. 광고, 인앱결제 도입 시 실제 데이터 처리와 상품 조건에 맞춰 공개 문서와 콘솔 선언을 갱신한다.
 
+이용약관은 2026-12-25에 수정해 게시했으며, 2번 항목에서 Google Play Games 로그인과 기기·Unity Cloud Save의 계정별 진행 저장, 설정의 기기 전용 저장, 저장 초기화와 계정 삭제의 복구 불가를 설명한다.
+
 ## Play Games 로그인 연동 현황
 
 - [Play Games 서비스 설정](https://play.google.com/console/u/0/developers/5744649632015288087/app/4972629348728338589/games/configuration-summary)은 사용자 늘리기 → Play Games 서비스 → 설정 및 관리 → 설정에 있다. Google Cloud 프로젝트는 space-junk-cleaner이며 게임 서비스 App ID는 500180724101이다.

@@ -18,9 +18,9 @@ namespace SpaceJunkCleaner.Tests
             {
                 version = CleanupSave.Version,
                 layoutVersion = layoutVersion ?? CleanupChapter.LatestLayout(CleanupStage.ChapterOf(stage)),
-                stage = stage,
-                bestStage = stage,
-                runCleared = runCleared < 0 ? stage - 1 : runCleared,
+                StageIndex = stage,
+                BestIndex = stage,
+                RunClearedIndex = runCleared < 0 ? stage - 1 : runCleared,
                 drawSeed = DrawSeed,
                 autoDraw = true,
                 autoMerge = true,

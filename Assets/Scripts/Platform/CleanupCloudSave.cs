@@ -34,6 +34,8 @@ namespace SpaceJunkCleaner
             if (remote.resetCount != local.resetCount)
                 return remote.resetCount > local.resetCount;
             int stageOrder = remote.bestStage.CompareTo(local.bestStage);
+            if (stageOrder == 0)
+                stageOrder = remote.bestPatrolStage.CompareTo(local.bestPatrolStage);
             return stageOrder > 0 || (stageOrder == 0 && remote.savedAtUtcMs >= local.savedAtUtcMs);
         }
 

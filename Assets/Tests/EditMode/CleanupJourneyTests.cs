@@ -44,7 +44,7 @@ namespace SpaceJunkCleaner.Tests
 
             // 귀환 뒤 다시 해왕성까지 온 회차. 최고 스테이지는 귀환해도 남는다.
             CleanupSaveData again = TestRuns.Save(final, runCleared: final - 1);
-            again.bestStage = final + 7;
+            again.BestIndex = final + 7;
             CleanupRun second = new(again, 10);
             before = second.BestStage;
             second.AdvanceStage(CleanupStage.Build(final + 1).Remaining);

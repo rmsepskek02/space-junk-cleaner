@@ -41,10 +41,10 @@ namespace SpaceJunkCleaner
         public static void JumpTo(CleanupSaveData data, int stage)
         {
             stage = Math.Max(1, stage);
-            data.stage = stage;
-            data.bestStage = Math.Max(data.bestStage, stage);
+            data.StageIndex = stage;
+            data.BestIndex = Math.Max(data.BestIndex, stage);
             data.layoutVersion = CleanupChapter.LatestLayout(CleanupStage.ChapterOf(stage));
-            data.runCleared = stage - 1;
+            data.RunClearedIndex = stage - 1;
             data.farming = false;
             data.upgradedSinceFail = false;
             data.failedBossDamage = 0d;
@@ -59,7 +59,7 @@ namespace SpaceJunkCleaner
         /// </summary>
         public static void Strengthen(CleanupSaveData data)
         {
-            double health = CleanupStage.BossStats(new StageInfo(BossOf(data.stage))).Health;
+            double health = CleanupStage.BossStats(new StageInfo(BossOf(data.StageIndex))).Health;
             double needed = health / 20d / CleanupCombat.BaseDamage(CleanupWeapon.Laser);
             data.upgrades = Copy(data.upgrades, CleanupUpgrades.Count);
             data.research = Copy(data.research, CleanupResearch.Count);

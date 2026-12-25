@@ -25,7 +25,7 @@ namespace SpaceJunkCleaner
             if (data.savedAtUtcMs >= now)
                 data.savedAtUtcMs = now + 1;
 
-            grid = CleanupStage.Build(data.stage, data.layoutVersion);
+            grid = CleanupStage.Build(data.StageIndex, data.layoutVersion);
             run = new CleanupRun(data, grid.Remaining);
             cell = data.cell;
             removed.Clear();

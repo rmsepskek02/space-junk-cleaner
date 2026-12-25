@@ -97,15 +97,41 @@ namespace SpaceJunkCleaner
         public double failedBossDamage;
         public double bossFailWaitSeconds;
         public int runCleared;
+        // 형식 13(12-25). 태양계 순찰 단계(없으면 0). stage·bestStage·runCleared는 여행 스테이지(마지막은 13-5)만 센다.
+        // 순찰 값이 있으면 대응하는 여행 값은 그 버전의 마지막 여행 스테이지다. 코드는 아래 이어진 번호로 읽고 쓴다.
+        public int patrolStage;
+        public int bestPatrolStage;
+        public int runPatrolCleared;
         // 형식 1~3. 단일 480개 구역 시절 값이며 이행할 때만 읽는다.
         public int sector;
         public int scrap;
         public int laserLevel;
+
+        /// <summary>지금 스테이지의 이어진 번호(여행 다음에 순찰). 저장하지 않는다.</summary>
+        public int StageIndex
+        {
+            get => CleanupJourney.Join(stage, patrolStage);
+            set => (stage, patrolStage) = CleanupJourney.Split(value);
+        }
+
+        /// <summary>최고 스테이지의 이어진 번호.</summary>
+        public int BestIndex
+        {
+            get => CleanupJourney.Join(bestStage, bestPatrolStage);
+            set => (bestStage, bestPatrolStage) = CleanupJourney.Split(value);
+        }
+
+        /// <summary>이번 회차에 깬 스테이지의 이어진 번호.</summary>
+        public int RunClearedIndex
+        {
+            get => CleanupJourney.Join(runCleared, runPatrolCleared);
+            set => (runCleared, runPatrolCleared) = CleanupJourney.Split(value);
+        }
     }
 
     internal sealed class CleanupSave
     {
-        public const int Version = 12;
+        public const int Version = 13;
         private readonly string path;
         private bool loadedBackup;
 
@@ -170,14 +196,14 @@ namespace SpaceJunkCleaner
                 boostSeconds = run.BoostSeconds,
                 autoMerge = run.AutoMerge,
                 drawCount = run.DrawCount,
-                stage = run.Stage,
+                StageIndex = run.Stage,
                 scrapValue = run.Scrap,
                 upgrades = run.Upgrades.Levels,
                 runChips = run.RunChips,
                 chips = run.Chips,
                 research = run.Research.Levels,
                 autoUpgradeOn = run.AutoUpgradeOn,
-                bestStage = run.BestStage,
+                BestIndex = run.BestStage,
                 returns = run.Returns,
                 warpChapter = run.WarpChapter,
                 resetCount = run.ResetCount,
@@ -185,7 +211,7 @@ namespace SpaceJunkCleaner
                 upgradedSinceFail = run.UpgradedSinceFail,
                 failedBossDamage = run.FailedBossDamage,
                 bossFailWaitSeconds = run.BossFailWaitSeconds,
-                runCleared = run.RunCleared
+                RunClearedIndex = run.RunCleared
             };
             run.Daily.Capture(data);
             run.Presets.Capture(data);
@@ -282,6 +308,14 @@ namespace SpaceJunkCleaner
                 data.failedBossDamage = 0d;
                 data.bossFailWaitSeconds = 0d;
                 data.version = 12;
+            }
+            // 형식 12 → 13. 이어진 번호 하나로 적던 여행과 순찰을 나눈다.
+            if (data.version == 12)
+            {
+                data.StageIndex = data.stage;
+                data.BestIndex = data.bestStage;
+                data.RunClearedIndex = data.runCleared;
+                data.version = 13;
             }
         }
 
@@ -403,13 +437,19 @@ namespace SpaceJunkCleaner
         }
 
 
+        /// <summary>여행 스테이지는 13-5까지이고, 순찰 단계는 여행을 마친 뒤에만 있다.</summary>
+        private static bool ValidPatrol(int journey, int patrol) =>
+            patrol == 0 ? journey <= CleanupJourney.FinalStage : patrol > 0 && journey == CleanupJourney.FinalStage;
+
         private static bool IsValid(CleanupSaveData data)
         {
             if (data.stage < 1 || data.scrapValue < 0d || double.IsNaN(data.scrapValue) || double.IsInfinity(data.scrapValue) ||
                 data.removed == null || data.upgrades == null || data.upgrades.Length != CleanupUpgrades.Count ||
                 data.research == null || data.research.Length != CleanupResearch.Count ||
                 data.chips < 0 || data.runChips < 0 || data.returns < 0 || data.bestStage < 1 || data.runCleared < 0 ||
-                (data.farming && new StageInfo(data.stage).IsBossStage))
+                !ValidPatrol(data.stage, data.patrolStage) || !ValidPatrol(data.bestStage, data.bestPatrolStage) ||
+                !ValidPatrol(data.runCleared, data.runPatrolCleared) ||
+                (data.farming && new StageInfo(data.StageIndex).IsBossStage))
                 return false;
             foreach (int level in data.upgrades)
                 if (level < 0)
@@ -436,11 +476,11 @@ namespace SpaceJunkCleaner
                     return false;
 
             // 저장한 스테이지 배치를 다시 만들어 제거 좌표와 로봇 칸이 맞는지 확인한다.
-            var info = new StageInfo(data.stage, data.layoutVersion);
+            var info = new StageInfo(data.StageIndex, data.layoutVersion);
             if (data.layoutVersion < 0 ||
                 (data.layoutVersion > 0 && !CleanupChapter.Find(info.Chapter, data.layoutVersion)))
                 return false;
-            CleanupGrid grid = CleanupStage.Build(data.stage, data.layoutVersion);
+            CleanupGrid grid = CleanupStage.Build(data.StageIndex, data.layoutVersion);
             if (data.cell.x < 0 || data.cell.x >= info.Width || data.cell.y < 0 || data.cell.y >= info.Height)
                 return false;
             var removed = new HashSet<Vector2Int>();

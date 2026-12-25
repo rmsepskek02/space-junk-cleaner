@@ -14,7 +14,7 @@ namespace SpaceJunkCleaner.Tests
             research[(int)ResearchKind.Warp] = warp;
             research[(int)ResearchKind.WarpRecord] = record;
             CleanupSaveData save = TestRuns.Save(stage, research: research);
-            save.bestStage = best;
+            save.BestIndex = best;
             save.runChips = runChips;
             return new CleanupRun(save, 10);
         }

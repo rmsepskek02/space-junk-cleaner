@@ -274,7 +274,7 @@ namespace SpaceJunkCleaner
             lastAutoBackupAt = 0;
             nextCloudBackup = 0;
             lastLocalSaveAt = progress.savedAtUtcMs;
-            grid = CleanupStage.Build(progress.stage, progress.layoutVersion);
+            grid = CleanupStage.Build(progress.StageIndex, progress.layoutVersion);
             run = new CleanupRun(progress, grid.Remaining);
             ApplyCosmetics();
             cell = progress.cell;

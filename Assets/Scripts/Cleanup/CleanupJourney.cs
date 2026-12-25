@@ -5,7 +5,8 @@ namespace SpaceJunkCleaner
     /// <summary>
     /// 출시 여정(지구 주변 → 해왕성)과 그 뒤의 태양계 순찰. 해왕성 외곽 관측 기지(13-5)를 처음 넘으면 여행 지도를 한 번 보여 주고
     /// 카이퍼대를 예고한다. 그다음 스테이지부터는 달~해왕성 챕터 데이터를 차례로 다시 쓰는 태양계 순찰이다(한 바퀴 50스테이지).
-    /// 저장 형식은 바꾸지 않는다. 지도는 최고 스테이지가 마지막 보스 스테이지를 넘는 순간으로, 순찰 단계는 스테이지 번호로 계산한다.
+    /// 게임 안에서는 여행과 순찰을 이어진 번호 하나로 센다. 저장에는 여행 스테이지와 순찰 단계를 따로 적어(Split·Join, 형식 13)
+    /// 해왕성 뒤에 새 챕터를 넣어도 순찰 기록이 밀리지 않게 한다.
     /// </summary>
     internal static class CleanupJourney
     {
@@ -25,6 +26,13 @@ namespace SpaceJunkCleaner
 
         /// <summary>순찰 단계(해왕성 다음 스테이지가 1). 순찰이 아니면 0.</summary>
         public static int PatrolStep(int stage) => IsPatrol(stage) ? stage - FinalStage : 0;
+
+        /// <summary>이어진 스테이지 번호를 저장용 여행 스테이지와 순찰 단계(순찰이 아니면 0)로 나눈다.</summary>
+        public static (int Journey, int Patrol) Split(int stage) =>
+            IsPatrol(stage) ? (FinalStage, PatrolStep(stage)) : (stage, 0);
+
+        /// <summary>저장한 여행 스테이지와 순찰 단계를 이어진 스테이지 번호로 합친다.</summary>
+        public static int Join(int journey, int patrol) => patrol > 0 ? FinalStage + patrol : journey;
 
         /// <summary>순찰 몇 바퀴째인가(1부터). 순찰이 아니면 0.</summary>
         public static int PatrolLap(int stage) => IsPatrol(stage) ? (PatrolStep(stage) - 1) / PatrolLapStages + 1 : 0;

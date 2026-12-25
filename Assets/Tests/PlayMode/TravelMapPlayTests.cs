@@ -40,7 +40,7 @@ namespace SpaceJunkCleaner.Tests
             var data = new CleanupSaveData
             {
                 version = CleanupSave.Version, layoutVersion = CleanupChapter.LatestLayout(CleanupStage.ChapterOf(stage)),
-                stage = stage, bestStage = stage, runCleared = stage - 1, drawSeed = 7, autoDraw = true, autoMerge = true,
+                StageIndex = stage, BestIndex = stage, RunClearedIndex = stage - 1, drawSeed = 7, autoDraw = true, autoMerge = true,
                 removed = new Vector2Int[0], upgrades = new[] { attack, 20, 30, 5 }, research = research,
                 savedAtUtcMs = savedAt,
                 auxiliary = new[] { CleanupWeapon.Laser, CleanupWeapon.Laser },

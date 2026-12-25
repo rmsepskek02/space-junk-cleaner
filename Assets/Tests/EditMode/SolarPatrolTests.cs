@@ -131,7 +131,7 @@ namespace SpaceJunkCleaner.Tests
 
             // 이미 더 멀리 간 적이 있으면(귀환 뒤 다시 깸) 보너스는 없다.
             CleanupSaveData again = TestRuns.Save(end, runCleared: end - 1);
-            again.bestStage = end + 20;
+            again.BestIndex = end + 20;
             var second = new CleanupRun(again, 10);
             Assert.AreEqual(stageChips, second.AdvanceStage(10));
         }

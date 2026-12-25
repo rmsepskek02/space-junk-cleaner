@@ -139,6 +139,77 @@ namespace SpaceJunkCleaner.Tests
             Assert.AreEqual(json, JsonUtility.ToJson(CleanupSave.Decode(json)));
         }
 
+        /// <summary>형식 13. 카이퍼대를 해왕성 뒤에 넣어도 밀리지 않도록 순찰 단계를 여행 스테이지와 따로 적는다.</summary>
+        [Test]
+        public void PatrolIsSavedApartFromJourney()
+        {
+            CleanupSaveData data = Capture(CleanupJourney.FinalStage + 37);
+            Assert.AreEqual((65, 37), (data.stage, data.patrolStage));
+            Assert.AreEqual((65, 37), (data.bestStage, data.bestPatrolStage));
+            Assert.AreEqual((65, 36), (data.runCleared, data.runPatrolCleared));
+            string json = JsonUtility.ToJson(data);
+            CleanupSaveData restored = CleanupSave.Decode(json);
+            Assert.AreEqual(json, JsonUtility.ToJson(restored));
+            var run = new CleanupRun(restored, 10);
+            Assert.AreEqual("순찰 37", run.Info.Name);
+            Assert.AreEqual(CleanupJourney.FinalStage + 37, run.BestStage);
+            Assert.AreEqual(CleanupJourney.FinalStage + 36, run.RunCleared);
+        }
+
+        [TestCase(1, 1, 0)]
+        [TestCase(65, 65, 0)]
+        [TestCase(66, 65, 1)]
+        [TestCase(102, 65, 37)]
+        public void SplitStagesJoinBack(int index, int journey, int patrol)
+        {
+            Assert.AreEqual((journey, patrol), CleanupJourney.Split(index));
+            Assert.AreEqual(index, CleanupJourney.Join(journey, patrol));
+        }
+
+        [TestCase(18, 40, 17)]
+        [TestCase(65, 65, 64)]
+        [TestCase(66, 66, 65)]
+        [TestCase(102, 130, 101)]
+        [TestCase(8, 102, 7)]
+        public void VersionTwelveStagesAreSplitWithoutLosingProgress(int stage, int best, int runCleared)
+        {
+            CleanupSaveData old = Capture(stage);
+            // 형식 12는 순찰도 이어진 번호 하나로 적었다.
+            (old.version, old.stage, old.bestStage, old.runCleared) = (12, stage, best, runCleared);
+            (old.patrolStage, old.bestPatrolStage, old.runPatrolCleared) = (0, 0, 0);
+            CleanupSaveData restored = CleanupSave.Decode(JsonUtility.ToJson(old));
+            Assert.IsNotNull(restored);
+            Assert.AreEqual(CleanupSave.Version, restored.version);
+            Assert.AreEqual((stage, best, runCleared), (restored.StageIndex, restored.BestIndex, restored.RunClearedIndex));
+            Assert.LessOrEqual(restored.bestStage, CleanupJourney.FinalStage);
+            Assert.AreEqual(old.chips, restored.chips);
+            Assert.AreEqual(old.scrapValue, restored.scrapValue);
+        }
+
+        [Test]
+        public void PatrolWithoutFinishedJourneyIsRejected()
+        {
+            CleanupSaveData early = Capture(18);
+            early.bestPatrolStage = 3;
+            Assert.IsNull(CleanupSave.Decode(JsonUtility.ToJson(early)));
+            CleanupSaveData negative = Capture(18);
+            negative.patrolStage = -1;
+            Assert.IsNull(CleanupSave.Decode(JsonUtility.ToJson(negative)));
+        }
+
+        [Test]
+        public void CloudComparesJourneyThenPatrolThenTime()
+        {
+            CleanupSaveData neptune = Capture(65), patrol3 = Capture(68), patrol4 = Capture(69);
+            (neptune.savedAtUtcMs, patrol3.savedAtUtcMs, patrol4.savedAtUtcMs) = (30L, 20L, 10L);
+            Assert.IsTrue(CleanupCloudSave.PreferRemote(neptune, patrol3));
+            Assert.IsTrue(CleanupCloudSave.PreferRemote(patrol3, patrol4), "순찰 기록이 저장 시각보다 먼저다.");
+            Assert.IsFalse(CleanupCloudSave.PreferRemote(patrol4, patrol3));
+            CleanupSaveData newer = Capture(68);
+            newer.savedAtUtcMs = 40L;
+            Assert.IsTrue(CleanupCloudSave.PreferRemote(patrol3, newer));
+        }
+
         [Test]
         public void BrokenMainFileFallsBackToBackup()
         {

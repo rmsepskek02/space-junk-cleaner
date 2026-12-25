@@ -199,7 +199,7 @@ namespace SpaceJunkCleaner
             bool newGameAfterDeletion = saveSlots.AwaitingNewGameOnStartup;
             CleanupSaveData restored = newGameAfterDeletion ? null : save.Load();
             lastLocalSaveAt = restored?.savedAtUtcMs ?? UtcNow();
-            int stageIndex = restored?.stage ?? 1;
+            int stageIndex = restored?.StageIndex ?? 1;
             grid = CleanupStage.Build(stageIndex, restored?.layoutVersion);
             run = new CleanupRun(restored, grid.Remaining);
             if (splash)

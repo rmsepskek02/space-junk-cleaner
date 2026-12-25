@@ -29,7 +29,7 @@ namespace SpaceJunkCleaner
         /// <summary>저장(saved)에서 복원한다. 없으면 새 진행이다. stageDebris는 현재 스테이지의 잔해 수.</summary>
         public CleanupRun(CleanupSaveData saved, int stageDebris)
         {
-            Stage = Math.Max(1, saved?.stage ?? 1);
+            Stage = Math.Max(1, saved?.StageIndex ?? 1);
             LayoutVersion = saved?.layoutVersion ?? CleanupChapter.LatestLayout(CleanupStage.ChapterOf(Stage));
             TotalDebris = stageDebris;
             ClearedDebris = saved?.removed?.Length ?? 0;
@@ -68,14 +68,14 @@ namespace SpaceJunkCleaner
             Chips = Math.Max(0, saved?.chips ?? 0);
             RunChips = Math.Max(0, saved?.runChips ?? 0);
             AutoUpgradeOn = saved?.autoUpgradeOn ?? false;
-            BestStage = Math.Max(Stage, saved?.bestStage ?? 1);
+            BestStage = Math.Max(Stage, saved?.BestIndex ?? 1);
             Returns = Math.Max(0, saved?.returns ?? 0);
             Farming = saved?.farming ?? false;
             UpgradedSinceFail = saved?.upgradedSinceFail ?? false;
             FailedBossDamage = saved?.failedBossDamage ?? 0d;
             BossFailWaitSeconds = Math.Max(0d, saved?.bossFailWaitSeconds ?? 0d);
             // 형식 5 초기 저장에는 칸이 없다. 지금 스테이지 앞까지는 이미 깬 것으로 본다.
-            RunCleared = Math.Max(saved?.runCleared ?? 0, Farming ? Stage : Stage - 1);
+            RunCleared = Math.Max(saved?.RunClearedIndex ?? 0, Farming ? Stage : Stage - 1);
             WarpChapter = Math.Clamp(saved?.warpChapter ?? 0, 0, CleanupJourney.FinalChapter);
             ResetCount = Math.Max(0, saved?.resetCount ?? 0);
             BossPatternsSeen = saved?.bossPatternsSeen ?? 0;

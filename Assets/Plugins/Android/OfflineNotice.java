@@ -1,6 +1,5 @@
 package com.spacejunkcleaner.notice;
 
-import android.app.AlarmManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -18,7 +17,8 @@ import java.util.Calendar;
 
 /**
  * Schedules and posts the single "offline reward is full" notification.
- * JobScheduler keeps the schedule across reboots and needs no exact alarm permission.
+ * Samsung devices defer alarms of a frozen background app, while a job unfreezes it.
+ * JobScheduler also keeps the schedule across reboots and needs no exact alarm permission.
  */
 public final class OfflineNotice {
     static final String TAG = "OfflineNotice";
@@ -31,10 +31,6 @@ public final class OfflineNotice {
     private OfflineNotice() {}
 
     public static void schedule(Context context, long atMs, String title, String text, int quietFrom, int quietTo, boolean test) {
-        if (test) {
-            alarm(context, atMs, title + " (alarm)", text);
-            atMs += 5 * 60 * 1000L;
-        }
         PersistableBundle extras = new PersistableBundle();
         extras.putString("title", title);
         extras.putString("text", text);
@@ -54,17 +50,6 @@ public final class OfflineNotice {
             .build();
         int result = context.getSystemService(JobScheduler.class).schedule(info);
         if (result != JobScheduler.RESULT_SUCCESS) Log.w(TAG, "Schedule failed");
-    }
-
-    // Comparison path for the development build.
-    private static void alarm(Context context, long atMs, String title, String text) {
-        context.getSystemService(AlarmManager.class)
-            .setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMs, alarmIntent(context, title, text));
-    }
-
-    private static PendingIntent alarmIntent(Context context, String title, String text) {
-        Intent intent = new Intent(context, OfflineNoticeReceiver.class).putExtra("title", title).putExtra("text", text);
-        return PendingIntent.getBroadcast(context, ID, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
     /** Called when the job runs. A job released late at night is moved to the morning. */
@@ -112,7 +97,6 @@ public final class OfflineNotice {
     /** Removes the schedule and the shown notification. */
     public static void cancel(Context context) {
         context.getSystemService(JobScheduler.class).cancel(ID);
-        context.getSystemService(AlarmManager.class).cancel(alarmIntent(context, "", ""));
         context.getSystemService(NotificationManager.class).cancel(ID);
     }
 

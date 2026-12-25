@@ -77,6 +77,30 @@ namespace SpaceJunkCleaner.Tests
             Assert.AreEqual(before - 1, grid.Remaining);
         }
 
+        [TestCase(Ring)]
+        [TestCase(Neptune)]
+        public void BeatenSplitBossStaysBeatenAfterReload(int stage)
+        {
+            // 분열한 보스를 다 부수고 파편만 남은 채 저장한다. 다시 열 때 보스가 되살아나면 보상을 두 번 받는다.
+            CleanupSaveData data = TestRuns.Save(stage);
+            CleanupGrid grid = CleanupStage.Build(stage);
+            var run = new CleanupRun(data, grid.Remaining);
+            var fight = new CleanupBossFight(run.Info, run.Research, grid);
+            var removed = new List<Vector2Int>();
+            Damage(grid, grid.BossCenter, grid.BossMaxHealth * 0.5d);
+            Assert.IsTrue(fight.TrySplit(grid));
+            foreach (Vector2Int part in grid.BossParts.ToArray())
+            {
+                Damage(grid, part, grid.BossMaxHealth);
+                removed.Add(part);
+            }
+            Assert.IsFalse(grid.HasBoss);
+            CleanupSaveData saved = CleanupSave.Decode(JsonUtility.ToJson(
+                CleanupSave.Capture(run, grid, removed, run.Info.StartCell, 1_700_000_000_000L)));
+            Assert.IsNotNull(saved);
+            CollectionAssert.AreEqual(new[] { run.Info.BossCenter }, saved.removed);
+        }
+
         [Test]
         public void SplitSuppressShrinksTheSmallBossesAndHealIsShared()
         {

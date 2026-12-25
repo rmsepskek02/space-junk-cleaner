@@ -173,7 +173,7 @@ namespace SpaceJunkCleaner
                 layoutVersion = run.LayoutVersion,
                 savedAtUtcMs = savedAt,
                 cell = restartBoss ? run.Info.StartCell : cell,
-                removed = restartBoss ? Array.Empty<Vector2Int>() : SavedRemovals(run, removed),
+                removed = restartBoss ? Array.Empty<Vector2Int>() : SavedRemovals(run, grid, removed),
                 ownedWeapons = run.OwnedWeapons,
                 auxiliary = new[] { run.WeaponAt(1), run.WeaponAt(2) },
                 autoDraw = run.AutoDraw,
@@ -242,7 +242,7 @@ namespace SpaceJunkCleaner
             }
         }
 
-        private static Vector2Int[] SavedRemovals(CleanupRun run, List<Vector2Int> removed)
+        private static Vector2Int[] SavedRemovals(CleanupRun run, CleanupGrid grid, List<Vector2Int> removed)
         {
             if (!run.InBossFight)
                 return removed.ToArray();
@@ -255,6 +255,11 @@ namespace SpaceJunkCleaner
                 if (initial.ContainsDebris(coordinate) && initial.OriginAt(coordinate) == coordinate &&
                     seen.Add(coordinate))
                     result.Add(coordinate);
+            // 분열한 보스는 작은 보스 칸으로 적혀 처음 배치의 보스 칸과 다르다. 다 부쉈으면 처음 보스를 치운 것으로 적는다.
+            if (!grid.HasBoss)
+                foreach (Vector2Int part in initial.BossParts)
+                    if (seen.Add(part))
+                        result.Add(part);
             return result.ToArray();
         }
 

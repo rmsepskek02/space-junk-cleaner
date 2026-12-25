@@ -196,6 +196,8 @@ namespace SpaceJunkCleaner
             }
             if (changes.Thawed)
                 CleanupAudio.Play(Sfx.ShieldDown);
+            if (changes.Revived is Vector2Int part)
+                ShowRevived(part);
             foreach (Vector2Int cell in changes.Removed)
                 RemoveDebrisView(cell);
             foreach (Vector2Int cell in changes.Added)
@@ -376,6 +378,36 @@ namespace SpaceJunkCleaner
             return view;
         }
 
+        /// <summary>쌍둥이(아로코트): 되살아난 덩어리를 다시 세운다. 살아 있는 쪽은 늘 bossView다(SetBossHealth가 옮긴다).</summary>
+        private void ShowRevived(Vector2Int cell)
+        {
+            if (twinView)
+                Destroy(twinView.gameObject);
+            twinViewCell = cell;
+            twinView = CreateBossView(cell, TwinViewScale);
+            twinView.Mirror(bossView);
+            effects.PlayBreak(ToWorld(cell), CleanupBalance.DebrisKind.Heavy);
+            run.AddDebris(1);
+            CleanupAudio.Play(Sfx.Heal);
+            if (!hud.QuietStrips)
+                hud.ShowStrip("덩어리가 되살아났어요! 함께 부숴요", Danger);
+            SetBossHealth();
+            hud.Refresh(run);
+        }
+
+        /// <summary>작은 보스마다 화면을 하나씩 세운다.</summary>
+        private void CreatePartViews(float scale)
+        {
+            var parts = new List<Vector2Int>(grid.BossParts);
+            bossViewCell = parts[0];
+            bossView = CreateBossView(bossViewCell, scale);
+            if (parts.Count < 2)
+                return;
+            twinViewCell = parts[1];
+            twinView = CreateBossView(twinViewCell, scale);
+            twinView.Mirror(bossView);
+        }
+
         /// <summary>분열(토성 고리·해왕성): 큰 보스 화면을 깨고 작은 보스 둘을 그 자리에 세운다.</summary>
         private void ShowSplit()
         {
@@ -383,15 +415,7 @@ namespace SpaceJunkCleaner
             Destroy(bossView.gameObject);
             for (int i = 0; i < 5; i++)
                 effects.PlayBreak(center + (Vector3)(UnityEngine.Random.insideUnitCircle * 1.1f), CleanupBalance.DebrisKind.Heavy);
-            var parts = new List<Vector2Int>(grid.BossParts);
-            bossViewCell = parts[0];
-            bossView = CreateBossView(bossViewCell, SplitViewScale);
-            if (parts.Count > 1)
-            {
-                twinViewCell = parts[1];
-                twinView = CreateBossView(twinViewCell, SplitViewScale);
-                twinView.Mirror(bossView);
-            }
+            CreatePartViews(SplitViewScale);
             run.AddDebris(1);
             CleanupAudio.Play(Sfx.Explosion);
             shakeTime = 0.3f;

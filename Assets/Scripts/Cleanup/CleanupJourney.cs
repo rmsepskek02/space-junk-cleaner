@@ -11,14 +11,14 @@ namespace SpaceJunkCleaner
     /// </summary>
     internal static class CleanupJourney
     {
-        public const int FinalChapter = 14;
+        public const int FinalChapter = 15;
         /// <summary>챕터 데이터가 있는 첫 목적지(달). 순찰은 여기부터 해왕성까지 돈다.</summary>
         public const int FirstDestinationChapter = 4;
         /// <summary>순찰이 도는 마지막 챕터(해왕성). 여정이 늘어도 바꾸지 않는다.</summary>
         public const int LastPatrolChapter = 13;
         public const int PatrolChapters = LastPatrolChapter - FirstDestinationChapter + 1;
         public const string HomeName = "지구 주변";
-        public const string NextDestination = "아로코트";
+        public const string NextDestination = "오르트 구름";
 
         /// <summary>여정의 마지막 보스 스테이지.</summary>
         public static int FinalStage => FinalChapter * CleanupStage.StagesPerChapter;

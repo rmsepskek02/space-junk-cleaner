@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<!-- 아로코트 표면(15-4·15-5). 붉은 얼음 언덕과 밝은 서리 골, 멀리 이웃 덩어리의 둥근 능선. -->
+<defs><linearGradient id="s" x2="0" y2="1"><stop stop-color="#0a0a18" stop-opacity="0"/><stop offset="1" stop-color="#3a1c2a"/></linearGradient><linearGradient id="f" x2="0" y2="1"><stop stop-color="#8f4a38"/><stop offset="1" stop-color="#4a2228"/></linearGradient><linearGradient id="m" x2="0" y2="1"><stop stop-color="#a95a3e"/><stop offset="1" stop-color="#5a2a28"/></linearGradient><linearGradient id="n" x2="0" y2="1"><stop stop-color="#83402f"/><stop offset="1" stop-color="#2f161c"/></linearGradient></defs>
+<rect width="1024" height="560" fill="url(#s)"/>
+<path d="M0 470Q120 250 420 230Q760 210 900 400Q960 470 1024 480V700H0Z" fill="url(#f)"/><path d="M150 330Q270 246 430 240Q640 232 780 300" stroke="#e0a07c" stroke-width="9" fill="none" opacity=".5"/><ellipse cx="560" cy="350" rx="90" ry="40" fill="#5c2b26" opacity=".55"/>
+<path d="M0 600Q160 500 330 540Q520 590 660 520Q840 440 1024 540V820H0Z" fill="url(#m)"/><path d="M0 604Q160 504 330 544Q520 594 660 524Q840 444 1024 544" stroke="#ffdcc0" stroke-width="16" fill="none" opacity=".75"/>
+<path d="M300 560Q360 640 300 720Q260 780 320 830" stroke="#ffe3c8" stroke-width="22" fill="none" opacity=".55" stroke-linecap="round"/><ellipse cx="760" cy="640" rx="110" ry="38" fill="#5c2b26" opacity=".6"/><path d="M656 652Q760 706 864 652" stroke="#e8ab86" stroke-width="8" fill="none" opacity=".6"/>
+<path d="M0 800Q240 700 520 780Q800 850 1024 750V1024H0Z" fill="url(#n)"/><path d="M0 804Q240 704 520 784Q800 854 1024 754" stroke="#c98562" stroke-width="10" fill="none" opacity=".6"/><ellipse cx="240" cy="900" rx="130" ry="40" fill="#3f1d20" opacity=".7"/><ellipse cx="760" cy="940" rx="90" ry="28" fill="#3f1d20" opacity=".7"/>
+</svg>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<!-- 아로코트 근경(15-3). 앞 덩어리 위로 이웃 덩어리가 크게 떠오르고, 둘이 맞닿은 목이 밝게 빛난다. -->
+<defs><linearGradient id="s" x2="0" y2="1"><stop stop-color="#0a0a18" stop-opacity="0"/><stop offset="1" stop-color="#2a1626"/></linearGradient><radialGradient id="l" cx=".36" cy=".26" r=".85"><stop offset="0" stop-color="#d08a68"/><stop offset=".6" stop-color="#84402f"/><stop offset="1" stop-color="#2e161d"/></radialGradient><linearGradient id="g" x2="0" y2="1"><stop stop-color="#b0603f"/><stop offset=".5" stop-color="#7a3a2c"/><stop offset="1" stop-color="#3a1c22"/></linearGradient></defs>
+<rect width="1024" height="1024" fill="url(#s)"/>
+<circle cx="640" cy="350" r="290" fill="url(#l)"/><ellipse cx="700" cy="270" rx="96" ry="80" fill="#6f3528" opacity=".65"/><path d="M612 296Q700 392 790 292" stroke="#eeb594" stroke-width="10" fill="none" opacity=".5"/><circle cx="500" cy="300" r="30" fill="#7a3a2c" opacity=".6"/><circle cx="560" cy="460" r="22" fill="#6a3026" opacity=".6"/>
+<path d="M0 640Q180 540 400 570Q640 600 1024 540V1024H0Z" fill="url(#g)"/>
+<path d="M404 548Q640 640 872 520L890 552Q650 690 380 580Z" fill="#ffe0c2" opacity=".9"/><path d="M380 580Q650 690 890 552L900 580Q650 730 366 606Z" fill="#e2a581" opacity=".7"/>
+<path d="M0 640Q180 540 366 566" stroke="#e0a07c" stroke-width="10" fill="none" opacity=".7"/>
+<g fill="#5c2b26" opacity=".6"><ellipse cx="190" cy="760" rx="120" ry="44"/><ellipse cx="720" cy="850" rx="150" ry="52"/><ellipse cx="450" cy="940" rx="70" ry="24"/></g><g stroke="#d6946f" stroke-width="8" fill="none" opacity=".6"><path d="M76 772Q190 836 304 772"/><path d="M576 866Q720 940 864 866"/></g>
+</svg>

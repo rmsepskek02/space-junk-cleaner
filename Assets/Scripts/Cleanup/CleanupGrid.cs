@@ -24,7 +24,7 @@ namespace SpaceJunkCleaner
         private readonly int width;
         private readonly int height;
         private Debris boss;
-        // 분열 보스(토성 고리·해왕성)가 나뉜 뒤의 두 번째 작은 보스. 나뉘기 전에는 null.
+        // 분열 보스(토성 고리·해왕성)가 나뉜 뒤, 또는 쌍둥이 보스(아로코트)의 두 번째 작은 보스. 나뉘기 전에는 null.
         private Debris twin;
         private double bossMaxHealth;
         private double bossReward;
@@ -136,6 +136,26 @@ namespace SpaceJunkCleaner
             objects++;
             return true;
         }
+
+        /// <summary>
+        /// 쌍둥이 보스(아로코트)에서 부서진 한쪽을 최대 체력의 ratio만큼 되살린다. 보상은 처음 부쉈을 때 이미 줬으므로 0이다.
+        /// 한쪽만 살아 있고 그 칸이 비어 있을 때만 되살린다. 되살렸으면 true와 칸.
+        /// </summary>
+        public bool Revive(double ratio, ICollection<Vector2Int> forbidden, out Vector2Int cell)
+        {
+            cell = DownPart ?? default;
+            if (DownPart is not Vector2Int || !IsEmpty(cell) || forbidden.Contains(cell))
+                return false;
+            if (Alive(boss))
+                debris.Add(cell, twin = twin.Revived(ratio));
+            else
+                debris.Add(cell, boss = boss.Revived(ratio));
+            objects++;
+            return true;
+        }
+
+        /// <summary>둘로 나뉜 보스 가운데 한쪽만 부서졌으면 부서진 칸. 아니면 null.</summary>
+        public Vector2Int? DownPart => !IsSplit || Alive(boss) == Alive(twin) ? null : Alive(boss) ? twin.Origin : boss.Origin;
 
         public bool IsDrone(Vector2Int cell) => debris.TryGetValue(cell, out Debris value) && value.IsDrone;
 
@@ -445,6 +465,8 @@ namespace SpaceJunkCleaner
             /// <summary>같은 잔해를 다른 칸에 둔 사본(남은 체력 유지).</summary>
             public Debris MovedTo(Vector2Int origin) =>
                 new(Kind, MaxHealth, Reward, origin, IsBoss, IsFragment, IsDrone, Special, IsBarrier, IsSmall) { Health = Health };
+            public Debris Revived(double ratio) =>
+                new(Kind, MaxHealth, 0d, Origin, IsBoss, IsFragment, IsDrone, Special, IsBarrier, IsSmall) { Health = MaxHealth * ratio };
             public void Heal(double amount) => Health = System.Math.Min(MaxHealth, Health + amount);
 
             public bool TakeDamage(double damage)

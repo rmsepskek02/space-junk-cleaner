@@ -149,7 +149,7 @@ namespace SpaceJunkCleaner
             }
             if (bossView && bossFight != null && bossEngaged && grid.HasBoss)
             {
-                // 충전 끊기, 빙결 풀기, 분열(오프라인은 사격 뒤 같은 함수).
+                // 충전 끊기, 빙결 풀기, 쌍둥이 시간 재기, 분열(오프라인은 사격 뒤 같은 함수).
                 if (bossFight.ChargeHit(grid, bossTime))
                 {
                     hud.ShowStrip($"충전 차단! {CleanupBoss.ChargeBrokenSeconds:0}초 동안 피해 2배", mint);
@@ -159,6 +159,11 @@ namespace SpaceJunkCleaner
                 {
                     hud.ShowStrip("해빙! 무기가 다시 움직여요", mint);
                     CleanupAudio.Play(Sfx.ShieldDown);
+                }
+                if (bossFight.TwinHit(grid, bossTime))
+                {
+                    hud.ShowStrip($"하나 격파! {CleanupBoss.TwinWindow:0}초 안에 나머지도 부숴요", Danger);
+                    CleanupAudio.Play(Sfx.BossWarning, 0.7f);
                 }
                 if (bossFight.TrySplit(grid))
                     ShowSplit();
@@ -343,7 +348,8 @@ namespace SpaceJunkCleaner
         {
             Vector3 position = ToWorld(coordinate);
             effects.PlayBreak(position, kind);
-            if (!CleanupSettings.Current.HideNumbers)
+            // 되살아난 쌍둥이 덩어리는 보상이 없어 숫자를 띄우지 않는다.
+            if (!CleanupSettings.Current.HideNumbers && reward > 0d)
                 effects.PlayScrap(position, reward);
             CleanupAudio.Play(CleanupAudio.BreakSound(kind));
             CleanupAudio.Play(Sfx.Scrap);

@@ -228,5 +228,148 @@ namespace SpaceJunkCleaner.Tests
             Assert.AreEqual("명왕성 무기 어는 시간 100% → 75%", new CleanupResearch().EffectText(ResearchKind.Deicer));
             StringAssert.StartsWith("빙결:", run.MeetBossPatterns());
         }
+
+        private const int Arrokoth = 75;
+
+        private static (CleanupGrid Grid, CleanupBossFight Fight, CleanupRun Run) TwinFight(int cut = 0)
+        {
+            CleanupSaveData data = TestRuns.Save(Arrokoth);
+            data.research[(int)ResearchKind.TwinCut] = cut;
+            CleanupGrid grid = CleanupStage.Build(Arrokoth);
+            var run = new CleanupRun(data, grid.Remaining);
+            return (grid, new CleanupBossFight(run.Info, run.Research, grid), run);
+        }
+
+        [Test]
+        public void TwinsStartApartAndShareHealthAndReward()
+        {
+            (CleanupGrid grid, _, CleanupRun run) = TwinFight();
+            Vector2Int[] parts = grid.BossParts.ToArray();
+            CollectionAssert.AreEquivalent(new[] { run.Info.BossCenter + Vector2Int.left, run.Info.BossCenter + Vector2Int.right }, parts);
+            Assert.AreEqual(grid.BossMaxHealth, grid.BossHealth, grid.BossMaxHealth * 1e-9);
+            (_, double reward) = CleanupStage.BossStats(run.Info);
+            double paid = 0d;
+            foreach (Vector2Int part in parts)
+            {
+                Assert.IsTrue(grid.TryHit(part, double.MaxValue, out double got, out _, out _));
+                paid += got;
+            }
+            Assert.AreEqual(reward, paid, reward * 1e-9);
+            Assert.IsFalse(grid.HasBoss);
+        }
+
+        [TestCase(0, 0.3d)]
+        [TestCase(1, 0.225d)]
+        [TestCase(2, 0.15d)]
+        public void LoneTwinRevivesTheOtherWithoutPayingAgain(int cut, double ratio)
+        {
+            (CleanupGrid grid, CleanupBossFight fight, _) = TwinFight(cut);
+            Assert.IsFalse(fight.TwinHit(grid, 1d), "둘 다 살아 있다.");
+            Vector2Int first = grid.BossParts.First();
+            grid.TryHit(first, double.MaxValue, out _, out _, out _);
+            int left = grid.Remaining;
+            Assert.IsTrue(fight.TwinHit(grid, 3d));
+            Assert.IsFalse(fight.TwinHit(grid, 4d), "시간을 다시 재면 안 된다.");
+            Assert.AreEqual(3d + CleanupBoss.TwinWindow, fight.NextEvent, 1e-9);
+            Assert.IsFalse(fight.Advance(grid, fight.NextEvent - 0.01d, None).Any);
+            Assert.AreEqual(first, fight.Advance(grid, fight.NextEvent, None).Revived);
+            Assert.AreEqual(left + 1, grid.Remaining);
+            Assert.AreEqual(ratio, grid.PartHealthRatio(first), 1e-9);
+            Assert.IsTrue(double.IsPositiveInfinity(fight.NextEvent));
+
+            Assert.IsTrue(grid.TryHit(first, double.MaxValue, out double again, out _, out _));
+            Assert.AreEqual(0d, again, "되살아난 덩어리의 보상을 두 번 줬다.");
+            Assert.IsTrue(fight.TwinHit(grid, 20d), "다시 부수면 시간을 새로 잰다.");
+        }
+
+        [Test]
+        public void BreakingBothInTimeEndsTheFight()
+        {
+            (CleanupGrid grid, CleanupBossFight fight, _) = TwinFight();
+            Vector2Int[] parts = grid.BossParts.ToArray();
+            grid.TryHit(parts[1], double.MaxValue, out _, out _, out _);
+            fight.TwinHit(grid, 1d);
+            grid.TryHit(parts[0], double.MaxValue, out _, out _, out _);
+            Assert.IsFalse(grid.HasBoss);
+            Assert.IsNull(fight.Advance(grid, 60d, None).Revived, "다 부순 보스가 되살아났다.");
+            Assert.IsFalse(grid.HasBoss);
+        }
+
+        [Test]
+        public void TwinWaitsWhileItsCellIsBlocked()
+        {
+            (CleanupGrid grid, CleanupBossFight fight, _) = TwinFight();
+            Vector2Int first = grid.BossParts.First();
+            grid.TryHit(first, double.MaxValue, out _, out _, out _);
+            fight.TwinHit(grid, 0d);
+            Assert.IsNull(fight.Advance(grid, CleanupBoss.TwinWindow, new HashSet<Vector2Int> { first }).Revived);
+            Assert.AreEqual(CleanupBoss.TwinWindow + CleanupBoss.TwinRetry, fight.NextEvent, 1e-6);
+            Assert.AreEqual(first, fight.Advance(grid, fight.NextEvent, None).Revived);
+        }
+
+        [Test]
+        public void BeatenTwinsStayBeatenAfterReload()
+        {
+            (CleanupGrid grid, CleanupBossFight fight, CleanupRun run) = TwinFight();
+            Vector2Int[] parts = grid.BossParts.ToArray();
+            var removed = new List<Vector2Int>();
+            void Break(Vector2Int part)
+            {
+                grid.TryHit(part, double.MaxValue, out _, out _, out _);
+                removed.Add(part);
+            }
+            Break(parts[0]);
+            fight.TwinHit(grid, 0d);
+            Assert.IsNotNull(fight.Advance(grid, CleanupBoss.TwinWindow, None).Revived);
+            Break(parts[1]);
+            Break(parts[0]);
+            CleanupSaveData saved = CleanupSave.Decode(JsonUtility.ToJson(
+                CleanupSave.Capture(run, grid, removed, run.Info.StartCell, 1_700_000_000_000L)));
+            CollectionAssert.AreEquivalent(parts, saved.removed, "되살아났던 덩어리가 두 번 적히거나 빠졌다.");
+        }
+
+        [TestCase(0.5d, false)]
+        [TestCase(6d, true)]
+        public void OfflineTwinFightEndsTheSameEveryTime(double strength, bool wins)
+        {
+            (int attack, int[] research) = TestRuns.Damage(new StageInfo(Arrokoth).HealthMultiplier * strength);
+            (CleanupOffline.Result, int, double) Settle()
+            {
+                CleanupSaveData data = TestRuns.Save(Arrokoth, upgrades: new[] { attack, 0, 0, 0 }, research: (int[])research.Clone());
+                data.autoDraw = data.autoMerge = false;
+                CleanupGrid grid = CleanupStage.Build(Arrokoth);
+                var run = new CleanupRun(data, grid.Remaining);
+                Vector2Int cell = run.Info.StartCell;
+                CleanupOffline.Result result = CleanupOffline.Advance(ref grid, run, new List<Vector2Int>(), ref cell, 300d);
+                return (result, run.Stage, run.CreditedScrap);
+            }
+            (CleanupOffline.Result first, int stage, double scrap) = Settle();
+            (CleanupOffline.Result second, int stageAgain, double scrapAgain) = Settle();
+            Assert.AreEqual((stage, scrap, first.Debris), (stageAgain, scrapAgain, second.Debris));
+            if (wins)
+                Assert.AreEqual((true, 0, true), (first.BossKills >= 1, first.BossFails, stage > Arrokoth));
+            else
+                Assert.GreaterOrEqual(first.BossFails, 1);
+        }
+
+        [Test]
+        public void TwinCutOpensAtArrokothAndFirstMeetingExplains()
+        {
+            Assert.IsFalse(TestRuns.Run(Arrokoth - 1).ResearchUnlocked(ResearchKind.TwinCut));
+            CleanupRun run = TestRuns.Run(Arrokoth);
+            Assert.IsTrue(run.ResearchUnlocked(ResearchKind.TwinCut));
+            Assert.AreEqual(BossKind.Twin, CleanupResearch.WeaknessPattern(ResearchKind.TwinCut));
+            Assert.AreEqual(45, new CleanupResearch().Cost(ResearchKind.TwinCut));
+            StringAssert.StartsWith("쌍둥이:", run.MeetBossPatterns());
+        }
+
+        [Test]
+        public void KuiperAchievementNeedsArrokothNotPatrol()
+        {
+            Achievement kuiper = CleanupAchievements.All.Single(a => a.Honor == "카이퍼대 개척자");
+            var veteran = new CleanupRun(CleanupSave.Decode(JsonUtility.ToJson(LaunchPatrolSave(37, 40))), 10);
+            Assert.AreEqual((15L, 14L), (kuiper.Target, kuiper.Progress(veteran)), "순찰 기록으로 달성되면 안 된다.");
+            Assert.AreEqual(15L, kuiper.Progress(TestRuns.Run(Arrokoth - 4)));
+        }
     }
 }

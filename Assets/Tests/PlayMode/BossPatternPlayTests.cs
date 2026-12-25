@@ -316,6 +316,39 @@ namespace SpaceJunkCleaner.Tests
         }
 
         [UnityTest]
+        public IEnumerator ArrokothTwinRevivesWhenTheOtherSurvives()
+        {
+            yield return Start(75, 4, 5f);
+            var prototype = Object.FindFirstObjectByType<CleanupPrototype>();
+            var hud = Field<CleanupHud>(prototype, "hud");
+            Assert.IsTrue(Field<CleanupBossView>(prototype, "bossView"), "덩어리 화면이 없다.");
+            Assert.IsTrue(Field<CleanupBossView>(prototype, "twinView"), "두 번째 덩어리 화면이 없다.");
+            yield return WaitBossTime(prototype, 0.01f);
+            StringAssert.StartsWith("쌍둥이:", hud.ExplainText);
+            var grid = Field<CleanupGrid>(prototype, "grid");
+            float until = Time.realtimeSinceStartup + 30f;
+            while (Time.realtimeSinceStartup < until && grid.HasBoss && grid.DownPart == null)
+                yield return null;
+            Assert.IsNotNull(grid.DownPart, "하나도 부수지 못했다(공격력 조정 필요).");
+            yield return null;
+            Assert.IsTrue(Field<CleanupBossView>(prototype, "bossView"), "남은 덩어리 화면이 사라졌다.");
+            Assert.IsFalse(Field<CleanupBossView>(prototype, "twinView"), "부서진 덩어리 화면이 남았다.");
+            float broken = Field<float>(prototype, "bossTime");
+            while (Time.realtimeSinceStartup < until && grid.HasBoss && grid.DownPart != null)
+                yield return null;
+            Assert.IsNull(grid.DownPart, "되살아나지 않았다.");
+            Assert.IsTrue(grid.HasBoss, "되살아나기 전에 끝났다(공격력 조정 필요).");
+            Assert.AreEqual(CleanupBoss.TwinWindow, Field<float>(prototype, "bossTime") - broken, 1.2f);
+            yield return null;
+            Assert.IsTrue(Field<CleanupBossView>(prototype, "twinView"), "되살아난 덩어리 화면이 없다.");
+            AssertViewsMatch(prototype, "쌍둥이 부활");
+            until = Time.realtimeSinceStartup + 40f;
+            while (Time.realtimeSinceStartup < until && Field<bool>(prototype, "bossEngaged"))
+                yield return null;
+            Assert.IsFalse(Field<CleanupBossView>(prototype, "twinView"), "끝난 뒤 덩어리 화면이 남았다.");
+        }
+
+        [UnityTest]
         public IEnumerator SaturnObservatoryChargesItsCore()
         {
             yield return Start(55, 8);

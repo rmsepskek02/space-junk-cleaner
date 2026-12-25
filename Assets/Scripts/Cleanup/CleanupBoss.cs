@@ -13,8 +13,8 @@ namespace SpaceJunkCleaner
         Satellite = 0, Station = 1, Cargo = 2,
         // 12-15 목적지 보스 전용 패턴.
         Barrier = 3, Reflect = 4, Rampage = 5, TimeBomb = 6, Gravity = 7, Sway = 8, Split = 9, Charge = 10,
-        // 12-26 카이퍼대. 명왕성(빙결).
-        Freeze = 11
+        // 12-26 카이퍼대. 명왕성(빙결), 아로코트(쌍둥이).
+        Freeze = 11, Twin = 12
     }
 
     /// <summary>
@@ -81,6 +81,11 @@ namespace SpaceJunkCleaner
         public const float FreezePeriod = 10f;
         public const float FreezeDuration = 8f;
         public const double IceHealth = 2d;
+        /// <summary>쌍둥이(아로코트, 12-26 임시 값): 처음부터 두 덩어리. 하나를 부수고 8초 안에 나머지를 못 부수면 부순 쪽이
+        /// 최대 체력 30%로 되살아난다(재생 차단으로 줄어든다). 되살아날 칸이 막혀 있으면 0.5초씩 미룬다.</summary>
+        public const float TwinWindow = 8f;
+        public const double TwinRevive = 0.3d;
+        public const float TwinRetry = 0.5f;
 
         private static readonly Dictionary<BossKind, int> firstChapters = new();
 
@@ -128,6 +133,7 @@ namespace SpaceJunkCleaner
             BossKind.Split => "절반에서 둘로 나뉘어요",
             BossKind.Charge => "충전을 끊으세요",
             BossKind.Freeze => "얼음 조각을 부숴요",
+            BossKind.Twin => "둘을 함께 부숴요",
             _ => "파편 주의"
         };
 
@@ -143,6 +149,7 @@ namespace SpaceJunkCleaner
             BossKind.Split => "분열: 체력 절반에서 작은 보스 둘로 나뉘어요. 둘 다 부숴야 이겨요",
             BossKind.Charge => "충전 공격: 핵이 빛날 때 세게 때려 끊어요. 못 끊으면 회복해요",
             BossKind.Freeze => "빙결: 보조 무기 한 칸을 얼려요. 함께 떨어진 얼음 조각을 부수면 바로 풀려요",
+            BossKind.Twin => $"쌍둥이: 하나를 부수면 {TwinWindow:0}초 안에 나머지도 부숴요. 늦으면 되살아나요",
             _ => null
         };
 
@@ -162,7 +169,7 @@ namespace SpaceJunkCleaner
             BossKind.Cargo => 0.85d,
             BossKind.Barrier or BossKind.Reflect or BossKind.Rampage => 0.9d,
             BossKind.TimeBomb or BossKind.Gravity or BossKind.Sway => 0.9d,
-            BossKind.Split or BossKind.Charge or BossKind.Freeze => 0.9d,
+            BossKind.Split or BossKind.Charge or BossKind.Freeze or BossKind.Twin => 0.9d,
             _ => 1d
         };
 

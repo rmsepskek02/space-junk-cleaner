@@ -108,6 +108,8 @@ namespace SpaceJunkCleaner
         private static readonly Color BombTint = new(1f, 0.45f, 0.4f);
         // 분열한 작은 보스 그림 크기(큰 보스 3칸 대비).
         private const float SplitViewScale = 0.5f;
+        // 쌍둥이 보스(아로코트)는 두 덩어리가 거의 맞닿게 조금 크게 그린다.
+        private const float TwinViewScale = 0.66f;
         // 시한 폭탄 그림의 원래 크기. 시간이 3초 남으면 부풀었다 줄어들며 깜빡인다.
         private readonly Dictionary<Vector2Int, Vector3> bombScales = new();
         private bool reflectShown;

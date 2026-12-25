@@ -36,7 +36,10 @@ namespace SpaceJunkCleaner
             if (!run.InBossFight || !grid.HasBoss)
                 return;
 
-            bossView = CreateBossView(grid.BossCenter, 1f);
+            if (grid.IsSplit)
+                CreatePartViews(TwinViewScale);
+            else
+                bossView = CreateBossView(grid.BossCenter, 1f);
             bossFight = new CleanupBossFight(run.Info, run.Research, grid);
             hud.ShowBossBar(CleanupBoss.Name(run.Info));
             SetBossHealth();

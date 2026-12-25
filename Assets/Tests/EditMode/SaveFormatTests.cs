@@ -158,9 +158,9 @@ namespace SpaceJunkCleaner.Tests
         }
 
         [TestCase(1, 1, 0)]
-        [TestCase(70, 70, 0)]
-        [TestCase(71, 70, 1)]
-        [TestCase(107, 70, 37)]
+        [TestCase(75, 75, 0)]
+        [TestCase(76, 75, 1)]
+        [TestCase(112, 75, 37)]
         public void SplitStagesJoinBack(int index, int journey, int patrol)
         {
             Assert.AreEqual((journey, patrol), CleanupJourney.Split(index));

@@ -98,6 +98,7 @@ namespace SpaceJunkCleaner.Tests
             Assert.IsNotNull(GameObject.Find($"{CleanupJourney.NextDestination} · 준비 중"), "다음 목적지 예고가 없다.");
             Assert.IsNotNull(GameObject.Find("해왕성"));
             Assert.IsNotNull(GameObject.Find("명왕성"));
+            Assert.IsNotNull(GameObject.Find("아로코트"));
             Assert.IsNotNull(GameObject.Find("지구 주변"));
 
             Press("Close travel map");

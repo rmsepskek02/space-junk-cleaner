@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="768" height="768" viewBox="0 0 768 768">
+<!-- 보스 15: 쌍둥이 중계핵의 덩어리 하나. 같은 그림을 둘 나란히 세운다. 붉은 얼음 껍질에 중계 장비가 박힌 둥근 몸체, 피벗 중앙. 코어 빛은 코드에서 그린다. -->
+<defs><radialGradient id="r" cx=".36" cy=".28" r=".85"><stop offset="0" stop-color="#eaa883"/><stop offset=".55" stop-color="#a9543a"/><stop offset="1" stop-color="#4c2228"/></radialGradient><linearGradient id="m" x2="0" y2="1"><stop stop-color="#cfd8e2"/><stop offset="1" stop-color="#76859a"/></linearGradient></defs>
+<g stroke="#111a24" stroke-width="14" stroke-linejoin="round" stroke-linecap="round">
+<path d="M250 120L206 40M518 120L562 40" fill="none" stroke-width="18"/><circle cx="204" cy="38" r="20" fill="#ff8a5c"/><circle cx="564" cy="38" r="20" fill="#ff8a5c"/>
+<path d="M384 74C520 66 640 146 682 270C726 400 690 560 580 646C470 730 296 728 188 644C80 560 42 402 86 272C128 146 252 80 384 74Z" fill="url(#r)"/>
+<path d="M60 330L142 306V462L60 438Z" fill="url(#m)"/><path d="M708 330L626 306V462L708 438Z" fill="url(#m)"/>
+<path d="M268 224H500L560 318V450L500 544H268L208 450V318Z" fill="url(#m)"/>
+<path d="M208 318L268 334M560 318L500 334M208 450L268 434M560 450L500 434" fill="none" stroke-width="9"/>
+<circle cx="384" cy="384" r="106" fill="#7c3b2e"/><circle cx="384" cy="384" r="80" fill="#5a6d80"/><circle cx="384" cy="384" r="42" fill="#2a3a4c"/>
+</g>
+<g fill="#7c3a2c" opacity=".75"><ellipse cx="196" cy="236" rx="40" ry="28"/><ellipse cx="586" cy="566" rx="42" ry="28"/><ellipse cx="250" cy="616" rx="46" ry="26"/><ellipse cx="560" cy="196" rx="26" ry="18"/></g>
+<g fill="none" stroke="#ffe3c8" stroke-linecap="round"><path d="M150 262Q210 150 330 118" stroke-width="16" opacity=".75"/><path d="M286 250H470" stroke-width="10" opacity=".7"/></g>
+<g fill="#7dffd0" stroke="#111a24" stroke-width="7"><circle cx="296" cy="262" r="12"/><circle cx="472" cy="262" r="12"/><circle cx="296" cy="508" r="12"/><circle cx="472" cy="508" r="12"/></g>
+</svg>

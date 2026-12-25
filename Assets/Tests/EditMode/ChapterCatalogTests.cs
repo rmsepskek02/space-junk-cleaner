@@ -24,6 +24,7 @@ namespace SpaceJunkCleaner.Tests
             (12, "천왕성", BossKind.Station, "천왕성 중계 모듈"),
             (13, "해왕성", BossKind.Charge, "외곽 관측 기지 코어"),
             (14, "명왕성", BossKind.Freeze, "빙결 시추기"),
+            (15, "아로코트", BossKind.Twin, "쌍둥이 중계핵"),
         };
 
         private static IEnumerable<int> Chapters => Destinations.Select(d => d.Chapter);

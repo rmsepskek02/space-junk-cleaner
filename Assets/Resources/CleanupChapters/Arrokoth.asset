@@ -1,0 +1,80 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e32ad118349e4d7f8f7fc258af451af4, type: 3}
+  m_Name: Arrokoth
+  m_EditorClassIdentifier:
+  chapter: 15
+  layoutVersion: 1
+  displayName: 아로코트
+  stages:
+  - backdrop: {fileID: 21300000, guid: 0db4355a5204470db02efe15a10ff0f7, type: 3}
+    backdropHeight: 0.42
+    backdropOffset: {x: 0.1, y: 0.12}
+    heavyDebris: {fileID: 0}
+    debris:
+      weights: {x: 4, y: 4, z: 2}
+      firstRow: 2
+      rowSpacing: 6
+      adjacentFuel: 0
+      startWithCrate: 0
+  - backdrop: {fileID: 21300000, guid: 0db4355a5204470db02efe15a10ff0f7, type: 3}
+    backdropHeight: 0.72
+    backdropOffset: {x: -0.04, y: 0.08}
+    heavyDebris: {fileID: 21300000, guid: 827acd30a85548049223d11c5d0408aa, type: 3}
+    debris:
+      weights: {x: 3, y: 4, z: 3}
+      firstRow: 3
+      rowSpacing: 5
+      adjacentFuel: 0
+      startWithCrate: 1
+  - backdrop: {fileID: 21300000, guid: 97c9f0fdf01f4018a46629e2a2321ff4, type: 3}
+    backdropHeight: 1.12
+    backdropOffset: {x: -0.08, y: 0.06}
+    heavyDebris: {fileID: 21300000, guid: 6eb0e494163349fbbeda0e3a3d656d00, type: 3}
+    debris:
+      weights: {x: 3, y: 3, z: 4}
+      firstRow: 3
+      rowSpacing: 5
+      adjacentFuel: 1
+      startWithCrate: 0
+  - backdrop: {fileID: 21300000, guid: d5cae248a98345618f90cd1b5ccf65a5, type: 3}
+    backdropHeight: 1.12
+    backdropOffset: {x: 0.05, y: 0.06}
+    heavyDebris: {fileID: 21300000, guid: 827acd30a85548049223d11c5d0408aa, type: 3}
+    debris:
+      weights: {x: 3, y: 3, z: 4}
+      firstRow: 4
+      rowSpacing: 5
+      adjacentFuel: 0
+      startWithCrate: 0
+  - backdrop: {fileID: 21300000, guid: d5cae248a98345618f90cd1b5ccf65a5, type: 3}
+    backdropHeight: 1.25
+    backdropOffset: {x: -0.08, y: 0.12}
+    heavyDebris: {fileID: 21300000, guid: 6eb0e494163349fbbeda0e3a3d656d00, type: 3}
+    debris:
+      weights: {x: 2, y: 3, z: 5}
+      firstRow: 4
+      rowSpacing: 5
+      adjacentFuel: 0
+      startWithCrate: 1
+    boss:
+      displayName: 쌍둥이 중계핵
+      pattern: 12
+      hasSecondPattern: 0
+      secondPattern: 0
+      healthScale: 1.2
+      body: {fileID: 21300000, guid: b418ac4f5950415e8598cad92218f9ff, type: 3}
+      drill: {fileID: 0}
+      fragment: {fileID: 0}
+      minimumFragments: 0
+      maximumFragments: 0
+      fragmentKind: 2

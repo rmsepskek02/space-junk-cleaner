@@ -146,6 +146,9 @@ namespace SpaceJunkCleaner
             {
                 (double health, double reward) = BossStats(stage);
                 grid.AddBoss(stage.BossCenter, health, reward);
+                // 쌍둥이 보스(아로코트)는 처음부터 두 덩어리다. 체력과 보상은 반씩.
+                if (stage.Boss is { pattern: BossKind.Twin })
+                    grid.Split(health / 2d, out _, out _);
             }
             return grid;
         }

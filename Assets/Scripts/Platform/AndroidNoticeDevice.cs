@@ -23,22 +23,18 @@ namespace SpaceJunkCleaner
         public bool NeverAsked => false;
         public void Ask(Action answered) => answered?.Invoke();
         public void OpenSettings() { }
-        public void Schedule(DateTime localTime, string title, string text) { }
+        public DateTime? LastShown => null;
+        public void Schedule(DateTime localTime, string title, string text, bool test) { }
         public void Cancel() { }
     }
 
 #if UNITY_ANDROID && !UNITY_EDITOR
     /// <summary>
-    /// 안드로이드 기기 알림(com.unity.mobile.notifications). 알림이 실패해도 게임은 이어진다.
-    /// 정확한 알람 권한을 쓰지 않으므로 절전 중에는 예약보다 늦게 뜰 수 있다.
+    /// 안드로이드 기기 알림. 권한과 아이콘은 com.unity.mobile.notifications를 쓰고, 예약과 표시는 OfflineNotice.java가 한다.
+    /// 패키지의 알람은 삼성 기기가 백그라운드 앱을 얼리면 전달되지 않는다(AND-T37). 알림이 실패해도 게임은 이어진다.
     /// </summary>
     internal sealed class AndroidNoticeDevice : INoticeDevice
     {
-        private const string Channel = "offline_reward";
-        private const string SmallIcon = "notice_small";
-        private const int NoticeId = 1;
-        private bool channelReady;
-
         public bool Allowed => Status == PermissionStatus.Allowed;
         public bool NeverAsked => Status == PermissionStatus.NotRequested;
 
@@ -78,27 +74,39 @@ namespace SpaceJunkCleaner
             catch (Exception error) { Warn(error); }
         }
 
-        public void Schedule(DateTime localTime, string title, string text)
+        public DateTime? LastShown
+        {
+            get
+            {
+                long ms = Call((java, context) => java.CallStatic<long>("lastShown", context));
+                return ms > 0L ? DateTimeOffset.FromUnixTimeMilliseconds(ms).LocalDateTime : null;
+            }
+        }
+
+        public void Schedule(DateTime localTime, string title, string text, bool test) => Call((java, context) =>
+        {
+            java.CallStatic("schedule", context, new DateTimeOffset(localTime).ToUnixTimeMilliseconds(), title, text,
+                OfflineFullNotice.QuietFromHour, OfflineFullNotice.QuietToHour, test);
+            return 0L;
+        });
+
+        public void Cancel() => Call((java, context) =>
+        {
+            java.CallStatic("cancel", context);
+            return 0L;
+        });
+
+        private static long Call(Func<AndroidJavaClass, AndroidJavaObject, long> action)
         {
             try
             {
-                if (!channelReady)
-                {
-                    AndroidNotificationCenter.RegisterNotificationChannel(new AndroidNotificationChannel(
-                        Channel, "오프라인 보상", "오프라인 보상이 가득 차면 알려 줘요.", Importance.Default));
-                    channelReady = true;
-                }
-                AndroidNotificationCenter.SendNotificationWithExplicitID(
-                    new AndroidNotification(title, text, localTime) { SmallIcon = SmallIcon, ShouldAutoCancel = true },
-                    Channel, NoticeId);
+                using var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
+                using var activity = player.GetStatic<AndroidJavaObject>("currentActivity");
+                using var context = activity.Call<AndroidJavaObject>("getApplicationContext");
+                using var java = new AndroidJavaClass("com.spacejunkcleaner.notice.OfflineNotice");
+                return action(java, context);
             }
-            catch (Exception error) { Warn(error); }
-        }
-
-        public void Cancel()
-        {
-            try { AndroidNotificationCenter.CancelNotification(NoticeId); }
-            catch (Exception error) { Warn(error); }
+            catch (Exception error) { Warn(error); return 0L; }
         }
 
         private static void Warn(Exception error) => Debug.LogWarning($"Notification is unavailable ({error.GetType().Name}).");

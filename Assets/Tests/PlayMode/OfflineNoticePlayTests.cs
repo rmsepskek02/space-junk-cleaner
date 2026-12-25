@@ -25,16 +25,15 @@ namespace SpaceJunkCleaner.Tests
             public bool NeverAsked => Asked == 0 && !Allowed;
             public void Ask(Action answered) { Asked++; Answered = answered; }
             public void OpenSettings() => Opened++;
-            public void Schedule(DateTime localTime, string title, string text) => Scheduled = localTime;
+            public DateTime? LastShown => null;
+            public void Schedule(DateTime localTime, string title, string text, bool test) => Scheduled = localTime;
             public void Cancel() => Scheduled = null;
         }
 
-        private static readonly string[] Keys = { "notice.offline-due", "notice.offline-shown" };
         private SaveSandbox sandbox;
         private INoticeDevice before;
         private FakeDevice device;
         private bool wasOn;
-        private int[] kept;
 
         [SetUp]
         public void SetUp()
@@ -44,16 +43,11 @@ namespace SpaceJunkCleaner.Tests
             NoticeDevice.Current = device = new FakeDevice();
             wasOn = CleanupSettings.Current.Notifications;
             CleanupSettings.Current.SetNotifications(true);
-            kept = Array.ConvertAll(Keys, key => PlayerPrefs.GetInt(key, 0));
-            foreach (string key in Keys)
-                PlayerPrefs.DeleteKey(key);
         }
 
         [TearDown]
         public void TearDown()
         {
-            for (int i = 0; i < Keys.Length; i++)
-                PlayerPrefs.SetInt(Keys[i], kept[i]);
             CleanupSettings.Current.SetNotifications(wasOn);
             NoticeDevice.Current = before;
             sandbox.Exit();

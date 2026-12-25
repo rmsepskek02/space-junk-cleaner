@@ -10,14 +10,14 @@ namespace SpaceJunkCleaner
         private OfflineFullNotice notice;
         private bool noticeDialog;
 
-        private OfflineFullNotice Notice => notice ??= new OfflineFullNotice(new PlayerPrefsSettingsStore(), NoticeDevice.Current);
+        private OfflineFullNotice Notice => notice ??= new OfflineFullNotice(NoticeDevice.Current);
 
         private void NoteNoticePause(bool paused)
         {
             if (paused && run != null && !saveSlots.AccountDeletionBlocksPlay)
                 Notice.Leave(DateTime.Now, run.Research.OfflineCapSeconds, CleanupSettings.Current.Notifications);
             else
-                Notice.Return(DateTime.Now);
+                Notice.Return();
         }
 
         /// <summary>오프라인 보상을 받았다. 알림 권한을 물은 적이 없으면 한 번 묻는다.</summary>

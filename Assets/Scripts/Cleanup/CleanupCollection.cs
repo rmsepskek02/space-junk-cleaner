@@ -15,29 +15,30 @@ namespace SpaceJunkCleaner
         public string Description;
         /// <summary>목적지 대형 잔해와 보스가 나오는 챕터. 어디서나 나오는 것은 0.</summary>
         public int Chapter;
+        /// <summary>처음 나오는 스테이지. 여기를 지나온 저장은 개수 기록이 없어도 등록해 준다.</summary>
+        public int FirstStage;
+        /// <summary>단계마다 채울 개수.</summary>
+        public int[] Targets;
         /// <summary>나오는 곳(못 만난 칸에 보인다).</summary>
         public string Place;
         public Func<Sprite> Art;
     }
 
-    /// <summary>저장하는 도감 한 줄. 치운 적이 있는 것만 적는다.</summary>
+    /// <summary>저장하는 도감 한 줄. 보상을 받은 칸만 적는다. 개수는 <see cref="CleanupDebrisCounts"/>에 있다.</summary>
     [Serializable]
     internal struct CollectionSave
     {
         public string id;
-        public int count;
         public int claimed;
     }
 
     /// <summary>
-    /// 잔해 도감(12-26, 첫 출시에는 넣지 않음). 치운 잔해와 이긴 보스를 종류별로 세고, 단계마다 외형 조각을 준다.
-    /// 온라인과 오프라인 모두 <see cref="CleanupCombat"/>의 같은 자리에서 센다. 전투 능력치에는 영향이 없다. 수치는 임시 값이다.
+    /// 잔해 도감(12-26, 첫 출시에는 넣지 않음). <see cref="CleanupDebrisCounts"/>가 첫 출시부터 세어 둔 개수를 보여 주고,
+    /// 단계마다 외형 조각을 준다. 그래서 도감이 나오기 전에 치운 것도 모두 인정된다. 전투 능력치에는 영향이 없다. 수치는 임시 값이다.
     /// </summary>
     internal sealed class CleanupCollection
     {
         public const int StepCount = 3;
-        /// <summary>소형·금속·대형 잔해의 그림 수. 그림 배열(CleanupArt)과 같아야 한다.</summary>
-        public const int Variants = 3;
         public static readonly string[] GroupNames = { "어디서나", "목적지 잔해", "보스" };
 
         private static readonly int[][] Targets =
@@ -46,33 +47,37 @@ namespace SpaceJunkCleaner
             new[] { 1, 100, 10_000 },
             new[] { 1, 10, 200 },
         };
+        // 순찰에 나오지 않는 곳(1~3챕터, 명왕성·아로코트). 여행하며 채울 만큼만 두어 되돌아가지 않아도 되게 한다.
+        private static readonly int[] RarePlace = { 1, 100, 1_000 };
+        private static readonly int[] RareBoss = { 1, 2, 3 };
+        // 2챕터를 마치면 흔한 잔해는 모두 만난 뒤다.
+        private const int CommonStage = 2 * CleanupStage.StagesPerChapter;
         private static readonly int[] Fragments = { 2, 5, 10 };
 
         private static List<CollectionEntry> all;
         private static Dictionary<string, int> byId;
-        private static Dictionary<string, int> bySprite;
-        private static int fuelIndex, crateIndex, dataChipIndex, firstBoss;
 
-        private readonly int[] counts = new int[All.Count];
+        private CleanupDebrisCounts counts = new();
         private readonly int[] claimed = new int[All.Count];
-        // 지금 스테이지의 대형 잔해가 도감의 어느 칸인지(없으면 -1). 스테이지가 바뀔 때만 다시 찾는다.
-        private int heavyStage;
-        private int heavyLayout;
-        private int heavyIndex = -1;
 
         public static IReadOnlyList<CollectionEntry> All => all ??= Build();
-        public static int Target(CollectionGroup group, int step) => Targets[(int)group][step];
         public static int Reward(int step) => Fragments[step];
 
-        /// <summary>처음 등록된 칸을 알린다(화면 띠 알림용).</summary>
-        public Action<CollectionEntry> Registered;
+        /// <summary>순찰에서 다시 만날 수 있는 챕터인가.</summary>
+        public static bool InPatrol(int chapter)
+        {
+            for (int i = 1; i <= CleanupJourney.PatrolChapters; i++)
+                if (CleanupJourney.SourceChapter(CleanupJourney.FinalChapter + i) == chapter)
+                    return true;
+            return false;
+        }
 
         private static List<CollectionEntry> Build()
         {
             var list = new List<CollectionEntry>();
             void Common(string id, string name, string text, Func<Sprite> art, string place = "어디서나") => list.Add(new CollectionEntry
             {
-                Id = id, Group = CollectionGroup.Common, Name = name, Description = text, Art = art, Place = place
+                Id = id, Group = CollectionGroup.Common, FirstStage = CommonStage, Targets = Targets[0], Name = name, Description = text, Art = art, Place = place
             });
             void Kind(CleanupBalance.DebrisKind kind, string id, params (string Name, string Text)[] variants)
             {
@@ -95,12 +100,9 @@ namespace SpaceJunkCleaner
                 ("엔진 분사구", "경고 줄무늬가 아직도 선명해요."),
                 ("삼중 추진기", "분사구 세 개가 힘을 합쳐 로켓을 밀었어요."),
                 ("봉인된 화물 상자", "느낌표 스티커를 붙인 사람은 이유를 적지 않았어요."));
-            fuelIndex = list.Count;
-            Common("special.fuel", "연료통", "부수면 터져서 옆의 잔해까지 함께 치워 줘요.", () => CleanupArt.DebrisFuel);
-            crateIndex = list.Count;
-            Common("special.crate", "보급 상자", "무기 부품이 들어 있는 반가운 상자예요.", () => CleanupArt.DebrisCrate);
-            dataChipIndex = list.Count;
-            Common("special.datachip", "데이터 칩 보관함", "연구에 쓸 기록이 고스란히 남아 있어요.", () => CleanupArt.DebrisDataChip);
+            Common(CleanupDebrisCounts.Fuel, "연료통", "부수면 터져서 옆의 잔해까지 함께 치워 줘요.", () => CleanupArt.DebrisFuel);
+            Common(CleanupDebrisCounts.Crate, "보급 상자", "무기 부품이 들어 있는 반가운 상자예요.", () => CleanupArt.DebrisCrate);
+            Common(CleanupDebrisCounts.DataChip, "데이터 칩 보관함", "연구에 쓸 기록이 고스란히 남아 있어요.", () => CleanupArt.DebrisDataChip);
 
             void Place(int chapter, string sprite, string name, string text)
             {
@@ -115,15 +117,14 @@ namespace SpaceJunkCleaner
                     first = sub;
                 }
                 string zone = new StageInfo(chapter * CleanupStage.StagesPerChapter).ChapterName;
-                bySprite[sprite] = list.Count;
                 list.Add(new CollectionEntry
                 {
-                    Id = "place." + sprite, Group = CollectionGroup.Destination, Chapter = chapter, Name = name, Description = text,
+                    Id = CleanupDebrisCounts.PlaceId(sprite), Group = CollectionGroup.Destination, Chapter = chapter,
+                    FirstStage = (chapter - 1) * CleanupStage.StagesPerChapter + first, Targets = InPatrol(chapter) ? Targets[1] : RarePlace, Name = name, Description = text,
                     Place = $"{zone} {chapter}-{first}부터", Art = () => art
                 });
             }
 
-            bySprite = new Dictionary<string, int>();
             Place(4, "Debris_MoonLanding_01", "착륙선 다리", "달에 처음 닿았던 착륙선이 두고 간 다리예요.");
             Place(5, "Debris_VenusSensor_01", "금성 대기 감지기", "두꺼운 구름 속을 재던 튼튼한 감지기예요.");
             Place(5, "Debris_VenusPanel_01", "금성 태양전지판", "구름이 너무 짙어 할 일이 별로 없었대요.");
@@ -148,7 +149,6 @@ namespace SpaceJunkCleaner
             Place(15, "Debris_ArrokothRelay_01", "부서진 중계기", "가장 먼 곳의 소식을 전하던 기계예요.");
             Place(15, "Debris_ArrokothIce_01", "붉은 얼음덩이", "아주 오래전부터 이 색이었대요.");
 
-            firstBoss = list.Count;
             string[] bossTexts =
             {
                 "멈추라는 명령을 잊고 계속 돌던 위성이에요.", "보호막만큼은 아직도 말짱했어요.", "마지막까지 수리 드론이 곁을 지켰어요.",
@@ -162,7 +162,8 @@ namespace SpaceJunkCleaner
                 var stage = new StageInfo(chapter * CleanupStage.StagesPerChapter);
                 list.Add(new CollectionEntry
                 {
-                    Id = "boss." + chapter, Group = CollectionGroup.Boss, Chapter = chapter, Name = CleanupBoss.Name(stage),
+                    Id = CleanupDebrisCounts.BossId(chapter), Group = CollectionGroup.Boss, Chapter = chapter,
+                    FirstStage = chapter * CleanupStage.StagesPerChapter, Targets = InPatrol(chapter) ? Targets[2] : RareBoss, Name = CleanupBoss.Name(stage),
                     Description = bossTexts[chapter - 1], Place = $"{stage.ChapterName} {chapter}-{CleanupStage.StagesPerChapter} 보스".TrimStart(),
                     Art = () => CleanupArt.BossArt(stage)
                 });
@@ -175,89 +176,48 @@ namespace SpaceJunkCleaner
 
         public static int IndexOf(string id) => All.Count > 0 && byId.TryGetValue(id, out int index) ? index : -1;
 
-        /// <summary>저장을 되살린다. beatenBosses는 여행에서 이긴 보스 챕터 수로, 도감이 생기기 전에 이긴 보스도 등록해 준다.</summary>
-        public void Restore(CollectionSave[] saved, int beatenBosses)
+        /// <summary>
+        /// 받은 단계를 되살리고 개수 기록을 잇는다. 기록이 생기기 전에 지나온 곳(journeyBest보다 앞 스테이지)의
+        /// 잔해와 이긴 보스는 등록해 준다.
+        /// </summary>
+        public void Restore(CollectionSave[] saved, CleanupDebrisCounts debrisCounts, int journeyBest)
         {
-            Array.Clear(counts, 0, counts.Length);
+            counts = debrisCounts;
+            int beatenBosses = CleanupWarp.BossClearedChapter(journeyBest);
+            foreach (CollectionEntry entry in All)
+                if (entry.Group == CollectionGroup.Boss ? entry.Chapter <= beatenBosses : entry.FirstStage < journeyBest)
+                    counts.EnsureSeen(entry.Id);
             Array.Clear(claimed, 0, claimed.Length);
-            if (saved != null)
-                foreach (CollectionSave line in saved)
-                {
-                    int index = line.id == null ? -1 : IndexOf(line.id);
-                    if (index < 0)
-                        continue;
-                    counts[index] = Math.Max(0, line.count);
+            if (saved == null)
+                return;
+            foreach (CollectionSave line in saved)
+            {
+                int index = line.id == null ? -1 : IndexOf(line.id);
+                if (index >= 0)
                     claimed[index] = Math.Clamp(line.claimed, 0, Reached(index));
-                }
-            for (int chapter = 1; chapter <= Math.Min(beatenBosses, CleanupJourney.FinalChapter); chapter++)
-                counts[firstBoss + chapter - 1] = Math.Max(1, counts[firstBoss + chapter - 1]);
+            }
         }
 
         public CollectionSave[] Capture()
         {
             var lines = new List<CollectionSave>();
-            for (int i = 0; i < counts.Length; i++)
-                if (counts[i] > 0)
-                    lines.Add(new CollectionSave { id = All[i].Id, count = counts[i], claimed = claimed[i] });
+            for (int i = 0; i < claimed.Length; i++)
+                if (claimed[i] > 0)
+                    lines.Add(new CollectionSave { id = All[i].Id, claimed = claimed[i] });
             return lines.ToArray();
         }
 
-        /// <summary>잔해 하나를 치웠다. 보스와 보스전에서만 생기는 잔해(파편·드론·장벽·폭탄·얼음)는 세지 않는다.</summary>
-        public void NoteCleared(CleanupRun run, CleanupGrid.Debris debris)
-        {
-            if (debris.IsBoss || debris.IsFragment || debris.IsDrone || debris.IsBarrier)
-                return;
-            int index = debris.Special switch
-            {
-                DebrisSpecial.Fuel => fuelIndex,
-                DebrisSpecial.Crate => crateIndex,
-                DebrisSpecial.DataChip => dataChipIndex,
-                DebrisSpecial.None => Plain(run, debris),
-                _ => -1
-            };
-            if (index >= 0)
-                Add(index);
-        }
-
-        // 화면이 그림을 고르는 규칙(CleanupPrototype.CreateDebrisView)과 같다.
-        private int Plain(CleanupRun run, CleanupGrid.Debris debris)
-        {
-            if (debris.Kind == CleanupBalance.DebrisKind.Heavy)
-            {
-                if (heavyStage != run.Stage || heavyLayout != run.LayoutVersion)
-                {
-                    heavyStage = run.Stage;
-                    heavyLayout = run.LayoutVersion;
-                    Sprite heavy = run.Info.Definition?.heavyDebris;
-                    heavyIndex = heavy && bySprite.TryGetValue(heavy.name, out int found) ? found : -1;
-                }
-                if (heavyIndex >= 0)
-                    return heavyIndex;
-            }
-            return (int)debris.Kind * Variants + CleanupArt.VariantOf(debris.Origin, Variants);
-        }
-
-        /// <summary>보스를 이겼다. 순찰 보스는 빌려 온 원래 챕터의 보스로 센다.</summary>
-        public void NoteBoss(int chapter) => Add(firstBoss + CleanupJourney.SourceChapter(chapter) - 1);
-
-        private void Add(int index)
-        {
-            if (counts[index] == int.MaxValue)
-                return;
-            if (++counts[index] == 1)
-                Registered?.Invoke(All[index]);
-        }
-
-        public int Count(int index) => counts[index];
+        public int Count(int index) => counts.Count(All[index].Id);
         public int Claimed(int index) => claimed[index];
-        public bool IsRegistered(int index) => counts[index] > 0;
+        public bool IsRegistered(int index) => Count(index) > 0;
 
         /// <summary>개수를 채운 단계 수(0~3).</summary>
         public int Reached(int index)
         {
-            int[] targets = Targets[(int)All[index].Group];
+            int[] targets = All[index].Targets;
+            int count = Count(index);
             int step = 0;
-            while (step < StepCount && counts[index] >= targets[step])
+            while (step < StepCount && count >= targets[step])
                 step++;
             return step;
         }
@@ -268,8 +228,8 @@ namespace SpaceJunkCleaner
         {
             get
             {
-                for (int i = 0; i < counts.Length; i++)
-                    if (counts[i] > 0 && CanClaim(i))
+                for (int i = 0; i < claimed.Length; i++)
+                    if (CanClaim(i))
                         return true;
                 return false;
             }
@@ -278,8 +238,8 @@ namespace SpaceJunkCleaner
         public int RegisteredCount(CollectionGroup group)
         {
             int count = 0;
-            for (int i = 0; i < counts.Length; i++)
-                if (All[i].Group == group && counts[i] > 0)
+            for (int i = 0; i < claimed.Length; i++)
+                if (All[i].Group == group && Count(i) > 0)
                     count++;
             return count;
         }
@@ -307,7 +267,7 @@ namespace SpaceJunkCleaner
         public int ClaimAll(CleanupRun run)
         {
             int total = 0;
-            for (int i = 0; i < counts.Length; i++)
+            for (int i = 0; i < claimed.Length; i++)
                 total += Claim(run, i);
             return total;
         }

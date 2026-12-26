@@ -45,7 +45,7 @@ namespace SpaceJunkCleaner
                 achievementsSeen = null;
                 run.Daily.TaskCompleted = (weekly, title) =>
                     Notify($"{(weekly ? "주간" : "일일")} 임무 완료 · {title}", DailyDoneColor);
-                run.Collection.Registered = NoteCollection;
+                run.DebrisCounts.FirstSeen = NoteCollection;
             }
             achievementCheck -= delta;
             if (achievementCheck > 0f && achievementsSeen != null)

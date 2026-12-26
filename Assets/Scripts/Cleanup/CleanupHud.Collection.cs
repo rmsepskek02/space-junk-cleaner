@@ -316,7 +316,7 @@ namespace SpaceJunkCleaner
             int count = collection.Count(collectionSelected);
             string unit = entry.Group == CollectionGroup.Boss ? "번" : "개";
             bool done = step == CleanupCollection.StepCount;
-            int target = done ? count : CleanupCollection.Target(entry.Group, step);
+            int target = done ? count : entry.Targets[step];
             collectionProgress.text = done
                 ? $"모두 채웠어요 · {CleanupNumber.Format(count)}{unit}"
                 : $"{CleanupNumber.Format(count)} / {CleanupNumber.Format(target)}{unit} · {UiIcons.Fragments(CleanupCollection.Reward(step))}";

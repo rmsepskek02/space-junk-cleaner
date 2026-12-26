@@ -79,11 +79,13 @@ namespace SpaceJunkCleaner.Tests
             // 화면에 보인 그림과 도감이 세는 칸이 같다(5-4: 금성 태양전지판이 나오는 곳).
             var views = Get<Dictionary<Vector2Int, SpriteRenderer>>("debrisViews");
             var probe = new CleanupCollection();
+            var probeCounts = new CleanupDebrisCounts();
+            probe.Restore(null, probeCounts, 1);
             foreach (KeyValuePair<Vector2Int, SpriteRenderer> view in views)
             {
                 Assert.IsTrue(Grid.TryGetDebris(view.Key, out CleanupGrid.Debris debris));
                 int[] before = Enumerable.Range(0, 50).Select(probe.Count).ToArray();
-                probe.NoteCleared(Run, debris);
+                probeCounts.NoteCleared(Run, debris);
                 int index = Enumerable.Range(0, 50).Single(i => probe.Count(i) != before[i]);
                 Assert.AreEqual(view.Value.sprite, CleanupCollection.All[index].Art(), CleanupCollection.All[index].Id);
             }

@@ -18,8 +18,12 @@ namespace SpaceJunkCleaner
         }
 
         /// <summary>목적지 잔해를 처음 치우면 띠로 알린다. 보스는 격파 배너가, 흔한 잔해는 도감 창이 알려 준다.</summary>
-        private void NoteCollection(CollectionEntry entry)
+        private void NoteCollection(string id)
         {
+            int index = CleanupCollection.IndexOf(id);
+            if (index < 0)
+                return;
+            CollectionEntry entry = CleanupCollection.All[index];
             if (settling == null && entry.Group == CollectionGroup.Destination)
                 Notify($"도감 등록 · {entry.Name}", DailyDoneColor);
         }

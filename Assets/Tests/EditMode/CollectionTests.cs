@@ -38,7 +38,7 @@ namespace SpaceJunkCleaner.Tests
             Assert.AreEqual(50, all.Select(e => e.Art()).Distinct().Count());
             // 소형·금속·대형 그림 수가 늘면 도감도 늘려야 한다.
             foreach (CleanupBalance.DebrisKind kind in Enum.GetValues(typeof(CleanupBalance.DebrisKind)))
-                Assert.IsNull(CleanupArt.DebrisVariant(kind, CleanupCollection.Variants));
+                Assert.IsNull(CleanupArt.DebrisVariant(kind, CleanupDebrisCounts.Variants));
             // 챕터 데이터의 대형 잔해 그림이 모두 들어 있다.
             for (int stage = 1; stage <= CleanupJourney.FinalStage; stage++)
             {
@@ -53,22 +53,22 @@ namespace SpaceJunkCleaner.Tests
         {
             CleanupRun run = TestRuns.Run(24);
             var cell = new Vector2Int(3, 7);
-            run.Collection.NoteCleared(run, Debris(CleanupBalance.DebrisKind.Metal, cell));
+            run.DebrisCounts.NoteCleared(run, Debris(CleanupBalance.DebrisKind.Metal, cell));
             int metal = CleanupCollection.IndexOf("metal." + (CleanupArt.VariantOf(cell, 3) + 1));
-            Assert.AreEqual(1, run.Collection.Count(metal));
+            Assert.AreEqual(2, run.Collection.Count(metal));
             Assert.AreEqual(CleanupArt.Debris(CleanupBalance.DebrisKind.Metal, cell), CleanupCollection.All[metal].Art());
-            run.Collection.NoteCleared(run, Debris(CleanupBalance.DebrisKind.Heavy, cell));
+            run.DebrisCounts.NoteCleared(run, Debris(CleanupBalance.DebrisKind.Heavy, cell));
             Assert.AreEqual(1, run.Collection.Count(CleanupCollection.IndexOf("place.Debris_VenusPanel_01")));
-            run.Collection.NoteCleared(run, Debris(CleanupBalance.DebrisKind.Heavy, cell, DebrisSpecial.Fuel));
-            Assert.AreEqual(1, run.Collection.Count(CleanupCollection.IndexOf("special.fuel")));
+            run.DebrisCounts.NoteCleared(run, Debris(CleanupBalance.DebrisKind.Heavy, cell, DebrisSpecial.Fuel));
+            Assert.AreEqual(2, run.Collection.Count(CleanupCollection.IndexOf("special.fuel")), "지나온 곳에서 등록된 하나에 더해진다.");
 
             int before = Counted(run);
-            run.Collection.NoteCleared(run, Debris(CleanupBalance.DebrisKind.Heavy, cell, boss: true));
-            run.Collection.NoteCleared(run, Debris(CleanupBalance.DebrisKind.Heavy, cell, fragment: true));
-            run.Collection.NoteCleared(run, Debris(CleanupBalance.DebrisKind.Heavy, cell, drone: true));
-            run.Collection.NoteCleared(run, Debris(CleanupBalance.DebrisKind.Heavy, cell, barrier: true));
-            run.Collection.NoteCleared(run, Debris(CleanupBalance.DebrisKind.Heavy, cell, DebrisSpecial.Bomb));
-            run.Collection.NoteCleared(run, Debris(CleanupBalance.DebrisKind.Heavy, cell, DebrisSpecial.Ice));
+            run.DebrisCounts.NoteCleared(run, Debris(CleanupBalance.DebrisKind.Heavy, cell, boss: true));
+            run.DebrisCounts.NoteCleared(run, Debris(CleanupBalance.DebrisKind.Heavy, cell, fragment: true));
+            run.DebrisCounts.NoteCleared(run, Debris(CleanupBalance.DebrisKind.Heavy, cell, drone: true));
+            run.DebrisCounts.NoteCleared(run, Debris(CleanupBalance.DebrisKind.Heavy, cell, barrier: true));
+            run.DebrisCounts.NoteCleared(run, Debris(CleanupBalance.DebrisKind.Heavy, cell, DebrisSpecial.Bomb));
+            run.DebrisCounts.NoteCleared(run, Debris(CleanupBalance.DebrisKind.Heavy, cell, DebrisSpecial.Ice));
             Assert.AreEqual(before, Counted(run), "보스전에서만 생기는 것은 세지 않는다.");
         }
 
@@ -95,8 +95,12 @@ namespace SpaceJunkCleaner.Tests
         {
             CleanupRun run = TestRuns.Run(31);
             Assert.AreEqual(6, run.Collection.RegisteredCount(CollectionGroup.Boss));
-            Assert.AreEqual(0, run.Collection.RegisteredCount(CollectionGroup.Common));
-            run.Collection.NoteBoss(CleanupJourney.FinalChapter + 1);
+            // 개수 기록이 없는 저장도 지나온 곳의 잔해는 등록돼 있다(12-26).
+            Assert.AreEqual(12, run.Collection.RegisteredCount(CollectionGroup.Common));
+            foreach (CollectionEntry entry in CleanupCollection.All.Where(e => e.Group == CollectionGroup.Destination))
+                Assert.AreEqual(entry.Chapter <= 6, run.Collection.IsRegistered(CleanupCollection.IndexOf(entry.Id)), entry.Id);
+            Assert.AreEqual(0, TestRuns.Run(1).Collection.RegisteredCount(CollectionGroup.Common));
+            run.DebrisCounts.NoteBoss(CleanupJourney.FinalChapter + 1);
             Assert.AreEqual(2, run.Collection.Count(CleanupCollection.IndexOf("boss." + CleanupJourney.SourceChapter(CleanupJourney.FinalChapter + 1))),
                 "순찰 보스는 원래 챕터로 센다.");
             Assert.AreEqual(2, run.Collection.Claim(run, CleanupCollection.IndexOf("boss.2")));
@@ -108,17 +112,47 @@ namespace SpaceJunkCleaner.Tests
                 Assert.AreEqual(run.Collection.Count(i), loaded.Collection.Count(i));
                 Assert.AreEqual(run.Collection.Claimed(i), loaded.Collection.Claimed(i));
             }
-            data.collection = new[] { new CollectionSave { id = "없는 것", count = 5 }, new CollectionSave { id = "light.1", count = -3, claimed = 9 }, default };
+            data.collection = new[] { new CollectionSave { id = "없는 것", claimed = 2 }, new CollectionSave { id = "light.1", claimed = 9 }, default };
             var broken = new CleanupRun(data, 10);
-            Assert.AreEqual(0, broken.Collection.Count(CleanupCollection.IndexOf("light.1")));
-            Assert.AreEqual(0, broken.Collection.Claimed(CleanupCollection.IndexOf("light.1")));
+            Assert.AreEqual(1, broken.Collection.Claimed(CleanupCollection.IndexOf("light.1")));
+        }
+
+        /// <summary>도감이 없던 첫 출시 저장의 개수를 그대로 이어받고, 밀린 단계를 한꺼번에 받는다.</summary>
+        [Test]
+        public void CountsFromBeforeTheCollectionAreCredited()
+        {
+            CleanupSaveData data = Capture(TestRuns.Run(31));
+            data.collection = null;
+            data.debrisCounts = new[]
+            {
+                new DebrisCount { id = "metal.2", count = 1_234 }, new DebrisCount { id = "place.Debris_VenusPanel_01", count = 150 }
+            };
+            var run = new CleanupRun(CleanupSave.Decode(JsonUtility.ToJson(data)), 10);
+            int metal = CleanupCollection.IndexOf("metal.2");
+            Assert.AreEqual(1_234, run.Collection.Count(metal));
+            Assert.AreEqual(2, run.Collection.Reached(metal));
+            Assert.AreEqual(7, run.Collection.Claim(run, metal));
+            Assert.AreEqual(2, run.Collection.Reached(CleanupCollection.IndexOf("place.Debris_VenusPanel_01")));
+        }
+
+        [Test]
+        public void PlacesOutsidePatrolNeedFewer()
+        {
+            foreach (CollectionEntry entry in CleanupCollection.All.Where(e => e.Chapter > 0))
+            {
+                bool patrol = entry.Chapter >= CleanupJourney.FirstDestinationChapter && entry.Chapter <= 13;
+                Assert.AreEqual(patrol, CleanupCollection.InPatrol(entry.Chapter), entry.Id);
+                CollectionEntry regular = CleanupCollection.All.First(e => e.Group == entry.Group && e.Chapter == 4);
+                if (!patrol)
+                    Assert.Less(entry.Targets[2], regular.Targets[2], entry.Id);
+            }
         }
 
         [Test]
         public void StepsPayFragmentsOnceAndGroupsOpenTitles()
         {
             CleanupSaveData data = TestRuns.Save(1);
-            data.collection = CleanupCollection.All.Select(e => new CollectionSave { id = e.Id, count = 1_000_000 }).ToArray();
+            data.debrisCounts = CleanupCollection.All.Select(e => new DebrisCount { id = e.Id, count = 1_000_000 }).ToArray();
             var run = new CleanupRun(data, 10);
             Assert.IsTrue(run.Collection.AnyClaimable);
             Assert.AreEqual(17, run.Collection.Claim(run, 0));
@@ -134,7 +168,7 @@ namespace SpaceJunkCleaner.Tests
             Assert.AreEqual(850, run.Wallet.Fragments, "칭호만 준다.");
 
             CleanupRun fresh = TestRuns.Run(1);
-            fresh.Collection.NoteCleared(fresh, Debris(CleanupBalance.DebrisKind.Light, Vector2Int.zero));
+            fresh.DebrisCounts.NoteCleared(fresh, Debris(CleanupBalance.DebrisKind.Light, Vector2Int.zero));
             int light = Enumerable.Range(0, 3).Single(i => fresh.Collection.Count(i) == 1);
             Assert.AreEqual(2, fresh.Collection.Claim(fresh, light), "첫 단계만 받는다.");
         }
@@ -144,6 +178,7 @@ namespace SpaceJunkCleaner.Tests
         public void MeasureCollectionPace()
         {
             var lines = new List<string>();
+            var rare = new List<string>();
             var report = ProgressionSimulationTests.Simulate(1000d, 200, "순찰", (run, _, chapter) =>
             {
                 string Group(CollectionGroup group)
@@ -153,12 +188,14 @@ namespace SpaceJunkCleaner.Tests
                     return $"{steps.Count(s => s >= 1)}/{steps.Count(s => s >= 2)}/{steps.Count(s => s >= 3)} (중간 {counts[counts.Length / 2]}, 최대 {counts[^1]})";
                 }
                 int fragments = Enumerable.Range(0, 50).Sum(i => Enumerable.Range(0, run.Collection.Reached(i)).Sum(CleanupCollection.Reward));
+                rare.Add($"| {chapter} | " + string.Join(" | ", Enumerable.Range(0, 50).Where(i => CleanupCollection.All[i].Chapter > 0 &&
+                    !CleanupCollection.InPatrol(CleanupCollection.All[i].Chapter)).Select(i => $"{CleanupCollection.All[i].Id} {run.Collection.Count(i)}")));
                 lines.Add($"{Group(CollectionGroup.Common)} | {Group(CollectionGroup.Destination)} | {Group(CollectionGroup.Boss)} | {fragments} |");
             });
             var text = new StringBuilder("| 챕터 | 시간 | 어디서나 | 목적지 | 보스 | 조각 |\n");
             for (int i = 0; i < lines.Count; i++)
                 text.AppendLine($"| {report.Arrivals[i].Chapter} | {report.Arrivals[i].Hours:0.0} | {lines[i]}");
-            Debug.Log("[COLLECTION]\n" + text);
+            Debug.Log("[COLLECTION]\n" + text + "순찰에 없는 것\n" + string.Join("\n", rare));
         }
     }
 }

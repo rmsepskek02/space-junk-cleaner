@@ -137,7 +137,7 @@ namespace SpaceJunkCleaner
             return variants is { Length: > 0 } ? variants[VariantOf(cell, variants.Length)] : null;
         }
 
-        /// <summary>그 칸의 잔해가 쓰는 그림 번호. 잔해 도감도 같은 규칙으로 센다.</summary>
+        /// <summary>그 칸의 잔해가 쓰는 그림 번호. 종류별 개수 기록도 같은 규칙으로 센다.</summary>
         public static int VariantOf(Vector2Int cell, int count)
         {
             int hash = (cell.x * 73856093) ^ (cell.y * 19349663);

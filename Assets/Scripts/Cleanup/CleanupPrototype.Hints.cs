@@ -42,7 +42,8 @@ namespace SpaceJunkCleaner
             // 귀환 워프 중에는 새 안내를 고르지 않는다. 워프가 끝나면 칩 지급 화면이 열려 바로 닫히기 때문이다.
             if (pendingSummary != null || settling != null || travelMapPending || phase == Phase.Warping || !hud.CanShowHint)
                 return;
-            HintKind? next = hints.Next(run, hud.MissionBadgeCount);
+            // 출석은 첫 실행부터 받을 수 있어, 처음 하는 안내가 밀리지 않게 임무 안내에서는 뺀다.
+            HintKind? next = hints.Next(run, hud.MissionBadgeCount - (run.Daily.AttendanceReady ? 1 : 0));
             if (next == null)
                 return;
             hints.Shown(next.Value);

@@ -39,7 +39,8 @@ namespace SpaceJunkCleaner.Tests
         [Test]
         public void EveryAuxiliaryWeaponHasTwoTraitResearchTiers()
         {
-            Assert.AreEqual(CleanupResearch.TraitOffset + CleanupCombat.AuxiliaryCount, (int)ResearchKind.PlasmaTrait);
+            Assert.AreEqual(32, (int)ResearchKind.PlasmaTrait, "저장 배열 순서가 바뀌었다.");
+            Assert.AreEqual(50, (int)ResearchKind.StormTrait);
             foreach (CleanupWeapon weapon in Auxiliaries)
             {
                 ResearchKind kind = CleanupResearch.TraitOf(weapon);

@@ -89,7 +89,7 @@ namespace SpaceJunkCleaner.Tests
             Assert.AreEqual(MissionState.InProgress, run.Achievements.State(run, CleanupAchievements.Find("weapon.plasma.1")));
             for (int w = 1; w <= CleanupCombat.AuxiliaryCount; w++)
                 Assert.AreEqual(MissionStat.PulseDebris + (w - 1), CleanupAchievements.WeaponStat((CleanupWeapon)w));
-            Assert.AreEqual(MissionStat.PlasmaDebris, CleanupAchievements.WeaponStat((CleanupWeapon)CleanupCombat.AuxiliaryCount));
+            Assert.AreEqual(MissionStat.StormDebris, CleanupAchievements.WeaponStat((CleanupWeapon)CleanupCombat.AuxiliaryCount));
         }
 
         [Test]

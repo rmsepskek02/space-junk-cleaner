@@ -40,7 +40,7 @@ namespace SpaceJunkCleaner
                 Array.Copy(saved.auxiliary, auxiliary, auxiliary.Length);
             // 새 진행은 자동 뽑기·합성을 끈 채 시작해 직접 해 본 뒤 말풍선으로 자동 기능을 알린다(12-14 결정).
             AutoDraw = saved?.autoDraw ?? false;
-            // 무기 부품과 레벨 보유 수(F7, 형식 7, 형식 9부터 무기 수 × 30레벨, 12-14부터 9종).
+            // 무기 부품과 레벨 보유 수(F7, 형식 7, 형식 9부터 무기 수 × 30레벨, 12-14부터 9종, 12-26부터 12종).
             Parts = Math.Max(0, saved?.parts ?? 0);
             AutoMerge = saved?.autoMerge ?? false;
             DrawCount = Math.Max(0, saved?.drawCount ?? 0);
@@ -543,15 +543,30 @@ namespace SpaceJunkCleaner
             double chance = Research.CriticalChance;
             if (chance <= 0d)
                 return false;
+            return Roll(++shotCount) < chance;
+        }
+
+        /// <summary>
+        /// 낙뢰 폭풍이 고를 후보 번호(0부터 count 미만). 치명타와 같은 방식의 난수라 온라인·오프라인이 같은 규칙이다.
+        /// 치명타 순서를 바꾸지 않도록 번호를 따로 센다.
+        /// </summary>
+        public int RollStorm(int count) => Math.Min(count - 1, (int)(Roll(StormRollOffset + ++stormCount) * count));
+
+        private const long StormRollOffset = 1L << 28;
+        private long stormCount;
+
+        /// <summary>뽑기 시드·스테이지·번호로 정한 0 이상 1 미만의 난수.</summary>
+        private double Roll(long number)
+        {
             unchecked
             {
-                uint x = (uint)(DrawSeed * 2654435761u) ^ (uint)(++shotCount * 40503u + Stage * 2246822519u);
+                uint x = (uint)(DrawSeed * 2654435761u) ^ (uint)(number * 40503u + Stage * 2246822519u);
                 x ^= x >> 15;
                 x *= 2246822519u;
                 x ^= x >> 13;
                 x *= 3266489917u;
                 x ^= x >> 16;
-                return x / 4294967296d < chance;
+                return x / 4294967296d;
             }
         }
 

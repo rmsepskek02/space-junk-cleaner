@@ -53,7 +53,7 @@ namespace SpaceJunkCleaner
         // 레벨마다 빔이 18%씩 굵어진다.
         private static float BeamWidth(int level) => 1f + 0.18f * (Mathf.Max(1, level) - 1);
 
-        private enum Kind { Shard, Burst, Beam, Muzzle, Impact, Spark, Confetti, Ring, Sparkle, Warp, Warning, Arc, Bolt, Slash, Saw, Shock, Missile, Rail, Drone, Plasma }
+        private enum Kind { Shard, Burst, Beam, Muzzle, Impact, Spark, Confetti, Ring, Sparkle, Warp, Warning, Arc, Bolt, Slash, Saw, Shock, Missile, Rail, Drone, Plasma, Boomerang }
 
         /// <summary>레이저 그림이 있으면 true. 없으면 호출자가 기존 막대 빔을 그린다.</summary>
         public bool HasLaserArt => CleanupArt.FxBeam;
@@ -220,6 +220,7 @@ namespace SpaceJunkCleaner
         public bool HasRailArt => CleanupArt.FxRail;
         public bool HasDroneArt => CleanupArt.FxDrone;
         public bool HasPlasmaArt => CleanupArt.FxPlasma;
+        public bool HasBoomerangArt => CleanupArt.FxBoomerang;
 
         private const float MissileFlight = 0.24f;
 
@@ -282,6 +283,40 @@ namespace SpaceJunkCleaner
             color.a = 1f;
             Spawn(Kind.Burst, CleanupArt.FxBurst, 6, center, Random.value * 90f,
                 new Particle { Life = 0.2f, ScaleFrom = 0.6f, ScaleTo = Mathf.Min(cells, 3.2f) * 0.8f, Color = Color.Lerp(color, Color.white, 0.5f) });
+        }
+
+        /// <summary>냉각 빔. 하늘색 빔과 맞은 자리에서 퍼지는 서리 고리.</summary>
+        public void PlayCryo(Vector3 start, Vector3 target, Color color)
+        {
+            PlayLaser(start, target, 0.16f, 3, color);
+            Spawn(Kind.Shock, CleanupArt.FxRing, 7, target, 0f,
+                new Particle { Life = 0.34f, ScaleFrom = 0.4f, ScaleTo = 1.7f, Color = color });
+            Spawn(Kind.Burst, CleanupArt.FxBurst, 6, target, Random.value * 90f,
+                new Particle { Life = 0.22f, ScaleFrom = 0.4f, ScaleTo = 1.4f, Color = Color.Lerp(color, Color.white, 0.6f) });
+        }
+
+        /// <summary>부메랑 톱날. start에서 far까지 돌며 날아갔다가 같은 길로 돌아온다.</summary>
+        public void PlayBoomerang(Vector3 start, Vector3 far)
+        {
+            Spawn(Kind.Boomerang, CleanupArt.FxBoomerang, 9, start, Random.value * 360f,
+                new Particle { Life = 0.5f, ScaleFrom = 0.7f, Origin = start, Target = far, Spin = -1300f, Color = Color.white });
+        }
+
+        /// <summary>낙뢰 폭풍. target 위쪽 하늘에서 번개가 내리꽂힌다. delay만큼 늦춰 여러 줄이 차례로 친다.</summary>
+        public void PlayStrike(Vector3 target, Color color, float delay)
+        {
+            const float height = 2.6f;
+            float lean = Random.Range(-0.35f, 0.35f);
+            var top = target + new Vector3(lean, height, 0f);
+            Vector3 offset = target - top;
+            float angle = Mathf.Atan2(offset.y, offset.x) * Mathf.Rad2Deg;
+            float flip = Random.value < 0.5f ? -1f : 1f;
+            Spawn(Kind.Bolt, CleanupArt.FxBolt, 8, (top + target) * 0.5f, angle,
+                new Particle { Life = 0.2f, ScaleFrom = 2.6f * flip, Length = offset.magnitude, Color = Color.Lerp(color, Color.white, 0.35f), Delay = delay });
+            Spawn(Kind.Shock, CleanupArt.FxRing, 7, target, 0f,
+                new Particle { Life = 0.26f, ScaleFrom = 0.4f, ScaleTo = 1.5f, Color = color, Delay = delay });
+            Spawn(Kind.Burst, CleanupArt.FxBurst, 9, target, Random.value * 90f,
+                new Particle { Life = 0.18f, ScaleFrom = 0.5f, ScaleTo = 1.3f, Color = Color.Lerp(color, Color.white, 0.5f), Delay = delay });
         }
 
         /// <summary>연쇄 방전기. start에서 target까지 깜박이는 지그재그 번개와 명중 불꽃.</summary>
@@ -477,7 +512,7 @@ namespace SpaceJunkCleaner
                     p.Velocity *= 1f - 1.2f * delta;
                     view.position += p.Velocity * delta;
                 }
-                if (p.Kind is Kind.Shard or Kind.Confetti or Kind.Arc or Kind.Saw or Kind.Drone or Kind.Plasma)
+                if (p.Kind is Kind.Shard or Kind.Confetti or Kind.Arc or Kind.Saw or Kind.Drone or Kind.Plasma or Kind.Boomerang)
                     view.Rotate(0f, 0f, p.Spin * delta);
 
                 Apply(p, t);
@@ -582,6 +617,14 @@ namespace SpaceJunkCleaner
                         new Vector3(Mathf.Cos(t * 20f), Mathf.Sin(t * 20f), 0f) * (0.08f * go);
                     view.localScale = Vector3.one * p.ScaleFrom;
                     color.a = t < 0.7f ? 1f : 1f - (t - 0.7f) / 0.3f;
+                    break;
+                }
+                case Kind.Boomerang:
+                {
+                    // 앞 절반은 멀어지고 뒤 절반은 돌아온다. 끝에서 느려져 되돌아서는 느낌을 준다.
+                    view.position = Vector3.Lerp(p.Origin, p.Target, Mathf.Sin(t * Mathf.PI));
+                    view.localScale = Vector3.one * p.ScaleFrom;
+                    color.a = t < 0.92f ? 1f : 1f - (t - 0.92f) / 0.08f;
                     break;
                 }
                 case Kind.Plasma:

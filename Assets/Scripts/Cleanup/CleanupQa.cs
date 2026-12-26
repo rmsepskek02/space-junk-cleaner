@@ -77,7 +77,7 @@ namespace SpaceJunkCleaner
         }
 
         /// <summary>
-        /// 보조 무기 9종을 모두 갖게 하고 Lv.8 두 개씩 넣는다. 합성하면 Lv.9가 되어 특성 연구 알림과 연구 줄을 볼 수 있다(12-15).
+        /// 보조 무기를 모두 갖게 하고 Lv.8 두 개씩 넣는다. 합성하면 Lv.9가 되어 특성 연구 알림과 연구 줄을 볼 수 있다(12-15).
         /// </summary>
         public static void WeaponsBeforeLevelNine(CleanupSaveData data)
         {

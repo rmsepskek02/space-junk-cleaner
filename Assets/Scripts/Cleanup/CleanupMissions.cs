@@ -8,7 +8,8 @@ namespace SpaceJunkCleaner
     {
         Upgrades, BossKills, SatelliteKills, StationKills, CargoKills, Merges, Debris, Explosions, Crates, PatrolBossKills,
         // 12-15 업적. 일일 100점을 채운 날 수, 보조 무기별 청소 수(무기 번호 순서).
-        DailyFull, PulseDebris, FocusedDebris, ChainDebris, TwinDebris, CutterDebris, MissileDebris, RailgunDebris, DroneDebris, PlasmaDebris
+        DailyFull, PulseDebris, FocusedDebris, ChainDebris, TwinDebris, CutterDebris, MissileDebris, RailgunDebris, DroneDebris, PlasmaDebris,
+        CryoDebris, BoomerangDebris, StormDebris
     }
 
     internal enum MissionReward { Chips, Parts }

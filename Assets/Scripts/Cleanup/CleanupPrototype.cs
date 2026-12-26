@@ -380,6 +380,7 @@ namespace SpaceJunkCleaner
 
             shots.FrozenSlot = bossEngaged && bossFight != null && grid.HasBoss ? bossFight.FrozenSlot : 0;
             UpdateFrostView();
+            UpdateChilledDebris();
 
             switch (phase)
             {

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- 부메랑 톱날 01: 세 날개 톱날. 원색으로 쓰고 코드에서 돌리며 갔다가 돌아온다. 1칸 크기, 피벗 중앙 -->
+  <g transform="translate(128 128)">
+    <circle r="112" fill="#ffd34d" opacity="0.16"/>
+    <g fill="#e8eff5" stroke="#111a24" stroke-width="10" stroke-linejoin="round">
+      <path id="b" d="M-26 -12 C-34 -62 -8 -98 48 -104 C24 -76 24 -46 34 -18 Z"/>
+      <use href="#b" transform="rotate(120)"/><use href="#b" transform="rotate(240)"/>
+    </g>
+    <circle r="34" fill="#ffd34d" stroke="#111a24" stroke-width="9"/><circle r="11" fill="#111a24"/>
+  </g>
+</svg>

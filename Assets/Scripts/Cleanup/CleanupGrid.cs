@@ -324,6 +324,7 @@ namespace SpaceJunkCleaner
         {
             foreach (Debris target in debris.Values)
                 target.ResetHealth();
+            ChillVersion++;
         }
 
         /// <summary>
@@ -338,6 +339,13 @@ namespace SpaceJunkCleaner
             if (damage <= 0 || !debris.TryGetValue(cell, out Debris target))
                 return false;
             origin = target.Origin;
+            // 냉각 빔으로 얼린 잔해는 이번 공격 한 번을 더 아프게 받고 녹는다.
+            if (target.Chill > 0d)
+            {
+                damage *= 1d + target.Chill;
+                target.Chill = 0d;
+                ChillVersion++;
+            }
             if (target.IsBoss)
             {
                 damage *= BossDamageScale;
@@ -352,6 +360,23 @@ namespace SpaceJunkCleaner
             kind = target.Kind;
             return true;
         }
+
+        /// <summary>얼린 보스가 더 받는 피해는 다른 잔해의 절반이다.</summary>
+        public const double BossChillRatio = 0.5d;
+
+        /// <summary>얼린 잔해가 바뀔 때마다 오른다(화면이 서리 그림을 맞출 때 쓴다).</summary>
+        public int ChillVersion { get; private set; }
+
+        /// <summary>그 칸의 잔해를 얼린다. 다음 공격 한 번이 bonus만큼 더 아프다(겹치지 않고 큰 값만 남는다). 저장하지 않는다.</summary>
+        public void Chill(Vector2Int cell, double bonus)
+        {
+            if (!debris.TryGetValue(cell, out Debris target))
+                return;
+            target.Chill = System.Math.Max(target.Chill, target.IsBoss ? bonus * BossChillRatio : bonus);
+            ChillVersion++;
+        }
+
+        public bool IsChilled(Vector2Int cell) => debris.TryGetValue(cell, out Debris value) && value.Chill > 0d;
 
         private void Remove(Debris target)
         {
@@ -460,11 +485,17 @@ namespace SpaceJunkCleaner
             /// <summary>분열한 작은 보스(한 칸).</summary>
             public bool IsSmall { get; }
             public DebrisSpecial Special { get; }
-            public void ResetHealth() => Health = MaxHealth;
+            /// <summary>다음 공격 한 번이 더 아픈 비율(냉각 빔). 0이면 얼지 않았다.</summary>
+            public double Chill { get; set; }
+            public void ResetHealth()
+            {
+                Health = MaxHealth;
+                Chill = 0d;
+            }
 
             /// <summary>같은 잔해를 다른 칸에 둔 사본(남은 체력 유지).</summary>
             public Debris MovedTo(Vector2Int origin) =>
-                new(Kind, MaxHealth, Reward, origin, IsBoss, IsFragment, IsDrone, Special, IsBarrier, IsSmall) { Health = Health };
+                new(Kind, MaxHealth, Reward, origin, IsBoss, IsFragment, IsDrone, Special, IsBarrier, IsSmall) { Health = Health, Chill = Chill };
             public Debris Revived(double ratio) =>
                 new(Kind, MaxHealth, 0d, Origin, IsBoss, IsFragment, IsDrone, Special, IsBarrier, IsSmall) { Health = MaxHealth * ratio };
             public void Heal(double amount) => Health = System.Math.Min(MaxHealth, Health + amount);

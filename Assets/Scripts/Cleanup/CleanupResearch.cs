@@ -20,7 +20,10 @@ namespace SpaceJunkCleaner
         BarrierBreak = 35, ReflectAbsorb = 36, Coolant = 37, FuseDelay = 38, GravityAnchor = 39,
         TrackingAim = 40, SplitSuppress = 41, CoreJam = 42,
         // 12-26 카이퍼대 보스 약점.
-        Deicer = 43, TwinCut = 44
+        Deicer = 43, TwinCut = 44,
+        // 12-26 보조 무기 3종의 특화(무기 번호 + 35)와 특성(무기 번호 + 38).
+        CryoMastery = 45, BoomerangMastery = 46, StormMastery = 47,
+        CryoTrait = 48, BoomerangTrait = 49, StormTrait = 50
     }
 
     /// <summary>
@@ -30,11 +33,14 @@ namespace SpaceJunkCleaner
     /// </summary>
     internal sealed class CleanupResearch
     {
-        public const int Count = 45;
-        /// <summary>무기 특화 연구가 시작하는 번호(보조 무기 번호를 더한다).</summary>
+        public const int Count = 51;
+        /// <summary>무기 특화 연구가 시작하는 번호(보조 무기 번호를 더한다). 10번 무기부터는 저장 순서를 지키려고 뒤에 붙인 번호를 쓴다.</summary>
         public const int MasteryOffset = 9;
         /// <summary>무기 고유 특성 연구가 시작하는 번호(보조 무기 번호를 더한다).</summary>
         public const int TraitOffset = 23;
+        private const int LateMasteryOffset = 35;
+        private const int LateTraitOffset = 38;
+        private const CleanupWeapon LateWeapons = CleanupWeapon.Cryo;
         /// <summary>특성 연구 단계별 가격(12-15 임시 값, 밸런싱에서 정한다). 단계 수 = 레벨 상한(4·5단계).</summary>
         private static readonly int[] TraitCosts = { 40, 120 };
         /// <summary>워프 좌표 단계별 가격(12-15 임시 값, 14챕터부터는 카이퍼대 임시 값). 단계 수 = 레벨 상한(마지막 여행 챕터 출발).</summary>
@@ -79,6 +85,8 @@ namespace SpaceJunkCleaner
             ResearchKind.CutterMastery, ResearchKind.CutterTrait, ResearchKind.MissileMastery, ResearchKind.MissileTrait,
             ResearchKind.RailgunMastery, ResearchKind.RailgunTrait, ResearchKind.DroneMastery, ResearchKind.DroneTrait,
             ResearchKind.PlasmaMastery, ResearchKind.PlasmaTrait,
+            ResearchKind.CryoMastery, ResearchKind.CryoTrait, ResearchKind.BoomerangMastery, ResearchKind.BoomerangTrait,
+            ResearchKind.StormMastery, ResearchKind.StormTrait,
             ResearchKind.Analysis, ResearchKind.Launch, ResearchKind.Warp, ResearchKind.WarpRecord, ResearchKind.PartsWorkshop, ResearchKind.ChipAmplifier,
             ResearchKind.SpecialDebris,
             ResearchKind.BossTime, ResearchKind.ShieldBreak, ResearchKind.DroneJam, ResearchKind.FragmentGuard,
@@ -91,12 +99,18 @@ namespace SpaceJunkCleaner
         /// <summary>연구 탭 묶음 순서(접기 단위).</summary>
         public static readonly string[] Groups = { "공격", "무기 특화", "자원", "보스 대응", "편의" };
 
-        public static bool IsMastery(ResearchKind kind) => kind >= ResearchKind.PulseMastery && kind <= ResearchKind.PlasmaMastery;
-        public static CleanupWeapon MasteryWeapon(ResearchKind kind) => (CleanupWeapon)((int)kind - MasteryOffset);
-        public static ResearchKind MasteryOf(CleanupWeapon weapon) => (ResearchKind)((int)weapon + MasteryOffset);
-        public static bool IsTrait(ResearchKind kind) => kind >= ResearchKind.PulseTrait && kind <= ResearchKind.PlasmaTrait;
-        public static CleanupWeapon TraitWeapon(ResearchKind kind) => (CleanupWeapon)((int)kind - TraitOffset);
-        public static ResearchKind TraitOf(CleanupWeapon weapon) => (ResearchKind)((int)weapon + TraitOffset);
+        public static bool IsMastery(ResearchKind kind) => kind is >= ResearchKind.PulseMastery and <= ResearchKind.PlasmaMastery
+            or >= ResearchKind.CryoMastery and <= ResearchKind.StormMastery;
+        public static CleanupWeapon MasteryWeapon(ResearchKind kind) => (CleanupWeapon)((int)kind -
+            (kind >= ResearchKind.CryoMastery ? LateMasteryOffset : MasteryOffset));
+        public static ResearchKind MasteryOf(CleanupWeapon weapon) => (ResearchKind)((int)weapon +
+            (weapon >= LateWeapons ? LateMasteryOffset : MasteryOffset));
+        public static bool IsTrait(ResearchKind kind) => kind is >= ResearchKind.PulseTrait and <= ResearchKind.PlasmaTrait
+            or >= ResearchKind.CryoTrait and <= ResearchKind.StormTrait;
+        public static CleanupWeapon TraitWeapon(ResearchKind kind) => (CleanupWeapon)((int)kind -
+            (kind >= ResearchKind.CryoTrait ? LateTraitOffset : TraitOffset));
+        public static ResearchKind TraitOf(CleanupWeapon weapon) => (ResearchKind)((int)weapon +
+            (weapon >= LateWeapons ? LateTraitOffset : TraitOffset));
         /// <summary>목적지 보스 전용 패턴의 약점 연구인가(12-15).</summary>
         public static bool IsPatternWeakness(ResearchKind kind) => kind >= ResearchKind.BarrierBreak && kind <= ResearchKind.TwinCut;
         /// <summary>약점 연구가 대응하는 패턴(새 패턴 순서와 같다).</summary>

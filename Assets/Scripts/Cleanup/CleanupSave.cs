@@ -21,7 +21,7 @@ namespace SpaceJunkCleaner
         public CleanupWeapon[] auxiliary;
         public bool autoDraw;
         public int drawSeed;
-        // 형식 7(F7). 무기 부품, 보조 무기 종류 × 레벨 보유 수(형식 9부터 무기 수 × 30, 12-14부터 9종, 그 전은 5 × D~S), 자동 합성, 뽑은 횟수.
+        // 형식 7(F7). 무기 부품, 보조 무기 종류 × 레벨 보유 수(형식 9부터 무기 수 × 30, 12-14부터 9종, 12-26부터 12종, 그 전은 5 × D~S), 자동 합성, 뽑은 횟수.
         public int parts;
         public int[] weaponCopies;
         // 임무(11-29). 누적 기록, 받은 안내 임무(비트), 반복 임무 단계. 빠지면 0이라 형식 번호를 올리지 않는다.

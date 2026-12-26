@@ -47,6 +47,8 @@ MonoBehaviour:
   fxRail: {fileID: 21300000, guid: ea0daffa42f344e997174bb8b83d120f, type: 3}
   fxDrone: {fileID: 21300000, guid: b4e2912106de497b956b771e2af1d5ba, type: 3}
   fxPlasma: {fileID: 21300000, guid: 606d7a4ee5994c8586b117c3ef7736c5, type: 3}
+  fxBoomerang: {fileID: 21300000, guid: 462b2ec9b12d495890df13e6cab1e674, type: 3}
+  fxFrost: {fileID: 21300000, guid: a77d6563c1544e54a6e0384134c57f05, type: 3}
   bossBody: {fileID: 21300000, guid: 69a635334475cfc51b98d45aa9e5c3a6, type: 3}
   bossCracks:
   - {fileID: 21300000, guid: ae6da9835a3b6dcbbbcc0ae79c58b5f5, type: 3}

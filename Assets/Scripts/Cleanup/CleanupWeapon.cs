@@ -4,16 +4,17 @@ using UnityEngine;
 
 namespace SpaceJunkCleaner
 {
-    // 보조 무기는 값 1부터 차례로 더한다(저장 순서). 새 무기는 끝에 붙인다(12-14: 6~9 추가).
+    // 보조 무기는 값 1부터 차례로 더한다(저장 순서). 새 무기는 끝에 붙인다(12-14: 6~9, 12-26: 10~12 추가).
     internal enum CleanupWeapon
     {
         Laser = 0, Pulse = 1, Focused = 2, Chain = 3, Twin = 4, Cutter = 5,
-        Missile = 6, Railgun = 7, Drone = 8, Plasma = 9
+        Missile = 6, Railgun = 7, Drone = 8, Plasma = 9,
+        Cryo = 10, Boomerang = 11, Storm = 12
     }
 
     internal static class CleanupCombat
     {
-        public const int AuxiliaryCount = 9;
+        public const int AuxiliaryCount = 12;
         public const int SlotCount = 3;
         public const int AllAuxiliary = (1 << (AuxiliaryCount + 1)) - 2;
 
@@ -90,6 +91,21 @@ namespace SpaceJunkCleaner
             (CleanupWeapon.Drone, 5) => "드론 6대",
             (CleanupWeapon.Plasma, 4) => "장판 7×7",
             (CleanupWeapon.Plasma, 5) => "장판 피해 ×2",
+            (CleanupWeapon.Cryo, 4) => "얼린 잔해 추가 피해 100%",
+            (CleanupWeapon.Cryo, 5) => "주변 8칸을 모두 얼림",
+            (CleanupWeapon.Boomerang, 4) => "8칸까지 날아감",
+            (CleanupWeapon.Boomerang, 5) => "톱날 세 개",
+            (CleanupWeapon.Storm, 4) => "번개 여덟 곳",
+            (CleanupWeapon.Storm, 5) => "주변 피해가 대각선까지 퍼짐",
+            (CleanupWeapon.Cryo, 1) => "사거리 5칸",
+            (CleanupWeapon.Cryo, 2) => "얼린 잔해 추가 피해 75%",
+            (CleanupWeapon.Cryo, _) => "상하좌우도 함께 얼림",
+            (CleanupWeapon.Boomerang, 1) => "6칸까지 날아감",
+            (CleanupWeapon.Boomerang, 2) => "돌아올 때 피해 ×1.5",
+            (CleanupWeapon.Boomerang, _) => "톱날 두 개",
+            (CleanupWeapon.Storm, 1) => "번개 다섯 곳",
+            (CleanupWeapon.Storm, 2) => "번개 여섯 곳",
+            (CleanupWeapon.Storm, _) => "맞은 곳 상하좌우에 절반 피해",
             (CleanupWeapon.Pulse, 1) => "충격파가 대각선까지 퍼짐",
             (CleanupWeapon.Pulse, 2) => "충격파 피해 감소 없음",
             (CleanupWeapon.Pulse, _) => "두 칸 떨어진 십자에 절반 피해",
@@ -131,6 +147,9 @@ namespace SpaceJunkCleaner
             CleanupWeapon.Railgun => "레일건",
             CleanupWeapon.Drone => "청소 드론",
             CleanupWeapon.Plasma => "플라스마 장판",
+            CleanupWeapon.Cryo => "냉각 빔",
+            CleanupWeapon.Boomerang => "부메랑 톱날",
+            CleanupWeapon.Storm => "낙뢰 폭풍",
             _ => "기본 레이저"
         };
 
@@ -146,6 +165,9 @@ namespace SpaceJunkCleaner
             CleanupWeapon.Railgun => "한 줄로 길게 꿰뚫음",
             CleanupWeapon.Drone => "약한 잔해를 빠르게 마무리",
             CleanupWeapon.Plasma => "몰린 곳에 넓은 장판",
+            CleanupWeapon.Cryo => "얼려서 다음 공격을 더 아프게",
+            CleanupWeapon.Boomerang => "날아갔다 돌아오며 두 번 벰",
+            CleanupWeapon.Storm => "흩어진 잔해 여러 곳에 번개",
             _ => "로봇이 고른 목표를 쏨"
         };
 
@@ -158,6 +180,9 @@ namespace SpaceJunkCleaner
             CleanupWeapon.Railgun => 1.5d,
             CleanupWeapon.Drone => 0.5d,
             CleanupWeapon.Plasma => 0.8d,
+            CleanupWeapon.Cryo => 1.2d,
+            CleanupWeapon.Boomerang => 0.7d,
+            CleanupWeapon.Storm => 0.9d,
             _ => 1d
         };
 
@@ -172,6 +197,9 @@ namespace SpaceJunkCleaner
             CleanupWeapon.Railgun => 1.6f,
             CleanupWeapon.Drone => 0.55f,
             CleanupWeapon.Plasma => 1.3f,
+            CleanupWeapon.Cryo => 1f,
+            CleanupWeapon.Boomerang => 1.25f,
+            CleanupWeapon.Storm => 1.3f,
             _ => CleanupBalance.ShotInterval
         };
 
@@ -237,6 +265,8 @@ namespace SpaceJunkCleaner
                 CleanupWeapon.Missile => 5,
                 CleanupWeapon.Drone => tier >= 2 ? 6 : 4,
                 CleanupWeapon.Plasma => 4,
+                CleanupWeapon.Cryo => enhanced ? 5 : 4,
+                CleanupWeapon.Storm => StormRange,
                 _ => 3
             };
             if (!FindAuxiliaryTarget(grid, weapon, origin, primary, out Vector2Int first, range: range))
@@ -327,6 +357,62 @@ namespace SpaceJunkCleaner
                         Hit(grid, run, removed, weapon, first, first + offset, pool, onHit, onCleared);
                     break;
                 }
+                case CleanupWeapon.Cryo:
+                {
+                    // 가장 튼튼한 잔해를 맞히고 얼린다. 얼린 잔해는 다음 공격 한 번을 더 아프게 받는다(CleanupGrid.Chill).
+                    // Lv.9는 상하좌우, 특성 연구 5단계는 주변 8칸도 얼린다(피해는 없음).
+                    double bonus = ChillBonus(tier);
+                    Hit(grid, run, removed, weapon, origin, first, damage, onHit, onCleared);
+                    grid.Chill(first, bonus);
+                    if (tier >= 3)
+                        foreach (Vector2Int offset in CleanupGrid.NeighborOffsets)
+                            grid.Chill(first + offset, bonus);
+                    if (tier >= 5)
+                        foreach (Vector2Int offset in Diagonals)
+                            grid.Chill(first + offset, bonus);
+                    break;
+                }
+                case CleanupWeapon.Boomerang:
+                {
+                    // 톱날이 날아가며 한 번, 돌아오며 한 번 벤다. 보스도 가고 오며 한 번씩만 맞는다(톱날이 늘어도 같다).
+                    int saws = tier >= 5 ? 3 : tier >= 3 ? 2 : 1;
+                    int length = BoomerangLength(tier);
+                    sawPath.Clear();
+                    Vector2Int target = first;
+                    for (int saw = 0; saw < saws; saw++)
+                    {
+                        // 두 번째부터는 앞 톱날이 지나간 뒤 남은 잔해 쪽으로 날린다.
+                        if (saw > 0 && !FindAuxiliaryTarget(grid, weapon, origin, primary, out target, null, null, range, sawPath))
+                            break;
+                        int start = sawPath.Count;
+                        sawPath.AddRange(RailCells(grid, origin, target, length));
+                        for (int i = start; i < sawPath.Count; i++)
+                            Hit(grid, run, removed, weapon, origin, sawPath[i], damage, onHit, onCleared);
+                    }
+                    struck.Clear();
+                    double back = tier >= 2 ? damage * BoomerangReturnRatio : damage;
+                    for (int i = sawPath.Count - 1; i >= 0; i--)
+                        Hit(grid, run, removed, weapon, origin, sawPath[i], back, null, onCleared);
+                    break;
+                }
+                case CleanupWeapon.Storm:
+                {
+                    // 사거리 안 무작위 잔해 여러 곳. 주변 잔해를 먼저 고르고 자리가 남을 때만 보스를 친다.
+                    PickStormTargets(grid, run, StormBolts(tier));
+                    foreach (Vector2Int target in multiTargets)
+                        Hit(grid, run, removed, weapon, origin, target, damage, onHit, onCleared);
+                    // Lv.9부터 상하좌우, 특성 연구 5단계는 대각선까지 절반 피해. 번개를 모두 친 뒤에 퍼진다.
+                    if (tier >= 3)
+                        foreach (Vector2Int target in multiTargets)
+                        {
+                            foreach (Vector2Int offset in CleanupGrid.NeighborOffsets)
+                                Hit(grid, run, removed, weapon, target, target + offset, damage * StormSplashRatio, null, onCleared);
+                            if (tier >= 5)
+                                foreach (Vector2Int offset in Diagonals)
+                                    Hit(grid, run, removed, weapon, target, target + offset, damage * StormSplashRatio, null, onCleared);
+                        }
+                    break;
+                }
                 case CleanupWeapon.Chain:
                 {
                     // 첫 대상에서 두 번 튀고, Lv.3·6에서 한 번씩 더 튄다. Lv.9부터 튀는 거리 3칸.
@@ -407,6 +493,47 @@ namespace SpaceJunkCleaner
                     current *= falloff;
             }
         }
+        /// <summary>얼린 잔해가 다음 공격에서 더 받는 피해 비율. 기본 50%, Lv.6 75%, 특성 연구 4단계 100%.</summary>
+        public static double ChillBonus(int tier) => tier >= 4 ? 1d : tier >= 2 ? 0.75d : 0.5d;
+
+        /// <summary>부메랑 톱날이 날아가는 거리(칸). 기본 4, Lv.3 6, 특성 연구 4단계 8.</summary>
+        public static int BoomerangLength(int tier) => tier >= 4 ? 8 : tier >= 1 ? 6 : 4;
+        /// <summary>Lv.6부터 돌아올 때 피해 배율.</summary>
+        public const double BoomerangReturnRatio = 1.5d;
+
+        /// <summary>낙뢰 폭풍 번개 수. 기본 4, Lv.3 5, Lv.6 6, 특성 연구 4단계 8.</summary>
+        public static int StormBolts(int tier) => tier >= 4 ? 8 : 4 + Math.Min(tier, 2);
+        /// <summary>낙뢰가 맞은 곳 주변에 주는 피해 비율(Lv.9부터).</summary>
+        public const double StormSplashRatio = 0.5d;
+        private const int StormRange = 4;
+
+        /// <summary>
+        /// 낙뢰가 떨어질 칸을 multiTargets에 고른다. FindAuxiliaryTarget이 모은 후보(훑는 순서가 늘 같다)에서
+        /// 뽑기 시드로 정한 난수로 골라 온라인·오프라인이 같은 규칙이다. 보스(9칸)는 한 번만 고른다.
+        /// </summary>
+        private static void PickStormTargets(CleanupGrid grid, CleanupRun run, int bolts)
+        {
+            multiTargets.Clear();
+            for (int pass = 0; pass < 2 && multiTargets.Count < bolts; pass++)
+            {
+                bool boss = pass == 1;
+                stormPool.Clear();
+                foreach ((Vector2Int cell, _, _) in candidates)
+                    if (grid.IsBoss(cell) == boss)
+                        stormPool.Add(cell);
+                while (stormPool.Count > 0 && multiTargets.Count < bolts)
+                {
+                    int index = run.RollStorm(stormPool.Count);
+                    Vector2Int cell = stormPool[index];
+                    multiTargets.Add(cell);
+                    Vector2Int origin = grid.OriginAt(cell);
+                    stormPool.RemoveAll(other => grid.OriginAt(other) == origin);
+                }
+            }
+        }
+
+        private static readonly List<Vector2Int> stormPool = new();
+        private static readonly List<Vector2Int> sawPath = new();
         private static readonly List<Vector2Int> multiTargets = new();
         private static readonly List<Vector2Int> railCells = new();
         private static readonly List<Vector2Int> railPath = new();
@@ -522,7 +649,7 @@ namespace SpaceJunkCleaner
                 return;
             double priority = weapon switch
             {
-                CleanupWeapon.Focused or CleanupWeapon.Missile => health,
+                CleanupWeapon.Focused or CleanupWeapon.Missile or CleanupWeapon.Cryo => health,
                 CleanupWeapon.Drone => -health,
                 CleanupWeapon.Pulse => NeighborCount(grid, candidate),
                 CleanupWeapon.Plasma => NeighborCount(grid, candidate) + DiagonalCount(grid, candidate),

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- 서리 01: 얼린 잔해 위에 겹치는 반투명 얼음 껍질과 결정. 원색으로 쓴다. 256×256px = 1칸, 피벗 중앙 -->
+  <polygon points="128,14 214,52 242,136 196,222 112,242 34,200 14,112 58,36" fill="#8fe3ff" opacity="0.34"/>
+  <polygon points="128,14 214,52 242,136 196,222 112,242 34,200 14,112 58,36" fill="none" stroke="#d8f7ff" stroke-width="9" stroke-linejoin="round" opacity="0.95"/>
+  <g fill="#e6fbff" stroke="#57bfe6" stroke-width="5" stroke-linejoin="round">
+    <polygon points="30,206 22,150 52,120 66,176"/><polygon points="58,222 62,172 92,160 98,226"/>
+    <polygon points="226,52 232,104 204,134 188,80"/><polygon points="196,36 196,82 168,92 158,38"/>
+  </g>
+  <path d="M60 74 L98 44 M52 100 L70 86" stroke="#fff" stroke-width="10" stroke-linecap="round" opacity="0.9"/>
+</svg>

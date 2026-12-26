@@ -32,6 +32,9 @@ namespace SpaceJunkCleaner
         [SerializeField] private Sprite fxRail;
         [SerializeField] private Sprite fxDrone;
         [SerializeField] private Sprite fxPlasma;
+        // 보조 무기 3종(12-26) 연출. 둘 다 원색. 낙뢰는 fxBolt를 함께 쓴다.
+        [SerializeField] private Sprite fxBoomerang;
+        [SerializeField] private Sprite fxFrost;
         [SerializeField] private Sprite bossBody;
         [SerializeField] private Sprite[] bossCracks;
         // 보스 종류별 본체(정거장 모듈, 화물선)와 화물선 수리 드론. 균열은 모든 보스가 함께 쓴다.
@@ -75,6 +78,8 @@ namespace SpaceJunkCleaner
         public static Sprite FxRail => Instance ? Instance.fxRail : null;
         public static Sprite FxDrone => Instance ? Instance.fxDrone : null;
         public static Sprite FxPlasma => Instance ? Instance.fxPlasma : null;
+        public static Sprite FxBoomerang => Instance ? Instance.fxBoomerang : null;
+        public static Sprite FxFrost => Instance ? Instance.fxFrost : null;
         public static Sprite BossBody => Instance ? Instance.bossBody : null;
         public static Sprite[] BossCracks => Instance ? Instance.bossCracks : null;
         public static Sprite BossDrone => Instance ? Instance.bossDrone : null;

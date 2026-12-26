@@ -229,6 +229,8 @@ namespace SpaceJunkCleaner
             soundIcon = AddAudioToggle(top, "Sound toggle", UiArt.IconSound, -206f, () => CleanupAudio.Instance?.ToggleSfx());
 
             BuildMissionButton(onClaimMission);
+            // 창(귀환 확인, 복귀 요약 등)보다 먼저 만들어 창이 열리면 가려지게 한다.
+            BuildSettingsButton();
             BuildShopButton();
             BuildBossBar();
 
@@ -350,7 +352,6 @@ namespace SpaceJunkCleaner
             gainDim.gameObject.SetActive(false);
 
             // 오프라인 정산을 여러 프레임에 나눠 계산하는 동안 보여 준다.
-            BuildSettingsButton();
             BuildMissionWindow();
             BuildShopWindow();
             BuildOddsWindow();

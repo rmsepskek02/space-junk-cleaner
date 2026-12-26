@@ -303,6 +303,9 @@ namespace SpaceJunkCleaner
             // 시작 화면 동안에는 배경음악만 들린다. 사라지기 시작하면 게임 효과음이 함께 난다.
             if (CleanupAudio.Instance)
                 CleanupAudio.Instance.Muted = splash && splash.Covering;
+            // 안드로이드 뒤로 가기는 Esc 키로 들어온다. 맨 위 창 하나를 닫는다.
+            if (UnityEngine.InputSystem.Keyboard.current?.escapeKey.wasPressedThisFrame == true && !SplashShowing)
+                hud.CloseTopWindow();
             ShowPendingSummary();
             // 배너가 떠 있는 동안 창을 열면 배너를 닫아 창 내용을 가리지 않는다(AND-T19).
             if (celebration.IsShowing && hud.IsWindowOpen)

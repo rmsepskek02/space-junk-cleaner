@@ -10,9 +10,12 @@ namespace SpaceJunkCleaner
             !IsReturnConfirmOpen && !settlingOverlay.activeSelf &&
             (!accountOverlay || !accountOverlay.activeSelf);
 
+        private GameObject updateNotice;
+
         public void ShowUpdateNotice()
         {
             RectTransform overlay = Overlay("Update notice overlay", 0.8f);
+            updateNotice = overlay.gameObject;
             RectTransform panel = AddFrame("Update notice", overlay);
             StretchRow(panel, 0.5f, -132f, 132f, 28f);
             AddLabel(panel, "새 버전이 있어요", 26, Color.white, TextAlignmentOptions.Center,

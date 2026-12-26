@@ -100,7 +100,7 @@ namespace SpaceJunkCleaner
         public const float ShellFirst = 5f;
         public const float ShellRest = 12f;
         public const int ShellLayers = 20;
-        /// <summary>어둠(떠돌이 행성, 12-27 임시 값): 6초에 처음 어두워지며 공격 자리에 등불 3개(대형 잔해 체력)를 놓는다. 어두운 동안 보스가 받는 피해는
+        /// <summary>어둠(떠돌이 행성, 12-27 임시 값): 6초에 처음 어두워지며 공격 자리에 등불 3개(대형 잔해 체력, 야간 투시경으로 준다)를 놓는다. 어두운 동안 보스가 받는 피해는
         /// 30%(야간 투시경으로 오른다). 등불을 모두 부수면 밝아지고, 밝아진 때부터 10초 뒤에 다시 어두워진다.</summary>
         public const float DuskFirst = 6f;
         public const float DuskRest = 10f;
@@ -428,9 +428,9 @@ namespace SpaceJunkCleaner
         public static bool DropIce(CleanupGrid grid, StageInfo stage, ICollection<Vector2Int> forbidden, System.Random random,
             out Vector2Int cell) => DropInRing(grid, stage, forbidden, random, IceHealth, DebrisSpecial.Ice, out cell);
 
-        /// <summary>어둠 보스의 등불 하나를 빈 공격 자리에 놓는다. 규칙은 얼음 조각과 같다.</summary>
+        /// <summary>어둠 보스의 등불 하나를 빈 공격 자리에 놓는다. 규칙은 얼음 조각과 같다. healthScale은 야간 투시경 연구 배율.</summary>
         public static bool DropLamp(CleanupGrid grid, StageInfo stage, ICollection<Vector2Int> forbidden, System.Random random,
-            out Vector2Int cell) => DropInRing(grid, stage, forbidden, random, LampHealth, DebrisSpecial.Lamp, out cell);
+            double healthScale, out Vector2Int cell) => DropInRing(grid, stage, forbidden, random, LampHealth * healthScale, DebrisSpecial.Lamp, out cell);
 
         private static bool DropInRing(CleanupGrid grid, StageInfo stage, ICollection<Vector2Int> forbidden, System.Random random,
             double healthScale, DebrisSpecial special, out Vector2Int cell)

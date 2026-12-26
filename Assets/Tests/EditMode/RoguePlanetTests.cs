@@ -34,10 +34,10 @@ namespace SpaceJunkCleaner.Tests
                     Break(grid, cell);
         }
 
-        [TestCase(0, 0.3d)]
-        [TestCase(1, 0.45d)]
-        [TestCase(2, 0.6d)]
-        public void DarkUntilEveryLampIsBroken(int scope, double scale)
+        [TestCase(0, 0.3d, 1d)]
+        [TestCase(1, 0.45d, 0.75d)]
+        [TestCase(2, 0.6d, 0.5d)]
+        public void DarkUntilEveryLampIsBroken(int scope, double scale, double lampHealth)
         {
             (CleanupGrid grid, CleanupBossFight fight) = Open(scope);
             ClearRing(grid);
@@ -48,6 +48,9 @@ namespace SpaceJunkCleaner.Tests
             Assert.IsTrue(changes.Darkened);
             Assert.AreEqual(CleanupBoss.DuskLamps, changes.Added.Count);
             CollectionAssert.AreEquivalent(changes.Added, Lamps(grid));
+            double heavy = CleanupStage.FragmentStats(CleanupBalance.DebrisKind.Heavy, new StageInfo(Boss)).Health;
+            foreach (Vector2Int lamp in changes.Added)
+                Assert.AreEqual(heavy * lampHealth, grid.DebrisCells.Single(e => e.Key == lamp).Value.Health, heavy * 1e-9);
             Assert.IsTrue(double.IsPositiveInfinity(fight.NextEvent), "어두운 동안 또 어두워지지 않는다.");
             for (int left = CleanupBoss.DuskLamps; left > 0; left--)
             {
@@ -113,6 +116,7 @@ namespace SpaceJunkCleaner.Tests
             Assert.IsTrue(run.ResearchUnlocked(ResearchKind.NightScope));
             Assert.AreEqual(BossKind.Darkness, CleanupResearch.WeaknessPattern(ResearchKind.NightScope));
             StringAssert.StartsWith("어둠:", run.MeetBossPatterns());
+            Assert.AreEqual("어두울 때 피해 30 → 45%, 등불 체력 100 → 75%", new CleanupResearch().EffectText(ResearchKind.NightScope));
             Assert.IsTrue(CleanupChallenge.Fits(ChallengeRule.LaserOff, 18));
         }
 

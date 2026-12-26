@@ -456,7 +456,7 @@ namespace SpaceJunkCleaner
         // 어두워지며 공격 자리에 등불을 놓는다. 하나도 놓을 수 없으면 그 차례는 건너뛴다(밝힐 방법이 없는 어둠은 만들지 않는다).
         private void Darken(CleanupGrid grid, double at, ICollection<Vector2Int> forbidden, Changes changes)
         {
-            for (int i = 0; i < CleanupBoss.DuskLamps && CleanupBoss.DropLamp(grid, stage, forbidden, duskRandom, out Vector2Int lamp); i++)
+            for (int i = 0; i < CleanupBoss.DuskLamps && CleanupBoss.DropLamp(grid, stage, forbidden, duskRandom, research.LampHealthScale, out Vector2Int lamp); i++)
                 lamps.Add(lamp);
             if (!Dark)
             {

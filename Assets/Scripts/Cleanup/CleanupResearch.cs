@@ -276,6 +276,8 @@ namespace SpaceJunkCleaner
         public int ShellReduction => 4 * levels[(int)ResearchKind.IceBreaker];
         /// <summary>어두운 동안 보스가 받는 피해 배율. 야간 투시경 한 레벨마다 +15%p.</summary>
         public double DarkDamageScale => CleanupBoss.DarkDamage + 0.15d * levels[(int)ResearchKind.NightScope];
+        /// <summary>어둠 보스의 등불 체력 배율. 야간 투시경 한 레벨마다 -25%p.</summary>
+        public double LampHealthScale => 1d - 0.25d * levels[(int)ResearchKind.NightScope];
 
         /// <summary>보조 무기 특화 피해 배율(기본 레이저는 1).</summary>
         public double WeaponMultiplier(CleanupWeapon weapon) =>
@@ -356,7 +358,9 @@ namespace SpaceJunkCleaner
                 ResearchKind.Tuner => Step("신호탑 차례 아닌 무기 피해", DetunedScale, 0.15d, maxed),
                 ResearchKind.IceBreaker => maxed ? $"혜성 핵 껍질 {CleanupBoss.ShellLayers - ShellReduction}겹(최대)" :
                     $"혜성 핵 껍질 {CleanupBoss.ShellLayers - ShellReduction} → {CleanupBoss.ShellLayers - ShellReduction - 4}겹",
-                ResearchKind.NightScope => Step("어두울 때 등대 피해", DarkDamageScale, 0.15d, maxed),
+                ResearchKind.NightScope => maxed
+                    ? $"어두울 때 피해 {DarkDamageScale * 100d:0}%, 등불 체력 {LampHealthScale * 100d:0}%(최대)"
+                    : $"어두울 때 피해 {DarkDamageScale * 100d:0} → {DarkDamageScale * 100d + 15d:0}%, 등불 체력 {LampHealthScale * 100d:0} → {LampHealthScale * 100d - 25d:0}%",
                 ResearchKind.LongSettle => maxed ? $"오프라인 정산 최대 {Duration(OfflineCapSeconds)}(최대)" :
                     $"오프라인 정산 최대 {Duration(OfflineCapSeconds)} → {Duration(OfflineCapSeconds + SettlePerLevel)}",
                 _ => maxed ? "가장 싼 강화부터 자동 구매" : "가장 싼 강화부터 자동 구매(켜기/끄기)"

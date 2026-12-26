@@ -22,6 +22,10 @@ namespace SpaceJunkCleaner
         private readonly List<Vector2Int> sawDrawn = new();
         private int stormFrame = -1;
         private int stormStrikes;
+        // 공격 속도가 높으면 번개가 이어져 눈이 부시다. 번개 묶음은 실제 시간으로 이만큼 띄우고 그 사이 명중은 작은 불꽃만 보인다.
+        private const float StormShowGap = 0.7f;
+        private float stormShownAt = float.NegativeInfinity;
+        private bool stormShown;
         private readonly Dictionary<Vector2Int, SpriteRenderer> frostViews = new();
         private readonly List<Vector2Int> frostGone = new();
         private CleanupGrid frostGrid;
@@ -95,8 +99,14 @@ namespace SpaceJunkCleaner
                     {
                         stormFrame = Time.frameCount;
                         stormStrikes = 0;
+                        stormShown = Time.unscaledTime - stormShownAt >= StormShowGap;
+                        if (stormShown)
+                            stormShownAt = Time.unscaledTime;
                     }
-                    effects.PlayStrike(end, StormColor, 0.03f * stormStrikes++);
+                    if (stormShown)
+                        effects.PlayStrike(end, StormColor, 0.03f * stormStrikes++);
+                    else
+                        effects.PlayStrikeMark(end, StormColor);
                     return true;
                 default:
                     return false;

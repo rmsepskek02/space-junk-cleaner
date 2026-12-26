@@ -53,7 +53,7 @@ namespace SpaceJunkCleaner
         // 레벨마다 빔이 18%씩 굵어진다.
         private static float BeamWidth(int level) => 1f + 0.18f * (Mathf.Max(1, level) - 1);
 
-        private enum Kind { Shard, Burst, Beam, Muzzle, Impact, Spark, Confetti, Ring, Sparkle, Warp, Warning, Arc, Bolt, Slash, Saw, Shock, Missile, Rail, Drone, Plasma, Boomerang }
+        private enum Kind { Shard, Burst, Beam, Muzzle, Impact, Spark, Confetti, Ring, Sparkle, Warp, Warning, Arc, Bolt, Slash, Saw, Shock, Missile, Rail, Drone, Plasma, Boomerang, Strike }
 
         /// <summary>레이저 그림이 있으면 true. 없으면 호출자가 기존 막대 빔을 그린다.</summary>
         public bool HasLaserArt => CleanupArt.FxBeam;
@@ -311,12 +311,19 @@ namespace SpaceJunkCleaner
             Vector3 offset = target - top;
             float angle = Mathf.Atan2(offset.y, offset.x) * Mathf.Rad2Deg;
             float flip = Random.value < 0.5f ? -1f : 1f;
-            Spawn(Kind.Bolt, CleanupArt.FxBolt, 8, (top + target) * 0.5f, angle,
-                new Particle { Life = 0.2f, ScaleFrom = 2.6f * flip, Length = offset.magnitude, Color = Color.Lerp(color, Color.white, 0.35f), Delay = delay });
+            Spawn(Kind.Strike, CleanupArt.FxBolt, 8, (top + target) * 0.5f, angle,
+                new Particle { Life = 0.3f, ScaleFrom = 2.2f * flip, Length = offset.magnitude, Color = Color.Lerp(color, Color.white, 0.15f), Delay = delay });
             Spawn(Kind.Shock, CleanupArt.FxRing, 7, target, 0f,
                 new Particle { Life = 0.26f, ScaleFrom = 0.4f, ScaleTo = 1.5f, Color = color, Delay = delay });
             Spawn(Kind.Burst, CleanupArt.FxBurst, 9, target, Random.value * 90f,
-                new Particle { Life = 0.18f, ScaleFrom = 0.5f, ScaleTo = 1.3f, Color = Color.Lerp(color, Color.white, 0.5f), Delay = delay });
+                new Particle { Life = 0.18f, ScaleFrom = 0.4f, ScaleTo = 0.9f, Color = color, Delay = delay });
+        }
+
+        /// <summary>낙뢰 폭풍의 번개를 건너뛴 명중. 맞은 자리에 어두운 작은 불꽃 하나만 남긴다.</summary>
+        public void PlayStrikeMark(Vector3 target, Color color)
+        {
+            Spawn(Kind.Impact, CleanupArt.FxImpact, 9, target, Random.value * 90f,
+                new Particle { Life = ImpactLife, ScaleFrom = 0.3f, ScaleTo = 0.55f, Color = Color.Lerp(color, Color.black, 0.35f) });
         }
 
         /// <summary>연쇄 방전기. start에서 target까지 깜박이는 지그재그 번개와 명중 불꽃.</summary>
@@ -571,6 +578,11 @@ namespace SpaceJunkCleaner
                     // 빠르게 깜박이며 사라진다.
                     view.localScale = new Vector3(p.Length, p.ScaleFrom * (0.8f + 0.2f * Mathf.Sin(t * 40f)), 1f);
                     color.a = (1f - t) * (0.65f + 0.35f * Mathf.Abs(Mathf.Sin(t * 55f)));
+                    break;
+                case Kind.Strike:
+                    // 깜박이지 않고 옅어지기만 한다. 여러 줄기가 한꺼번에 보여도 눈이 부시지 않게 한다.
+                    view.localScale = new Vector3(p.Length, p.ScaleFrom, 1f);
+                    color.a = 0.75f * (1f - t);
                     break;
                 case Kind.Slash:
                     view.localScale = Vector3.one * (p.ScaleFrom * Mathf.Lerp(0.85f, 1.05f, easeOut));

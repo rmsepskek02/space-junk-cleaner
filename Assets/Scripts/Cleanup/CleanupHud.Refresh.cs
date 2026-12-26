@@ -158,6 +158,16 @@ namespace SpaceJunkCleaner
             row.Price.color = canBuy ? Ink : Muted;
         }
 
+        /// <summary>발사 간격 전후. 줄어든 것이 보이도록 셋째 자리부터 시작해, 같아 보이면 자리를 늘린다.</summary>
+        internal static string IntervalText(double now, double next)
+        {
+            int digits = 3;
+            while (digits < 6 && now.ToString("F" + digits) == next.ToString("F" + digits))
+                digits++;
+            string format = "F" + digits;
+            return $"발사 간격 {now.ToString(format)}초 → {next.ToString(format)}초";
+        }
+
         private static string EffectText(CleanupRun run, UpgradeKind kind, int count)
         {
             CleanupUpgrades u = run.Upgrades;
@@ -168,8 +178,8 @@ namespace SpaceJunkCleaner
                     $"피해 {CleanupNumber.Format(CleanupCombat.BaseDamage(CleanupWeapon.Laser) * (1 + level))} → " +
                     $"{CleanupNumber.Format(CleanupCombat.BaseDamage(CleanupWeapon.Laser) * (1 + level + count))}",
                 UpgradeKind.AttackSpeed =>
-                    $"발사 간격 {CleanupCombat.ShotInterval(CleanupWeapon.Laser) / (1d + 0.05d * level):0.00}초 → " +
-                    $"{CleanupCombat.ShotInterval(CleanupWeapon.Laser) / (1d + 0.05d * (level + count)):0.00}초",
+                    IntervalText(CleanupCombat.ShotInterval(CleanupWeapon.Laser) / (1d + 0.05d * level),
+                        CleanupCombat.ShotInterval(CleanupWeapon.Laser) / (1d + 0.05d * (level + count))),
                 UpgradeKind.MoveSpeed =>
                     $"이동 속도 {CleanupBalance.FlightSpeed * (1d + 0.06d * level):0.0} → " +
                     $"{CleanupBalance.FlightSpeed * (1d + 0.06d * (level + count)):0.0}",

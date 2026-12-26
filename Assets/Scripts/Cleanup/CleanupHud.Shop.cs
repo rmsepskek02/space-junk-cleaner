@@ -55,8 +55,8 @@ namespace SpaceJunkCleaner
             var rect = (RectTransform)button.transform;
             rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(1f, 1f);
             rect.sizeDelta = new Vector2(54f, 54f);
-            // 임무 버튼(-120) 바로 아래.
-            rect.anchoredPosition = new Vector2(-14f, -180f);
+            // 임무 버튼, 설정 버튼(-182, 높이 44) 바로 아래.
+            rect.anchoredPosition = new Vector2(-14f, -232f);
             RectTransform icon = MakeRect("Shop icon", rect);
             icon.anchorMin = icon.anchorMax = new Vector2(0.5f, 0.5f);
             icon.sizeDelta = new Vector2(40f, 40f);

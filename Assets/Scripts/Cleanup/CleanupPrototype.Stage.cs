@@ -20,6 +20,7 @@ namespace SpaceJunkCleaner
             fragmentsLanded = false;
             bossEngaged = false;
             shieldShown = false;
+            tunedShown = -1;
             reflectShown = false;
             rampageShown = false;
             grid.BossDamageScale = 1d;

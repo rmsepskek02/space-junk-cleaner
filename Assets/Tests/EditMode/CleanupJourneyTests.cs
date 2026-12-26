@@ -6,12 +6,12 @@ namespace SpaceJunkCleaner.Tests
     internal sealed class CleanupJourneyTests
     {
         [Test]
-        public void FinalStageIsTheLastKuiperBoss()
+        public void FinalStageIsTheLastJourneyBoss()
         {
-            Assert.AreEqual(75, CleanupJourney.FinalStage);
+            Assert.AreEqual(80, CleanupJourney.FinalStage);
             var info = new StageInfo(CleanupJourney.FinalStage);
             Assert.IsTrue(info.IsBossStage);
-            Assert.AreEqual("아로코트", info.ChapterName);
+            Assert.AreEqual("태양권 경계", info.ChapterName);
         }
 
         [TestCase(0, 1, true)]
@@ -28,7 +28,7 @@ namespace SpaceJunkCleaner.Tests
         {
             CollectionAssert.AreEqual(new[]
             {
-                "지구 주변", "달", "금성", "수성", "화성", "소행성대", "목성", "토성 고리", "토성 관측 구역", "천왕성", "해왕성", "명왕성", "아로코트"
+                "지구 주변", "달", "금성", "수성", "화성", "소행성대", "목성", "토성 고리", "토성 관측 구역", "천왕성", "해왕성", "명왕성", "아로코트", "태양권 경계"
             }, CleanupJourney.Stops());
         }
 

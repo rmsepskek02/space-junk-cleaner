@@ -116,6 +116,7 @@ namespace SpaceJunkCleaner
         private bool rampageShown;
         private CleanupBackdrop backdrop;
         private bool shieldShown;
+        private int tunedShown = -1;
         private float healSoundTime;
         private List<(Vector2Int Cell, CleanupBalance.DebrisKind Kind)> volleyPicks = new();
         private readonly HashSet<Vector2Int> forbidden = new();
@@ -389,6 +390,11 @@ namespace SpaceJunkCleaner
             }
 
             shots.FrozenSlot = bossEngaged && bossFight != null && grid.HasBoss ? bossFight.FrozenSlot : 0;
+            if (bossEngaged && bossFight != null && grid.HasBoss)
+                bossFight.Tune(shots, bossTime);
+            else
+                shots.TunedSlot = -1;
+            UpdateResonanceView();
             UpdateFrostView();
             UpdateChilledDebris();
 

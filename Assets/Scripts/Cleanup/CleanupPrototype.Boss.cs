@@ -240,6 +240,31 @@ namespace SpaceJunkCleaner
             RetargetIfLost();
         }
 
+        // 공명(태양권 경계): 차례인 무기의 그림과 색을 보스 위에 보여 준다. 빈 칸 차례는 회색 고리만 남는다.
+        private void UpdateResonanceView()
+        {
+            int slot = shots.TunedSlot;
+            // 보스전 중에 무기를 바꿔 달아도 그림이 따라가게 칸과 무기를 함께 본다.
+            int shown = slot < 0 ? -1 : slot * 100 + (int)Battle.WeaponAt(slot);
+            if (shown == tunedShown || !bossView)
+                return;
+            tunedShown = shown;
+            if (slot < 0)
+            {
+                bossView.SetResonance(null, null);
+                hud.SetBossNote(null, default);
+                return;
+            }
+            CleanupWeapon weapon = Battle.WeaponAt(slot);
+            bool empty = slot == 0 ? Battle.LaserOff : weapon == CleanupWeapon.Laser;
+            bossView.SetResonance(empty ? EmptyTune : TuneColors[slot], empty ? null : UiArt.WeaponIcon(weapon));
+            hud.SetBossNote(empty ? "빈 칸 차례" : $"{CleanupCombat.Name(weapon)} {CleanupBoss.ResonanceDamage:0}배", empty ? EmptyTune : TuneColors[slot]);
+            CleanupAudio.Play(Sfx.ShieldUp, 0.5f);
+        }
+
+        private static readonly Color[] TuneColors = { new(0.45f, 1f, 0.78f), new(1f, 0.82f, 0.4f), new(0.78f, 0.62f, 1f) };
+        private static readonly Color EmptyTune = new(0.55f, 0.6f, 0.68f);
+
         // 언 보조 무기가 있는 동안 로봇 옆에 얼음을 붙인다(왼쪽 = 첫째 칸, 오른쪽 = 둘째 칸).
         private void UpdateFrostView()
         {

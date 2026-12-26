@@ -247,6 +247,7 @@ namespace SpaceJunkCleaner
                         }
                     }
                     shots.FrozenSlot = bossStart >= 0d && fight != null && grid.HasBoss ? fight.FrozenSlot : 0;
+                    shots.TunedSlot = -1;
                     double next = shots.Next(run);
                     if (bossStart >= 0d && run.InBossFight && grid.HasBoss)
                     {
@@ -332,6 +333,7 @@ namespace SpaceJunkCleaner
                         // 보스전: 회복을 지금까지 반영하고, 이 사격 시각의 보호막 배율을 쓴다(온라인과 같다).
                         Heal(grid, next);
                         grid.BossDamageScale = fight.DamageScale(next - bossStart);
+                        fight.Tune(shots, next - bossStart);
                     }
                     Elapsed = next;
                     shots.FireDue(Elapsed, grid, run, removed, cell, target);

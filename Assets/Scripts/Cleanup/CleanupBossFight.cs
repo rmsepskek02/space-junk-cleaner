@@ -15,6 +15,7 @@ namespace SpaceJunkCleaner
     /// - 충전 공격(토성 관측·해왕성): 충전 시작·실패는 시간 사건(Advance), 끊기는 사격 뒤(ChargeHit).
     /// - 빙결(명왕성): 보조 무기 한 칸을 얼리고 얼음 조각을 놓는다(Advance). 조각을 부수면 풀린다(ThawHit, 사격 뒤).
     /// - 쌍둥이(아로코트): 한쪽이 부서지면 시간을 재고(TwinHit, 사격 뒤), 다 되면 되살린다(Advance).
+    /// - 공명(태양권 경계): 무기 칸마다 차례로 피해 배율이 바뀐다(TunedSlot, 사격 때 CleanupShots가 쓴다).
     /// 예고 뒤 떨어지는 파편·드론·장벽은 CleanupBoss.PickVolley/Land가 맡는다.
     /// </summary>
     internal sealed class CleanupBossFight
@@ -111,6 +112,18 @@ namespace SpaceJunkCleaner
         /// <summary>시각 t에 보스가 받는 피해 배율.</summary>
         public double DamageScale(double t) =>
             (ShieldUp(t) ? research.ShieldDamageScale : 1d) * (ChargeBroken(t) ? CleanupBoss.ChargeBrokenDamage : 1d);
+
+        /// <summary>시각 t에 보스와 공명하는 무기 칸(0 = 기본 레이저, 1·2 = 보조). 공명 보스가 아니면 -1.</summary>
+        public int TunedSlot(double t) => Has(BossKind.Resonance) && t >= 0d
+            ? (int)(t / CleanupBoss.ResonancePeriod) % CleanupCombat.SlotCount
+            : -1;
+
+        /// <summary>시각 t의 공명 상태를 사격기에 넘긴다(온라인·오프라인 공통).</summary>
+        public void Tune(CleanupShots shots, double t)
+        {
+            shots.TunedSlot = TunedSlot(t);
+            shots.DetunedScale = research.DetunedScale;
+        }
 
         /// <summary>핵을 충전하는 중인가.</summary>
         public bool Charging => chargeStart >= 0d;

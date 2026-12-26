@@ -781,6 +781,11 @@ namespace SpaceJunkCleaner
         /// <summary>얼어서 쏘지 못하는 보조 무기 칸(명왕성 보스). 없으면 0.</summary>
         public int FrozenSlot { get; set; }
 
+        /// <summary>보스와 공명하는 칸(태양권 경계 보스). 없으면 -1.</summary>
+        public int TunedSlot { get; set; } = -1;
+        /// <summary>공명 중 차례가 아닌 칸의 보스 피해 배율.</summary>
+        public double DetunedScale { get; set; } = 1d;
+
         public void Begin(double now, double aimTime) => aimedAt = now + aimTime;
 
         public void Reset()
@@ -788,6 +793,7 @@ namespace SpaceJunkCleaner
             Array.Clear(availableAt, 0, availableAt.Length);
             Array.Clear(scheduled, 0, scheduled.Length);
             FrozenSlot = 0;
+            TunedSlot = -1;
         }
 
         public double Next(CleanupRun run)
@@ -816,7 +822,12 @@ namespace SpaceJunkCleaner
                     continue;
                 scheduled[slot] = weapon;
                 availableAt[slot] = now + run.ShotInterval(weapon);
+                // 공명은 보스가 받는 피해에만 칸마다 곱한다.
+                double bossScale = grid.BossDamageScale;
+                if (TunedSlot >= 0)
+                    grid.BossDamageScale = bossScale * (slot == TunedSlot ? CleanupBoss.ResonanceDamage : DetunedScale);
                 CleanupCombat.Fire(grid, run, removed, weapon, origin, primary, onHit, onCleared, onPulse);
+                grid.BossDamageScale = bossScale;
             }
         }
 

@@ -316,6 +316,29 @@ namespace SpaceJunkCleaner.Tests
         }
 
         [UnityTest]
+        public IEnumerator HeliopauseBeaconShowsWhoseTurnItIs()
+        {
+            yield return Start(80, 6);
+            var prototype = Object.FindFirstObjectByType<CleanupPrototype>();
+            var hud = Field<CleanupHud>(prototype, "hud");
+            var shots = Field<CleanupShots>(prototype, "shots");
+            Assert.AreEqual(-1, shots.TunedSlot, "보스를 조준하기 전이다.");
+            yield return WaitBossTime(prototype, 0.5f);
+            StringAssert.StartsWith("공명:", hud.ExplainText);
+            Assert.AreEqual(0, shots.TunedSlot);
+            var ring = GameObject.Find("Boss tune ring").GetComponent<SpriteRenderer>();
+            var icon = GameObject.Find("Boss tune icon").GetComponent<SpriteRenderer>();
+            Assert.IsTrue(ring.enabled);
+            Assert.AreEqual(UiArt.WeaponIcon(CleanupWeapon.Laser), icon.sprite);
+            Color laser = ring.color;
+            yield return WaitBossTime(prototype, CleanupBoss.ResonancePeriod + 0.5f);
+            Assert.AreEqual(1, shots.TunedSlot);
+            CleanupWeapon weapon = Field<CleanupRun>(prototype, "run").WeaponAt(1);
+            Assert.AreNotEqual(laser, ring.color, "차례가 바뀌면 색도 바뀐다.");
+            Assert.AreEqual(weapon != CleanupWeapon.Laser, icon.enabled, "빈 칸이면 그림이 없다.");
+        }
+
+        [UnityTest]
         public IEnumerator ArrokothTwinRevivesWhenTheOtherSurvives()
         {
             yield return Start(75, 4, 5f);

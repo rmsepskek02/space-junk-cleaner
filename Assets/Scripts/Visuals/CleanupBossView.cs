@@ -46,6 +46,9 @@ namespace SpaceJunkCleaner
         private bool coreCharging;
         private float coreProgress;
         private bool exposed;
+        private SpriteRenderer tuneRing;
+        private SpriteRenderer tuneIcon;
+        private float tuneAge;
 
         public void Build(Vector3 center, StageInfo stage, Sprite fallback, float scale = 1f)
         {
@@ -81,7 +84,23 @@ namespace SpaceJunkCleaner
             shieldRing = AddSprite("Boss shield ring", transform, CleanupArt.FxRing, 6);
             shieldFill.enabled = shieldRing.enabled = false;
 
+            // 공명(태양권 경계). 고리와 차례인 무기 그림.
+            tuneRing = AddSprite("Boss tune ring", transform, CleanupArt.FxRing, 6);
+            tuneIcon = AddSprite("Boss tune icon", transform, null, 8);
+            tuneIcon.transform.localPosition = new Vector3(0f, 1.95f, 0f);
+            tuneRing.enabled = tuneIcon.enabled = false;
+
             SetHealth(1d);
+        }
+
+        /// <summary>공명: 고리 색과 차례인 무기 그림을 바꾼다. 색이 null이면 끈다.</summary>
+        public void SetResonance(Color? color, Sprite icon)
+        {
+            tuneAge = 0f;
+            tuneRing.enabled = color.HasValue && tuneRing.sprite;
+            tuneRing.color = color ?? Color.clear;
+            tuneIcon.sprite = icon;
+            tuneIcon.enabled = color.HasValue && icon;
         }
 
         /// <summary>남은 체력 비율(0~1). 균열을 바꾼다(체력 바는 HUD).</summary>
@@ -165,6 +184,17 @@ namespace SpaceJunkCleaner
             Color bodyTint = rampage ? Color.Lerp(tint, RampageColor, 0.35f + 0.2f * Mathf.Sin(age * 12f))
                 : exposed ? Color.Lerp(tint, ExposedColor, 0.3f + 0.2f * Mathf.Sin(age * 14f)) : tint;
             bodyView.color = flash > 0f ? Color.Lerp(bodyTint, Color.white, shieldOn || reflectOn ? 0.2f : 0.55f) : bodyTint;
+
+            if (tuneRing.enabled)
+            {
+                // 차례가 바뀌면 고리가 크게 번졌다가 자리를 잡는다.
+                tuneAge += delta;
+                float settle = Mathf.Exp(-5f * tuneAge);
+                tuneRing.transform.localScale = Vector3.one * (3.9f + 1.4f * settle + 0.08f * Mathf.Sin(age * 6f));
+                tuneRing.transform.localRotation = Quaternion.Euler(0f, 0f, -age * 40f);
+                if (tuneIcon.enabled)
+                    tuneIcon.transform.localScale = Vector3.one * (0.62f / Mathf.Max(0.01f, tuneIcon.sprite.bounds.size.y) * (1f + 0.6f * settle));
+            }
 
             // 보호막은 0.2초 동안 부풀고 꺼질 때 0.2초 동안 줄어든다.
             shieldAmount = Mathf.MoveTowards(shieldAmount, shieldOn || reflectOn ? 1f : 0f, delta / 0.2f);

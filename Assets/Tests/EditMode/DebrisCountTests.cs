@@ -72,7 +72,7 @@ namespace SpaceJunkCleaner.Tests
         [Test]
         public void SavesKeepCountsReturnsAndUnknownKinds()
         {
-            CleanupRun run = TestRuns.Run(24);
+            CleanupRun run = TestRuns.Run(1);
             run.DebrisCounts.NoteCleared(run, Debris(CleanupBalance.DebrisKind.Light, Vector2Int.zero, DebrisSpecial.Fuel));
             CleanupSaveData data = Capture(run);
             data.debrisCounts = data.debrisCounts.Concat(new[]

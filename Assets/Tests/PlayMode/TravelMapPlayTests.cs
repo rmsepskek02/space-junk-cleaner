@@ -68,6 +68,9 @@ namespace SpaceJunkCleaner.Tests
 
         private static CleanupRun Run(CleanupPrototype prototype) => (CleanupRun)typeof(CleanupPrototype).GetField("run", Instance).GetValue(prototype);
 
+        private static string Text(CleanupHud hud) =>
+            ((TMPro.TextMeshProUGUI)typeof(CleanupHud).GetField("stripLabel", Instance).GetValue(hud)).text;
+
         private static void Press(string name)
         {
             GameObject button = GameObject.Find(name);
@@ -96,6 +99,10 @@ namespace SpaceJunkCleaner.Tests
             Assert.AreEqual(CleanupJourney.FinalStage + 1, Run(prototype).BestStage, "마지막 보스를 넘지 못했다.");
             Assert.IsTrue(hud.IsTravelMapOpen, "여행 지도가 열리지 않았다.");
             Assert.IsNotNull(GameObject.Find($"{CleanupJourney.NextDestination} · 준비 중"), "다음 목적지 예고가 없다.");
+            Assert.IsNotNull(GameObject.Find("떠돌이 행성"));
+            Assert.IsNull(GameObject.Find("해왕성"), "태양계 밖 쪽이 먼저 보인다.");
+            Press("Solar tab");
+            Assert.IsNull(GameObject.Find("떠돌이 행성"));
             Assert.IsNotNull(GameObject.Find("해왕성"));
             Assert.IsNotNull(GameObject.Find("명왕성"));
             Assert.IsNotNull(GameObject.Find("아로코트"));
@@ -111,6 +118,32 @@ namespace SpaceJunkCleaner.Tests
             for (int i = 0; i < 120; i++)
                 yield return null;
             Assert.IsFalse(hud.IsTravelMapOpen, "닫은 뒤 다시 열렸다.");
+        }
+
+        [UnityTest]
+        public IEnumerator SailOpensOnceOnFirstArrival()
+        {
+            int first = CleanupJourney.LastSolarChapter * CleanupStage.StagesPerChapter;
+            Start(StrongSave(first, System.DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + 60_000L));
+            CleanupPrototype prototype = null;
+            CleanupHud hud = null;
+            yield return Boot((p, h) => (prototype, hud) = (p, h));
+            Time.timeScale = 4f;
+            float deadline = Time.realtimeSinceStartup + 60f;
+            while (!GameObject.Find("Arrival") && Time.realtimeSinceStartup < deadline)
+                yield return null;
+            Time.timeScale = 1f;
+            GameObject sail = GameObject.Find("Arrival");
+            Assert.IsNotNull(sail, "돛이 펼쳐지지 않았다.");
+            Assert.AreEqual(first + 1, Run(prototype).Stage);
+            var view = sail.GetComponent<SpriteRenderer>();
+            Assert.IsTrue(view.enabled);
+            yield return new WaitForSeconds(1.5f);
+            StringAssert.Contains("답장이 온 곳으로!", Text(hud), "도착 문구가 다른 알림에 밀렸다.");
+            yield return new WaitForSeconds(1.8f);
+            Assert.IsFalse(view.enabled, "돛이 접히지 않았다.");
+            yield return new WaitForSeconds(1f);
+            Assert.IsFalse(view.enabled, "다시 펼쳐졌다.");
         }
 
         [UnityTest]

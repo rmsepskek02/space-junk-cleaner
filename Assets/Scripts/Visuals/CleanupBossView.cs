@@ -19,6 +19,9 @@ namespace SpaceJunkCleaner
         private static readonly Color RampageColor = new(1f, 0.32f, 0.25f);
         private static readonly Color CoreChargeColor = new(1f, 0.95f, 0.55f);
         private static readonly Color ExposedColor = new(0.45f, 1f, 0.85f);
+        // 어둠(떠돌이 행성): 몸체는 그림자, 눈만 노랗게 빛난다.
+        private static readonly Color ShadowColor = new(0.2f, 0.18f, 0.32f);
+        private static readonly Color NightEyeColor = new(1f, 0.85f, 0.4f);
         // 보스 세 종류가 한 바퀴 돌 때마다 같은 그림에 색을 바꾼다(1~3장 원색, 4~6장 따뜻한 색, 7~9장 차가운 색, 이후 반복).
         private static readonly Color[] ChapterTints =
         {
@@ -52,6 +55,8 @@ namespace SpaceJunkCleaner
         private SpriteRenderer shell;
         private float shellRatio;
         private float shellKick;
+        private bool dark;
+        private float darkness;
 
         public void Build(Vector3 center, StageInfo stage, Sprite fallback, float scale = 1f)
         {
@@ -98,6 +103,9 @@ namespace SpaceJunkCleaner
 
             SetHealth(1d);
         }
+
+        /// <summary>어둠: 0.3초 동안 그림자로 바뀌거나 돌아온다.</summary>
+        public void SetDark(bool on) => dark = on;
 
         /// <summary>얼음 껍질: 남은 비율(0~1)만큼 진하게 보인다. 바뀔 때마다 살짝 튄다. 0이면 끈다.</summary>
         public void SetShell(Sprite art, float ratio)
@@ -193,12 +201,17 @@ namespace SpaceJunkCleaner
                 baseGlow = Color.Lerp(CoreChargeColor, Color.white, 0.3f + 0.3f * Mathf.Sin(age * 16f));
             else if (exposed)
                 baseGlow = ExposedColor;
+            darkness = Mathf.MoveTowards(darkness, dark ? 1f : 0f, delta / 0.3f);
+            baseGlow = Color.Lerp(baseGlow, NightEyeColor, darkness);
             Color glow = Color.Lerp(baseGlow, Color.white, 0.35f * charge);
             glow.a = coreCharging ? 0.95f : 0.55f + 0.3f * pulse + 0.15f * charge;
             core.color = glow;
             Color bodyTint = rampage ? Color.Lerp(tint, RampageColor, 0.35f + 0.2f * Mathf.Sin(age * 12f))
                 : exposed ? Color.Lerp(tint, ExposedColor, 0.3f + 0.2f * Mathf.Sin(age * 14f)) : tint;
-            bodyView.color = flash > 0f ? Color.Lerp(bodyTint, Color.white, shieldOn || reflectOn ? 0.2f : 0.55f) : bodyTint;
+            bodyTint = Color.Lerp(bodyTint, ShadowColor, darkness);
+            Color crack = Color.Lerp(Color.white, ShadowColor, darkness);
+            crackLight.color = crackHeavy.color = crack;
+            bodyView.color = flash > 0f ? Color.Lerp(bodyTint, Color.white, shieldOn || reflectOn || dark ? 0.2f : 0.55f) : bodyTint;
 
             if (shell.enabled)
             {

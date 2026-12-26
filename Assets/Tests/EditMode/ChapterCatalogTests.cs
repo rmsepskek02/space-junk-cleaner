@@ -27,6 +27,7 @@ namespace SpaceJunkCleaner.Tests
             (15, "아로코트", BossKind.Twin, "쌍둥이 중계핵"),
             (16, "태양권 경계", BossKind.Resonance, "떠도는 신호탑"),
             (17, "오르트 구름", BossKind.IceShell, "잠든 혜성 핵"),
+            (18, "떠돌이 행성", BossKind.Darkness, "꺼진 등대"),
         };
 
         private static IEnumerable<int> Chapters => Destinations.Select(d => d.Chapter);

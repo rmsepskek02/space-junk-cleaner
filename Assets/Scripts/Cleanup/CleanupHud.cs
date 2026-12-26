@@ -44,6 +44,7 @@ namespace SpaceJunkCleaner
         // 띠 높이(안전 영역 높이 비율)와 크기. 무기 공개 카드가 떠 있으면 카드 제목 위로 올린다(12-20 AND-T24).
         internal const float StripAnchorY = 0.7f;
         internal const float StripRaisedAnchorY = 0.765f;
+        internal const float StripLoweredAnchorY = 0.545f;
         internal const float StripHalfHeight = 34f;
         private const float StripMoveSpeed = 0.5f;
         // 보스 체력 바 아래 끝(화면 위에서 잰 거리). 올린 띠가 이보다 아래에 있어야 한다.

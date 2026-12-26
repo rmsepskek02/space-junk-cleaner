@@ -103,7 +103,7 @@ namespace SpaceJunkCleaner.Tests
                 CleanupGrid grid = CleanupStage.Build(Boss);
                 var run = new CleanupRun(data, grid.Remaining);
                 Vector2Int cell = run.Info.StartCell;
-                CleanupOffline.Result result = CleanupOffline.Advance(ref grid, run, new List<Vector2Int>(), ref cell, 300d);
+                CleanupOffline.Result result = CleanupOffline.Advance(ref grid, run, new List<Vector2Int>(), ref cell, wins ? 90d : 300d);
                 return (run.Stage, run.CreditedScrap, result.Debris, result.BossKills, result.BossFails);
             }
             var first = Settle();

@@ -10,11 +10,16 @@ namespace SpaceJunkCleaner
         [SerializeField, Min(1)] private int chapter = 1;
         [SerializeField, Min(1)] private int layoutVersion = 1;
         [SerializeField] private string displayName;
+        // 이 챕터에 처음 닿을 때 한 번 보이는 장면(12-27, 태양계 밖). 없으면 비워 둔다.
+        [SerializeField] private string arrivalText;
+        [SerializeField] private Sprite arrivalArt;
         [SerializeField] private ChapterStage[] stages;
 
         private static CleanupChapter[] catalog;
 
         public string DisplayName => displayName;
+        public string ArrivalText => arrivalText;
+        public Sprite ArrivalArt => arrivalArt;
         public ChapterStage StageAt(int sub) =>
             stages != null && sub > 0 && sub <= stages.Length ? stages[sub - 1] : null;
 
@@ -50,8 +55,23 @@ namespace SpaceJunkCleaner
         [Min(0.1f)] public float backdropHeight = 1f;
         public Vector2 backdropOffset;
         public Sprite heavyDebris;
+        /// <summary>이 스테이지만의 소형·금속 잔해 그림(12-27, 태양계 밖). 비어 있으면 어디서나 쓰는 그림을 쓴다.</summary>
+        public Sprite[] smallDebris;
+        public Sprite[] metalDebris;
         public DebrisLayout debris;
         public ChapterBoss boss;
+
+        /// <summary>이 스테이지만의 잔해 그림들. 없으면 null.</summary>
+        public Sprite[] OwnDebris(CleanupBalance.DebrisKind kind)
+        {
+            Sprite[] own = kind switch
+            {
+                CleanupBalance.DebrisKind.Light => smallDebris,
+                CleanupBalance.DebrisKind.Metal => metalDebris,
+                _ => heavyDebris ? new[] { heavyDebris } : null
+            };
+            return own is { Length: > 0 } ? own : null;
+        }
     }
 
     [Serializable]

@@ -55,7 +55,7 @@ namespace SpaceJunkCleaner
 
         /// <summary>보스전이 아니고 창·말풍선·배너·무기 카드가 없을 때만 나온다. 그때까지 손님은 기다린다.</summary>
         private bool CanGreetVisitor() => !run.InBossFight && phase is Phase.Seeking or Phase.Flying or Phase.Cleaning or Phase.Departing &&
-            pendingSummary == null && !travelMapPending && notices.Count == 0 && !hud.StripShowing && !hud.IsHintOpen && hud.CanShowHint &&
+            pendingSummary == null && !travelMapPending && !ArrivalShowing && notices.Count == 0 && !hud.StripShowing && !hud.IsHintOpen && hud.CanShowHint &&
             !(celebration && celebration.IsShowing) &&
             !(reveal && CleanupNoticeRules.WeaponCardBlocksStrip(reveal.IsShowing, reveal.Pending));
 

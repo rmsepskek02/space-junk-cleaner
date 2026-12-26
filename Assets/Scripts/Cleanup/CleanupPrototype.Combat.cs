@@ -172,6 +172,11 @@ namespace SpaceJunkCleaner
                     for (int i = 0; i < 5; i++)
                         effects.PlayBreak(bossView.transform.position + (Vector3)(UnityEngine.Random.insideUnitCircle * 1.3f), CleanupBalance.DebrisKind.Light);
                 }
+                if (bossFight.LightHit(grid, bossTime))
+                {
+                    hud.ShowStrip("불이 켜졌어요! 지금 때려요", mint);
+                    CleanupAudio.Play(Sfx.ShieldDown);
+                }
                 if (bossFight.TrySplit(grid))
                     ShowSplit();
             }

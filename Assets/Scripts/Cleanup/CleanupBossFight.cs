@@ -17,6 +17,7 @@ namespace SpaceJunkCleaner
     /// - 쌍둥이(아로코트): 한쪽이 부서지면 시간을 재고(TwinHit, 사격 뒤), 다 되면 되살린다(Advance).
     /// - 공명(태양권 경계): 무기 칸마다 차례로 피해 배율이 바뀐다(TunedSlot, 사격 때 CleanupShots가 쓴다).
     /// - 얼음 껍질(오르트 구름): 껍질을 두르는 것은 시간 사건(Advance), 다 벗긴 것은 사격 뒤(ShellHit).
+    /// - 어둠(떠돌이 행성): 어두워지며 등불을 놓고(Advance), 다 부수면 밝아진다(LightHit, 사격 뒤). 어두운 동안 피해 배율이 낮다.
     /// 예고 뒤 떨어지는 파편·드론·장벽은 CleanupBoss.PickVolley/Land가 맡는다.
     /// </summary>
     internal sealed class CleanupBossFight
@@ -49,6 +50,11 @@ namespace SpaceJunkCleaner
         // 얼음 껍질: 다음에 두를 시각. 두르고 있는 동안은 무한대.
         private double shellAt = CleanupBoss.ShellFirst;
 
+        // 어둠: 다음에 어두워질 시각(어두운 동안은 무한대)과 놓은 등불 칸.
+        private double duskAt = CleanupBoss.DuskFirst;
+        private readonly List<Vector2Int> lamps = new();
+        private readonly System.Random duskRandom;
+
         /// <summary>Advance가 바꾼 것. 온라인은 화면을 고치고, 오프라인은 조준을 다시 한다.</summary>
         public sealed class Changes
         {
@@ -68,7 +74,9 @@ namespace SpaceJunkCleaner
             public Vector2Int? Revived;
             /// <summary>얼음 껍질을 새로 둘렀다(오르트 구름).</summary>
             public bool Shelled;
-            public bool Any => Shelled || Removed.Count > 0 || Added.Count > 0 || BossMoved || Healed || ChargeStarted || ChargeFailed ||
+            /// <summary>어두워지며 등불을 놓았다(떠돌이 행성).</summary>
+            public bool Darkened;
+            public bool Any => Shelled || Darkened || Removed.Count > 0 || Added.Count > 0 || BossMoved || Healed || ChargeStarted || ChargeFailed ||
                 FrozeSlot > 0 || Thawed || Revived.HasValue;
         }
 
@@ -89,6 +97,7 @@ namespace SpaceJunkCleaner
             countedHits = grid?.BossHits ?? 0;
             chargeRandom = new System.Random(stage.Level * 7919 + 17);
             freezeRandom = new System.Random(stage.Level * 7919 + 29);
+            duskRandom = new System.Random(stage.Level * 7919 + 41);
         }
 
         /// <summary>예고 뒤 떨어뜨리는 패턴(파편·드론·장벽). 기본 패턴.</summary>
@@ -117,7 +126,8 @@ namespace SpaceJunkCleaner
 
         /// <summary>시각 t에 보스가 받는 피해 배율.</summary>
         public double DamageScale(double t) =>
-            (ShieldUp(t) ? research.ShieldDamageScale : 1d) * (ChargeBroken(t) ? CleanupBoss.ChargeBrokenDamage : 1d);
+            (ShieldUp(t) ? research.ShieldDamageScale : 1d) * (ChargeBroken(t) ? CleanupBoss.ChargeBrokenDamage : 1d) *
+            (Dark ? research.DarkDamageScale : 1d);
 
         /// <summary>시각 t에 보스와 공명하는 무기 칸(0 = 기본 레이저, 1·2 = 보조). 공명 보스가 아니면 -1.</summary>
         public int TunedSlot(double t) => Has(BossKind.Resonance) && t >= 0d
@@ -187,6 +197,29 @@ namespace SpaceJunkCleaner
             if (!Has(BossKind.IceShell) || !double.IsPositiveInfinity(shellAt) || grid.BossShell > 0)
                 return false;
             shellAt = t + CleanupBoss.ShellRest;
+            return true;
+        }
+
+        /// <summary>보스가 어둠에 잠겨 있는가.</summary>
+        public bool Dark => lamps.Count > 0;
+
+        /// <summary>아직 부수지 않은 등불 수.</summary>
+        public int LampsLeft(CleanupGrid grid)
+        {
+            int left = 0;
+            foreach (Vector2Int lamp in lamps)
+                if (grid.SpecialAt(lamp) == DebrisSpecial.Lamp)
+                    left++;
+            return left;
+        }
+
+        /// <summary>사격 뒤 부른다. 등불을 방금 다 부쉈으면 밝아지고 다음 어둠까지의 시간을 재기 시작한다. 밝아졌으면 true.</summary>
+        public bool LightHit(CleanupGrid grid, double t)
+        {
+            if (!Dark || LampsLeft(grid) > 0)
+                return false;
+            lamps.Clear();
+            duskAt = t + CleanupBoss.DuskRest;
             return true;
         }
 
@@ -281,12 +314,14 @@ namespace SpaceJunkCleaner
 
         private double ShellAt => Has(BossKind.IceShell) ? shellAt : double.PositiveInfinity;
 
-        /// <summary>다음 시간 사건(폭탄 시간 끝, 좌우 이동, 충전 시작·실패, 빙결, 쌍둥이 부활, 얼음 껍질) 시각. 없으면 무한대.</summary>
-        public double NextEvent => System.Math.Min(System.Math.Min(ShellAt, reviveAt),
+        private double DuskAt => Has(BossKind.Darkness) ? duskAt : double.PositiveInfinity;
+
+        /// <summary>다음 시간 사건(폭탄 시간 끝, 좌우 이동, 충전 시작·실패, 빙결, 쌍둥이 부활, 얼음 껍질, 어둠) 시각. 없으면 무한대.</summary>
+        public double NextEvent => System.Math.Min(System.Math.Min(System.Math.Min(ShellAt, DuskAt), reviveAt),
             System.Math.Min(System.Math.Min(System.Math.Min(SwayAt, FirstBomb.At), ChargeAt), FreezeAt));
 
         /// <summary>
-        /// 시각 t까지의 시간 사건을 차례대로 처리한다(같은 시각이면 이동, 충전, 빙결, 부활, 껍질, 폭탄 순). forbidden(로봇 칸과 가는 길)에는 잔해를 두지 않는다.
+        /// 시각 t까지의 시간 사건을 차례대로 처리한다(같은 시각이면 이동, 충전, 빙결, 부활, 껍질, 어둠, 폭탄 순). forbidden(로봇 칸과 가는 길)에는 잔해를 두지 않는다.
         /// loadout은 장착한 무기(빙결이 얼릴 칸을 고른다). robot은 로봇 칸. 좌우로 움직이는 보스가 그 칸으로 가면 로봇을 한 칸 민다(Changes.RobotMovedTo).
         /// </summary>
         public Changes Advance(CleanupGrid grid, double t, ICollection<Vector2Int> forbidden, Vector2Int? robot = null,
@@ -299,7 +334,7 @@ namespace SpaceJunkCleaner
                 double charge = ChargeAt;
                 (double bombAt, Vector2Int bombCell) = FirstBomb;
                 double freeze = FreezeAt;
-                double at = System.Math.Min(System.Math.Min(ShellAt, reviveAt), System.Math.Min(System.Math.Min(System.Math.Min(sway, bombAt), charge), freeze));
+                double at = System.Math.Min(System.Math.Min(System.Math.Min(ShellAt, DuskAt), reviveAt), System.Math.Min(System.Math.Min(System.Math.Min(sway, bombAt), charge), freeze));
                 if (at > t || at >= TimeLimit)
                     break;
                 if (sway <= at)
@@ -334,6 +369,10 @@ namespace SpaceJunkCleaner
                     shellAt = double.PositiveInfinity;
                     grid.BossShell = ShellLayers;
                     changes.Shelled = true;
+                }
+                else if (DuskAt <= at)
+                {
+                    Darken(grid, duskAt, forbidden, changes);
                 }
                 else
                 {
@@ -412,6 +451,21 @@ namespace SpaceJunkCleaner
             changes.FrozeSlot = picked;
             changes.Thawed = false;
             changes.Added.Add(iceCell);
+        }
+
+        // 어두워지며 공격 자리에 등불을 놓는다. 하나도 놓을 수 없으면 그 차례는 건너뛴다(밝힐 방법이 없는 어둠은 만들지 않는다).
+        private void Darken(CleanupGrid grid, double at, ICollection<Vector2Int> forbidden, Changes changes)
+        {
+            for (int i = 0; i < CleanupBoss.DuskLamps && CleanupBoss.DropLamp(grid, stage, forbidden, duskRandom, out Vector2Int lamp); i++)
+                lamps.Add(lamp);
+            if (!Dark)
+            {
+                duskAt = at + CleanupBoss.DuskRest;
+                return;
+            }
+            duskAt = double.PositiveInfinity;
+            changes.Darkened = true;
+            changes.Added.AddRange(lamps);
         }
 
         // 좌우 이동: 지금 방향으로 한 칸. 끝이거나 막히면 반대로 한 칸, 그것도 막히면 제자리.

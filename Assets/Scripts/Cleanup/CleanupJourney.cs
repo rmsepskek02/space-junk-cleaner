@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace SpaceJunkCleaner
 {
     /// <summary>
-    /// 여정(지구 주변 → 해왕성 → 카이퍼대 → 태양권 경계 → 오르트 구름)과 그 뒤의 태양계 순찰. 마지막 보스를 처음 넘으면 여행 지도를 한 번 보여 주고
+    /// 여정(지구 주변 → 해왕성 → 카이퍼대 → 태양권 경계 → 오르트 구름 → 떠돌이 행성)과 그 뒤의 태양계 순찰. 마지막 보스를 처음 넘으면 여행 지도를 한 번 보여 주고
     /// 다음 목적지를 예고한다. 그다음 스테이지부터는 달~해왕성 챕터 데이터를 차례로 다시 쓰는 태양계 순찰이다(한 바퀴 50스테이지).
     /// 순찰 구역과 순찰 난이도는 출시 때(해왕성이 끝) 기준으로 고정해, 여정에 챕터가 늘어도 같은 순찰 단계가 달라지지 않는다.
     /// 게임 안에서는 여행과 순찰을 이어진 번호 하나로 센다. 저장에는 여행 스테이지와 순찰 단계를 따로 적어(Split·Join, 형식 13)
@@ -11,16 +11,18 @@ namespace SpaceJunkCleaner
     /// </summary>
     internal static class CleanupJourney
     {
-        public const int FinalChapter = 17;
+        public const int FinalChapter = 18;
         /// <summary>카이퍼대 업데이트의 마지막 챕터(아로코트).</summary>
         public const int KuiperChapter = 15;
+        /// <summary>태양계의 마지막 챕터(오르트 구름). 그 뒤는 여행 지도의 "태양계 밖" 쪽이다.</summary>
+        public const int LastSolarChapter = 17;
         /// <summary>챕터 데이터가 있는 첫 목적지(달). 순찰은 여기부터 해왕성까지 돈다.</summary>
         public const int FirstDestinationChapter = 4;
         /// <summary>순찰이 도는 마지막 챕터(해왕성). 여정이 늘어도 바꾸지 않는다.</summary>
         public const int LastPatrolChapter = 13;
         public const int PatrolChapters = LastPatrolChapter - FirstDestinationChapter + 1;
         public const string HomeName = "지구 주변";
-        public const string NextDestination = "떠돌이 행성";
+        public const string NextDestination = "프록시마";
 
         /// <summary>여정의 마지막 보스 스테이지.</summary>
         public static int FinalStage => FinalChapter * CleanupStage.StagesPerChapter;
@@ -105,6 +107,24 @@ namespace SpaceJunkCleaner
 
         /// <summary>이번 진행으로 여행 최고 기록(CleanupRun.JourneyBest)이 마지막 보스 스테이지를 처음 넘었는가.</summary>
         public static bool Completed(int bestBefore, int bestAfter) => bestBefore <= FinalStage && bestAfter > FinalStage;
+
+        /// <summary>
+        /// 새로 닿은 목적지 가운데 도착 장면이 있는 챕터(없으면 0). 여행 최고 기록이 그 챕터 첫 스테이지에 처음 이른 때다.
+        /// entered는 방금 그 스테이지에 들어갔는가: 업데이트 전에 앞 챕터까지 마친 저장은 기록이 이미 거기 있으므로 들어갈 때 알린다.
+        /// </summary>
+        public static int Arrived(int journeyBefore, int journeyAfter, int entered = 0)
+        {
+            for (int chapter = FinalChapter; chapter > LastSolarChapter; chapter--)
+            {
+                int first = (chapter - 1) * CleanupStage.StagesPerChapter + 1;
+                if ((journeyBefore < first && journeyAfter >= first) || (entered == first && journeyAfter == first))
+                    return CleanupChapter.Find(chapter, CleanupChapter.LatestLayout(chapter))?.ArrivalArt ? chapter : 0;
+            }
+            return 0;
+        }
+
+        /// <summary>지나온 목적지 가운데 태양계 밖의 수(Stops의 뒤쪽).</summary>
+        public static int StopsBeyond => FinalChapter - LastSolarChapter;
 
         /// <summary>지나온 목적지. 1~3챕터는 지구 주변 하나로, 4챕터부터는 챕터 데이터의 이름을 쓴다.</summary>
         public static IReadOnlyList<string> Stops()

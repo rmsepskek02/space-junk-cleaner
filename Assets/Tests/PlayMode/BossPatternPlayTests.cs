@@ -368,6 +368,34 @@ namespace SpaceJunkCleaner.Tests
         }
 
         [UnityTest]
+        public IEnumerator RogueLighthouseDarkensUntilLampsBreak()
+        {
+            yield return Start(90, 6, 4f);
+            var prototype = Object.FindFirstObjectByType<CleanupPrototype>();
+            var hud = Field<CleanupHud>(prototype, "hud");
+            yield return WaitBossTime(prototype, 0.1f);
+            StringAssert.StartsWith("어둠:", hud.ExplainText);
+            var grid = Field<CleanupGrid>(prototype, "grid");
+            var fight = Field<CleanupBossFight>(prototype, "bossFight");
+            float until = Time.realtimeSinceStartup + 25f;
+            while (Time.realtimeSinceStartup < until && !fight.Dark)
+                yield return null;
+            Assert.IsTrue(fight.Dark, "어두워지지 않았다(공격력 조정 필요).");
+            yield return null;
+            StringAssert.Contains("등불", GameObject.Find("Boss bar").GetComponentInChildren<TMPro.TextMeshProUGUI>().text);
+            while (Time.realtimeSinceStartup < until && fight.Dark && grid.HasBoss)
+            {
+                Assert.Less(grid.BossDamageScale, 1d, "어두운데 피해가 그대로다.");
+                yield return null;
+            }
+            Assert.IsTrue(grid.HasBoss, "등불을 부수기 전에 보스가 끝났다(공격력 조정 필요).");
+            Assert.IsFalse(fight.Dark, "등불을 부수지 못했다.");
+            yield return null;
+            Assert.AreEqual(1d, grid.BossDamageScale, 1e-9);
+            StringAssert.DoesNotContain("등불", GameObject.Find("Boss bar").GetComponentInChildren<TMPro.TextMeshProUGUI>().text);
+        }
+
+        [UnityTest]
         public IEnumerator ArrokothTwinRevivesWhenTheOtherSurvives()
         {
             yield return Start(75, 4, 5f);

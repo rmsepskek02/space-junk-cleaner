@@ -112,9 +112,9 @@ namespace SpaceJunkCleaner
                 DebrisSpecial.Crate when CleanupArt.DebrisCrate => CleanupArt.DebrisCrate,
                 DebrisSpecial.DataChip when CleanupArt.DebrisDataChip => CleanupArt.DebrisDataChip,
                 _ when debris.IsDrone => CleanupArt.BossDrone,
-                DebrisSpecial.Ice => Battle.Info.Boss?.fragment,
+                DebrisSpecial.Ice or DebrisSpecial.Lamp => Battle.Info.Boss?.fragment,
                 _ when debris.IsFragment => Battle.Info.Boss?.fragment,
-                _ when debris.Kind == CleanupBalance.DebrisKind.Heavy => Battle.Info.Definition?.heavyDebris,
+                _ when Battle.Info.Definition?.OwnDebris(debris.Kind) is { } own => own[CleanupArt.VariantOf(coordinate, own.Length)],
                 _ => null
             };
             if (!art)

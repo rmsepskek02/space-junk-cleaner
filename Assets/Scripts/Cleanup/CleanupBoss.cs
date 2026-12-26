@@ -16,7 +16,9 @@ namespace SpaceJunkCleaner
         // 12-26 카이퍼대. 명왕성(빙결), 아로코트(쌍둥이).
         Freeze = 11, Twin = 12,
         // 12-27 카이퍼대 너머. 태양권 경계(공명), 오르트 구름(얼음 껍질).
-        Resonance = 13, IceShell = 14
+        Resonance = 13, IceShell = 14,
+        // 12-27 태양계 밖. 떠돌이 행성(어둠).
+        Darkness = 15
     }
 
     /// <summary>
@@ -98,6 +100,13 @@ namespace SpaceJunkCleaner
         public const float ShellFirst = 5f;
         public const float ShellRest = 12f;
         public const int ShellLayers = 20;
+        /// <summary>어둠(떠돌이 행성, 12-27 임시 값): 6초에 처음 어두워지며 공격 자리에 등불 3개(대형 잔해 체력)를 놓는다. 어두운 동안 보스가 받는 피해는
+        /// 30%(야간 투시경으로 오른다). 등불을 모두 부수면 밝아지고, 밝아진 때부터 10초 뒤에 다시 어두워진다.</summary>
+        public const float DuskFirst = 6f;
+        public const float DuskRest = 10f;
+        public const int DuskLamps = 3;
+        public const double LampHealth = 1d;
+        public const double DarkDamage = 0.3d;
 
         private static readonly Dictionary<BossKind, int> firstChapters = new();
 
@@ -148,6 +157,7 @@ namespace SpaceJunkCleaner
             BossKind.Twin => "둘을 함께 부숴요",
             BossKind.Resonance => "차례인 무기가 강해져요",
             BossKind.IceShell => "껍질부터 벗겨요",
+            BossKind.Darkness => "등불을 부숴 밝혀요",
             _ => "파편 주의"
         };
 
@@ -166,6 +176,7 @@ namespace SpaceJunkCleaner
             BossKind.Twin => $"쌍둥이: 하나를 부수면 {TwinWindow:0}초 안에 나머지도 부숴요. 늦으면 되살아나요",
             BossKind.Resonance => $"공명: {ResonancePeriod:0}초마다 무기 하나씩 차례로 강해지고 나머지는 약해져요. 고르게 키운 조합이 유리해요",
             BossKind.IceShell => "얼음 껍질: 세게 때려도 한 번에 한 겹만 벗겨져요. 자주 맞히는 무기가 유리해요",
+            BossKind.Darkness => "어둠: 어두울 때는 피해가 줄어요. 등불을 모두 부수면 밝아져요. 여러 곳을 치는 무기가 유리해요",
             _ => null
         };
 
@@ -185,7 +196,7 @@ namespace SpaceJunkCleaner
             BossKind.Cargo => 0.85d,
             BossKind.Barrier or BossKind.Reflect or BossKind.Rampage => 0.9d,
             BossKind.TimeBomb or BossKind.Gravity or BossKind.Sway => 0.9d,
-            BossKind.Split or BossKind.Charge or BossKind.Freeze or BossKind.Twin or BossKind.Resonance or BossKind.IceShell => 0.9d,
+            BossKind.Split or BossKind.Charge or BossKind.Freeze or BossKind.Twin or BossKind.Resonance or BossKind.IceShell or BossKind.Darkness => 0.9d,
             _ => 1d
         };
 
@@ -415,7 +426,14 @@ namespace SpaceJunkCleaner
 
         /// <summary>빙결 보스의 얼음 조각 하나를 빈 공격 자리에 놓는다(빈 자리를 하나 이상 남긴다). 놓았으면 true와 칸.</summary>
         public static bool DropIce(CleanupGrid grid, StageInfo stage, ICollection<Vector2Int> forbidden, System.Random random,
-            out Vector2Int cell)
+            out Vector2Int cell) => DropInRing(grid, stage, forbidden, random, IceHealth, DebrisSpecial.Ice, out cell);
+
+        /// <summary>어둠 보스의 등불 하나를 빈 공격 자리에 놓는다. 규칙은 얼음 조각과 같다.</summary>
+        public static bool DropLamp(CleanupGrid grid, StageInfo stage, ICollection<Vector2Int> forbidden, System.Random random,
+            out Vector2Int cell) => DropInRing(grid, stage, forbidden, random, LampHealth, DebrisSpecial.Lamp, out cell);
+
+        private static bool DropInRing(CleanupGrid grid, StageInfo stage, ICollection<Vector2Int> forbidden, System.Random random,
+            double healthScale, DebrisSpecial special, out Vector2Int cell)
         {
             cell = default;
             var empty = new List<Vector2Int>();
@@ -432,7 +450,7 @@ namespace SpaceJunkCleaner
                 return false;
             cell = empty[random.Next(empty.Count)];
             (double health, double reward) = CleanupStage.FragmentStats(CleanupBalance.DebrisKind.Heavy, stage);
-            grid.Add(cell, CleanupBalance.DebrisKind.Heavy, health * IceHealth, reward, special: DebrisSpecial.Ice);
+            grid.Add(cell, CleanupBalance.DebrisKind.Heavy, health * healthScale, reward, special: special);
             return true;
         }
 

@@ -73,6 +73,7 @@ namespace SpaceJunkCleaner
             settleBoostOverflow = 0d;
             SaveProgress(settleNow);
             NoteJourney(settleJourney);
+            NoteArrival(settleJourney);
             NoteCosmetics(settleBest);
             bool spent = result.AcquiredWeapons != 0 || result.UpgradeScrap > 0d || result.Draws > 0 || result.Merges > 0;
             if (result.Debris > 0 || result.StagesCleared > 0 || result.BossFails > 0 || spent)

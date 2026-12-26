@@ -22,6 +22,7 @@ namespace SpaceJunkCleaner
             shieldShown = false;
             tunedShown = -1;
             shellShown = 0;
+            lampsShown = 0;
             reflectShown = false;
             rampageShown = false;
             grid.BossDamageScale = 1d;
@@ -198,6 +199,7 @@ namespace SpaceJunkCleaner
                     int journeyBefore = run.JourneyBest;
                     run.AdvanceStage(grid.Remaining);
                     NoteJourney(journeyBefore);
+                    NoteArrival(journeyBefore, run.Stage);
                     NoteLap(bestBefore);
                     NoteCosmetics(bestBefore);
                     break;

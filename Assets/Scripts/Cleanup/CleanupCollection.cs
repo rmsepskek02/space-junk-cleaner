@@ -112,10 +112,13 @@ namespace SpaceJunkCleaner
                 Sprite art = null;
                 for (int sub = 1; sub <= CleanupStage.StagesPerChapter && !art; sub++)
                 {
-                    Sprite heavy = new StageInfo((chapter - 1) * CleanupStage.StagesPerChapter + sub).Definition?.heavyDebris;
-                    if (!heavy || heavy.name != sprite)
+                    ChapterStage definition = new StageInfo((chapter - 1) * CleanupStage.StagesPerChapter + sub).Definition;
+                    foreach (CleanupBalance.DebrisKind kind in Enum.GetValues(typeof(CleanupBalance.DebrisKind)))
+                        foreach (Sprite own in definition?.OwnDebris(kind) ?? Array.Empty<Sprite>())
+                            if (own.name == sprite)
+                                art = own;
+                    if (!art)
                         continue;
-                    art = heavy;
                     first = sub;
                 }
                 string zone = new StageInfo(chapter * CleanupStage.StagesPerChapter).ChapterName;
@@ -154,6 +157,12 @@ namespace SpaceJunkCleaner
             Place(16, "Debris_HelioRecord_01", "금빛 기록판", "누군가에게 들려줄 인사말이 새겨져 있어요.");
             Place(17, "Debris_OortIce_01", "혜성 얼음덩이", "한 번도 태양 가까이 가 본 적이 없대요.");
             Place(17, "Debris_OortLamp_01", "얼어붙은 표지등", "여기까지 온 누군가가 세워 두었나 봐요.");
+            Place(18, "Debris_AlienSmall_01", "둥근 껍데기", "빛나는 점 세 개. 누가 새겼을까요?");
+            Place(18, "Debris_AlienSmall_02", "말린 이파리 조각", "나뭇잎을 닮았지만 차가운 금속이에요.");
+            Place(18, "Debris_AlienMetal_01", "세 갈래 이음매", "못도 나사도 없이 꼭 맞물려 있어요.");
+            Place(18, "Debris_AlienMetal_02", "겹친 비늘판", "두드리면 한 장씩 다른 소리가 나요.");
+            Place(18, "Debris_RogueRing_01", "노래하는 고리", "가까이 가면 낮은 콧노래가 들려요.");
+            Place(18, "Debris_RogueLantern_01", "점 셋 등불", "오르트 구름의 표지등과 똑같은 매듭이 있어요.");
 
             string[] bossTexts =
             {
@@ -163,7 +172,8 @@ namespace SpaceJunkCleaner
                 "고리의 얼음을 모두 캐려고 했어요.", "문을 닫은 뒤에도 하늘을 살피고 있었어요.", "누구에게 보내는지 모를 신호를 계속 보냈어요.",
                 "태양계 끝자락의 불을 지키던 코어예요.", "얼음을 뚫다가 얼음이 되어 버렸어요.", "하나가 멈추면 다른 하나가 다시 깨워 줘요.",
                 "대답이 올 때까지 음을 바꿔 가며 불렀어요.",
-                "이제 막 좋은 꿈을 꾸던 참이었대요."
+                "이제 막 좋은 꿈을 꾸던 참이었대요.",
+                "별이 사라진 뒤에도 자리를 떠나지 않았어요."
             };
             for (int chapter = 1; chapter <= CleanupJourney.FinalChapter; chapter++)
             {

@@ -118,6 +118,7 @@ namespace SpaceJunkCleaner
         private bool shieldShown;
         private int tunedShown = -1;
         private int shellShown;
+        private int lampsShown;
         private float healSoundTime;
         private List<(Vector2Int Cell, CleanupBalance.DebrisKind Kind)> volleyPicks = new();
         private readonly HashSet<Vector2Int> forbidden = new();
@@ -315,6 +316,7 @@ namespace SpaceJunkCleaner
             if (celebration.IsShowing && hud.IsWindowOpen)
                 celebration.Hide();
             TickTravelMap();
+            TickArrival(delta);
             TickHints();
             TickCosmetics(delta);
             TickTitle(delta);
@@ -397,6 +399,7 @@ namespace SpaceJunkCleaner
                 shots.TunedSlot = -1;
             UpdateResonanceView();
             UpdateShellView();
+            UpdateDuskView();
             UpdateFrostView();
             UpdateChilledDebris();
 

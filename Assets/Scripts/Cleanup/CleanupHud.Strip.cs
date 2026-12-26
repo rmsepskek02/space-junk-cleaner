@@ -10,16 +10,26 @@ namespace SpaceJunkCleaner
     // 알림 띠, 보스 타이머, 안내 줄 (12-23 큰 클래스 파일 분리).
     internal sealed partial class CleanupHud
     {
-        public void ShowStrip(string text, Color color)
+        public void ShowStrip(string text, Color color) => ShowStrip(text, color, StripDuration, false);
+
+        /// <summary>도착 문구. 로봇과 돛을 가리지 않게 로봇 아래 빈 곳에 오래 띄운다(12-27).</summary>
+        public void ShowArrival(string text, Color color, float seconds) => ShowStrip(text, color, seconds, true);
+
+        private bool stripLowered;
+        private float StripTargetY => stripLowered ? StripLoweredAnchorY : StripRaised ? StripRaisedAnchorY : StripAnchorY;
+
+        private void ShowStrip(string text, Color color, float seconds, bool lowered)
         {
             if (QuietStrips)
                 return;
             // 숨어 있던 띠는 지금 높이(카드가 있으면 올린 높이)에서 바로 뜬다.
-            if (!StripShowing)
-                PlaceStrip(StripRaised ? StripRaisedAnchorY : StripAnchorY);
+            bool moved = lowered != stripLowered;
+            stripLowered = lowered;
+            if (!StripShowing || moved)
+                PlaceStrip(StripTargetY);
             stripLabel.text = text;
             stripLabel.color = color;
-            stripTime = StripDuration;
+            stripTime = seconds;
             strip.alpha = 1f;
         }
 
@@ -65,7 +75,7 @@ namespace SpaceJunkCleaner
         // 떠 있는 띠는 짧게 미끄러져 올라가고 내려온다. 숨은 띠는 바로 옮긴다.
         private void MoveStrip(float delta)
         {
-            float target = StripRaised ? StripRaisedAnchorY : StripAnchorY;
+            float target = StripTargetY;
             if (stripAnchorY != target)
                 PlaceStrip(StripShowing ? Mathf.MoveTowards(stripAnchorY, target, delta * StripMoveSpeed) : target);
         }

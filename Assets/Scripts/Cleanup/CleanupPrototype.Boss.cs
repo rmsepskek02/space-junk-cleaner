@@ -51,7 +51,11 @@ namespace SpaceJunkCleaner
             // 시한 폭탄(화성)·좌우 이동(목성)·빙결(명왕성). 시간이 된 사건을 처리하고 화면을 고친다.
             CleanupBossFight.Changes changes = bossFight.Advance(grid, bossTime, forbidden, cell, Battle);
             if (changes.Any)
+            {
                 ShowBossChanges(changes);
+                // 이 프레임에 어두워졌으면 이 프레임의 사격부터 배율을 쓴다(오프라인은 사격 시각의 배율).
+                grid.BossDamageScale = bossFight.DamageScale(bossTime);
+            }
             PulseBombs();
 
             // 충전 공격. 핵 빛(끊기까지 채운 만큼 줄어든다)과 끊은 뒤 피해 2배 표시.
@@ -194,6 +198,12 @@ namespace SpaceJunkCleaner
                 ShowFreeze(changes.Added, changes.FrozeSlot);
                 return;
             }
+            // 어둠도 단독 패턴이라 Added는 등불뿐이다.
+            if (changes.Darkened)
+            {
+                ShowDusk(changes.Added);
+                return;
+            }
             if (changes.Thawed)
                 CleanupAudio.Play(Sfx.ShieldDown);
             if (changes.Shelled)
@@ -245,6 +255,34 @@ namespace SpaceJunkCleaner
                 hud.ShowStrip($"{CleanupCombat.Name(Battle.WeaponAt(slot))} 빙결! 얼음 조각을 부숴요", Danger);
             RetargetIfLost();
         }
+
+        /// <summary>어둠(떠돌이 행성): 등불을 보스에서 날려 놓고 알린다.</summary>
+        private void ShowDusk(IReadOnlyList<Vector2Int> lamps)
+        {
+            foreach (Vector2Int lamp in lamps)
+                if (Battle.Info.Boss?.fragment is Sprite art && art)
+                    effects.PlayArc(ToWorld(grid.BossCenter), ToWorld(lamp), art, 0.25f, DebrisArtScale);
+            ShowLanded(lamps, Sfx.Fragment);
+            CleanupAudio.Play(Sfx.ShieldUp);
+            if (!hud.QuietStrips)
+                hud.ShowStrip("어둠이 내렸어요! 등불을 부숴요", Danger);
+            RetargetIfLost();
+        }
+
+        // 어둠(떠돌이 행성): 어두운 동안 보스를 그림자로 바꾸고 체력 바에 남은 등불을 적는다.
+        private void UpdateDuskView()
+        {
+            if (!bossView || bossFight == null)
+                return;
+            int lamps = grid.HasBoss && bossFight.Dark ? bossFight.LampsLeft(grid) : 0;
+            if (lamps == lampsShown)
+                return;
+            lampsShown = lamps;
+            bossView.SetDark(lamps > 0);
+            hud.SetBossNote(lamps > 0 ? $"어둠 · 등불 {lamps}개" : null, LampColor);
+        }
+
+        private static readonly Color LampColor = new(1f, 0.85f, 0.47f);
 
         // 공명(태양권 경계): 차례인 무기의 그림과 색을 보스 위에 보여 준다. 빈 칸 차례는 회색 고리만 남는다.
         private void UpdateResonanceView()

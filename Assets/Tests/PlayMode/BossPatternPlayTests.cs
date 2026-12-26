@@ -339,6 +339,35 @@ namespace SpaceJunkCleaner.Tests
         }
 
         [UnityTest]
+        public IEnumerator OortNucleusShellPeelsOff()
+        {
+            yield return Start(85, 6, 4f);
+            var prototype = Object.FindFirstObjectByType<CleanupPrototype>();
+            var hud = Field<CleanupHud>(prototype, "hud");
+            yield return WaitBossTime(prototype, 0.1f);
+            StringAssert.StartsWith("얼음 껍질:", hud.ExplainText);
+            var grid = Field<CleanupGrid>(prototype, "grid");
+            var shell = GameObject.Find("Boss shell").GetComponent<SpriteRenderer>();
+            Assert.IsFalse(shell.enabled);
+            float until = Time.realtimeSinceStartup + 20f;
+            while (Time.realtimeSinceStartup < until && grid.BossShell == 0)
+                yield return null;
+            Assert.Greater(grid.BossShell, 0, "껍질을 두르지 않았다(공격력 조정 필요).");
+            double health = grid.BossHealth;
+            yield return null;
+            Assert.IsTrue(shell.enabled);
+            StringAssert.Contains("겹", GameObject.Find("Boss bar").GetComponentInChildren<TMPro.TextMeshProUGUI>().text);
+            while (Time.realtimeSinceStartup < until && grid.BossShell > 0)
+            {
+                Assert.AreEqual(health, grid.BossHealth, "껍질이 있는데 피해를 입었다.");
+                yield return null;
+            }
+            Assert.AreEqual(0, grid.BossShell, "껍질이 다 벗겨지지 않았다.");
+            yield return null;
+            Assert.IsFalse(shell && shell.enabled);
+        }
+
+        [UnityTest]
         public IEnumerator ArrokothTwinRevivesWhenTheOtherSurvives()
         {
             yield return Start(75, 4, 5f);

@@ -25,7 +25,7 @@ namespace SpaceJunkCleaner
         CryoMastery = 45, BoomerangMastery = 46, StormMastery = 47,
         CryoTrait = 48, BoomerangTrait = 49, StormTrait = 50,
         // 12-27 카이퍼대 너머 보스 약점.
-        Tuner = 51
+        Tuner = 51, IceBreaker = 52
     }
 
     /// <summary>
@@ -35,7 +35,7 @@ namespace SpaceJunkCleaner
     /// </summary>
     internal sealed class CleanupResearch
     {
-        public const int Count = 52;
+        public const int Count = 53;
         /// <summary>무기 특화 연구가 시작하는 번호(보조 무기 번호를 더한다). 10번 무기부터는 저장 순서를 지키려고 뒤에 붙인 번호를 쓴다.</summary>
         public const int MasteryOffset = 9;
         /// <summary>무기 고유 특성 연구가 시작하는 번호(보조 무기 번호를 더한다).</summary>
@@ -46,7 +46,7 @@ namespace SpaceJunkCleaner
         /// <summary>특성 연구 단계별 가격(12-15 임시 값, 밸런싱에서 정한다). 단계 수 = 레벨 상한(4·5단계).</summary>
         private static readonly int[] TraitCosts = { 40, 120 };
         /// <summary>워프 좌표 단계별 가격(12-15 임시 값, 14챕터부터는 카이퍼대 임시 값). 단계 수 = 레벨 상한(마지막 여행 챕터 출발).</summary>
-        private static readonly int[] WarpCosts = { 20, 40, 70, 110, 160, 230, 320, 440, 600, 800, 1050, 1350, 1700, 2100, 2600 };
+        private static readonly int[] WarpCosts = { 20, 40, 70, 110, 160, 230, 320, 440, 600, 800, 1050, 1350, 1700, 2100, 2600, 3200 };
         /// <summary>좌표 기록 장치 단계별 가격(12-15 임시 값). 뒤 단계일수록 비싸다.</summary>
         private static readonly int[] WarpRecordCosts = { 30, 60, 100, 150, 220, 300, 400, 550, 750, 1000 };
         /// <summary>좌표 기록 장치 한 단계마다 돌려받는 비율.</summary>
@@ -94,7 +94,7 @@ namespace SpaceJunkCleaner
             ResearchKind.BossTime, ResearchKind.ShieldBreak, ResearchKind.DroneJam, ResearchKind.FragmentGuard,
             ResearchKind.BarrierBreak, ResearchKind.ReflectAbsorb, ResearchKind.Coolant, ResearchKind.FuseDelay,
             ResearchKind.GravityAnchor, ResearchKind.TrackingAim, ResearchKind.SplitSuppress, ResearchKind.CoreJam,
-            ResearchKind.Deicer, ResearchKind.TwinCut, ResearchKind.Tuner,
+            ResearchKind.Deicer, ResearchKind.TwinCut, ResearchKind.Tuner, ResearchKind.IceBreaker,
             ResearchKind.AutoUpgrade, ResearchKind.LongSettle, ResearchKind.Thruster
         };
 
@@ -115,9 +115,10 @@ namespace SpaceJunkCleaner
             (weapon >= LateWeapons ? LateTraitOffset : TraitOffset));
         /// <summary>목적지 보스 전용 패턴의 약점 연구인가(12-15).</summary>
         public static bool IsPatternWeakness(ResearchKind kind) => kind is >= ResearchKind.BarrierBreak and <= ResearchKind.TwinCut
-            or ResearchKind.Tuner;
+            or ResearchKind.Tuner or ResearchKind.IceBreaker;
         /// <summary>약점 연구가 대응하는 패턴(새 패턴 순서와 같다).</summary>
-        public static BossKind WeaknessPattern(ResearchKind kind) => kind == ResearchKind.Tuner ? BossKind.Resonance
+        public static BossKind WeaknessPattern(ResearchKind kind) => kind >= ResearchKind.Tuner
+            ? (BossKind)((int)kind - (int)ResearchKind.Tuner + (int)BossKind.Resonance)
             : (BossKind)((int)kind - (int)ResearchKind.BarrierBreak + (int)BossKind.Barrier);
         /// <summary>목적지 약점 연구 단계 수(Lv.2까지).</summary>
         public const int PatternWeaknessLevels = 2;
@@ -156,6 +157,7 @@ namespace SpaceJunkCleaner
             ResearchKind.Deicer => "해빙 장치",
             ResearchKind.TwinCut => "재생 차단",
             ResearchKind.Tuner => "공명 조율기",
+            ResearchKind.IceBreaker => "쇄빙 탄두",
             _ => "자동 강화 장치"
         };
 
@@ -269,6 +271,8 @@ namespace SpaceJunkCleaner
         public double TwinReviveScale => 1d - 0.25d * levels[(int)ResearchKind.TwinCut];
         /// <summary>공명 보스전에서 차례가 아닌 무기의 피해 배율. 공명 조율기 한 레벨마다 +15%p.</summary>
         public double DetunedScale => CleanupBoss.DetunedDamage + 0.15d * levels[(int)ResearchKind.Tuner];
+        /// <summary>얼음 껍질 감소 겹 수. 쇄빙 탄두 한 레벨마다 4겹.</summary>
+        public int ShellReduction => 4 * levels[(int)ResearchKind.IceBreaker];
 
         /// <summary>보조 무기 특화 피해 배율(기본 레이저는 1).</summary>
         public double WeaponMultiplier(CleanupWeapon weapon) =>
@@ -347,6 +351,8 @@ namespace SpaceJunkCleaner
                 ResearchKind.Deicer => Step("명왕성 무기 어는 시간", FreezeScale, -0.25d, maxed),
                 ResearchKind.TwinCut => Step("아로코트 되살아난 체력", TwinReviveScale, -0.25d, maxed),
                 ResearchKind.Tuner => Step("신호탑 차례 아닌 무기 피해", DetunedScale, 0.15d, maxed),
+                ResearchKind.IceBreaker => maxed ? $"혜성 핵 껍질 {CleanupBoss.ShellLayers - ShellReduction}겹(최대)" :
+                    $"혜성 핵 껍질 {CleanupBoss.ShellLayers - ShellReduction} → {CleanupBoss.ShellLayers - ShellReduction - 4}겹",
                 ResearchKind.LongSettle => maxed ? $"오프라인 정산 최대 {Duration(OfflineCapSeconds)}(최대)" :
                     $"오프라인 정산 최대 {Duration(OfflineCapSeconds)} → {Duration(OfflineCapSeconds + SettlePerLevel)}",
                 _ => maxed ? "가장 싼 강화부터 자동 구매" : "가장 싼 강화부터 자동 구매(켜기/끄기)"

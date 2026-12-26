@@ -23,13 +23,13 @@ namespace SpaceJunkCleaner.Tests
         public void CatalogCoversEveryArtOnce()
         {
             IReadOnlyList<CollectionEntry> all = CleanupCollection.All;
-            Assert.AreEqual(59, all.Count);
+            Assert.AreEqual(62, all.Count);
             Assert.AreEqual(12, CleanupCollection.GroupSize(CollectionGroup.Common));
-            Assert.AreEqual(25, CleanupCollection.GroupSize(CollectionGroup.Destination));
+            Assert.AreEqual(27, CleanupCollection.GroupSize(CollectionGroup.Destination));
             Assert.AreEqual(CleanupJourney.FinalChapter, CleanupCollection.GroupSize(CollectionGroup.Boss));
             Assert.AreEqual(6, CleanupCollection.GroupSize(CollectionGroup.Visitor));
-            Assert.AreEqual(59, all.Select(e => e.Id).Distinct().Count());
-            Assert.AreEqual(59, all.Select(e => e.Name).Distinct().Count());
+            Assert.AreEqual(62, all.Select(e => e.Id).Distinct().Count());
+            Assert.AreEqual(62, all.Select(e => e.Name).Distinct().Count());
             foreach (CollectionEntry entry in all)
             {
                 Assert.IsTrue(entry.Art(), entry.Id);
@@ -37,7 +37,7 @@ namespace SpaceJunkCleaner.Tests
                     Assert.IsNotEmpty(entry.Description, entry.Id);
                 Assert.IsNotEmpty(entry.Place, entry.Id);
             }
-            Assert.AreEqual(59, all.Select(e => e.Art()).Distinct().Count());
+            Assert.AreEqual(62, all.Select(e => e.Art()).Distinct().Count());
             // 소형·금속·대형 그림 수가 늘면 도감도 늘려야 한다.
             foreach (CleanupBalance.DebrisKind kind in Enum.GetValues(typeof(CleanupBalance.DebrisKind)))
                 Assert.IsNull(CleanupArt.DebrisVariant(kind, CleanupDebrisCounts.Variants));
@@ -159,15 +159,15 @@ namespace SpaceJunkCleaner.Tests
             Assert.IsTrue(run.Collection.AnyClaimable);
             Assert.AreEqual(17, run.Collection.Claim(run, 0));
             Assert.AreEqual(0, run.Collection.Claim(run, 0));
-            Assert.AreEqual(17 * 58, run.Collection.ClaimAll(run));
-            Assert.AreEqual(1003, run.Wallet.Fragments);
+            Assert.AreEqual(17 * 61, run.Collection.ClaimAll(run));
+            Assert.AreEqual(1054, run.Wallet.Fragments);
             Assert.IsFalse(run.Collection.AnyClaimable);
             foreach (Achievement achievement in CleanupAchievements.All.Where(a => a.Group == "잔해 도감"))
             {
                 Assert.IsTrue(run.Achievements.TryClaim(run, achievement), achievement.Id);
                 Assert.IsTrue(run.Achievements.HonorOwned(achievement.Honor));
             }
-            Assert.AreEqual(1003, run.Wallet.Fragments, "칭호만 준다.");
+            Assert.AreEqual(1054, run.Wallet.Fragments, "칭호만 준다.");
 
             CleanupRun fresh = TestRuns.Run(1);
             fresh.DebrisCounts.NoteCleared(fresh, Debris(CleanupBalance.DebrisKind.Light, Vector2Int.zero));

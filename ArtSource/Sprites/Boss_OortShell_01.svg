@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="768" height="768" viewBox="0 0 768 768">
+<!-- 보스 17을 감싸는 얼음 껍질. 반투명 결정 면. 남은 겹에 따라 코드에서 흐려진다. -->
+<g stroke="#e8faff" stroke-width="9" stroke-linejoin="round"><path d="M384 26L590 92 716 262 730 460 610 646 410 742 206 690 60 530 40 318 160 110Z" fill="#8fdcf8" fill-opacity=".42"/><g fill="none" stroke-width="6" opacity=".75"><path d="M384 26L300 190 160 110M300 190L120 340 40 318M120 340L170 540 60 530M170 540L330 620 206 690M330 620L410 742M330 620L540 590 610 646M540 590L640 420 730 460M640 420L570 210 716 262M570 210L590 92M300 190L570 210"/></g></g>
+<g fill="#fff" opacity=".28"><path d="M384 26L300 190 570 210 590 92Z"/><path d="M120 340L170 540 60 530 40 318Z"/></g><path d="M100 300L178 160M640 560L690 440" stroke="#fff" stroke-width="16" stroke-linecap="round" opacity=".85"/>
+</svg>

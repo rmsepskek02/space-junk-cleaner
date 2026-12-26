@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace SpaceJunkCleaner
 {
     /// <summary>
-    /// 여정(지구 주변 → 해왕성 → 카이퍼대 → 태양권 경계)과 그 뒤의 태양계 순찰. 마지막 보스를 처음 넘으면 여행 지도를 한 번 보여 주고
+    /// 여정(지구 주변 → 해왕성 → 카이퍼대 → 태양권 경계 → 오르트 구름)과 그 뒤의 태양계 순찰. 마지막 보스를 처음 넘으면 여행 지도를 한 번 보여 주고
     /// 다음 목적지를 예고한다. 그다음 스테이지부터는 달~해왕성 챕터 데이터를 차례로 다시 쓰는 태양계 순찰이다(한 바퀴 50스테이지).
     /// 순찰 구역과 순찰 난이도는 출시 때(해왕성이 끝) 기준으로 고정해, 여정에 챕터가 늘어도 같은 순찰 단계가 달라지지 않는다.
     /// 게임 안에서는 여행과 순찰을 이어진 번호 하나로 센다. 저장에는 여행 스테이지와 순찰 단계를 따로 적어(Split·Join, 형식 13)
@@ -11,7 +11,7 @@ namespace SpaceJunkCleaner
     /// </summary>
     internal static class CleanupJourney
     {
-        public const int FinalChapter = 16;
+        public const int FinalChapter = 17;
         /// <summary>카이퍼대 업데이트의 마지막 챕터(아로코트).</summary>
         public const int KuiperChapter = 15;
         /// <summary>챕터 데이터가 있는 첫 목적지(달). 순찰은 여기부터 해왕성까지 돈다.</summary>
@@ -20,7 +20,7 @@ namespace SpaceJunkCleaner
         public const int LastPatrolChapter = 13;
         public const int PatrolChapters = LastPatrolChapter - FirstDestinationChapter + 1;
         public const string HomeName = "지구 주변";
-        public const string NextDestination = "오르트 구름";
+        public const string NextDestination = "이웃 별";
 
         /// <summary>여정의 마지막 보스 스테이지.</summary>
         public static int FinalStage => FinalChapter * CleanupStage.StagesPerChapter;

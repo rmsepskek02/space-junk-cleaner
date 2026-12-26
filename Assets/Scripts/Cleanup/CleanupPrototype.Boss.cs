@@ -196,6 +196,12 @@ namespace SpaceJunkCleaner
             }
             if (changes.Thawed)
                 CleanupAudio.Play(Sfx.ShieldDown);
+            if (changes.Shelled)
+            {
+                CleanupAudio.Play(Sfx.ShieldUp);
+                if (!hud.QuietStrips)
+                    hud.ShowStrip("얼음 껍질! 자주 맞혀 벗겨요", Danger);
+            }
             if (changes.Revived is Vector2Int part)
                 ShowRevived(part);
             foreach (Vector2Int cell in changes.Removed)
@@ -262,6 +268,18 @@ namespace SpaceJunkCleaner
             CleanupAudio.Play(Sfx.ShieldUp, 0.5f);
         }
 
+        // 얼음 껍질(오르트 구름): 남은 겹만큼 껍질을 보이고 체력 바에 겹 수를 적는다.
+        private void UpdateShellView()
+        {
+            int layers = grid.HasBoss ? grid.BossShell : 0;
+            if (layers == shellShown || !bossView || bossFight == null)
+                return;
+            shellShown = layers;
+            bossView.SetShell(Battle.Info.Boss?.fragment, layers / (float)bossFight.ShellLayers);
+            hud.SetBossNote(layers > 0 ? $"껍질 {layers}겹" : null, ShellColor);
+        }
+
+        private static readonly Color ShellColor = new(0.62f, 0.9f, 1f);
         private static readonly Color[] TuneColors = { new(0.45f, 1f, 0.78f), new(1f, 0.82f, 0.4f), new(0.78f, 0.62f, 1f) };
         private static readonly Color EmptyTune = new(0.55f, 0.6f, 0.68f);
 

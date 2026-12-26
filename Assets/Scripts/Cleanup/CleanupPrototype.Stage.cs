@@ -21,6 +21,7 @@ namespace SpaceJunkCleaner
             bossEngaged = false;
             shieldShown = false;
             tunedShown = -1;
+            shellShown = 0;
             reflectShown = false;
             rampageShown = false;
             grid.BossDamageScale = 1d;

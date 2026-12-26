@@ -341,10 +341,11 @@ namespace SpaceJunkCleaner
                     ApplyAutomaticSpending(run, ref result);
                     if (bossStart >= 0d && run.InBossFight && grid.HasBoss)
                     {
-                        // 충전 공격 끊기, 빙결 풀기, 쌍둥이 시간 재기, 분열(온라인은 사격 뒤 같은 함수).
+                        // 충전 공격 끊기, 빙결 풀기, 쌍둥이 시간 재기, 껍질 벗기기, 분열(온라인은 사격 뒤 같은 함수).
                         fight.ChargeHit(grid, Elapsed - bossStart);
                         fight.ThawHit(grid);
                         fight.TwinHit(grid, Elapsed - bossStart);
+                        fight.ShellHit(grid, Elapsed - bossStart);
                         if (fight.TrySplit(grid))
                         {
                             run.AddDebris(1);

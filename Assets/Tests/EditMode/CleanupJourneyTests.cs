@@ -8,10 +8,10 @@ namespace SpaceJunkCleaner.Tests
         [Test]
         public void FinalStageIsTheLastJourneyBoss()
         {
-            Assert.AreEqual(80, CleanupJourney.FinalStage);
+            Assert.AreEqual(85, CleanupJourney.FinalStage);
             var info = new StageInfo(CleanupJourney.FinalStage);
             Assert.IsTrue(info.IsBossStage);
-            Assert.AreEqual("태양권 경계", info.ChapterName);
+            Assert.AreEqual("오르트 구름", info.ChapterName);
         }
 
         [TestCase(0, 1, true)]
@@ -28,7 +28,7 @@ namespace SpaceJunkCleaner.Tests
         {
             CollectionAssert.AreEqual(new[]
             {
-                "지구 주변", "달", "금성", "수성", "화성", "소행성대", "목성", "토성 고리", "토성 관측 구역", "천왕성", "해왕성", "명왕성", "아로코트", "태양권 경계"
+                "지구 주변", "달", "금성", "수성", "화성", "소행성대", "목성", "토성 고리", "토성 관측 구역", "천왕성", "해왕성", "명왕성", "아로코트", "태양권 경계", "오르트 구름"
             }, CleanupJourney.Stops());
         }
 

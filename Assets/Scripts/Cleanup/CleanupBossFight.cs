@@ -16,6 +16,7 @@ namespace SpaceJunkCleaner
     /// - 빙결(명왕성): 보조 무기 한 칸을 얼리고 얼음 조각을 놓는다(Advance). 조각을 부수면 풀린다(ThawHit, 사격 뒤).
     /// - 쌍둥이(아로코트): 한쪽이 부서지면 시간을 재고(TwinHit, 사격 뒤), 다 되면 되살린다(Advance).
     /// - 공명(태양권 경계): 무기 칸마다 차례로 피해 배율이 바뀐다(TunedSlot, 사격 때 CleanupShots가 쓴다).
+    /// - 얼음 껍질(오르트 구름): 껍질을 두르는 것은 시간 사건(Advance), 다 벗긴 것은 사격 뒤(ShellHit).
     /// 예고 뒤 떨어지는 파편·드론·장벽은 CleanupBoss.PickVolley/Land가 맡는다.
     /// </summary>
     internal sealed class CleanupBossFight
@@ -45,6 +46,9 @@ namespace SpaceJunkCleaner
         // 쌍둥이: 부서진 쪽이 되살아나는 시각.
         private double reviveAt = double.PositiveInfinity;
 
+        // 얼음 껍질: 다음에 두를 시각. 두르고 있는 동안은 무한대.
+        private double shellAt = CleanupBoss.ShellFirst;
+
         /// <summary>Advance가 바꾼 것. 온라인은 화면을 고치고, 오프라인은 조준을 다시 한다.</summary>
         public sealed class Changes
         {
@@ -62,7 +66,9 @@ namespace SpaceJunkCleaner
             public bool Thawed;
             /// <summary>되살아난 쌍둥이 덩어리 칸(아로코트).</summary>
             public Vector2Int? Revived;
-            public bool Any => Removed.Count > 0 || Added.Count > 0 || BossMoved || Healed || ChargeStarted || ChargeFailed ||
+            /// <summary>얼음 껍질을 새로 둘렀다(오르트 구름).</summary>
+            public bool Shelled;
+            public bool Any => Shelled || Removed.Count > 0 || Added.Count > 0 || BossMoved || Healed || ChargeStarted || ChargeFailed ||
                 FrozeSlot > 0 || Thawed || Revived.HasValue;
         }
 
@@ -172,6 +178,18 @@ namespace SpaceJunkCleaner
             return true;
         }
 
+        /// <summary>한 번에 두르는 껍질 겹 수(쇄빙 탄두로 줄어든다).</summary>
+        public int ShellLayers => CleanupBoss.ShellLayers - research.ShellReduction;
+
+        /// <summary>사격 뒤 부른다. 껍질을 방금 다 벗겼으면 다음 껍질까지의 시간을 재기 시작한다. 벗겼으면 true.</summary>
+        public bool ShellHit(CleanupGrid grid, double t)
+        {
+            if (!Has(BossKind.IceShell) || !double.IsPositiveInfinity(shellAt) || grid.BossShell > 0)
+                return false;
+            shellAt = t + CleanupBoss.ShellRest;
+            return true;
+        }
+
         private void Thaw()
         {
             FrozenSlot = 0;
@@ -261,12 +279,14 @@ namespace SpaceJunkCleaner
         private double FreezeAt => !Has(BossKind.Freeze) ? double.PositiveInfinity
             : System.Math.Min(frozenUntil, CleanupBoss.FreezeFirst + freezeIndex * (double)CleanupBoss.FreezePeriod);
 
-        /// <summary>다음 시간 사건(폭탄 시간 끝, 좌우 이동, 충전 시작·실패, 빙결, 쌍둥이 부활) 시각. 없으면 무한대.</summary>
-        public double NextEvent => System.Math.Min(reviveAt,
+        private double ShellAt => Has(BossKind.IceShell) ? shellAt : double.PositiveInfinity;
+
+        /// <summary>다음 시간 사건(폭탄 시간 끝, 좌우 이동, 충전 시작·실패, 빙결, 쌍둥이 부활, 얼음 껍질) 시각. 없으면 무한대.</summary>
+        public double NextEvent => System.Math.Min(System.Math.Min(ShellAt, reviveAt),
             System.Math.Min(System.Math.Min(System.Math.Min(SwayAt, FirstBomb.At), ChargeAt), FreezeAt));
 
         /// <summary>
-        /// 시각 t까지의 시간 사건을 차례대로 처리한다(같은 시각이면 이동, 충전, 빙결, 부활, 폭탄 순). forbidden(로봇 칸과 가는 길)에는 잔해를 두지 않는다.
+        /// 시각 t까지의 시간 사건을 차례대로 처리한다(같은 시각이면 이동, 충전, 빙결, 부활, 껍질, 폭탄 순). forbidden(로봇 칸과 가는 길)에는 잔해를 두지 않는다.
         /// loadout은 장착한 무기(빙결이 얼릴 칸을 고른다). robot은 로봇 칸. 좌우로 움직이는 보스가 그 칸으로 가면 로봇을 한 칸 민다(Changes.RobotMovedTo).
         /// </summary>
         public Changes Advance(CleanupGrid grid, double t, ICollection<Vector2Int> forbidden, Vector2Int? robot = null,
@@ -279,7 +299,7 @@ namespace SpaceJunkCleaner
                 double charge = ChargeAt;
                 (double bombAt, Vector2Int bombCell) = FirstBomb;
                 double freeze = FreezeAt;
-                double at = System.Math.Min(reviveAt, System.Math.Min(System.Math.Min(System.Math.Min(sway, bombAt), charge), freeze));
+                double at = System.Math.Min(System.Math.Min(ShellAt, reviveAt), System.Math.Min(System.Math.Min(System.Math.Min(sway, bombAt), charge), freeze));
                 if (at > t || at >= TimeLimit)
                     break;
                 if (sway <= at)
@@ -308,6 +328,12 @@ namespace SpaceJunkCleaner
                     {
                         reviveAt += CleanupBoss.TwinRetry;
                     }
+                }
+                else if (ShellAt <= at)
+                {
+                    shellAt = double.PositiveInfinity;
+                    grid.BossShell = ShellLayers;
+                    changes.Shelled = true;
                 }
                 else
                 {

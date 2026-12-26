@@ -49,6 +49,9 @@ namespace SpaceJunkCleaner
         private SpriteRenderer tuneRing;
         private SpriteRenderer tuneIcon;
         private float tuneAge;
+        private SpriteRenderer shell;
+        private float shellRatio;
+        private float shellKick;
 
         public void Build(Vector3 center, StageInfo stage, Sprite fallback, float scale = 1f)
         {
@@ -89,8 +92,20 @@ namespace SpaceJunkCleaner
             tuneIcon = AddSprite("Boss tune icon", transform, null, 8);
             tuneIcon.transform.localPosition = new Vector3(0f, 1.95f, 0f);
             tuneRing.enabled = tuneIcon.enabled = false;
+            // 얼음 껍질(오르트 구름). 몸체와 함께 흔들린다.
+            shell = AddSprite("Boss shell", body, null, 6);
+            shell.enabled = false;
 
             SetHealth(1d);
+        }
+
+        /// <summary>얼음 껍질: 남은 비율(0~1)만큼 진하게 보인다. 바뀔 때마다 살짝 튄다. 0이면 끈다.</summary>
+        public void SetShell(Sprite art, float ratio)
+        {
+            shell.sprite = art;
+            shell.enabled = art && ratio > 0f;
+            shellKick = ratio > shellRatio ? 1f : 0.25f;
+            shellRatio = Mathf.Clamp01(ratio);
         }
 
         /// <summary>공명: 고리 색과 차례인 무기 그림을 바꾼다. 색이 null이면 끈다.</summary>
@@ -185,6 +200,12 @@ namespace SpaceJunkCleaner
                 : exposed ? Color.Lerp(tint, ExposedColor, 0.3f + 0.2f * Mathf.Sin(age * 14f)) : tint;
             bodyView.color = flash > 0f ? Color.Lerp(bodyTint, Color.white, shieldOn || reflectOn ? 0.2f : 0.55f) : bodyTint;
 
+            if (shell.enabled)
+            {
+                shellKick = Mathf.MoveTowards(shellKick, 0f, delta * 3f);
+                shell.transform.localScale = Vector3.one * (1.06f + 0.22f * shellKick);
+                shell.color = new Color(1f, 1f, 1f, 0.4f + 0.6f * shellRatio);
+            }
             if (tuneRing.enabled)
             {
                 // 차례가 바뀌면 고리가 크게 번졌다가 자리를 잡는다.

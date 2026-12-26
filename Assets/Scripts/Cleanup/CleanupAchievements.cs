@@ -78,6 +78,8 @@ namespace SpaceJunkCleaner
                 ((long)CleanupJourney.LastPatrolChapter, 20, 20, "해왕성 도달"),
                 // 12-26 카이퍼대 업데이트(임시 보상).
                 ((long)CleanupJourney.KuiperChapter, 20, 20, "카이퍼대 개척자"),
+                // 12-27 카이퍼대 너머(임시 보상).
+                ((long)CleanupJourney.FinalChapter, 20, 20, "태양계 끝을 본 로봇"),
             });
             Series(list, "patrol", "보스·여정", n => $"순찰 {n}바퀴 완주", PatrolLaps, new[]
             {

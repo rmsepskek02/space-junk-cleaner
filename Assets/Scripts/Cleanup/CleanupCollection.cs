@@ -152,6 +152,8 @@ namespace SpaceJunkCleaner
             Place(15, "Debris_ArrokothIce_01", "붉은 얼음덩이", "아주 오래전부터 이 색이었대요.");
             Place(16, "Debris_HelioAntenna_01", "옛 탐사선 안테나", "아직도 집 쪽을 바라보고 있어요.");
             Place(16, "Debris_HelioRecord_01", "금빛 기록판", "누군가에게 들려줄 인사말이 새겨져 있어요.");
+            Place(17, "Debris_OortIce_01", "혜성 얼음덩이", "한 번도 태양 가까이 가 본 적이 없대요.");
+            Place(17, "Debris_OortLamp_01", "얼어붙은 표지등", "여기까지 온 누군가가 세워 두었나 봐요.");
 
             string[] bossTexts =
             {
@@ -160,7 +162,8 @@ namespace SpaceJunkCleaner
                 "싣고 가던 짐에 위험한 것도 섞여 있었어요.", "무엇이든 끌어모아 고르는 버릇이 있어요.", "목성 곁을 떠나지 못한 외로운 관측선이에요.",
                 "고리의 얼음을 모두 캐려고 했어요.", "문을 닫은 뒤에도 하늘을 살피고 있었어요.", "누구에게 보내는지 모를 신호를 계속 보냈어요.",
                 "태양계 끝자락의 불을 지키던 코어예요.", "얼음을 뚫다가 얼음이 되어 버렸어요.", "하나가 멈추면 다른 하나가 다시 깨워 줘요.",
-                "대답이 올 때까지 음을 바꿔 가며 불렀어요."
+                "대답이 올 때까지 음을 바꿔 가며 불렀어요.",
+                "이제 막 좋은 꿈을 꾸던 참이었대요."
             };
             for (int chapter = 1; chapter <= CleanupJourney.FinalChapter; chapter++)
             {

@@ -15,8 +15,8 @@ namespace SpaceJunkCleaner
         Barrier = 3, Reflect = 4, Rampage = 5, TimeBomb = 6, Gravity = 7, Sway = 8, Split = 9, Charge = 10,
         // 12-26 카이퍼대. 명왕성(빙결), 아로코트(쌍둥이).
         Freeze = 11, Twin = 12,
-        // 12-27 카이퍼대 너머. 태양권 경계(공명).
-        Resonance = 13
+        // 12-27 카이퍼대 너머. 태양권 경계(공명), 오르트 구름(얼음 껍질).
+        Resonance = 13, IceShell = 14
     }
 
     /// <summary>
@@ -93,6 +93,11 @@ namespace SpaceJunkCleaner
         public const float ResonancePeriod = 6f;
         public const double ResonanceDamage = 2d;
         public const double DetunedDamage = 0.5d;
+        /// <summary>얼음 껍질(오르트 구름, 12-27 임시 값): 5초에 처음 20겹(쇄빙 탄두로 줄어든다). 껍질이 있는 동안 보스는 피해를 입지 않고,
+        /// 피해량과 관계없이 한 번 맞을 때마다 한 겹 벗겨진다. 다음 껍질은 다 벗긴 때부터 12초 뒤라, 느린 무기도 때릴 틈이 늘 있다.</summary>
+        public const float ShellFirst = 5f;
+        public const float ShellRest = 12f;
+        public const int ShellLayers = 20;
 
         private static readonly Dictionary<BossKind, int> firstChapters = new();
 
@@ -142,6 +147,7 @@ namespace SpaceJunkCleaner
             BossKind.Freeze => "얼음 조각을 부숴요",
             BossKind.Twin => "둘을 함께 부숴요",
             BossKind.Resonance => "차례인 무기가 강해져요",
+            BossKind.IceShell => "껍질부터 벗겨요",
             _ => "파편 주의"
         };
 
@@ -159,6 +165,7 @@ namespace SpaceJunkCleaner
             BossKind.Freeze => "빙결: 보조 무기 한 칸을 얼려요. 함께 떨어진 얼음 조각을 부수면 바로 풀려요",
             BossKind.Twin => $"쌍둥이: 하나를 부수면 {TwinWindow:0}초 안에 나머지도 부숴요. 늦으면 되살아나요",
             BossKind.Resonance => $"공명: {ResonancePeriod:0}초마다 무기 하나씩 차례로 강해지고 나머지는 약해져요. 고르게 키운 조합이 유리해요",
+            BossKind.IceShell => "얼음 껍질: 세게 때려도 한 번에 한 겹만 벗겨져요. 자주 맞히는 무기가 유리해요",
             _ => null
         };
 
@@ -178,7 +185,7 @@ namespace SpaceJunkCleaner
             BossKind.Cargo => 0.85d,
             BossKind.Barrier or BossKind.Reflect or BossKind.Rampage => 0.9d,
             BossKind.TimeBomb or BossKind.Gravity or BossKind.Sway => 0.9d,
-            BossKind.Split or BossKind.Charge or BossKind.Freeze or BossKind.Twin or BossKind.Resonance => 0.9d,
+            BossKind.Split or BossKind.Charge or BossKind.Freeze or BossKind.Twin or BossKind.Resonance or BossKind.IceShell => 0.9d,
             _ => 1d
         };
 

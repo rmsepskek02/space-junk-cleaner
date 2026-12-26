@@ -99,14 +99,14 @@ namespace SpaceJunkCleaner
             _ => null
         };
 
-        /// <summary>그 보스에 쓸 수 있는 조건인가. 이미 쓰는 공격은 더하지 않고, 무기를 얼리는 보스에게 레이저까지 끄지는 않는다.</summary>
+        /// <summary>그 보스에 쓸 수 있는 조건인가. 이미 쓰는 공격은 더하지 않고, 무기를 얼리거나 자주 맞혀야 하는 보스에게 레이저까지 끄지는 않는다.</summary>
         public static bool Fits(ChallengeRule rule, int chapter)
         {
             BossKind? banned = rule == ChallengeRule.LaserOff ? BossKind.Freeze : ExtraPattern(rule);
             if (banned == null)
                 return true;
             foreach (BossKind pattern in CleanupBoss.Patterns(new StageInfo(chapter * CleanupStage.StagesPerChapter)))
-                if (pattern == banned)
+                if (pattern == banned || (rule == ChallengeRule.LaserOff && pattern == BossKind.IceShell))
                     return false;
             return true;
         }

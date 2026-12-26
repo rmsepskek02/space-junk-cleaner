@@ -165,6 +165,13 @@ namespace SpaceJunkCleaner
                     hud.ShowStrip($"하나 격파! {CleanupBoss.TwinWindow:0}초 안에 나머지도 부숴요", Danger);
                     CleanupAudio.Play(Sfx.BossWarning, 0.7f);
                 }
+                if (bossFight.ShellHit(grid, bossTime))
+                {
+                    hud.ShowStrip("껍질을 다 벗겼어요! 지금 때려요", mint);
+                    CleanupAudio.Play(Sfx.ShieldDown);
+                    for (int i = 0; i < 5; i++)
+                        effects.PlayBreak(bossView.transform.position + (Vector3)(UnityEngine.Random.insideUnitCircle * 1.3f), CleanupBalance.DebrisKind.Light);
+                }
                 if (bossFight.TrySplit(grid))
                     ShowSplit();
             }

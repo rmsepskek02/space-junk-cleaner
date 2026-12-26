@@ -225,6 +225,9 @@ namespace SpaceJunkCleaner
         /// <summary>보스를 맞힌 횟수(이 격자에서 센 누적). 반사막 보스(금성)가 반사막 동안 맞은 횟수를 센다.</summary>
         public int BossHits { get; private set; }
 
+        /// <summary>보스를 감싼 얼음 껍질의 남은 겹(오르트 구름). 있는 동안 보스는 피해 대신 한 번에 한 겹을 잃는다.</summary>
+        public int BossShell { get; set; }
+
         public DebrisSpecial SpecialAt(Vector2Int cell) => debris.TryGetValue(cell, out Debris value) ? value.Special : DebrisSpecial.None;
 
         /// <summary>스테이지를 만들 때 일반 잔해 하나를 특수 잔해로 바꾼다.</summary>
@@ -339,6 +342,12 @@ namespace SpaceJunkCleaner
             if (damage <= 0 || !debris.TryGetValue(cell, out Debris target))
                 return false;
             origin = target.Origin;
+            if (target.IsBoss && BossShell > 0)
+            {
+                BossHits++;
+                BossShell--;
+                return false;
+            }
             // 냉각 빔으로 얼린 잔해는 이번 공격 한 번을 더 아프게 받고 녹는다.
             if (target.Chill > 0d)
             {

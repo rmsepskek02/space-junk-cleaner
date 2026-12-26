@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="224" height="224" viewBox="0 0 224 224">
+<!-- 오르트 구름 대형 잔해 1: 짧은 꼬리를 단 혜성 얼음덩이. -->
+<g stroke="#283349" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"><path d="M112 44L206 20 178 60 208 78 166 104Z" fill="#8fd8ee"/><path d="M28 118L52 66 112 44 164 78 172 138 132 190 70 194 30 162Z" fill="#b8dcec"/><path d="M52 66L92 100 28 118M92 100L164 78M92 100L108 150 172 138M108 150L70 194" fill="none" stroke="#5f8fb0" stroke-width="6"/><ellipse cx="66" cy="146" rx="16" ry="11" fill="#5f8fb0" stroke-width="6"/></g><path d="M58 88L84 66" stroke="#fff" stroke-width="9" stroke-linecap="round"/>
+</svg>

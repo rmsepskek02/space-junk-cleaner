@@ -59,6 +59,14 @@ namespace SpaceJunkCleaner.Tests
             int cells = run.Wallet.Cells, fragments = run.Wallet.Fragments;
             claim.onClick.Invoke();
             claim.onClick.Invoke();
+            // 받은 보상 글은 칸 글자와 겹치지 않는다(S22에서 겹쳐 보였다).
+            var reward = Object.FindObjectsByType<RectTransform>(FindObjectsSortMode.None).Single(rect => rect.name == "Mission reward float");
+            var day = (RectTransform)list.Find("Attendance day 1");
+            var corners = new Vector3[4];
+            reward.GetWorldCorners(corners);
+            float rewardBottom = corners[0].y;
+            day.GetWorldCorners(corners);
+            Assert.GreaterOrEqual(rewardBottom, corners[1].y);
             yield return null;
             Assert.AreEqual(cells + 10, run.Wallet.Cells, "두 번 눌러도 한 번만 받는다.");
             Assert.AreEqual(fragments + 20, run.Wallet.Fragments);

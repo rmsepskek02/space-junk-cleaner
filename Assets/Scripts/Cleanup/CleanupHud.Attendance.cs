@@ -75,9 +75,12 @@ namespace SpaceJunkCleaner
                 return;
             // 받은 뒤에는 화면이 다시 그려지므로 자리와 글을 먼저 정한다.
             int slot = run.Daily.AttendanceClaimed;
-            string text = "+" + CleanupDaily.Text(run, CleanupDaily.AttendanceRewards[slot]).Replace("\n", "\n+");
+            string text = "+" + CleanupDaily.Text(run, CleanupDaily.AttendanceRewards[slot]).Replace("\n", "  +");
             AttendanceClaimed?.Invoke();
-            ShowMissionFloat(attendanceCards[slot].Button.transform.position, text, Gold);
+            // 칸 글자와 겹치지 않게 제목 줄 가운데 빈 곳에 띄운다(S22 확인).
+            Vector3 at = attendanceClaim.transform.position;
+            at.y = attendanceTitle.transform.position.y;
+            ShowMissionFloat(at, text, Gold);
         }
 
         private void RefreshAttendance(CleanupRun run, long now)

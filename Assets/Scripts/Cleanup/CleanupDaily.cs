@@ -45,7 +45,7 @@ namespace SpaceJunkCleaner
     /// 20/40/60/80/100점에서 상자를 연다. 주간도 같은 구조이고 셀로 여는 프리미엄 줄이 있다.
     /// 오프라인 정산의 청소·격파는 세지 않는다(<see cref="CleanupRun.Online"/>). 수치는 모두 임시 값이다.
     /// </summary>
-    internal sealed class CleanupDaily
+    internal sealed partial class CleanupDaily
     {
         public static readonly int StatCount = Enum.GetValues(typeof(DailyStat)).Length;
         public const int RandomCount = 3;
@@ -181,6 +181,8 @@ namespace SpaceJunkCleaner
             Rerolls = Math.Max(0, saved.dailyRerolls);
             AdsToday = Math.Clamp(saved.dailyAds, 0, AdsPerDay);
             FullCounted = saved.dailyFullCounted;
+            attendanceClaimed = Math.Clamp(saved.attendanceClaimed, 0, AttendanceRewards.Length);
+            attendanceDay = Math.Max(0, saved.attendanceDay);
             removed = saved.dailyRemoved & ((1 << RandomPool.Length) - 1);
             lastRemoved = saved.dailyLastRemoved > 0 && saved.dailyLastRemoved <= RandomPool.Length ? saved.dailyLastRemoved - 1 : -1;
             bool valid = saved.dailyPicks != null && saved.dailyPicks.Length == RandomCount;
@@ -208,6 +210,8 @@ namespace SpaceJunkCleaner
             data.dailyRerolls = Rerolls;
             data.dailyAds = AdsToday;
             data.dailyFullCounted = FullCounted;
+            data.attendanceClaimed = attendanceClaimed;
+            data.attendanceDay = attendanceDay;
             data.dailyRemoved = removed;
             data.dailyLastRemoved = lastRemoved + 1;
         }

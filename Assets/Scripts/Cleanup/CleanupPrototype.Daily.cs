@@ -13,6 +13,7 @@ namespace SpaceJunkCleaner
         private void HookDaily()
         {
             hud.DailyChestClaimed += ClaimDailyChest;
+            hud.AttendanceClaimed += () => ClaimAttendance();
             hud.DailyRerolled += RerollDaily;
             hud.PremiumUnlocked += UnlockPremium;
             hud.DailyAdClaimed += ClaimDailyAd;
@@ -25,6 +26,13 @@ namespace SpaceJunkCleaner
             var lines = new System.Collections.Generic.List<string>();
             switch (tab)
             {
+                case MissionTab.Attendance:
+                    DailyReward[] attended = ClaimAttendance();
+                    if (attended == null)
+                        return null;
+                    foreach (DailyReward reward in attended)
+                        lines.Add("+" + CleanupDaily.Text(run, reward));
+                    break;
                 case MissionTab.Daily:
                 case MissionTab.Weekly:
                     var granted = run.Daily.ClaimAllChests(run, tab == MissionTab.Weekly);
@@ -92,6 +100,16 @@ namespace SpaceJunkCleaner
             SpendAndAnnounce();
             RefreshWeaponProgress();
             UpdateLens();
+        }
+
+        private DailyReward[] ClaimAttendance()
+        {
+            DailyReward[] granted = run.Daily.ClaimAttendance(run);
+            if (granted == null)
+                return null;
+            CleanupAudio.Play(Sfx.MissionClaim);
+            AfterDailyChange();
+            return granted;
         }
 
         private void ClaimDailyChest(bool weekly, int chest)

@@ -71,7 +71,7 @@ MonoBehaviour:
       pattern: 12
       hasSecondPattern: 0
       secondPattern: 0
-      healthScale: 1.2
+      healthScale: 1.6
       body: {fileID: 21300000, guid: b418ac4f5950415e8598cad92218f9ff, type: 3}
       drill: {fileID: 0}
       fragment: {fileID: 0}

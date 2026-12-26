@@ -20,7 +20,7 @@ namespace SpaceJunkCleaner
         public const int LastPatrolChapter = 13;
         public const int PatrolChapters = LastPatrolChapter - FirstDestinationChapter + 1;
         public const string HomeName = "지구 주변";
-        public const string NextDestination = "이웃 별";
+        public const string NextDestination = "떠돌이 행성";
 
         /// <summary>여정의 마지막 보스 스테이지.</summary>
         public static int FinalStage => FinalChapter * CleanupStage.StagesPerChapter;

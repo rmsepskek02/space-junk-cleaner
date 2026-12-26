@@ -23,19 +23,21 @@ namespace SpaceJunkCleaner.Tests
         public void CatalogCoversEveryArtOnce()
         {
             IReadOnlyList<CollectionEntry> all = CleanupCollection.All;
-            Assert.AreEqual(50, all.Count);
+            Assert.AreEqual(56, all.Count);
             Assert.AreEqual(12, CleanupCollection.GroupSize(CollectionGroup.Common));
             Assert.AreEqual(23, CleanupCollection.GroupSize(CollectionGroup.Destination));
             Assert.AreEqual(CleanupJourney.FinalChapter, CleanupCollection.GroupSize(CollectionGroup.Boss));
-            Assert.AreEqual(50, all.Select(e => e.Id).Distinct().Count());
-            Assert.AreEqual(50, all.Select(e => e.Name).Distinct().Count());
+            Assert.AreEqual(6, CleanupCollection.GroupSize(CollectionGroup.Visitor));
+            Assert.AreEqual(56, all.Select(e => e.Id).Distinct().Count());
+            Assert.AreEqual(56, all.Select(e => e.Name).Distinct().Count());
             foreach (CollectionEntry entry in all)
             {
                 Assert.IsTrue(entry.Art(), entry.Id);
-                Assert.IsNotEmpty(entry.Description, entry.Id);
+                if (entry.Group != CollectionGroup.Visitor)
+                    Assert.IsNotEmpty(entry.Description, entry.Id);
                 Assert.IsNotEmpty(entry.Place, entry.Id);
             }
-            Assert.AreEqual(50, all.Select(e => e.Art()).Distinct().Count());
+            Assert.AreEqual(56, all.Select(e => e.Art()).Distinct().Count());
             // 소형·금속·대형 그림 수가 늘면 도감도 늘려야 한다.
             foreach (CleanupBalance.DebrisKind kind in Enum.GetValues(typeof(CleanupBalance.DebrisKind)))
                 Assert.IsNull(CleanupArt.DebrisVariant(kind, CleanupDebrisCounts.Variants));
@@ -84,7 +86,7 @@ namespace SpaceJunkCleaner.Tests
             Assert.Greater(run.Stage, 6);
             Assert.AreEqual(1, run.Collection.Count(CleanupCollection.IndexOf("boss.1")));
             int bossKills = (int)run.Missions.Stat(MissionStat.BossKills);
-            int debris = Enumerable.Range(0, 50).Where(i => CleanupCollection.All[i].Group != CollectionGroup.Boss).Sum(run.Collection.Count);
+            int debris = Enumerable.Range(0, CleanupCollection.All.Count).Where(i => CleanupCollection.All[i].Group != CollectionGroup.Boss).Sum(run.Collection.Count);
             // 잔해 기록에는 보스와 보스 파편도 들어가므로 그보다 많을 수 없다.
             Assert.LessOrEqual(debris, run.Missions.Stat(MissionStat.Debris) - bossKills);
             Assert.Greater(debris, run.Missions.Stat(MissionStat.Debris) * 0.7d);
@@ -107,7 +109,7 @@ namespace SpaceJunkCleaner.Tests
 
             CleanupSaveData data = CleanupSave.Decode(JsonUtility.ToJson(Capture(run)));
             var loaded = new CleanupRun(data, 10);
-            for (int i = 0; i < 50; i++)
+            for (int i = 0; i < CleanupCollection.All.Count; i++)
             {
                 Assert.AreEqual(run.Collection.Count(i), loaded.Collection.Count(i));
                 Assert.AreEqual(run.Collection.Claimed(i), loaded.Collection.Claimed(i));
@@ -157,15 +159,15 @@ namespace SpaceJunkCleaner.Tests
             Assert.IsTrue(run.Collection.AnyClaimable);
             Assert.AreEqual(17, run.Collection.Claim(run, 0));
             Assert.AreEqual(0, run.Collection.Claim(run, 0));
-            Assert.AreEqual(17 * 49, run.Collection.ClaimAll(run));
-            Assert.AreEqual(850, run.Wallet.Fragments);
+            Assert.AreEqual(17 * 55, run.Collection.ClaimAll(run));
+            Assert.AreEqual(952, run.Wallet.Fragments);
             Assert.IsFalse(run.Collection.AnyClaimable);
             foreach (Achievement achievement in CleanupAchievements.All.Where(a => a.Group == "잔해 도감"))
             {
                 Assert.IsTrue(run.Achievements.TryClaim(run, achievement), achievement.Id);
                 Assert.IsTrue(run.Achievements.HonorOwned(achievement.Honor));
             }
-            Assert.AreEqual(850, run.Wallet.Fragments, "칭호만 준다.");
+            Assert.AreEqual(952, run.Wallet.Fragments, "칭호만 준다.");
 
             CleanupRun fresh = TestRuns.Run(1);
             fresh.DebrisCounts.NoteCleared(fresh, Debris(CleanupBalance.DebrisKind.Light, Vector2Int.zero));
@@ -183,12 +185,12 @@ namespace SpaceJunkCleaner.Tests
             {
                 string Group(CollectionGroup group)
                 {
-                    int[] counts = Enumerable.Range(0, 50).Where(i => CleanupCollection.All[i].Group == group).Select(run.Collection.Count).OrderBy(c => c).ToArray();
-                    int[] steps = Enumerable.Range(0, 50).Where(i => CleanupCollection.All[i].Group == group).Select(run.Collection.Reached).ToArray();
+                    int[] counts = Enumerable.Range(0, CleanupCollection.All.Count).Where(i => CleanupCollection.All[i].Group == group).Select(run.Collection.Count).OrderBy(c => c).ToArray();
+                    int[] steps = Enumerable.Range(0, CleanupCollection.All.Count).Where(i => CleanupCollection.All[i].Group == group).Select(run.Collection.Reached).ToArray();
                     return $"{steps.Count(s => s >= 1)}/{steps.Count(s => s >= 2)}/{steps.Count(s => s >= 3)} (중간 {counts[counts.Length / 2]}, 최대 {counts[^1]})";
                 }
-                int fragments = Enumerable.Range(0, 50).Sum(i => Enumerable.Range(0, run.Collection.Reached(i)).Sum(CleanupCollection.Reward));
-                rare.Add($"| {chapter} | " + string.Join(" | ", Enumerable.Range(0, 50).Where(i => CleanupCollection.All[i].Chapter > 0 &&
+                int fragments = Enumerable.Range(0, CleanupCollection.All.Count).Sum(i => Enumerable.Range(0, run.Collection.Reached(i)).Sum(CleanupCollection.Reward));
+                rare.Add($"| {chapter} | " + string.Join(" | ", Enumerable.Range(0, CleanupCollection.All.Count).Where(i => CleanupCollection.All[i].Chapter > 0 &&
                     !CleanupCollection.InPatrol(CleanupCollection.All[i].Chapter)).Select(i => $"{CleanupCollection.All[i].Id} {run.Collection.Count(i)}")));
                 lines.Add($"{Group(CollectionGroup.Common)} | {Group(CollectionGroup.Destination)} | {Group(CollectionGroup.Boss)} | {fragments} |");
             });

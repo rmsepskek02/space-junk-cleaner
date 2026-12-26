@@ -83,7 +83,7 @@ namespace SpaceJunkCleaner
             art.sizeDelta = new Vector2(92f, 92f);
             art.anchoredPosition = new Vector2(12f, -8f);
             collectionName = AddLabel(detail, "", 19, Color.white, TextAlignmentOptions.Left, 1f, -36f, -8f, bold: true);
-            collectionText = AddLabel(detail, "", 14, Muted, TextAlignmentOptions.TopLeft, 1f, -82f, -38f);
+            collectionText = AddLabel(detail, "", 14, Muted, TextAlignmentOptions.TopLeft, 1f, -96f, -38f);
             collectionText.textWrappingMode = TextWrappingModes.Normal;
             foreach (TextMeshProUGUI label in new[] { collectionName, collectionText })
             {
@@ -311,10 +311,12 @@ namespace SpaceJunkCleaner
             PaintCollectionArt(collectionArt, collectionSelected, known);
             collectionName.text = known ? entry.Name : "아직 만나지 못했어요";
             collectionName.color = known ? Color.white : Muted;
-            collectionText.text = known ? $"{entry.Description}\n<color=#6F8FA8>{entry.Place}</color>" : $"나오는 곳 · {entry.Place}";
+            collectionText.text = known && entry.Group == CollectionGroup.Visitor
+                ? CleanupVisitors.StoriesSoFar(collectionSelected - CleanupCollection.IndexOf(CleanupVisitors.All[0].Id), collection.Count(collectionSelected))
+                : known ? $"{entry.Description}\n<color=#6F8FA8>{entry.Place}</color>" : $"나오는 곳 · {entry.Place}";
             int step = collection.Claimed(collectionSelected);
             int count = collection.Count(collectionSelected);
-            string unit = entry.Group == CollectionGroup.Boss ? "번" : "개";
+            string unit = entry.Group is CollectionGroup.Boss or CollectionGroup.Visitor ? "번" : "개";
             bool done = step == CleanupCollection.StepCount;
             int target = done ? count : entry.Targets[step];
             collectionProgress.text = done

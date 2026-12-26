@@ -84,9 +84,9 @@ namespace SpaceJunkCleaner.Tests
             foreach (KeyValuePair<Vector2Int, SpriteRenderer> view in views)
             {
                 Assert.IsTrue(Grid.TryGetDebris(view.Key, out CleanupGrid.Debris debris));
-                int[] before = Enumerable.Range(0, 50).Select(probe.Count).ToArray();
+                int[] before = Enumerable.Range(0, CleanupCollection.All.Count).Select(probe.Count).ToArray();
                 probeCounts.NoteCleared(Run, debris);
-                int index = Enumerable.Range(0, 50).Single(i => probe.Count(i) != before[i]);
+                int index = Enumerable.Range(0, CleanupCollection.All.Count).Single(i => probe.Count(i) != before[i]);
                 Assert.AreEqual(view.Value.sprite, CleanupCollection.All[index].Art(), CleanupCollection.All[index].Id);
             }
             Assert.IsTrue(probe.IsRegistered(CleanupCollection.IndexOf("place.Debris_VenusPanel_01")));

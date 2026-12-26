@@ -53,7 +53,7 @@ namespace SpaceJunkCleaner
             // 복귀 요약·임무 창 같은 창이 떠 있으면 띠가 창 뒤에 가려지므로 닫힐 때까지 기다린다(12-15 AND-T09).
             // 무기 공개 카드가 떠 있거나 기다려도 카드 제목과 겹치므로 기다린다(12-20 AND-T24).
             if (notices.Count == 0 || SplashShowing || pendingSummary != null || settling != null ||
-                (celebration && celebration.IsShowing) || hud.StripShowing || !hud.CanShowHint ||
+                (celebration && celebration.IsShowing) || hud.StripShowing || VisitorShowing || !hud.CanShowHint ||
                 (reveal && CleanupNoticeRules.WeaponCardBlocksStrip(reveal.IsShowing, reveal.Pending)))
                 return;
             (string text, Color color) = notices.Dequeue();

@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace SpaceJunkCleaner
 {
-    internal enum CollectionGroup { Common, Destination, Boss }
+    internal enum CollectionGroup { Common, Destination, Boss, Visitor }
 
     /// <summary>도감 한 칸. Id는 저장에 쓰는 고정 문자열이라 바꾸지 않는다.</summary>
     internal sealed class CollectionEntry
@@ -39,13 +39,15 @@ namespace SpaceJunkCleaner
     internal sealed class CleanupCollection
     {
         public const int StepCount = 3;
-        public static readonly string[] GroupNames = { "어디서나", "목적지 잔해", "보스" };
+        public static readonly string[] GroupNames = { "어디서나", "목적지 잔해", "보스", "떠돌이 손님" };
 
         private static readonly int[][] Targets =
         {
             new[] { 1, 1_000, 100_000 },
             new[] { 1, 100, 10_000 },
             new[] { 1, 10, 200 },
+            // 손님은 이야기 한 편이 한 단계다.
+            new[] { 1, 2, 3 },
         };
         // 순찰에 나오지 않는 곳(1~3챕터, 명왕성·아로코트). 여행하며 채울 만큼만 두어 되돌아가지 않아도 되게 한다.
         private static readonly int[] RarePlace = { 1, 100, 1_000 };
@@ -166,6 +168,16 @@ namespace SpaceJunkCleaner
                     FirstStage = chapter * CleanupStage.StagesPerChapter, Targets = InPatrol(chapter) ? Targets[2] : RareBoss, Name = CleanupBoss.Name(stage),
                     Description = bossTexts[chapter - 1], Place = $"{stage.ChapterName} {chapter}-{CleanupStage.StagesPerChapter} 보스".TrimStart(),
                     Art = () => CleanupArt.BossArt(stage)
+                });
+            }
+            for (int i = 0; i < CleanupVisitors.All.Length; i++)
+            {
+                int index = i;
+                list.Add(new CollectionEntry
+                {
+                    Id = CleanupVisitors.All[i].Id, Group = CollectionGroup.Visitor, Name = CleanupVisitors.All[i].Name,
+                    Description = "", Place = "청소하다 보면 가끔 지나가요", FirstStage = int.MaxValue, Targets = Targets[3],
+                    Art = () => CleanupArt.Visitor(index)
                 });
             }
             byId = new Dictionary<string, int>();

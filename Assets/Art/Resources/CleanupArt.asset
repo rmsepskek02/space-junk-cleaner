@@ -89,6 +89,12 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 829119c3d8be430291068a797965720d, type: 3}
   - {fileID: 21300000, guid: fa5a1127fd1b4a69aefc9296ada7a028, type: 3}
   - {fileID: 21300000, guid: 4acc9b67791a42d0a4bc3fa1efe6a515, type: 3}
+  - {fileID: 21300000, guid: 78fa12d7552345ebad6e70057ac6e089, type: 3}
+  - {fileID: 21300000, guid: 41c07f468826445a87c3bb7156cf1ec9, type: 3}
+  - {fileID: 21300000, guid: 957b53a2676749ebbeebcad7f1334285, type: 3}
+  - {fileID: 21300000, guid: 749a10f546674bf09a978c6b238f8cf8, type: 3}
+  - {fileID: 21300000, guid: b7f089b18c9947a18448ba92589105cf, type: 3}
+  - {fileID: 21300000, guid: 96d2c19dc39445f594958aaf6d9c5969, type: 3}
   cosmeticPatterns:
   - {fileID: 0}
   - {fileID: 21300000, guid: 046d03e22bc64de7a278e7b6172a4312, type: 3}
@@ -113,3 +119,10 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 9852317ee1a140a1a2824e611f817e31, type: 3}
   - {fileID: 21300000, guid: 52249a928985496f94efe168711e7ca6, type: 3}
   - {fileID: 21300000, guid: 520f20b99943465085bf17f91b9dd39d, type: 3}
+  visitors:
+  - {fileID: 21300000, guid: 6f37d9f420b041d58e5e22a36084c2eb, type: 3}
+  - {fileID: 21300000, guid: 0cfb784a5c394e3587305d1b29055b06, type: 3}
+  - {fileID: 21300000, guid: 9a6a9b5bc62c4b149b8b1e001d98c819, type: 3}
+  - {fileID: 21300000, guid: aa8e2df8bcdc4a7c9befffd7a3fca772, type: 3}
+  - {fileID: 21300000, guid: c8b9006280714310a5558efd818928aa, type: 3}
+  - {fileID: 21300000, guid: 7c22e13ed1f54e8395e63b713b55f2f5, type: 3}

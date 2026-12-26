@@ -106,6 +106,9 @@ namespace SpaceJunkCleaner
             return PlainId(debris.Kind, CleanupArt.VariantOf(debris.Origin, Variants));
         }
 
+        /// <summary>잔해가 아닌 만남(떠돌이 손님)도 같은 기록에 센다.</summary>
+        public void Note(string id) => Add(id);
+
         private void Add(string id)
         {
             int count = Count(id);

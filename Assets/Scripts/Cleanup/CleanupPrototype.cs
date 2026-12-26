@@ -228,7 +228,7 @@ namespace SpaceJunkCleaner
             HookAchievements();
             HookChallenge();
             HookCollection();
-            hud.ConfigureQa(QaJump, QaStrengthen, QaResources, QaWeapons, QaRewind, QaNotice, QaResetHints);
+            hud.ConfigureQa(QaJump, QaStrengthen, QaResources, QaWeapons, QaRewind, QaNotice, QaResetHints, QaVisitor);
             hud.ConfigureSettings(ReplayHints, ResetProgress, ToggleNotice);
             if (TestPurchaseCloudCode.Enabled)
                 hud.BuildTestPurchase(BuyTestCredit, RetryTestPurchase);
@@ -317,6 +317,7 @@ namespace SpaceJunkCleaner
             TickCosmetics(delta);
             TickTitle(delta);
             TickDaily(delta);
+            TickVisitors(delta);
             TickBossLoadout();
             // 출격 부스터는 실제 시각으로 줄어든다. 정산 중에는 정산 계산이 줄이고, 보스 도전 중에는 원래 청소와 함께 멈춘다.
             if (settling == null && challenge == null)
@@ -422,6 +423,7 @@ namespace SpaceJunkCleaner
             if (phase == Phase.Warping)
                 return;
             FollowRobot(snap: false);
+            PlaceVisitor();
             if (shakeTime > 0f && CleanupSettings.Current.ReduceEffects)
                 shakeTime = 0f;
             if (shakeTime > 0f)

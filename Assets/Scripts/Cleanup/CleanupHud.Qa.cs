@@ -18,7 +18,7 @@ namespace SpaceJunkCleaner
         public bool IsQaOpen => qaOverlay && qaOverlay.activeSelf;
 
         public void ConfigureQa(UnityAction<int> jump, UnityAction strengthen, UnityAction resources, UnityAction weapons,
-            UnityAction<double> rewind, UnityAction noticeSoon, UnityAction resetHints)
+            UnityAction<double> rewind, UnityAction noticeSoon, UnityAction resetHints, UnityAction visitor)
         {
             if (!CleanupQa.Enabled || qaOverlay)
                 return;
@@ -70,8 +70,8 @@ namespace SpaceJunkCleaner
                 ("10분 전", () => rewind(1d / 6d)), ("1시간 전", () => rewind(1d)), ("8시간 전", () => rewind(8d)),
                 ("알림 1분 뒤", noticeSoon)
             }, 4, y);
-            y = QaSection(window, "튜토리얼", y - 4f);
-            QaButtons(window, new (string, UnityAction)[] { ("말풍선 처음부터", resetHints) }, 2, y);
+            y = QaSection(window, "튜토리얼 · 손님", y - 4f);
+            QaButtons(window, new (string, UnityAction)[] { ("말풍선 처음부터", resetHints), ("손님 부르기", visitor) }, 2, y);
             qaOverlay.SetActive(false);
         }
 

@@ -252,6 +252,7 @@ namespace SpaceJunkCleaner
             stripLabel.overflowMode = TextOverflowModes.Ellipsis;
             strip.alpha = 0f;
             BuildBossExplain();
+            BuildVisitorCard();
 
             // 하단 탭 패널.
             panel = AddFrame("Tab panel", safeAreaRoot);
@@ -405,6 +406,7 @@ namespace SpaceJunkCleaner
             TickBooster();
             TickChallenge(delta);
             TickCollection(delta);
+            TickVisitor(delta);
             AnimateOfflineReward(Time.unscaledDeltaTime);
             TickResetConfirm(Time.unscaledDeltaTime);
             TickPresetConfirm(Time.unscaledDeltaTime);

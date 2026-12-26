@@ -36,6 +36,7 @@ namespace SpaceJunkCleaner
                 return;
             }
 
+            run.Visitors.NoteAway(elapsed);
             settleFrom = run.Info.Name;
             settleCredited = run.CreditedScrap;
             settleBest = run.BestStage;

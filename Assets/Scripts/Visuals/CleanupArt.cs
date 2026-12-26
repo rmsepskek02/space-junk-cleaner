@@ -56,6 +56,8 @@ namespace SpaceJunkCleaner
         [SerializeField] private Sprite[] cosmeticEmblems;
         [SerializeField] private Sprite[] cosmeticPatterns;
         [SerializeField] private Sprite[] cosmeticAuras;
+        // 떠돌이 손님(12-26). CleanupVisitors.All의 순서와 같다.
+        [SerializeField] private Sprite[] visitors;
 
         private static CleanupArt instance;
         private static bool loaded;
@@ -87,6 +89,7 @@ namespace SpaceJunkCleaner
         public static Sprite DebrisCrate => Instance ? Instance.debrisCrate : null;
         public static Sprite DebrisDataChip => Instance ? Instance.debrisDataChip : null;
         public static Sprite DebrisBomb => Instance ? Instance.debrisBomb : null;
+        public static Sprite Visitor(int index) => Instance && Instance.visitors != null && index < Instance.visitors.Length ? Instance.visitors[index] : null;
         public static Sprite DebrisBarrier => Instance ? Instance.debrisBarrier : null;
 
         /// <summary>외형 그림. 색상은 로봇 몸체 전체, 문양·무늬는 몸체 위 겹침(1칸), 오라는 로봇 뒤 2칸 그림.</summary>

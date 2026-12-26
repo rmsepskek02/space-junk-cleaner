@@ -64,6 +64,8 @@ namespace SpaceJunkCleaner
         public int challengeWins;
         // 잔해 도감(12-26)에서 받은 단계. 개수는 debrisCounts에 있다.
         public CollectionSave[] collection;
+        // 떠돌이 손님(12-26). 마지막 손님 뒤로 켜 둔 시간(초). 만난 횟수는 debrisCounts에 있다.
+        public double visitorSeconds;
         // 치운 잔해의 종류별 개수(12-26). 치운 적이 있는 종류만 적는다.
         public DebrisCount[] debrisCounts;
         // 반복 청소 상자·보관함 게이지(0~3, 12-14 3단계).
@@ -204,6 +206,7 @@ namespace SpaceJunkCleaner
                 achievements = run.Achievements.ClaimedIds(),
                 title = run.Achievements.Title ?? "",
                 collection = run.Collection.Capture(),
+                visitorSeconds = run.Visitors.Seconds,
                 debrisCounts = run.DebrisCounts.Capture(),
                 crateCharge = run.CrateCharge,
                 chipCharge = run.ChipCharge,

@@ -65,7 +65,7 @@ namespace SpaceJunkCleaner
                 return false;
 
             long now = UtcNow();
-            var checkpoint = CleanupSave.Capture(run, grid, removed, cell, now);
+            var checkpoint = CaptureProgress(now);
             double awarded = checkpoint.scrapValue + amount;
             if (double.IsInfinity(awarded) || awarded < checkpoint.scrapValue)
                 return false;

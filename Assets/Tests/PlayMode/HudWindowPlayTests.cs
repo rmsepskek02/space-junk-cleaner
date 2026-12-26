@@ -67,13 +67,19 @@ namespace SpaceJunkCleaner.Tests
             Assert.GreaterOrEqual(mission.yMin, settings.yMax, "설정은 임무 아래에 있다.");
             Assert.GreaterOrEqual(settings.yMin, shop.yMax, "상점은 설정 아래에 있고 겹치지 않는다.");
 
+            // 첫 보스를 이겼으면 보스 도전 버튼이 상점 아래에 생기고 부스터 표시는 그 아래로 내려간다.
+            Rect challenge = Box("Challenge button");
+            Assert.IsTrue(Find("Challenge button").gameObject.activeInHierarchy);
+            Assert.GreaterOrEqual(shop.yMin, challenge.yMax, "보스 도전은 상점 아래에 있고 겹치지 않는다.");
+            Assert.GreaterOrEqual(challenge.yMin, Box("Booster tag").yMax, "부스터 표시는 보스 도전 아래에 있다.");
+
             Assert.IsFalse(hud.CloseTopWindow(), "열린 창이 없으면 아무 일도 없다.");
 
             // 귀환 확인 창이 열리면 뒤의 버튼은 가려진다.
             GameObject confirm = Find("Return confirm overlay").gameObject;
             confirm.SetActive(true);
             int cover = confirm.transform.GetSiblingIndex();
-            foreach (string name in new[] { "Mission button", "Settings button", "Shop button" })
+            foreach (string name in new[] { "Mission button", "Settings button", "Shop button", "Challenge button" })
             {
                 Assert.Less(Find(name).GetSiblingIndex(), cover, $"{name}은 귀환 창보다 뒤에 있다.");
                 Assert.AreNotEqual(name, Hit(name));
@@ -97,6 +103,11 @@ namespace SpaceJunkCleaner.Tests
             hud.OpenShop();
             Assert.IsTrue(hud.CloseTopWindow());
             Assert.IsFalse(hud.IsShopOpen);
+
+            hud.OpenChallenge();
+            Assert.IsTrue(hud.IsWindowOpen);
+            Assert.IsTrue(hud.CloseTopWindow());
+            Assert.IsFalse(hud.IsChallengeOpen);
 
             // 복귀 요약은 뒤로 가기로 닫지 않는다.
             GameObject summary = Find("Offline summary overlay").gameObject;

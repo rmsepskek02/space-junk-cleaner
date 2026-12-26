@@ -9,7 +9,8 @@ namespace SpaceJunkCleaner
     /// </summary>
     internal readonly struct StageInfo
     {
-        public StageInfo(int index, int? layoutVersion = null)
+        /// <param name="level">난이도 번호를 바꿀 때만 준다(보스 도전). 없으면 스테이지 번호로 정한다.</param>
+        public StageInfo(int index, int? layoutVersion = null, int? level = null)
         {
             Index = Mathf.Max(1, index);
             Chapter = CleanupStage.ChapterOf(Index);
@@ -38,7 +39,7 @@ namespace SpaceJunkCleaner
             Width = CleanupStage.MapWidth;
             BossCenter = new Vector2Int(Width / 2, firstRow + Rows * rowSpacing + 2);
             Height = boss ? BossCenter.y + 4 : firstRow + Rows * rowSpacing + 1;
-            Level = CleanupJourney.Level(Index);
+            Level = level ?? CleanupJourney.Level(Index);
             HealthMultiplier = System.Math.Pow(CleanupStage.HealthGrowth, Level - 1);
             RewardMultiplier = System.Math.Pow(CleanupStage.RewardGrowth, Level - 1);
         }

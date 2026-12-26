@@ -91,6 +91,11 @@ namespace SpaceJunkCleaner
             run.Online = settling == null;
             if (run.Daily.Roll(UtcNow()))
                 SaveProgress(UtcNow());
+            if (run.Daily.RollChallenge(run))
+            {
+                SaveProgress(UtcNow());
+                hud.Refresh(run);
+            }
             if (run.Online)
                 run.Daily.AddOnline(delta);
         }

@@ -27,8 +27,10 @@ namespace SpaceJunkCleaner
     internal sealed class CleanupRun
     {
         /// <summary>저장(saved)에서 복원한다. 없으면 새 진행이다. stageDebris는 현재 스테이지의 잔해 수.</summary>
-        public CleanupRun(CleanupSaveData saved, int stageDebris)
+        /// <param name="challenge">보스 도전용 복사본이면 그 도전. 저장하는 진행에는 넣지 않는다.</param>
+        public CleanupRun(CleanupSaveData saved, int stageDebris, ChallengeFight challenge = null)
         {
+            Challenge = challenge;
             Stage = Math.Max(1, saved?.StageIndex ?? 1);
             LayoutVersion = saved?.layoutVersion ?? CleanupChapter.LatestLayout(CleanupStage.ChapterOf(Stage));
             TotalDebris = stageDebris;
@@ -171,6 +173,9 @@ namespace SpaceJunkCleaner
             return true;
         }
 
+        /// <summary>다른 진행의 장착을 그대로 따른다(보스 도전 중에 무기를 바꿨을 때).</summary>
+        public void CopyLoadout(CleanupRun other) => SetLoadout(other.Loadout);
+
         /// <summary>지금 장착을 무기 프리셋 칸에 덮어쓴다.</summary>
         public bool SaveWeaponPreset(int slot) => Presets.SaveWeapons(slot, auxiliary);
 
@@ -259,7 +264,11 @@ namespace SpaceJunkCleaner
 
         public int Stage { get; private set; }
         public int LayoutVersion { get; private set; }
-        public StageInfo Info => new(Stage, LayoutVersion);
+        public StageInfo Info => Challenge?.Stage ?? new StageInfo(Stage, LayoutVersion);
+        /// <summary>보스 도전(12-26). 원래 진행이면 null.</summary>
+        public ChallengeFight Challenge { get; }
+        /// <summary>기본 레이저를 쏘지 못하는가(보스 도전의 레이저 고장 조건).</summary>
+        public bool LaserOff => Challenge is { Rule: ChallengeRule.LaserOff };
         public int TotalDebris { get; private set; }
         public int ClearedDebris { get; private set; }
         public double Scrap { get; private set; }

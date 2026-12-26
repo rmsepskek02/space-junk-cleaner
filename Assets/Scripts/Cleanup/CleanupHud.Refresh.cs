@@ -20,6 +20,8 @@ namespace SpaceJunkCleaner
                 : CleanupJourney.IsPatrol(info.Index)
                     ? $"{info.Name} · {info.ChapterName} · <size=18>{CleanupJourney.PatrolLap(info.Index)}바퀴</size>"
                     : $"{info.Name} · {info.ChapterName}";
+            if (ChallengeTitle != null)
+                stage.text = ChallengeTitle;
             scrap.text = CleanupNumber.Format(System.Math.Max(0d, run.Scrap - rewardInFlight));
             if (scrapIcon)
                 scrapIcon.anchoredPosition = new Vector2(-16f - scrap.preferredWidth - 6f, scrapIcon.anchoredPosition.y);
@@ -41,6 +43,8 @@ namespace SpaceJunkCleaner
                 run.Farming ? $"<color=#FF8C99>반복 청소</color>  {count}" : $"청소  {count}";
             progressFill.anchorMax = new Vector2(run.TotalDebris > 0 ? (float)run.ClearedDebris / run.TotalDebris : 0f, 1f);
             progressFillImage.color = Mint;
+            if (ChallengeTitle != null)
+                progress.text = "원래 청소는 잠시 멈췄어요";
             // 보스전 중에는 진행 줄이 타이머다. 파편·드론을 부숴 새로 고쳐도 초록 청소 진행으로 바뀌지 않게 한다.
             if (bossTimerOn)
                 PaintBossTimer();
@@ -57,6 +61,7 @@ namespace SpaceJunkCleaner
             RefreshMissions(run);
             RefreshWardrobe(run);
             RefreshShop(run);
+            RefreshChallenge(run);
             RefreshTitles(run);
             RefreshOdds(run);
 

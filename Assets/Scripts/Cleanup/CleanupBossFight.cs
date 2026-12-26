@@ -65,12 +65,20 @@ namespace SpaceJunkCleaner
                 FrozeSlot > 0 || Thawed || Revived.HasValue;
         }
 
-        public CleanupBossFight(StageInfo stage, CleanupResearch research, CleanupGrid grid)
+        public CleanupBossFight(StageInfo stage, CleanupResearch research, CleanupGrid grid, ChallengeFight challenge = null)
         {
             this.stage = stage;
             this.research = research;
             patterns = CleanupBoss.Patterns(stage);
             TimeLimit = research.BossTimeLimit;
+            // 보스 도전의 조건. 더하는 공격은 기본 패턴(patterns[0]) 뒤에 붙인다.
+            if (challenge != null)
+            {
+                if (CleanupChallenge.ExtraPattern(challenge.Rule) is BossKind extra)
+                    patterns = new List<BossKind>(patterns) { extra };
+                if (challenge.Rule == ChallengeRule.HalfTime)
+                    TimeLimit *= 0.5d;
+            }
             countedHits = grid?.BossHits ?? 0;
             chargeRandom = new System.Random(stage.Level * 7919 + 17);
             freezeRandom = new System.Random(stage.Level * 7919 + 29);

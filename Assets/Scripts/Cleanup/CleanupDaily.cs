@@ -183,6 +183,7 @@ namespace SpaceJunkCleaner
             FullCounted = saved.dailyFullCounted;
             attendanceClaimed = Math.Clamp(saved.attendanceClaimed, 0, AttendanceRewards.Length);
             attendanceDay = Math.Max(0, saved.attendanceDay);
+            RestoreChallenge(saved);
             removed = saved.dailyRemoved & ((1 << RandomPool.Length) - 1);
             lastRemoved = saved.dailyLastRemoved > 0 && saved.dailyLastRemoved <= RandomPool.Length ? saved.dailyLastRemoved - 1 : -1;
             bool valid = saved.dailyPicks != null && saved.dailyPicks.Length == RandomCount;
@@ -212,6 +213,7 @@ namespace SpaceJunkCleaner
             data.dailyFullCounted = FullCounted;
             data.attendanceClaimed = attendanceClaimed;
             data.attendanceDay = attendanceDay;
+            CaptureChallenge(data);
             data.dailyRemoved = removed;
             data.dailyLastRemoved = lastRemoved + 1;
         }

@@ -49,7 +49,7 @@ namespace SpaceJunkCleaner.Tests
         internal static Report Simulate(double hoursLimit) => Simulate(hoursLimit, CleanupJourney.LaunchFinalStage, "해왕성 격파");
 
         /// <summary>최고 스테이지가 stopAfter를 넘거나 시간 상한에 닿을 때까지 돌린다.</summary>
-        internal static Report Simulate(double hoursLimit, int stopAfter, string stopReason)
+        internal static Report Simulate(double hoursLimit, int stopAfter, string stopReason, System.Action<CleanupRun, CleanupGrid, int> arrived = null)
         {
             var report = new Report();
             var seed = new CleanupSaveData
@@ -81,6 +81,7 @@ namespace SpaceJunkCleaner.Tests
                         DamageLog10 = System.Math.Log10(run.DamageFor(CleanupWeapon.Laser)),
                         BossHealthLog10 = System.Math.Log10(CleanupStage.BossStats(new StageInfo(bossStage)).Health),
                     });
+                    arrived?.Invoke(run, grid, c);
                 }
                 reachedChapter = System.Math.Max(reachedChapter, chapter);
             }

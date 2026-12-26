@@ -211,7 +211,7 @@ namespace SpaceJunkCleaner
                 {
                     bossStart = Elapsed;
                     healClock = Elapsed;
-                    fight = new CleanupBossFight(run.Info, run.Research, grid);
+                    fight = new CleanupBossFight(run.Info, run.Research, grid, run.Challenge);
                 }
                 BossKind bossKind = CleanupBoss.Kind(run.Info);
 
@@ -250,7 +250,7 @@ namespace SpaceJunkCleaner
                     double next = shots.Next(run);
                     if (bossStart >= 0d && run.InBossFight && grid.HasBoss)
                     {
-                        double deadline = bossStart + run.Research.BossTimeLimit;
+                        double deadline = bossStart + fight.TimeLimit;
                         double landing = bossStart + CleanupBoss.LandingTime(bossKind, volley);
                         if (next >= deadline)
                         {

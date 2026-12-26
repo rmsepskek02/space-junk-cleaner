@@ -57,6 +57,11 @@ namespace SpaceJunkCleaner
         // 7일 출석부(12-26). 이번 판에서 받은 칸 수(0~7)와 마지막으로 받은 날(UTC 일수). 빠지면 0이라 1일부터 시작한다.
         public int attendanceClaimed;
         public int attendanceDay;
+        // 보스 도전(12-26). 오늘의 도전을 정한 날(UTC 일수), 보스 챕터(0 = 아직 없음), 조건, 쓴 횟수.
+        public int challengeDay;
+        public int challengeChapter;
+        public int challengeRule;
+        public int challengeTries;
         // 반복 청소 상자·보관함 게이지(0~3, 12-14 3단계).
         // 업적(12-15). 받은 업적 이름, 단 칭호 업적 이름(없으면 빈 값).
         public string[] achievements;

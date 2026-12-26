@@ -40,6 +40,8 @@ namespace SpaceJunkCleaner
         /// <summary>보스 격파 배너, 복귀 요약, 시작 화면, 정산 중 화면이 모두 끝난 뒤 지도를 연다.</summary>
         private void TickTravelMap()
         {
+            if (challenge != null)
+                return;
             if (lapBannerPending > 0 && !SplashShowing && pendingSummary == null && settling == null && celebration &&
                 !celebration.IsShowing && !hud.IsWindowOpen)
             {

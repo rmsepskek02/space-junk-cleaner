@@ -54,7 +54,7 @@ namespace SpaceJunkCleaner
                     if (railFrame != Time.frameCount || !railDrawn.Contains(coordinate))
                     {
                         railFrame = Time.frameCount;
-                        int length = CleanupCombat.RailLength(run.TraitTier(weapon));
+                        int length = CleanupCombat.RailLength(Battle.TraitTier(weapon));
                         var cells = CleanupCombat.RailCells(grid, cell, coordinate, length);
                         railDrawn.Clear();
                         railDrawn.AddRange(cells);
@@ -72,7 +72,7 @@ namespace SpaceJunkCleaner
                     if (plasmaFrame != Time.frameCount)
                     {
                         plasmaFrame = Time.frameCount;
-                        int tier = run.TraitTier(weapon);
+                        int tier = Battle.TraitTier(weapon);
                         effects.PlayPlasma(ToWorld(from), tier >= 4 ? 7.2f : tier >= 2 ? 5.2f : tier == 1 ? 4.4f : 3.2f, PlasmaColor);
                     }
                     return true;
@@ -88,7 +88,7 @@ namespace SpaceJunkCleaner
                         if (sawFrame != Time.frameCount)
                             sawDrawn.Clear();
                         sawFrame = Time.frameCount;
-                        var path = CleanupCombat.RailCells(grid, cell, coordinate, CleanupCombat.BoomerangLength(run.TraitTier(weapon)));
+                        var path = CleanupCombat.RailCells(grid, cell, coordinate, CleanupCombat.BoomerangLength(Battle.TraitTier(weapon)));
                         sawDrawn.AddRange(path);
                         effects.PlayBoomerang(robot.position, path.Count > 0 ? ToWorld(path[path.Count - 1]) : end);
                     }

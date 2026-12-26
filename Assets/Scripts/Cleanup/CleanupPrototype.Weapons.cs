@@ -10,8 +10,10 @@ namespace SpaceJunkCleaner
     {
         private void EquipWeapon(int slot, CleanupWeapon weapon)
         {
-            if (run.TryEquip(slot, weapon))
-                RefreshWeaponProgress();
+            if (!run.TryEquip(slot, weapon))
+                return;
+            challenge?.CopyLoadout(run);
+            RefreshWeaponProgress();
         }
 
         private void DrawWeapon()

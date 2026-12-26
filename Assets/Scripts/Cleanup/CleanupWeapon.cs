@@ -794,7 +794,7 @@ namespace SpaceJunkCleaner
             for (int slot = 0; slot < CleanupCombat.SlotCount; slot++)
             {
                 CleanupWeapon weapon = run.WeaponAt(slot);
-                if (slot != 0 && (weapon == CleanupWeapon.Laser || slot == FrozenSlot))
+                if (Silent(slot, weapon, run))
                     continue;
                 next = Math.Min(next, Math.Max(aimedAt, ReadyAt(slot, weapon)));
             }
@@ -810,13 +810,17 @@ namespace SpaceJunkCleaner
             for (int slot = 0; slot < CleanupCombat.SlotCount; slot++)
             {
                 CleanupWeapon weapon = run.WeaponAt(slot);
-                if ((slot != 0 && (weapon == CleanupWeapon.Laser || slot == FrozenSlot)) || now < ReadyAt(slot, weapon))
+                if (Silent(slot, weapon, run) || now < ReadyAt(slot, weapon))
                     continue;
                 scheduled[slot] = weapon;
                 availableAt[slot] = now + run.ShotInterval(weapon);
                 CleanupCombat.Fire(grid, run, removed, weapon, origin, primary, onHit, onCleared, onPulse);
             }
         }
+
+        /// <summary>쏘지 않는 칸인가. 빈 보조 칸, 언 칸, 레이저 고장 조건의 기본 레이저.</summary>
+        private bool Silent(int slot, CleanupWeapon weapon, CleanupRun run) =>
+            slot == 0 ? run.LaserOff : weapon == CleanupWeapon.Laser || slot == FrozenSlot;
 
         private double ReadyAt(int slot, CleanupWeapon weapon) => scheduled[slot] == weapon ? availableAt[slot] : 0d;
     }

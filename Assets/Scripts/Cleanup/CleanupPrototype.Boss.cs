@@ -13,8 +13,8 @@ namespace SpaceJunkCleaner
         private void TickBoss(float delta)
         {
             bossTime += delta;
-            hud.SetBossTimer(run.Research.BossTimeLimit - bossTime, run.Research.BossTimeLimit);
-            if (bossTime >= run.Research.BossTimeLimit)
+            hud.SetBossTimer(BossTimeLimit - bossTime, BossTimeLimit);
+            if (bossTime >= BossTimeLimit)
             {
                 grid.BossDamageScale = 1d;
                 FailBossFight();
@@ -22,7 +22,7 @@ namespace SpaceJunkCleaner
             }
 
             // 보호막. 이 프레임의 사격에 배율이 적용된다(오프라인도 사격 시각의 배율을 쓴다).
-            bossFight ??= new CleanupBossFight(run.Info, run.Research, grid);
+            bossFight ??= new CleanupBossFight(Battle.Info, Battle.Research, grid, Battle.Challenge);
             if (twinView)
                 twinView.Mirror(bossView);
             bool shield = bossFight.ShieldUp(bossTime);
@@ -49,7 +49,7 @@ namespace SpaceJunkCleaner
                 ShowLanded(reflected, Sfx.Fragment);
 
             // 시한 폭탄(화성)·좌우 이동(목성)·빙결(명왕성). 시간이 된 사건을 처리하고 화면을 고친다.
-            CleanupBossFight.Changes changes = bossFight.Advance(grid, bossTime, forbidden, cell, run);
+            CleanupBossFight.Changes changes = bossFight.Advance(grid, bossTime, forbidden, cell, Battle);
             if (changes.Any)
                 ShowBossChanges(changes);
             PulseBombs();
@@ -90,7 +90,7 @@ namespace SpaceJunkCleaner
                 telegraphing = true;
                 arcsLaunched = false;
                 UpdateForbidden();
-                volleyPicks = CleanupBoss.PickVolley(run.Info, grid, forbidden, volleyRandom, CleanupBoss.VolleyReduction(bossKind, run.Research));
+                volleyPicks = CleanupBoss.PickVolley(Battle.Info, grid, forbidden, volleyRandom, CleanupBoss.VolleyReduction(bossKind, Battle.Research));
                 foreach ((Vector2Int pick, _) in volleyPicks)
                     effects.PlayWarning(ToWorld(pick), CleanupBoss.Telegraph);
                 if (volleyPicks.Count > 0)
@@ -112,7 +112,7 @@ namespace SpaceJunkCleaner
                     Sprite art = bossKind == BossKind.TimeBomb ? (CleanupArt.DebrisBomb ? CleanupArt.DebrisBomb : CleanupArt.DebrisFuel)
                         : bossKind == BossKind.Barrier ? CleanupArt.DebrisBarrier : null;
                     if (!art)
-                        art = bossKind == BossKind.Cargo ? CleanupArt.BossDrone : run.Info.Boss?.fragment;
+                        art = bossKind == BossKind.Cargo ? CleanupArt.BossDrone : Battle.Info.Boss?.fragment;
                     if (!art)
                         art = CleanupArt.Debris(kind, pick) ?? debrisSprite;
                     Vector3 center = ToWorld(grid.BossCenter);
@@ -129,7 +129,7 @@ namespace SpaceJunkCleaner
             if (bossKind == BossKind.Gravity)
             {
                 volley++;
-                var pulled = CleanupBoss.Pull(grid, run.Info, volleyPicks, forbidden);
+                var pulled = CleanupBoss.Pull(grid, Battle.Info, volleyPicks, forbidden);
                 ShowPulled(pulled.Moves);
                 if (pulled.Added.Count > 0)
                 {
@@ -138,7 +138,7 @@ namespace SpaceJunkCleaner
                 }
                 return;
             }
-            List<Vector2Int> landed = CleanupBoss.Land(bossKind, grid, run.Info, volleyPicks, forbidden, run.Research.BarrierHealthScale);
+            List<Vector2Int> landed = CleanupBoss.Land(bossKind, grid, Battle.Info, volleyPicks, forbidden, Battle.Research.BarrierHealthScale);
             bossFight.ArmBombs(grid, landed, bossTime);
             volley++;
             if (landed.Count == 0)
@@ -208,7 +208,7 @@ namespace SpaceJunkCleaner
             }
             int net = changes.Added.Count - changes.Removed.Count;
             if (net != 0)
-                run.AddDebris(net);
+                Battle.AddDebris(net);
             if (changes.Added.Count > 0)
             {
                 CleanupAudio.Play(Sfx.Explosion);
@@ -231,12 +231,12 @@ namespace SpaceJunkCleaner
         private void ShowFreeze(IReadOnlyList<Vector2Int> ice, int slot)
         {
             foreach (Vector2Int cell in ice)
-                if (run.Info.Boss?.fragment is Sprite art && art)
+                if (Battle.Info.Boss?.fragment is Sprite art && art)
                     effects.PlayArc(ToWorld(grid.BossCenter), ToWorld(cell), art, 0.25f, DebrisArtScale);
             ShowLanded(ice, Sfx.Fragment);
             CleanupAudio.Play(Sfx.ShieldUp);
             if (!hud.QuietStrips)
-                hud.ShowStrip($"{CleanupCombat.Name(run.WeaponAt(slot))} 빙결! 얼음 조각을 부숴요", Danger);
+                hud.ShowStrip($"{CleanupCombat.Name(Battle.WeaponAt(slot))} 빙결! 얼음 조각을 부숴요", Danger);
             RetargetIfLost();
         }
 
@@ -256,7 +256,7 @@ namespace SpaceJunkCleaner
                 frost.transform.SetParent(robot, false);
                 frost.sortingOrder = 8;
             }
-            frost.sprite = run.Info.Boss?.fragment;
+            frost.sprite = Battle.Info.Boss?.fragment;
             frost.enabled = frost.sprite;
             float pulse = 1f + 0.06f * Mathf.Sin(Time.time * 6f);
             frost.transform.localPosition = new Vector3(slot == 1 ? -0.36f : 0.36f, 0f, 0f);
@@ -300,11 +300,11 @@ namespace SpaceJunkCleaner
                     }
                 effects.PlayBreak(ToWorld(fragment), CleanupBalance.DebrisKind.Light);
             }
-            run.AddDebris(landed.Count);
+            Battle.AddDebris(landed.Count);
             CleanupAudio.Play(sound);
             fragmentsLanded = true;
             hud.Refresh(run);
-            hud.SetBossTimer(run.Research.BossTimeLimit - bossTime, run.Research.BossTimeLimit);
+            hud.SetBossTimer(BossTimeLimit - bossTime, BossTimeLimit);
         }
 
         // 파편이 떨어지면 안 되는 칸. 로봇이 있는 칸과 가는 길.
@@ -318,14 +318,22 @@ namespace SpaceJunkCleaner
                 forbidden.Add(step);
         }
 
+        /// <summary>지금 보스전의 제한시간(초). 보스 도전의 시간 절반 조건까지 반영한다.</summary>
+        private float BossTimeLimit => (float)(bossFight?.TimeLimit ?? Battle.Research.BossTimeLimit);
+
         private void FailBossFight()
         {
+            if (challenge != null)
+            {
+                FailChallenge();
+                return;
+            }
             hud.EndBossTimer();
             phase = Phase.StageClear;
             timer = CleanupBalance.StageClearPause;
             transition = Transition.Fail;
             engine.color = mint;
-            hud.ShowStrip($"보스 도전 실패 · {run.Info.ChapterStartName}부터 다시 청소", Danger);
+            hud.ShowStrip($"보스 도전 실패 · {Battle.Info.ChapterStartName}부터 다시 청소", Danger);
             run.Hints.NoteBossFail();
             CleanupAudio.Play(Sfx.BossFail);
             stalledGlow = true;
@@ -374,7 +382,7 @@ namespace SpaceJunkCleaner
         {
             CleanupBossView view = new GameObject("Cleanup boss").AddComponent<CleanupBossView>();
             view.transform.SetParent(transform, false);
-            view.Build(ToWorld(cell), run.Info, pixel, scale);
+            view.Build(ToWorld(cell), Battle.Info, pixel, scale);
             return view;
         }
 
@@ -387,7 +395,7 @@ namespace SpaceJunkCleaner
             twinView = CreateBossView(cell, TwinViewScale);
             twinView.Mirror(bossView);
             effects.PlayBreak(ToWorld(cell), CleanupBalance.DebrisKind.Heavy);
-            run.AddDebris(1);
+            Battle.AddDebris(1);
             CleanupAudio.Play(Sfx.Heal);
             if (!hud.QuietStrips)
                 hud.ShowStrip("덩어리가 되살아났어요! 함께 부숴요", Danger);
@@ -416,7 +424,7 @@ namespace SpaceJunkCleaner
             for (int i = 0; i < 5; i++)
                 effects.PlayBreak(center + (Vector3)(UnityEngine.Random.insideUnitCircle * 1.1f), CleanupBalance.DebrisKind.Heavy);
             CreatePartViews(SplitViewScale);
-            run.AddDebris(1);
+            Battle.AddDebris(1);
             CleanupAudio.Play(Sfx.Explosion);
             shakeTime = 0.3f;
             if (!hud.QuietStrips)
@@ -442,7 +450,8 @@ namespace SpaceJunkCleaner
             shakeTime = 0.3f;
             // 창을 연 채 격파하면 배너는 띄우지 않는다(효과음·연출은 그대로, AND-T19).
             if (!hud.IsWindowOpen)
-                celebration.Show("보스 격파!", $"{run.Info.Name}  {CleanupBoss.Name(run.Info)}", 1.6f);
+                celebration.Show(challenge != null ? "도전 성공!" : "보스 격파!",
+                    challenge != null ? CleanupBoss.Name(Battle.Info) : $"{Battle.Info.Name}  {CleanupBoss.Name(Battle.Info)}", 1.6f);
             hud.Refresh(run);
         }
 

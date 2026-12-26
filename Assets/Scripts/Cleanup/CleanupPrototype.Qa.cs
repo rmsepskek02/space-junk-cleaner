@@ -18,6 +18,7 @@ namespace SpaceJunkCleaner
         {
             if (run == null || settling != null)
                 return false;
+            AbortChallenge();
             long now = UtcNow();
             CleanupSaveData data = CleanupSave.Capture(run, grid, new List<UnityEngine.Vector2Int>(removed), cell, now);
             change(data);

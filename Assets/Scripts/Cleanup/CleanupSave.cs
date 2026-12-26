@@ -57,6 +57,8 @@ namespace SpaceJunkCleaner
         // 7일 출석부(12-26). 이번 판에서 받은 칸 수(0~7)와 마지막으로 받은 날(UTC 일수). 빠지면 0이라 1일부터 시작한다.
         public int attendanceClaimed;
         public int attendanceDay;
+        // 치운 잔해의 종류별 개수(12-26). 치운 적이 있는 종류만 적는다.
+        public DebrisCount[] debrisCounts;
         // 반복 청소 상자·보관함 게이지(0~3, 12-14 3단계).
         // 업적(12-15). 받은 업적 이름, 단 칭호 업적 이름(없으면 빈 값).
         public string[] achievements;
@@ -192,6 +194,7 @@ namespace SpaceJunkCleaner
                 boughtCosmetics = run.Wardrobe.BoughtIds(),
                 achievements = run.Achievements.ClaimedIds(),
                 title = run.Achievements.Title ?? "",
+                debrisCounts = run.DebrisCounts.Capture(),
                 crateCharge = run.CrateCharge,
                 chipCharge = run.ChipCharge,
                 energyCells = run.Wallet.Cells,

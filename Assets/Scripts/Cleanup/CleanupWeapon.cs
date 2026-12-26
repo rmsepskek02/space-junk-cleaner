@@ -583,11 +583,13 @@ namespace SpaceJunkCleaner
                 return false;
             onHit?.Invoke(weapon, from, target);
             DebrisSpecial special = grid.SpecialAt(target);
+            grid.TryGetDebris(target, out CleanupGrid.Debris debris);
             if (!grid.TryHit(target, damage, out double reward, out CleanupBalance.DebrisKind kind, out Vector2Int origin))
                 return false;
 
             removed.Add(origin);
             run.NoteWeaponClear(weapon);
+            run.DebrisCounts.NoteCleared(run, debris);
             if (special is DebrisSpecial.Crate or DebrisSpecial.DataChip)
             {
                 // 보급 상자(부품)·데이터 칩 보관함(적립 칩). 처음 깨는 스테이지면 바로 받고,

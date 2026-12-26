@@ -62,6 +62,7 @@ namespace SpaceJunkCleaner
             RefreshWardrobe(run);
             RefreshShop(run);
             RefreshChallenge(run);
+            RefreshCollection(run);
             RefreshTitles(run);
             RefreshOdds(run);
 

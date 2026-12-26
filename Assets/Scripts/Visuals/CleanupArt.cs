@@ -133,18 +133,36 @@ namespace SpaceJunkCleaner
 
         public static Sprite Debris(CleanupBalance.DebrisKind kind, Vector2Int cell)
         {
+            Sprite[] variants = Variants(kind);
+            return variants is { Length: > 0 } ? variants[VariantOf(cell, variants.Length)] : null;
+        }
+
+        /// <summary>그 칸의 잔해가 쓰는 그림 번호. 잔해 도감도 같은 규칙으로 센다.</summary>
+        public static int VariantOf(Vector2Int cell, int count)
+        {
+            int hash = (cell.x * 73856093) ^ (cell.y * 19349663);
+            return (hash & int.MaxValue) % count;
+        }
+
+        public static Sprite DebrisVariant(CleanupBalance.DebrisKind kind, int index)
+        {
+            Sprite[] variants = Variants(kind);
+            return variants != null && index < variants.Length ? variants[index] : null;
+        }
+
+        private static Sprite[] Variants(CleanupBalance.DebrisKind kind)
+        {
             if (!Instance)
                 return null;
-            Sprite[] variants = kind switch
+            return kind switch
             {
                 CleanupBalance.DebrisKind.Light => Instance.debrisLight,
                 CleanupBalance.DebrisKind.Metal => Instance.debrisMetal,
                 _ => Instance.debrisHeavy
             };
-            if (variants == null || variants.Length == 0)
-                return null;
-            int hash = (cell.x * 73856093) ^ (cell.y * 19349663);
-            return variants[(hash & int.MaxValue) % variants.Length];
         }
+
+        /// <summary>보스 본체 그림. 챕터 전용 그림이 없으면 패턴별 기본 그림.</summary>
+        public static Sprite BossArt(StageInfo stage) => stage.Boss?.body ? stage.Boss.body : BossBodyFor(CleanupBoss.Kind(stage));
     }
 }

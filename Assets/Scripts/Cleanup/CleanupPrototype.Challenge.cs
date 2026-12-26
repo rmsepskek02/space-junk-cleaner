@@ -21,8 +21,6 @@ namespace SpaceJunkCleaner
 
         private CleanupRun challenge;
         private ParkedStage parked;
-        // 이기거나 져서 결과가 정해졌다. 그 뒤에 끊겨도 횟수를 돌려주지 않는다.
-        private bool challengeSettled;
 
         /// <summary>지금 화면에서 싸우는 진행. 도전 중이면 도전용 복사본, 아니면 원래 진행.</summary>
         private CleanupRun Battle => challenge ?? run;
@@ -42,8 +40,6 @@ namespace SpaceJunkCleaner
         /// <summary>지금 도전할 수 없는 까닭. 할 수 있으면 null.</summary>
         private string ChallengeBlock()
         {
-            if (run.Daily.ChallengeLeft <= 0)
-                return "오늘 도전을 모두 했어요";
             if (settling != null || pausedAt.HasValue || cloudSyncInProgress || phase is Phase.Warping or Phase.Stalled)
                 return "지금 하던 일이 끝난 뒤 도전할 수 있어요";
             if (run.InBossFight && grid.HasBoss && bossEngaged)
@@ -60,14 +56,11 @@ namespace SpaceJunkCleaner
             // 다음 스테이지로 넘어가던 중이면 먼저 넘어간다.
             if (phase == Phase.StageClear)
                 NextStage();
-            if (!run.Daily.UseChallengeTry())
-                return;
             SaveProgress(UtcNow());
 
             var fight = new ChallengeFight(run.Daily.ChallengeChapter, run.Daily.ChallengeRule, level, CleanupChallenge.HardestBoss(run));
             CleanupGrid map = CleanupChallenge.Build(fight);
             challenge = CleanupChallenge.StartRun(CaptureProgress(UtcNow()), run, fight, map);
-            challengeSettled = false;
             parked = new ParkedStage { Grid = grid, Removed = new List<Vector2Int>(removed), Cell = cell, Elapsed = stageElapsed };
             grid = map;
             removed.Clear();
@@ -94,17 +87,19 @@ namespace SpaceJunkCleaner
 
         private void WinChallenge()
         {
-            DailyReward[] rewards = CleanupChallenge.RewardsFor(challenge.Challenge.Level);
-            challengeSettled = true;
-            CleanupDaily.Grant(run, rewards);
-            Notify("도전 성공!  +" + CleanupDaily.Text(run, rewards).Replace("\n", "  +"), Gold);
-            AfterDailyChange();
+            // 보상은 하루 세 번까지. 그 뒤로는 이겨도 보상 없이 끝난다.
+            if (run.Daily.TakeChallengeReward())
+            {
+                DailyReward[] rewards = CleanupChallenge.RewardsFor(challenge.Challenge.Level);
+                CleanupDaily.Grant(run, rewards);
+                Notify("도전 성공!  +" + CleanupDaily.Text(run, rewards).Replace("\n", "  +"), Gold);
+                AfterDailyChange();
+            }
             EndChallengeSoon();
         }
 
         private void FailChallenge()
         {
-            challengeSettled = true;
             hud.ShowStrip("도전 실패 · 원래 청소로 돌아가요", Danger);
             CleanupAudio.Play(Sfx.BossFail);
             EndChallengeSoon();
@@ -136,15 +131,12 @@ namespace SpaceJunkCleaner
         }
 
         /// <summary>
-        /// 앱을 나가거나 진행을 새로 읽을 때 도전을 그만둔다. 결과가 나기 전이면 횟수를 돌려준다.
-        /// 화면은 부르는 쪽이 새로 만든다.
+        /// 앱을 나가거나 진행을 새로 읽을 때 도전을 그만둔다. 화면은 부르는 쪽이 새로 만든다.
         /// </summary>
         private void AbortChallenge()
         {
             if (challenge == null)
                 return;
-            if (!challengeSettled)
-                run.Daily.ReturnChallengeTry();
             RestoreParked();
             shots.Reset();
             path.Clear();

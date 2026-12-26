@@ -33,7 +33,8 @@ namespace SpaceJunkCleaner
     /// </summary>
     internal static class CleanupChallenge
     {
-        public const int TriesPerDay = 3;
+        /// <summary>하루에 보상을 주는 승리 수. 도전 횟수에는 제한이 없다.</summary>
+        public const int RewardsPerDay = 3;
         public static readonly int RuleCount = Enum.GetValues(typeof(ChallengeRule)).Length;
         public static readonly int LevelCount = Enum.GetValues(typeof(ChallengeLevel)).Length;
 
@@ -180,7 +181,7 @@ namespace SpaceJunkCleaner
         }
     }
 
-    /// <summary>오늘의 도전(보스, 조건, 쓴 횟수). 날은 일일 임무와 같은 시각에 바뀐다.</summary>
+    /// <summary>오늘의 도전(보스, 조건, 보상을 받은 횟수). 날은 일일 임무와 같은 시각에 바뀐다.</summary>
     internal sealed partial class CleanupDaily
     {
         private int challengeDay;
@@ -188,8 +189,9 @@ namespace SpaceJunkCleaner
         /// <summary>오늘의 보스 챕터. 아직 보스를 이긴 적이 없으면 0.</summary>
         public int ChallengeChapter { get; private set; }
         public ChallengeRule ChallengeRule { get; private set; }
-        public int ChallengeTries { get; private set; }
-        public int ChallengeLeft => CleanupChallenge.TriesPerDay - ChallengeTries;
+        public int ChallengeWins { get; private set; }
+        /// <summary>오늘 이겨서 보상을 더 받을 수 있는 횟수. 0이어도 도전은 계속할 수 있다.</summary>
+        public int ChallengeRewardsLeft => CleanupChallenge.RewardsPerDay - ChallengeWins;
 
         /// <summary>날이 바뀌었거나 첫 보스를 이겼으면 오늘의 도전을 정한다. 새로 정했으면 true.</summary>
         public bool RollChallenge(CleanupRun run)
@@ -199,24 +201,19 @@ namespace SpaceJunkCleaner
                 return false;
             (ChallengeChapter, ChallengeRule) = CleanupChallenge.Pick(Day, beaten, ChallengeChapter, run.UnlockedCount > 0);
             challengeDay = Day;
-            ChallengeTries = 0;
+            ChallengeWins = 0;
             Version++;
             return true;
         }
 
-        public bool UseChallengeTry()
+        /// <summary>도전에서 이겼다. 오늘 보상이 남아 있으면 하나 쓰고 true.</summary>
+        public bool TakeChallengeReward()
         {
-            if (ChallengeChapter < 1 || ChallengeLeft <= 0)
+            if (ChallengeChapter < 1 || ChallengeRewardsLeft <= 0)
                 return false;
-            ChallengeTries++;
+            ChallengeWins++;
             Version++;
             return true;
-        }
-
-        public void ReturnChallengeTry()
-        {
-            ChallengeTries = Math.Max(0, ChallengeTries - 1);
-            Version++;
         }
 
         private void RestoreChallenge(CleanupSaveData saved)
@@ -226,7 +223,7 @@ namespace SpaceJunkCleaner
             challengeDay = valid ? saved.challengeDay : 0;
             ChallengeChapter = valid ? saved.challengeChapter : 0;
             ChallengeRule = valid ? (ChallengeRule)saved.challengeRule : ChallengeRule.HalfTime;
-            ChallengeTries = valid ? Math.Clamp(saved.challengeTries, 0, CleanupChallenge.TriesPerDay) : 0;
+            ChallengeWins = valid ? Math.Clamp(saved.challengeWins, 0, CleanupChallenge.RewardsPerDay) : 0;
         }
 
         private void CaptureChallenge(CleanupSaveData data)
@@ -234,7 +231,7 @@ namespace SpaceJunkCleaner
             data.challengeDay = challengeDay;
             data.challengeChapter = ChallengeChapter;
             data.challengeRule = (int)ChallengeRule;
-            data.challengeTries = ChallengeTries;
+            data.challengeWins = ChallengeWins;
         }
     }
 }

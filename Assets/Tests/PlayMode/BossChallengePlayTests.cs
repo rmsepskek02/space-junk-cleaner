@@ -97,7 +97,7 @@ namespace SpaceJunkCleaner.Tests
             int stage = Run.Stage, cleared = Run.ClearedDebris, total = Run.TotalDebris, chips = Run.RunChips;
             double scrap = Run.Scrap;
             int parts = Run.Parts, fragments = Run.Wallet.Fragments, kills = Run.Missions.Stats.Sum(), weekly = Run.Daily.WeeklyStatValue(DailyStat.BossKills);
-            Assert.AreEqual(2, Run.Daily.ChallengeLeft);
+            Assert.AreEqual(3, Run.Daily.ChallengeRewardsLeft);
             Assert.IsTrue(Grid.HasBoss);
             Click("Return");
             Assert.IsFalse(hud.IsReturnConfirmOpen, "도전 중에는 귀환하지 않는다.");
@@ -111,7 +111,7 @@ namespace SpaceJunkCleaner.Tests
             // 보스를 거의 다 깎아 마지막 한 발로 이긴다.
             foreach (Vector2Int part in Grid.BossParts.ToArray())
                 Grid.TryHit(part, Grid.BossHealth * (1d - 1e-6), out _, out _, out _);
-            yield return Until(() => Get<bool>("challengeSettled"), 20f);
+            yield return Until(() => Run.Daily.ChallengeWins == 1, 20f);
             Assert.AreEqual(parts + 3, Run.Parts);
             Assert.AreEqual(fragments + 6, Run.Wallet.Fragments);
             yield return new WaitForSeconds(0.4f);
@@ -146,21 +146,20 @@ namespace SpaceJunkCleaner.Tests
             Assert.AreEqual(stage, Run.Stage);
             Assert.IsFalse(Run.Farming);
             Assert.AreEqual(parts, Run.Parts);
-            Assert.AreEqual(2, Run.Daily.ChallengeLeft);
+            Assert.AreEqual(3, Run.Daily.ChallengeRewardsLeft, "져도 보상 횟수는 줄지 않는다.");
 
-            // 그만두면 횟수는 쓴 것으로 남는다.
+            // 싸우는 중에는 새로 시작할 수 없고, 뒤로 가기는 창만 닫는다.
             Click("Challenge button");
             Click("Start challenge Easy");
             Click("Challenge button");
             Assert.IsTrue(Find("Quit challenge").activeInHierarchy);
             Assert.IsFalse(Find("Start challenge Easy").GetComponent<Button>().interactable);
             Assert.IsTrue(hud.CloseTopWindow());
-            Assert.IsNotNull(Challenge, "뒤로 가기는 창만 닫는다.");
+            Assert.IsNotNull(Challenge);
             Click("Quit challenge");
             Assert.IsNull(Challenge);
-            Assert.AreEqual(1, Run.Daily.ChallengeLeft);
 
-            // 앱을 나가면 원래 진행을 저장하고 횟수를 돌려준다.
+            // 앱을 나가면 원래 진행을 저장한다.
             Click("Challenge button");
             Click("Start challenge Easy");
             stage = Run.Stage;
@@ -171,21 +170,25 @@ namespace SpaceJunkCleaner.Tests
             CleanupSaveData saved = Saved();
             Assert.AreEqual(stage, saved.stage);
             Assert.AreEqual(cleared, saved.removed.Length);
-            Assert.AreEqual(2, saved.challengeTries);
+            Assert.AreEqual(0, saved.challengeWins);
             game.SendMessage("OnApplicationPause", false);
             yield return null;
-            Assert.AreEqual(1, Run.Daily.ChallengeLeft);
-
-            // 셋째 도전까지 쓰면 더 시작할 수 없다.
             hud.CloseTopWindow();
+
+            // 보상을 다 받은 뒤에도 도전할 수 있고, 이겨도 보상은 늘지 않는다.
+            while (Run.Daily.TakeChallengeReward()) { }
             Click("Challenge button");
+            Assert.IsTrue(Find("Start challenge Easy").GetComponent<Button>().interactable);
             Click("Start challenge Easy");
             Assert.IsNotNull(Challenge);
-            Click("Quit challenge");
-            Click("Challenge button");
-            Assert.IsFalse(Find("Start challenge Easy").GetComponent<Button>().interactable);
-            Click("Start challenge Easy");
-            Assert.IsNull(Challenge);
+            parts = Run.Parts;
+            int fragments = Run.Wallet.Fragments;
+            yield return Until(() => Get<bool>("bossEngaged"), 15f);
+            foreach (Vector2Int part in Grid.BossParts.ToArray())
+                Grid.TryHit(part, Grid.BossHealth * (1d - 1e-6), out _, out _, out _);
+            yield return Until(() => Challenge == null, 20f);
+            Assert.AreEqual(parts, Run.Parts);
+            Assert.AreEqual(fragments, Run.Wallet.Fragments);
         }
     }
 }

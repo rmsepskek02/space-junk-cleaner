@@ -118,7 +118,7 @@ namespace SpaceJunkCleaner
             challengeStatus.fontSizeMin = 11f;
             challengeStatus.fontSizeMax = 15f;
             TextMeshProUGUI note = AddLabel(window,
-                "보스 체력은 최고 기록에 맞춰지고, 모자란 강화는 빌려줘요.\n도전하는 동안 원래 청소는 멈추고, 져도 잃는 것은 없어요.",
+                "몇 번이든 도전할 수 있어요. 모자란 강화는 빌려줘요.\n도전하는 동안 원래 청소는 멈추고, 져도 잃는 것은 없어요.",
                 13, Muted, TextAlignmentOptions.Center, 1f, bottom - 72f, bottom - 32f);
             note.textWrappingMode = TextWrappingModes.Normal;
             (challengeQuit, _) = AddButton(window, "Quit challenge", Rail, () => ChallengeQuit?.Invoke());
@@ -159,15 +159,15 @@ namespace SpaceJunkCleaner
             if (!open)
                 return;
             bool fighting = ChallengeTitle != null;
-            challengeButtonLabel.text = fighting ? "도전\n중" : $"도전\n{daily.ChallengeLeft}/{CleanupChallenge.TriesPerDay}";
-            challengeButtonLabel.color = fighting || daily.ChallengeLeft > 0 ? Gold : Muted;
+            challengeButtonLabel.text = fighting ? "도전\n중" : "보스\n도전";
+            // 오늘 보상이 남아 있으면 금색.
+            challengeButtonLabel.color = fighting || daily.ChallengeRewardsLeft > 0 ? Gold : Color.white;
             if (!IsChallengeOpen)
                 return;
 
             var boss = new StageInfo(daily.ChallengeChapter * CleanupStage.StagesPerChapter);
-            Sprite body = boss.Boss?.body ? boss.Boss.body : CleanupArt.BossBodyFor(CleanupBoss.Kind(boss));
-            challengeArt.sprite = body;
-            challengeArt.enabled = body;
+            challengeArt.sprite = CleanupArt.BossArt(boss);
+            challengeArt.enabled = challengeArt.sprite;
             challengeBoss.text = CleanupBoss.Name(boss);
             var hints = new System.Collections.Generic.List<string>();
             foreach (BossKind pattern in CleanupBoss.Patterns(boss))
@@ -176,19 +176,22 @@ namespace SpaceJunkCleaner
             challengeRuleName.text = "오늘의 조건 · " + CleanupChallenge.Name(daily.ChallengeRule);
             challengeRuleText.text = CleanupChallenge.Explain(daily.ChallengeRule);
 
-            string block = fighting ? "도전하고 있어요. 그만두면 횟수는 돌아오지 않아요" : ChallengeBlock?.Invoke();
+            string block = fighting ? "도전하고 있어요" : ChallengeBlock?.Invoke();
             for (int i = 0; i < challengeRows.Length; i++)
             {
                 (Button button, TextMeshProUGUI label, TextMeshProUGUI reward) = challengeRows[i];
+                reward.alpha = daily.ChallengeRewardsLeft > 0 ? 1f : 0.35f;
                 reward.text = CleanupDaily.Text(run, CleanupChallenge.RewardsFor((ChallengeLevel)i)).Replace("\n", "   ");
                 button.interactable = block == null;
                 ((Image)button.targetGraphic).color = block == null ? Mint : Rail;
                 label.color = block == null ? Ink : Muted;
             }
             string next = "다음 보스까지 " + Remaining(CleanupDaily.SecondsToNextDay(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()));
-            challengeStatus.text = block == null ? $"남은 도전 {daily.ChallengeLeft} / {CleanupChallenge.TriesPerDay} · {next}"
-                : fighting || daily.ChallengeLeft > 0 ? block : $"{block} · {next}";
-            challengeStatus.color = block == null || daily.ChallengeLeft <= 0 ? Muted : Short;
+            bool rewards = daily.ChallengeRewardsLeft > 0;
+            challengeStatus.text = block ?? (rewards
+                ? $"오늘 남은 보상 {daily.ChallengeRewardsLeft} / {CleanupChallenge.RewardsPerDay} · {next}"
+                : $"오늘 보상은 다 받았어요 · {next}");
+            challengeStatus.color = block == null ? Muted : Short;
             challengeQuit.gameObject.SetActive(fighting);
         }
     }

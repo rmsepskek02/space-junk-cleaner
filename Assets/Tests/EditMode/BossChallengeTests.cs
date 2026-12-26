@@ -39,7 +39,7 @@ namespace SpaceJunkCleaner.Tests
             before.Daily.Roll(20000 * DayMs);
             Assert.IsFalse(before.Daily.RollChallenge(before));
             Assert.AreEqual(0, before.Daily.ChallengeChapter);
-            Assert.IsFalse(before.Daily.UseChallengeTry());
+            Assert.IsFalse(before.Daily.TakeChallengeReward());
 
             CleanupRun run = TestRuns.Run(31);
             int last = 0;
@@ -54,8 +54,8 @@ namespace SpaceJunkCleaner.Tests
                 Assert.AreNotEqual(last, run.Daily.ChallengeChapter, "어제와 다른 보스가 나온다.");
                 Assert.IsTrue(CleanupChallenge.Fits(run.Daily.ChallengeRule, run.Daily.ChallengeChapter));
                 Assert.AreNotEqual(ChallengeRule.LaserOff, run.Daily.ChallengeRule, "보조 무기가 하나도 없으면 레이저 고장은 나오지 않는다.");
-                Assert.AreEqual(3, run.Daily.ChallengeLeft);
-                Assert.IsTrue(run.Daily.UseChallengeTry());
+                Assert.AreEqual(3, run.Daily.ChallengeRewardsLeft);
+                Assert.IsTrue(run.Daily.TakeChallengeReward());
                 last = run.Daily.ChallengeChapter;
                 chapters.Add(last);
                 rules.Add(run.Daily.ChallengeRule);
@@ -66,25 +66,25 @@ namespace SpaceJunkCleaner.Tests
         }
 
         [Test]
-        public void TriesAreLimitedAndSaved()
+        public void OnlyThreeWinsPayEachDayAndAreSaved()
         {
             CleanupRun run = TestRuns.Run(31);
             run.Daily.Roll(20000 * DayMs);
             run.Daily.RollChallenge(run);
-            for (int i = 0; i < 3; i++)
-                Assert.IsTrue(run.Daily.UseChallengeTry());
-            Assert.IsFalse(run.Daily.UseChallengeTry());
-            run.Daily.ReturnChallengeTry();
+            for (int i = 0; i < 2; i++)
+                Assert.IsTrue(run.Daily.TakeChallengeReward());
 
             CleanupSaveData data = CleanupSave.Decode(JsonUtility.ToJson(Copy(run)));
             var loaded = new CleanupRun(data, 10);
             Assert.AreEqual(run.Daily.ChallengeChapter, loaded.Daily.ChallengeChapter);
             Assert.AreEqual(run.Daily.ChallengeRule, loaded.Daily.ChallengeRule);
-            Assert.AreEqual(1, loaded.Daily.ChallengeLeft);
+            Assert.AreEqual(1, loaded.Daily.ChallengeRewardsLeft);
+            Assert.IsTrue(loaded.Daily.TakeChallengeReward());
+            Assert.IsFalse(loaded.Daily.TakeChallengeReward(), "네 번째 승리부터는 보상이 없다.");
             Assert.IsFalse(loaded.Daily.RollChallenge(loaded), "다시 켜도 오늘의 도전은 그대로다.");
             loaded.Daily.Roll(20001 * DayMs);
             Assert.IsTrue(loaded.Daily.RollChallenge(loaded));
-            Assert.AreEqual(3, loaded.Daily.ChallengeLeft);
+            Assert.AreEqual(3, loaded.Daily.ChallengeRewardsLeft);
 
             data.challengeChapter = 99;
             data.challengeRule = -4;

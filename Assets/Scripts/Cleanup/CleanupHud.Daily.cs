@@ -229,6 +229,7 @@ namespace SpaceJunkCleaner
             dailyDrawn = default;
             missionList.gameObject.SetActive(tab is MissionTab.Growth or MissionTab.Achievement);
             attendanceList.gameObject.SetActive(tab == MissionTab.Attendance);
+            ShowCollectionEntry(tab == MissionTab.Achievement);
             dailyPage.List.gameObject.SetActive(tab == MissionTab.Daily);
             weeklyPage.List.gameObject.SetActive(tab == MissionTab.Weekly);
             missionScroll.content = tab switch
@@ -259,7 +260,8 @@ namespace SpaceJunkCleaner
                 bool selected = i == (int)missionTab;
                 ((Image)missionTabs[i].Button.targetGraphic).color = selected ? Lilac : Rail;
                 missionTabs[i].Label.color = selected ? Ink : Muted;
-                missionTabs[i].Label.text = counts[i] > 0 ? $"{MissionTabNames[i]} <color=#FFD66B>!</color>" : MissionTabNames[i];
+                bool mark = counts[i] > 0 || (i == (int)MissionTab.Achievement && run.Collection.AnyClaimable);
+                missionTabs[i].Label.text = mark ? $"{MissionTabNames[i]} <color=#FFD66B>!</color>" : MissionTabNames[i];
             }
             if (claimAllButton)
             {

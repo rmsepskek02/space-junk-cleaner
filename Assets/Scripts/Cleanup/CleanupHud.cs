@@ -356,6 +356,7 @@ namespace SpaceJunkCleaner
             BuildMissionWindow();
             BuildShopWindow();
             BuildChallengeWindow();
+            BuildCollectionWindow();
             BuildOddsWindow();
             BuildTitleWindow();
             RectTransform settlingDim = Overlay("Settling overlay", 0.6f);
@@ -375,7 +376,7 @@ namespace SpaceJunkCleaner
         public bool IsReturnConfirmOpen => confirmOverlay.activeSelf;
 
         /// <summary>화면을 덮는 창이 하나라도 열려 있는가. 보스 격파 배너가 창 위를 가리지 않게 한다(AND-T19).</summary>
-        public bool IsWindowOpen => IsTravelMapOpen || IsMissionOpen || IsChallengeOpen || IsTitleOpen || IsShopOpen || IsOddsOpen || IsQaOpen ||
+        public bool IsWindowOpen => IsTravelMapOpen || IsMissionOpen || IsChallengeOpen || IsCollectionOpen || IsTitleOpen || IsShopOpen || IsOddsOpen || IsQaOpen ||
             IsSettingsOpen || IsReturnSummaryOpen || IsReturnConfirmOpen || (accountOverlay && accountOverlay.activeSelf);
         public bool IsChipGainShowing => chipGainTime >= 0f;
 
@@ -403,6 +404,7 @@ namespace SpaceJunkCleaner
             AnimateWardrobe(delta);
             TickBooster();
             TickChallenge(delta);
+            TickCollection(delta);
             AnimateOfflineReward(Time.unscaledDeltaTime);
             TickResetConfirm(Time.unscaledDeltaTime);
             TickPresetConfirm(Time.unscaledDeltaTime);

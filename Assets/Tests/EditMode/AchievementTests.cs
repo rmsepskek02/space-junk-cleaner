@@ -30,7 +30,7 @@ namespace SpaceJunkCleaner.Tests
                 foreach (Achievement achievement in series)
                 {
                     Assert.Greater(achievement.Target, previous, achievement.Id);
-                    Assert.Greater(achievement.Cells + achievement.Fragments, 0, achievement.Id);
+                    Assert.IsTrue(achievement.Cells + achievement.Fragments > 0 || achievement.Honor != null, achievement.Id);
                     CollectionAssert.Contains(CleanupAchievements.Groups, achievement.Group, achievement.Id);
                     previous = achievement.Target;
                 }

@@ -37,7 +37,7 @@ namespace SpaceJunkCleaner
     /// </summary>
     internal sealed class CleanupAchievements
     {
-        public static readonly string[] Groups = { "청소", "보스·여정", "성장", "특수 잔해", "생활", "무기 숙련" };
+        public static readonly string[] Groups = { "청소", "보스·여정", "성장", "특수 잔해", "생활", "잔해 도감", "무기 숙련" };
 
         private static List<Achievement> all;
         public static IReadOnlyList<Achievement> All => all ??= Build();
@@ -83,6 +83,14 @@ namespace SpaceJunkCleaner
             {
                 (1L, 10, 10, "태양계 순찰자"), (3L, 20, 20, (string)null), (10L, 40, 40, "은하 순찰대장"),
             });
+            // 12-26 잔해 도감. 묶음 하나를 모두 등록하면 칭호만 준다(조각은 도감 창에서 단계마다 받는다).
+            string[] collectors = { "고물 감정사", "잔해 탐험가", "보스 기록가" };
+            for (int g = 0; g < collectors.Length; g++)
+            {
+                var kind = (CollectionGroup)g;
+                Series(list, $"collection.{kind.ToString().ToLowerInvariant()}", "잔해 도감", n => $"{CleanupCollection.GroupNames[(int)kind]} {n}종 등록",
+                    run => run.Collection.RegisteredCount(kind), new[] { ((long)CleanupCollection.GroupSize(kind), 0, 0, collectors[g]) });
+            }
             Series(list, "returns", "성장", n => $"귀환 {CleanupNumber.Format(n)}회", run => run.Returns, new[]
             {
                 (5L, 5, 5, (string)null), (20L, 10, 10, "귀환 베테랑"), (100L, 30, 30, null),

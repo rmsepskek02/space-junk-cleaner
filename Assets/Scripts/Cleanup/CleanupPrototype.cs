@@ -227,6 +227,7 @@ namespace SpaceJunkCleaner
             HookDaily();
             HookAchievements();
             HookChallenge();
+            HookCollection();
             hud.ConfigureQa(QaJump, QaStrengthen, QaResources, QaWeapons, QaRewind, QaNotice, QaResetHints);
             hud.ConfigureSettings(ReplayHints, ResetProgress, ToggleNotice);
             if (TestPurchaseCloudCode.Enabled)

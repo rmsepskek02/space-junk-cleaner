@@ -73,6 +73,7 @@ namespace SpaceJunkCleaner
             BestStage = Math.Max(Stage, saved?.BestIndex ?? 1);
             JourneyBest = CleanupJourney.IsPatrol(BestStage)
                 ? CleanupJourney.JourneyBest(saved.bestStage, saved.bestPatrolStage) : BestStage;
+            Collection.Restore(saved?.collection, CleanupWarp.BossClearedChapter(JourneyBest));
             if (!CleanupJourney.IsPatrol(Stage))
                 JourneyBest = Math.Max(JourneyBest, Stage);
             Returns = Math.Max(0, saved?.returns ?? 0);
@@ -279,6 +280,9 @@ namespace SpaceJunkCleaner
         public CleanupDaily Daily { get; } = new();
         /// <summary>업적·무기 숙련과 칭호(12-15).</summary>
         public CleanupAchievements Achievements { get; } = new();
+
+        /// <summary>잔해 도감(12-26).</summary>
+        public CleanupCollection Collection { get; } = new();
 
         /// <summary>보조 무기가 잔해를 치웠다(무기 숙련 기록, 오프라인도 센다).</summary>
         public void NoteWeaponClear(CleanupWeapon weapon)
@@ -780,6 +784,7 @@ namespace SpaceJunkCleaner
             {
                 // 보스 스테이지를 깼다 = 보스 격파(임무 기록, 보스 종류별).
                 Missions.Add(MissionStat.BossKills);
+                Collection.NoteBoss(Info.Chapter);
                 NoteDaily(DailyStat.BossKills);
                 if (CleanupJourney.IsPatrol(Stage))
                     Missions.Add(MissionStat.PatrolBossKills);

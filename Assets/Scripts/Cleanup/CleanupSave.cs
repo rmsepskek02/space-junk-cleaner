@@ -54,6 +54,9 @@ namespace SpaceJunkCleaner
         // 오늘 교체로 빼낸 무작위 임무(후보 번호 비트)와 마지막으로 빼낸 임무(+1, 없으면 0). 빼낸 임무가 다시 나오지 않게 한다(AND-T21).
         public int dailyRemoved;
         public int dailyLastRemoved;
+        // 7일 출석부(12-26). 이번 판에서 받은 칸 수(0~7)와 마지막으로 받은 날(UTC 일수). 빠지면 0이라 1일부터 시작한다.
+        public int attendanceClaimed;
+        public int attendanceDay;
         // 반복 청소 상자·보관함 게이지(0~3, 12-14 3단계).
         // 업적(12-15). 받은 업적 이름, 단 칭호 업적 이름(없으면 빈 값).
         public string[] achievements;

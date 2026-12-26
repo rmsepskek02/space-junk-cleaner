@@ -96,7 +96,7 @@ namespace SpaceJunkCleaner
             claimAllRect.anchoredPosition = new Vector2(-92f, -14f);
             claimAllLabel = AddLabel(claimAllRect, "모두 받기", 16, Ink, TextAlignmentOptions.Center, 0.5f, -18f, 18f, bold: true);
 
-            // 일일 | 주간 | 성장(안내·반복) 탭(12-14 2단계).
+            // 출석 | 일일 | 주간 | 성장(안내·반복) 탭(12-14 2단계).
             BuildMissionTabs(window);
             RectTransform viewport = MakeRect("Mission viewport", window);
             viewport.anchorMin = Vector2.zero;
@@ -192,9 +192,10 @@ namespace SpaceJunkCleaner
             if (!missionOverlay || lastRun == null)
                 return;
             missionOverlay.SetActive(true);
-            // 받을 것이 있는 탭을 먼저(일일 → 주간 → 성장), 없으면 일일.
+            // 받을 것이 있는 탭을 먼저(출석 → 일일 → 주간 → 성장), 없으면 일일.
             CleanupRun run = lastRun;
-            SelectMissionTab(run.Daily.ClaimableCount(false) > 0 ? MissionTab.Daily
+            SelectMissionTab(run.Daily.AttendanceReady ? MissionTab.Attendance
+                : run.Daily.ClaimableCount(false) > 0 ? MissionTab.Daily
                 : run.Daily.ClaimableCount(true) > 0 ? MissionTab.Weekly
                 : run.Missions.ClaimableCount(run) > 0 ? MissionTab.Growth
                 : run.Achievements.ClaimableCount(run) > 0 ? MissionTab.Achievement : MissionTab.Daily);
@@ -250,7 +251,8 @@ namespace SpaceJunkCleaner
         /// <summary>아이콘의 받을 수 있는 임무 수를 바꾸고, 창이 열려 있으면 목록을 다시 그린다.</summary>
         private void RefreshMissions(CleanupRun run)
         {
-            int claimable = run.Missions.ClaimableCount(run) + run.Achievements.ClaimableCount(run) + run.Daily.ClaimableCount(false) + run.Daily.ClaimableCount(true);
+            int claimable = run.Missions.ClaimableCount(run) + run.Achievements.ClaimableCount(run) + run.Daily.ClaimableCount(false) + run.Daily.ClaimableCount(true) +
+                (run.Daily.AttendanceReady ? 1 : 0);
             if (claimable > missionClaimable)
                 missionPulse = 0f;
             missionClaimable = claimable;
@@ -258,7 +260,7 @@ namespace SpaceJunkCleaner
             missionBadgeLabel.text = claimable.ToString();
             if (!IsMissionOpen)
                 return;
-            if (missionTab is MissionTab.Daily or MissionTab.Weekly)
+            if (missionTab is MissionTab.Attendance or MissionTab.Daily or MissionTab.Weekly)
             {
                 RefreshDaily(run);
                 return;

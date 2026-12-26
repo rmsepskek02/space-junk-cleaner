@@ -289,6 +289,9 @@ namespace SpaceJunkCleaner.Tests
                 if (!user.FreeRewards)
                     return;
                 missionChips += run.Missions.ClaimAll(run).Chips;
+                foreach (DailyReward reward in run.Daily.ClaimAttendance(run) ?? System.Array.Empty<DailyReward>())
+                    if (reward.Kind == DailyRewardKind.RunChips)
+                        chestChips += reward.Amount;
                 foreach (bool weekly in new[] { false, true })
                     foreach (DailyReward reward in run.Daily.ClaimAllChests(run, weekly))
                         if (reward.Kind == DailyRewardKind.RunChips)

@@ -51,7 +51,7 @@ namespace SpaceJunkCleaner
             }
 
             float noteTop = -MapTop - rows * MapRowHeight - 6f;
-            AddLabel(panel, $"다음 목적지 {next}는 준비 중이에요.\n그동안 태양계 순찰로 청소를 이어가요.", 15, Muted,
+            AddLabel(panel, $"다음 목적지 {next} 준비 중이에요.\n그동안 태양계 순찰로 청소를 이어가요.", 15, Muted,
                 TextAlignmentOptions.Center, 1f, noteTop - 44f, noteTop);
 
             (Button close, _) = AddButton(panel, "Close travel map", Mint, () =>

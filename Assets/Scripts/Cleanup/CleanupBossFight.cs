@@ -18,6 +18,7 @@ namespace SpaceJunkCleaner
     /// - 공명(태양권 경계): 무기 칸마다 차례로 피해 배율이 바뀐다(TunedSlot, 사격 때 CleanupShots가 쓴다).
     /// - 얼음 껍질(오르트 구름): 껍질을 두르는 것은 시간 사건(Advance), 다 벗긴 것은 사격 뒤(ShellHit).
     /// - 어둠(떠돌이 행성): 어두워지며 등불을 놓고(Advance), 다 부수면 밝아진다(LightHit, 사격 뒤). 어두운 동안 피해 배율이 낮다.
+    /// - 폭발(프록시마): 폭발마다 열이 오르고(Advance), 냉각 빔이 식힌다(CoolHit, 사격 뒤). 열만큼 피해 배율이 낮고 폭발 직후에는 높다.
     /// 예고 뒤 떨어지는 파편·드론·장벽은 CleanupBoss.PickVolley/Land가 맡는다.
     /// </summary>
     internal sealed class CleanupBossFight
@@ -55,6 +56,12 @@ namespace SpaceJunkCleaner
         private readonly List<Vector2Int> lamps = new();
         private readonly System.Random duskRandom;
 
+        // 폭발: 다음 차례(0부터), 마지막으로 터진 시각, 식히려고 맞힌 횟수.
+        private int flareIndex;
+        private double flaredAt = double.NegativeInfinity;
+        private int countedCools;
+        private int coolCharge;
+
         /// <summary>Advance가 바꾼 것. 온라인은 화면을 고치고, 오프라인은 조준을 다시 한다.</summary>
         public sealed class Changes
         {
@@ -76,7 +83,9 @@ namespace SpaceJunkCleaner
             public bool Shelled;
             /// <summary>어두워지며 등불을 놓았다(떠돌이 행성).</summary>
             public bool Darkened;
-            public bool Any => Shelled || Darkened || Removed.Count > 0 || Added.Count > 0 || BossMoved || Healed || ChargeStarted || ChargeFailed ||
+            /// <summary>폭발해 열이 올랐다(프록시마).</summary>
+            public bool Flared;
+            public bool Any => Shelled || Darkened || Flared || Removed.Count > 0 || Added.Count > 0 || BossMoved || Healed || ChargeStarted || ChargeFailed ||
                 FrozeSlot > 0 || Thawed || Revived.HasValue;
         }
 
@@ -95,6 +104,7 @@ namespace SpaceJunkCleaner
                     TimeLimit *= 0.5d;
             }
             countedHits = grid?.BossHits ?? 0;
+            countedCools = grid?.BossCoolHits ?? 0;
             chargeRandom = new System.Random(stage.Level * 7919 + 17);
             freezeRandom = new System.Random(stage.Level * 7919 + 29);
             duskRandom = new System.Random(stage.Level * 7919 + 41);
@@ -127,7 +137,7 @@ namespace SpaceJunkCleaner
         /// <summary>시각 t에 보스가 받는 피해 배율.</summary>
         public double DamageScale(double t) =>
             (ShieldUp(t) ? research.ShieldDamageScale : 1d) * (ChargeBroken(t) ? CleanupBoss.ChargeBrokenDamage : 1d) *
-            (Dark ? research.DarkDamageScale : 1d);
+            (Dark ? research.DarkDamageScale : 1d) * (FlareResting(t) ? CleanupBoss.FlareRestDamage : 1d - Heat * research.HeatDamageCut);
 
         /// <summary>시각 t에 보스와 공명하는 무기 칸(0 = 기본 레이저, 1·2 = 보조). 공명 보스가 아니면 -1.</summary>
         public int TunedSlot(double t) => Has(BossKind.Resonance) && t >= 0d
@@ -220,6 +230,31 @@ namespace SpaceJunkCleaner
                 return false;
             lamps.Clear();
             duskAt = t + CleanupBoss.DuskRest;
+            return true;
+        }
+
+        /// <summary>보스의 열 단계(0~5). 폭발마다 오르고 냉각 빔으로 내려간다.</summary>
+        public int Heat { get; private set; }
+
+        /// <summary>방금 폭발해 힘이 빠진 동안인가. 열과 상관없이 피해가 1.5배로 들어간다.</summary>
+        public bool FlareResting(double t) => t >= flaredAt && t < flaredAt + CleanupBoss.FlareRest;
+
+        /// <summary>폭발 예고가 찬 비율(0~1). 폭발 1초 전부터 차오른다.</summary>
+        public double FlareWarning(double t) =>
+            FlareAt < TimeLimit && t < FlareAt ? System.Math.Max(0d, 1d - (FlareAt - t) / CleanupBoss.Telegraph) : 0d;
+
+        /// <summary>사격 뒤 부른다. 냉각 빔으로 보스를 10번 맞힐 때마다 열이 1단계 내려간다(열이 없으면 세지 않는다). 내려갔으면 true.</summary>
+        public bool CoolHit(CleanupGrid grid)
+        {
+            int hits = grid.BossCoolHits - countedCools;
+            countedCools = grid.BossCoolHits;
+            if (Heat == 0)
+                return false;
+            coolCharge += hits;
+            if (coolCharge < CleanupBoss.CoolHitsPerHeat)
+                return false;
+            Heat--;
+            coolCharge = Heat == 0 ? 0 : coolCharge - CleanupBoss.CoolHitsPerHeat;
             return true;
         }
 
@@ -316,12 +351,14 @@ namespace SpaceJunkCleaner
 
         private double DuskAt => Has(BossKind.Darkness) ? duskAt : double.PositiveInfinity;
 
-        /// <summary>다음 시간 사건(폭탄 시간 끝, 좌우 이동, 충전 시작·실패, 빙결, 쌍둥이 부활, 얼음 껍질, 어둠) 시각. 없으면 무한대.</summary>
-        public double NextEvent => System.Math.Min(System.Math.Min(System.Math.Min(ShellAt, DuskAt), reviveAt),
+        private double FlareAt => Has(BossKind.Flare) ? CleanupBoss.FlareFirst + flareIndex * (double)CleanupBoss.FlarePeriod : double.PositiveInfinity;
+
+        /// <summary>다음 시간 사건(폭탄 시간 끝, 좌우 이동, 충전 시작·실패, 빙결, 쌍둥이 부활, 얼음 껍질, 어둠, 폭발) 시각. 없으면 무한대.</summary>
+        public double NextEvent => System.Math.Min(System.Math.Min(System.Math.Min(System.Math.Min(ShellAt, DuskAt), FlareAt), reviveAt),
             System.Math.Min(System.Math.Min(System.Math.Min(SwayAt, FirstBomb.At), ChargeAt), FreezeAt));
 
         /// <summary>
-        /// 시각 t까지의 시간 사건을 차례대로 처리한다(같은 시각이면 이동, 충전, 빙결, 부활, 껍질, 어둠, 폭탄 순). forbidden(로봇 칸과 가는 길)에는 잔해를 두지 않는다.
+        /// 시각 t까지의 시간 사건을 차례대로 처리한다(같은 시각이면 이동, 충전, 빙결, 부활, 껍질, 어둠, 폭발, 폭탄 순). forbidden(로봇 칸과 가는 길)에는 잔해를 두지 않는다.
         /// loadout은 장착한 무기(빙결이 얼릴 칸을 고른다). robot은 로봇 칸. 좌우로 움직이는 보스가 그 칸으로 가면 로봇을 한 칸 민다(Changes.RobotMovedTo).
         /// </summary>
         public Changes Advance(CleanupGrid grid, double t, ICollection<Vector2Int> forbidden, Vector2Int? robot = null,
@@ -334,7 +371,7 @@ namespace SpaceJunkCleaner
                 double charge = ChargeAt;
                 (double bombAt, Vector2Int bombCell) = FirstBomb;
                 double freeze = FreezeAt;
-                double at = System.Math.Min(System.Math.Min(System.Math.Min(ShellAt, DuskAt), reviveAt), System.Math.Min(System.Math.Min(System.Math.Min(sway, bombAt), charge), freeze));
+                double at = System.Math.Min(System.Math.Min(System.Math.Min(System.Math.Min(ShellAt, DuskAt), FlareAt), reviveAt), System.Math.Min(System.Math.Min(System.Math.Min(sway, bombAt), charge), freeze));
                 if (at > t || at >= TimeLimit)
                     break;
                 if (sway <= at)
@@ -373,6 +410,13 @@ namespace SpaceJunkCleaner
                 else if (DuskAt <= at)
                 {
                     Darken(grid, duskAt, forbidden, changes);
+                }
+                else if (FlareAt <= at)
+                {
+                    flaredAt = FlareAt;
+                    flareIndex++;
+                    Heat = System.Math.Min(CleanupBoss.MaxHeat, Heat + 1);
+                    changes.Flared = true;
                 }
                 else
                 {

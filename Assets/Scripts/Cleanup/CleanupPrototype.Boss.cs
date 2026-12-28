@@ -53,14 +53,14 @@ namespace SpaceJunkCleaner
             if (changes.Any)
             {
                 ShowBossChanges(changes);
-                // 이 프레임에 어두워졌으면 이 프레임의 사격부터 배율을 쓴다(오프라인은 사격 시각의 배율).
+                // 이 프레임에 어두워졌거나 폭발했으면 이 프레임의 사격부터 배율을 쓴다(오프라인은 사격 시각의 배율).
                 grid.BossDamageScale = bossFight.DamageScale(bossTime);
             }
             PulseBombs();
 
             // 충전 공격. 핵 빛(끊기까지 채운 만큼 줄어든다)과 끊은 뒤 피해 2배 표시.
             bossView.SetCoreCharge(bossFight.Charging, (float)bossFight.ChargeProgress(grid));
-            bossView.SetExposed(bossFight.ChargeBroken(bossTime));
+            bossView.SetExposed(bossFight.ChargeBroken(bossTime) || bossFight.FlareResting(bossTime));
 
             // 폭주(수성). 남은 시간 20초부터 붉게 달아오른다.
             bool rampage = bossFight.Rampaging(bossTime);
@@ -198,6 +198,13 @@ namespace SpaceJunkCleaner
                 ShowFreeze(changes.Added, changes.FrozeSlot);
                 return;
             }
+            if (changes.Flared)
+            {
+                bossView.Flare();
+                CleanupAudio.Play(Sfx.BossWarning, 0.7f);
+                if (!hud.QuietStrips)
+                    hud.ShowStrip($"폭발! 지금 {CleanupBoss.FlareRest:0}초가 기회예요", LampColor);
+            }
             // 어둠도 단독 패턴이라 Added는 등불뿐이다.
             if (changes.Darkened)
             {
@@ -283,6 +290,25 @@ namespace SpaceJunkCleaner
         }
 
         private static readonly Color LampColor = new(1f, 0.85f, 0.47f);
+
+        // 폭발(프록시마): 폭발 1초 전 노랗게 부풀고, 열 단계만큼 달아오른다. 체력 바에 열 단계나 기회를 적는다.
+        private void UpdateHeatView()
+        {
+            if (!bossView || bossFight == null || !bossFight.Has(BossKind.Flare))
+                return;
+            bool alive = grid.HasBoss && bossEngaged;
+            bossView.SetFlareWarning(alive ? (float)bossFight.FlareWarning(bossTime) : 0f);
+            int heat = alive ? bossFight.Heat : 0;
+            bool resting = alive && bossFight.FlareResting(bossTime);
+            int shown = resting ? -heat - 1 : heat;
+            if (shown == heatShown)
+                return;
+            heatShown = shown;
+            bossView.SetHeat(Battle.Info.Boss?.fragment, heat / (float)CleanupBoss.MaxHeat);
+            hud.SetBossNote(resting ? "지금 약해요" : heat > 0 ? $"열 {heat}단계" : null, resting ? mint : HeatColor);
+        }
+
+        private static readonly Color HeatColor = new(1f, 0.62f, 0.4f);
 
         // 공명(태양권 경계): 차례인 무기의 그림과 색을 보스 위에 보여 준다. 빈 칸 차례는 회색 고리만 남는다.
         private void UpdateResonanceView()

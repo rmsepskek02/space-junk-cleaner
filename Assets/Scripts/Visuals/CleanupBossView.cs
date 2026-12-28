@@ -21,6 +21,8 @@ namespace SpaceJunkCleaner
         private static readonly Color ExposedColor = new(0.45f, 1f, 0.85f);
         // 어둠(떠돌이 행성): 몸체는 그림자, 눈만 노랗게 빛난다.
         private static readonly Color ShadowColor = new(0.2f, 0.18f, 0.32f);
+        // 폭발(프록시마): 터지기 1초 전 노랗게 부푼다.
+        private static readonly Color FlareColor = new(1f, 0.86f, 0.35f);
         private static readonly Color NightEyeColor = new(1f, 0.85f, 0.4f);
         // 보스 세 종류가 한 바퀴 돌 때마다 같은 그림에 색을 바꾼다(1~3장 원색, 4~6장 따뜻한 색, 7~9장 차가운 색, 이후 반복).
         private static readonly Color[] ChapterTints =
@@ -57,6 +59,12 @@ namespace SpaceJunkCleaner
         private float shellKick;
         private bool dark;
         private float darkness;
+        private SpriteRenderer heat;
+        private float heatRatio;
+        private float heatAmount;
+        private float flareWarning;
+        private SpriteRenderer flareRing;
+        private float flareAge = 1f;
 
         public void Build(Vector3 center, StageInfo stage, Sprite fallback, float scale = 1f)
         {
@@ -100,12 +108,29 @@ namespace SpaceJunkCleaner
             // 얼음 껍질(오르트 구름). 몸체와 함께 흔들린다.
             shell = AddSprite("Boss shell", body, null, 6);
             shell.enabled = false;
+            // 폭발(프록시마). 달아오른 몸은 본체와 같은 자리에 겹치고, 고리는 터질 때만 번진다.
+            heat = AddSprite("Boss heat", body, null, 4);
+            flareRing = AddSprite("Boss flare ring", transform, CleanupArt.FxRing, 6);
+            heat.enabled = flareRing.enabled = false;
 
             SetHealth(1d);
         }
 
         /// <summary>어둠: 0.3초 동안 그림자로 바뀌거나 돌아온다.</summary>
         public void SetDark(bool on) => dark = on;
+
+        /// <summary>폭발: 열 비율(0~1)만큼 달아오른 그림을 겹친다.</summary>
+        public void SetHeat(Sprite art, float ratio)
+        {
+            heat.sprite = art;
+            heatRatio = Mathf.Clamp01(ratio);
+        }
+
+        /// <summary>폭발 예고(0~1). 몸이 노랗게 부푼다.</summary>
+        public void SetFlareWarning(float amount) => flareWarning = Mathf.Clamp01(amount);
+
+        /// <summary>폭발: 고리가 한 번 번진다. 눈부시지 않게 화면은 번쩍이지 않는다.</summary>
+        public void Flare() => flareAge = 0f;
 
         /// <summary>얼음 껍질: 남은 비율(0~1)만큼 진하게 보인다. 바뀔 때마다 살짝 튄다. 0이면 끈다.</summary>
         public void SetShell(Sprite art, float ratio)
@@ -194,7 +219,7 @@ namespace SpaceJunkCleaner
             float pulse = 0.5f + 0.5f * Mathf.Sin(age * 5f);
             core.transform.localScale = Vector3.one * (coreCharging
                 ? (1.9f + 0.35f * Mathf.Sin(age * 16f)) * (1f - 0.55f * coreProgress)
-                : 0.95f + 0.25f * pulse + 0.9f * charge);
+                : 0.95f + 0.25f * pulse + 0.9f * charge + 2.6f * flareWarning);
             Color baseGlow = rampage ? Color.Lerp(CoreColor, RampageColor, 0.5f + 0.5f * Mathf.Sin(age * 12f))
                 : healing ? Color.Lerp(CoreColor, HealColor, 0.6f + 0.4f * Mathf.Sin(age * 9f)) : CoreColor;
             if (coreCharging)
@@ -203,12 +228,16 @@ namespace SpaceJunkCleaner
                 baseGlow = ExposedColor;
             darkness = Mathf.MoveTowards(darkness, dark ? 1f : 0f, delta / 0.3f);
             baseGlow = Color.Lerp(baseGlow, NightEyeColor, darkness);
+            baseGlow = Color.Lerp(baseGlow, FlareColor, Mathf.Min(1f, 2f * flareWarning));
             Color glow = Color.Lerp(baseGlow, Color.white, 0.35f * charge);
             glow.a = coreCharging ? 0.95f : 0.55f + 0.3f * pulse + 0.15f * charge;
+            glow.a = Mathf.Lerp(glow.a, 0.95f, flareWarning);
             core.color = glow;
             Color bodyTint = rampage ? Color.Lerp(tint, RampageColor, 0.35f + 0.2f * Mathf.Sin(age * 12f))
                 : exposed ? Color.Lerp(tint, ExposedColor, 0.3f + 0.2f * Mathf.Sin(age * 14f)) : tint;
             bodyTint = Color.Lerp(bodyTint, ShadowColor, darkness);
+            // 보라색 몸에 노란색을 곱하면 회색이 되므로 몸 색은 두고 가운데 빛을 노랗게 키운다.
+            body.localScale = Vector3.one * (1f + 0.12f * flareWarning);
             Color crack = Color.Lerp(Color.white, ShadowColor, darkness);
             crackLight.color = crackHeavy.color = crack;
             bodyView.color = flash > 0f ? Color.Lerp(bodyTint, Color.white, shieldOn || reflectOn || dark ? 0.2f : 0.55f) : bodyTint;
@@ -218,6 +247,21 @@ namespace SpaceJunkCleaner
                 shellKick = Mathf.MoveTowards(shellKick, 0f, delta * 3f);
                 shell.transform.localScale = Vector3.one * (1.06f + 0.22f * shellKick);
                 shell.color = new Color(1f, 1f, 1f, 0.4f + 0.6f * shellRatio);
+            }
+            heatAmount = Mathf.MoveTowards(heatAmount, heatRatio, delta * 0.6f);
+            heat.enabled = heat.sprite && heatAmount > 0f;
+            if (heat.enabled)
+            {
+                Color hot = Color.Lerp(Color.white, FlareColor, 0.6f * flareWarning);
+                hot.a = heatAmount;
+                heat.color = hot;
+            }
+            flareAge = Mathf.Min(1f, flareAge + delta / 0.7f);
+            flareRing.enabled = flareAge < 1f && flareRing.sprite;
+            if (flareRing.enabled)
+            {
+                flareRing.transform.localScale = Vector3.one * Mathf.Lerp(2.6f, 7f, 1f - (1f - flareAge) * (1f - flareAge));
+                flareRing.color = new Color(FlareColor.r, FlareColor.g, FlareColor.b, 0.7f * (1f - flareAge));
             }
             if (tuneRing.enabled)
             {

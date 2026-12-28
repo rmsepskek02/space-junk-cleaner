@@ -85,6 +85,10 @@ namespace SpaceJunkCleaner
         /// <summary>보스가 받는 피해 배율. 정거장 모듈 보호막 동안 0.2, 평소 1.</summary>
         public double BossDamageScale { get; set; } = 1d;
 
+        /// <summary>냉각 빔으로 보스를 맞힌 누적 횟수(과열된 답신기의 열을 식힌다).</summary>
+        public int BossCoolHits { get; private set; }
+        public void NoteBossCooled() => BossCoolHits++;
+
         /// <summary>남아 있는 수리 드론 수(화물선 보스).</summary>
         public int DroneCount
         {

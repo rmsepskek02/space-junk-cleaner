@@ -9,7 +9,7 @@ namespace SpaceJunkCleaner.Tests
         public void DestinationsCoverJourneyAndTwoPatrolLaps()
         {
             int[] stops = CleanupQa.Destinations();
-            Assert.AreEqual(18, stops.Length);
+            Assert.AreEqual(19, stops.Length);
             Assert.AreEqual(1, stops[0]);
             Assert.AreEqual(16, stops[1], "달 4-1");
             Assert.AreEqual(61, stops[10], "해왕성 13-1");
@@ -18,8 +18,9 @@ namespace SpaceJunkCleaner.Tests
             Assert.AreEqual(76, stops[13], "태양권 경계 16-1");
             Assert.AreEqual(81, stops[14], "오르트 구름 17-1");
             Assert.AreEqual(86, stops[15], "떠돌이 행성 18-1");
-            Assert.AreEqual(CleanupJourney.FinalStage + 1, stops[16]);
-            Assert.AreEqual(CleanupJourney.FinalStage + 51, stops[17]);
+            Assert.AreEqual(91, stops[16], "프록시마 19-1");
+            Assert.AreEqual(CleanupJourney.FinalStage + 1, stops[17]);
+            Assert.AreEqual(CleanupJourney.FinalStage + 51, stops[18]);
             Assert.AreEqual("지구 주변", CleanupQa.DestinationName(1));
             Assert.AreEqual("달", CleanupQa.DestinationName(16));
             Assert.AreEqual("해왕성", CleanupQa.DestinationName(61));

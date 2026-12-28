@@ -18,7 +18,8 @@ namespace SpaceJunkCleaner
         // 12-27 카이퍼대 너머. 태양권 경계(공명), 오르트 구름(얼음 껍질).
         Resonance = 13, IceShell = 14,
         // 12-27 태양계 밖. 떠돌이 행성(어둠).
-        Darkness = 15
+        // 12-28 프록시마(폭발).
+        Darkness = 15, Flare = 16
     }
 
     /// <summary>
@@ -107,6 +108,15 @@ namespace SpaceJunkCleaner
         public const int DuskLamps = 3;
         public const double LampHealth = 1d;
         public const double DarkDamage = 0.3d;
+        /// <summary>폭발(프록시마, 12-28 임시 값): 8초에 처음, 10초마다 폭발한다(1초 예고). 폭발마다 열이 1단계 오르고(최대 5) 한 단계마다
+        /// 보스가 받는 피해가 10% 줄어든다(방열판으로 덜 준다). 폭발 직후 3초는 열과 상관없이 피해 1.5배. 냉각 빔으로 10번 맞히면 열이 1단계 내려간다.</summary>
+        public const float FlareFirst = 8f;
+        public const float FlarePeriod = 10f;
+        public const float FlareRest = 3f;
+        public const double FlareRestDamage = 1.5d;
+        public const int MaxHeat = 5;
+        public const double HeatDamageCut = 0.1d;
+        public const int CoolHitsPerHeat = 10;
 
         private static readonly Dictionary<BossKind, int> firstChapters = new();
 
@@ -158,6 +168,7 @@ namespace SpaceJunkCleaner
             BossKind.Resonance => "차례인 무기가 강해져요",
             BossKind.IceShell => "껍질부터 벗겨요",
             BossKind.Darkness => "등불을 부숴 밝혀요",
+            BossKind.Flare => "터진 직후를 노려요",
             _ => "파편 주의"
         };
 
@@ -177,6 +188,7 @@ namespace SpaceJunkCleaner
             BossKind.Resonance => $"공명: {ResonancePeriod:0}초마다 무기 하나씩 차례로 강해지고 나머지는 약해져요. 고르게 키운 조합이 유리해요",
             BossKind.IceShell => "얼음 껍질: 세게 때려도 한 번에 한 겹만 벗겨져요. 자주 맞히는 무기가 유리해요",
             BossKind.Darkness => "어둠: 어두울 때는 피해가 줄어요. 등불을 모두 부수면 밝아져요. 여러 곳을 치는 무기가 유리해요",
+            BossKind.Flare => "폭발: 터질 때마다 단단해져요. 터진 직후 3초가 기회예요. 냉각 빔으로 식힐 수 있어요",
             _ => null
         };
 
@@ -196,7 +208,7 @@ namespace SpaceJunkCleaner
             BossKind.Cargo => 0.85d,
             BossKind.Barrier or BossKind.Reflect or BossKind.Rampage => 0.9d,
             BossKind.TimeBomb or BossKind.Gravity or BossKind.Sway => 0.9d,
-            BossKind.Split or BossKind.Charge or BossKind.Freeze or BossKind.Twin or BossKind.Resonance or BossKind.IceShell or BossKind.Darkness => 0.9d,
+            BossKind.Split or BossKind.Charge or BossKind.Freeze or BossKind.Twin or BossKind.Resonance or BossKind.IceShell or BossKind.Darkness or BossKind.Flare => 0.9d,
             _ => 1d
         };
 

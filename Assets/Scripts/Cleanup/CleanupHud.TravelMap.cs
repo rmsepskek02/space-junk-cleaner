@@ -26,7 +26,7 @@ namespace SpaceJunkCleaner
         public bool CanShowTravelMap => CanShowUpdateNotice && !IsOfflineRewardDelivering && !IsTravelMapOpen && !IsChallengeOpen && !IsShopOpen && !IsOddsOpen;
 
         /// <summary>beyond는 stops 뒤쪽에서 태양계 밖에 있는 목적지 수. 있으면 "태양계 밖"과 "태양계" 두 쪽으로 나누고 앞쪽을 먼저 보인다.</summary>
-        public void ShowTravelMap(IReadOnlyList<string> stops, string next, int beyond = 0)
+        public void ShowTravelMap(IReadOnlyList<string> stops, string next, string note, int beyond = 0)
         {
             if (travelMap)
                 Object.Destroy(travelMap);
@@ -77,8 +77,7 @@ namespace SpaceJunkCleaner
             }
 
             float noteTop = -top - rows * MapRowHeight - 6f;
-            string wait = beyond > 0 ? "다음 답장을 기다리는 동안 집을 돌봐요." : "그동안 태양계 순찰로 청소를 이어가요.";
-            AddLabel(panel, $"다음 목적지 {next} 준비 중이에요.\n{wait}", 15, Muted,
+            AddLabel(panel, note, 15, Muted,
                 TextAlignmentOptions.Center, 1f, noteTop - 44f, noteTop);
 
             (Button close, _) = AddButton(panel, "Close travel map", Mint, CloseTravelMap);

@@ -163,6 +163,8 @@ namespace SpaceJunkCleaner
             Place(18, "Debris_AlienMetal_02", "겹친 비늘판", "두드리면 한 장씩 다른 소리가 나요.");
             Place(18, "Debris_RogueRing_01", "노래하는 고리", "가까이 가면 낮은 콧노래가 들려요.");
             Place(18, "Debris_RogueLantern_01", "점 셋 등불", "오르트 구름의 표지등과 똑같은 매듭이 있어요.");
+            Place(19, "Debris_ProximaMirror_01", "별빛 거울", "별의 폭발을 모아 편지처럼 쏘아 보냈대요.");
+            Place(19, "Debris_ProximaShield_01", "그을린 방패판", "별 바로 앞에서 거울을 지키던 판이에요.");
 
             string[] bossTexts =
             {
@@ -173,7 +175,8 @@ namespace SpaceJunkCleaner
                 "태양계 끝자락의 불을 지키던 코어예요.", "얼음을 뚫다가 얼음이 되어 버렸어요.", "하나가 멈추면 다른 하나가 다시 깨워 줘요.",
                 "대답이 올 때까지 음을 바꿔 가며 불렀어요.",
                 "이제 막 좋은 꿈을 꾸던 참이었대요.",
-                "별이 사라진 뒤에도 자리를 떠나지 않았어요."
+                "별이 사라진 뒤에도 자리를 떠나지 않았어요.",
+                "답장을 부치느라 한 번도 쉬지 못했대요."
             };
             for (int chapter = 1; chapter <= CleanupJourney.FinalChapter; chapter++)
             {

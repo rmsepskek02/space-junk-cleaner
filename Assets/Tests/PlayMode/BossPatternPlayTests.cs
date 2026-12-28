@@ -368,6 +368,32 @@ namespace SpaceJunkCleaner.Tests
         }
 
         [UnityTest]
+        public IEnumerator ProximaReplierHeatsWithEveryFlare()
+        {
+            yield return Start(95, 12, 4f);
+            var prototype = Object.FindFirstObjectByType<CleanupPrototype>();
+            var hud = Field<CleanupHud>(prototype, "hud");
+            yield return WaitBossTime(prototype, 0.1f);
+            StringAssert.StartsWith("폭발:", hud.ExplainText);
+            var grid = Field<CleanupGrid>(prototype, "grid");
+            var fight = Field<CleanupBossFight>(prototype, "bossFight");
+            var heat = GameObject.Find("Boss heat").GetComponent<SpriteRenderer>();
+            Assert.IsFalse(heat.enabled);
+            string Note() => GameObject.Find("Boss bar").GetComponentInChildren<TMPro.TextMeshProUGUI>().text;
+            yield return WaitBossTime(prototype, 8.1f);
+            Assert.IsTrue(grid.HasBoss, "폭발 전에 보스가 끝났다(공격력 조정 필요).");
+            Assert.AreEqual(1, fight.Heat);
+            Assert.AreEqual(1.5d, grid.BossDamageScale, 1e-9);
+            StringAssert.Contains("지금 약해요", Note());
+            yield return WaitBossTime(prototype, 11.3f);
+            Assert.IsTrue(grid.HasBoss, "폭발 전에 보스가 끝났다(공격력 조정 필요).");
+            Assert.AreEqual(0.9d, grid.BossDamageScale, 1e-9);
+            StringAssert.Contains("열 1단계", Note());
+            Assert.IsTrue(heat.enabled);
+            Assert.AreEqual(0.2f, heat.color.a, 0.02f);
+        }
+
+        [UnityTest]
         public IEnumerator RogueLighthouseDarkensUntilLampsBreak()
         {
             yield return Start(90, 6, 4f);

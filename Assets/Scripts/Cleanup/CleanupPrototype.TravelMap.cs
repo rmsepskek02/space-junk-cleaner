@@ -52,7 +52,7 @@ namespace SpaceJunkCleaner
                 (celebration && celebration.IsShowing) || !hud.CanShowTravelMap)
                 return;
             travelMapPending = false;
-            hud.ShowTravelMap(CleanupJourney.Stops(), CleanupJourney.NextDestination, CleanupJourney.StopsBeyond);
+            hud.ShowTravelMap(CleanupJourney.Stops(), CleanupJourney.NextDestination, CleanupJourney.NextNote, CleanupJourney.StopsBeyond);
         }
     }
 }

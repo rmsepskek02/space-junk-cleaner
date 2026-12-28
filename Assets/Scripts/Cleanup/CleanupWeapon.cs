@@ -362,6 +362,8 @@ namespace SpaceJunkCleaner
                     // 가장 튼튼한 잔해를 맞히고 얼린다. 얼린 잔해는 다음 공격 한 번을 더 아프게 받는다(CleanupGrid.Chill).
                     // Lv.9는 상하좌우, 특성 연구 5단계는 주변 8칸도 얼린다(피해는 없음).
                     double bonus = ChillBonus(tier);
+                    if (grid.IsBoss(first))
+                        grid.NoteBossCooled();
                     Hit(grid, run, removed, weapon, origin, first, damage, onHit, onCleared);
                     grid.Chill(first, bonus);
                     if (tier >= 3)

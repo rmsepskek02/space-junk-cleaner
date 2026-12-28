@@ -25,7 +25,7 @@ namespace SpaceJunkCleaner
         CryoMastery = 45, BoomerangMastery = 46, StormMastery = 47,
         CryoTrait = 48, BoomerangTrait = 49, StormTrait = 50,
         // 12-27 카이퍼대 너머 보스 약점.
-        Tuner = 51, IceBreaker = 52, NightScope = 53
+        Tuner = 51, IceBreaker = 52, NightScope = 53, HeatSink = 54
     }
 
     /// <summary>
@@ -35,7 +35,7 @@ namespace SpaceJunkCleaner
     /// </summary>
     internal sealed class CleanupResearch
     {
-        public const int Count = 54;
+        public const int Count = 55;
         /// <summary>무기 특화 연구가 시작하는 번호(보조 무기 번호를 더한다). 10번 무기부터는 저장 순서를 지키려고 뒤에 붙인 번호를 쓴다.</summary>
         public const int MasteryOffset = 9;
         /// <summary>무기 고유 특성 연구가 시작하는 번호(보조 무기 번호를 더한다).</summary>
@@ -46,7 +46,7 @@ namespace SpaceJunkCleaner
         /// <summary>특성 연구 단계별 가격(12-15 임시 값, 밸런싱에서 정한다). 단계 수 = 레벨 상한(4·5단계).</summary>
         private static readonly int[] TraitCosts = { 40, 120 };
         /// <summary>워프 좌표 단계별 가격(12-15 임시 값, 14챕터부터는 카이퍼대 임시 값). 단계 수 = 레벨 상한(마지막 여행 챕터 출발).</summary>
-        private static readonly int[] WarpCosts = { 20, 40, 70, 110, 160, 230, 320, 440, 600, 800, 1050, 1350, 1700, 2100, 2600, 3200, 3900 };
+        private static readonly int[] WarpCosts = { 20, 40, 70, 110, 160, 230, 320, 440, 600, 800, 1050, 1350, 1700, 2100, 2600, 3200, 3900, 4700 };
         /// <summary>좌표 기록 장치 단계별 가격(12-15 임시 값). 뒤 단계일수록 비싸다.</summary>
         private static readonly int[] WarpRecordCosts = { 30, 60, 100, 150, 220, 300, 400, 550, 750, 1000 };
         /// <summary>좌표 기록 장치 한 단계마다 돌려받는 비율.</summary>
@@ -94,7 +94,7 @@ namespace SpaceJunkCleaner
             ResearchKind.BossTime, ResearchKind.ShieldBreak, ResearchKind.DroneJam, ResearchKind.FragmentGuard,
             ResearchKind.BarrierBreak, ResearchKind.ReflectAbsorb, ResearchKind.Coolant, ResearchKind.FuseDelay,
             ResearchKind.GravityAnchor, ResearchKind.TrackingAim, ResearchKind.SplitSuppress, ResearchKind.CoreJam,
-            ResearchKind.Deicer, ResearchKind.TwinCut, ResearchKind.Tuner, ResearchKind.IceBreaker, ResearchKind.NightScope,
+            ResearchKind.Deicer, ResearchKind.TwinCut, ResearchKind.Tuner, ResearchKind.IceBreaker, ResearchKind.NightScope, ResearchKind.HeatSink,
             ResearchKind.AutoUpgrade, ResearchKind.LongSettle, ResearchKind.Thruster
         };
 
@@ -115,7 +115,7 @@ namespace SpaceJunkCleaner
             (weapon >= LateWeapons ? LateTraitOffset : TraitOffset));
         /// <summary>목적지 보스 전용 패턴의 약점 연구인가(12-15).</summary>
         public static bool IsPatternWeakness(ResearchKind kind) => kind is >= ResearchKind.BarrierBreak and <= ResearchKind.TwinCut
-            or ResearchKind.Tuner or ResearchKind.IceBreaker or ResearchKind.NightScope;
+            or ResearchKind.Tuner or ResearchKind.IceBreaker or ResearchKind.NightScope or ResearchKind.HeatSink;
         /// <summary>약점 연구가 대응하는 패턴(새 패턴 순서와 같다).</summary>
         public static BossKind WeaknessPattern(ResearchKind kind) => kind >= ResearchKind.Tuner
             ? (BossKind)((int)kind - (int)ResearchKind.Tuner + (int)BossKind.Resonance)
@@ -159,6 +159,7 @@ namespace SpaceJunkCleaner
             ResearchKind.Tuner => "공명 조율기",
             ResearchKind.IceBreaker => "쇄빙 탄두",
             ResearchKind.NightScope => "야간 투시경",
+            ResearchKind.HeatSink => "방열판",
             _ => "자동 강화 장치"
         };
 
@@ -276,6 +277,8 @@ namespace SpaceJunkCleaner
         public int ShellReduction => 4 * levels[(int)ResearchKind.IceBreaker];
         /// <summary>어두운 동안 보스가 받는 피해 배율. 야간 투시경 한 레벨마다 +15%p.</summary>
         public double DarkDamageScale => CleanupBoss.DarkDamage + 0.15d * levels[(int)ResearchKind.NightScope];
+        /// <summary>열 한 단계마다 줄어드는 보스 피해. 방열판 한 레벨마다 -3%p.</summary>
+        public double HeatDamageCut => CleanupBoss.HeatDamageCut - 0.03d * levels[(int)ResearchKind.HeatSink];
         /// <summary>어둠 보스의 등불 체력 배율. 야간 투시경 한 레벨마다 -25%p.</summary>
         public double LampHealthScale => 1d - 0.25d * levels[(int)ResearchKind.NightScope];
 
@@ -361,6 +364,8 @@ namespace SpaceJunkCleaner
                 ResearchKind.NightScope => maxed
                     ? $"어두울 때 피해 {DarkDamageScale * 100d:0}%, 등불 체력 {LampHealthScale * 100d:0}%(최대)"
                     : $"어두울 때 피해 {DarkDamageScale * 100d:0} → {DarkDamageScale * 100d + 15d:0}%, 등불 체력 {LampHealthScale * 100d:0} → {LampHealthScale * 100d - 25d:0}%",
+                ResearchKind.HeatSink => maxed ? $"열 한 단계마다 줄어드는 피해 {HeatDamageCut * 100d:0}%(최대)"
+                    : $"열 한 단계마다 줄어드는 피해 {HeatDamageCut * 100d:0} → {HeatDamageCut * 100d - 3d:0}%",
                 ResearchKind.LongSettle => maxed ? $"오프라인 정산 최대 {Duration(OfflineCapSeconds)}(최대)" :
                     $"오프라인 정산 최대 {Duration(OfflineCapSeconds)} → {Duration(OfflineCapSeconds + SettlePerLevel)}",
                 _ => maxed ? "가장 싼 강화부터 자동 구매" : "가장 싼 강화부터 자동 구매(켜기/끄기)"

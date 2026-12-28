@@ -13,6 +13,9 @@ namespace SpaceJunkCleaner
         // 이 챕터에 처음 닿을 때 한 번 보이는 장면(12-27, 태양계 밖). 없으면 비워 둔다.
         [SerializeField] private string arrivalText;
         [SerializeField] private Sprite arrivalArt;
+        [SerializeField] private Color arrivalTint = Color.white;
+        // 별빛을 받아 멈추는 도착(프록시마): 돛이 점점 부푼다.
+        [SerializeField] private bool arrivalBrake;
         [SerializeField] private ChapterStage[] stages;
 
         private static CleanupChapter[] catalog;
@@ -20,6 +23,8 @@ namespace SpaceJunkCleaner
         public string DisplayName => displayName;
         public string ArrivalText => arrivalText;
         public Sprite ArrivalArt => arrivalArt;
+        public Color ArrivalTint => arrivalTint;
+        public bool ArrivalBrake => arrivalBrake;
         public ChapterStage StageAt(int sub) =>
             stages != null && sub > 0 && sub <= stages.Length ? stages[sub - 1] : null;
 

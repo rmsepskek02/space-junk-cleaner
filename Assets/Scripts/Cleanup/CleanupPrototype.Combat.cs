@@ -177,6 +177,8 @@ namespace SpaceJunkCleaner
                     hud.ShowStrip("불이 켜졌어요! 지금 때려요", mint);
                     CleanupAudio.Play(Sfx.ShieldDown);
                 }
+                if (bossFight.CoolHit(grid))
+                    CleanupAudio.Play(Sfx.ShieldDown, 0.6f);
                 if (bossFight.TrySplit(grid))
                     ShowSplit();
             }

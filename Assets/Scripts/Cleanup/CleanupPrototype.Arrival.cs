@@ -13,6 +13,7 @@ namespace SpaceJunkCleaner
         private int arrivalPending;
         private float arrivalAge = -1f;
         private SpriteRenderer arrivalView;
+        private CleanupChapter arrivalChapter;
 
         /// <summary>도착 장면이 나오거나 기다리는 중. 그동안 다른 알림 띠는 기다린다.</summary>
         private bool ArrivalShowing => arrivalAge >= 0f || arrivalPending > 0;
@@ -39,9 +40,12 @@ namespace SpaceJunkCleaner
                 float open = Mathf.Clamp01(Mathf.Min(arrivalAge, ArrivalSeconds - arrivalAge) / ArrivalFold);
                 float eased = 1f - (1f - open) * (1f - open);
                 arrivalView.transform.position = robot.position + Vector3.up * (0.12f + 0.05f * Mathf.Sin(arrivalAge * 3f));
-                arrivalView.transform.localScale = new Vector3(eased, 0.5f + 0.5f * eased, 1f) * 0.9f;
+                arrivalView.transform.localScale = new Vector3(eased, 0.5f + 0.5f * eased, 1f) *
+                    (arrivalChapter.ArrivalBrake ? Mathf.Lerp(0.8f, 1.15f, Mathf.SmoothStep(0f, 1f, arrivalAge / 1.6f)) : 0.9f);
                 arrivalView.transform.rotation = Quaternion.Euler(0f, 0f, 4f * Mathf.Sin(arrivalAge * 2.2f));
-                arrivalView.color = new Color(1f, 1f, 1f, eased);
+                Color sail = arrivalChapter.ArrivalTint;
+                sail.a = eased;
+                arrivalView.color = sail;
                 return;
             }
             if (arrivalPending == 0 || SplashShowing || pendingSummary != null || settling != null || challenge != null || travelMapPending ||
@@ -52,7 +56,7 @@ namespace SpaceJunkCleaner
             // 이미 그곳을 떠났으면(귀환·순찰) 보여 주지 않는다.
             if (run.Info.Chapter != chapter)
                 return;
-            CleanupChapter data = CleanupChapter.Find(chapter, CleanupChapter.LatestLayout(chapter));
+            CleanupChapter data = arrivalChapter = CleanupChapter.Find(chapter, CleanupChapter.LatestLayout(chapter));
             if (!arrivalView)
             {
                 arrivalView = new GameObject("Arrival").AddComponent<SpriteRenderer>();

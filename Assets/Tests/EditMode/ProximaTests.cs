@@ -20,10 +20,10 @@ namespace SpaceJunkCleaner.Tests
             return (grid, new CleanupBossFight(run.Info, run.Research, grid, challenge), run);
         }
 
-        [TestCase(0, 0.1d)]
-        [TestCase(1, 0.07d)]
-        [TestCase(2, 0.04d)]
-        public void EachFlareHeatsTheBossUpToFiveSteps(int sink, double cut)
+        [TestCase(0, 0.1d, 3d)]
+        [TestCase(1, 0.07d, 3.5d)]
+        [TestCase(2, 0.04d, 4d)]
+        public void EachFlareHeatsTheBossUpToFiveSteps(int sink, double cut, double rest)
         {
             (CleanupGrid grid, CleanupBossFight fight, _) = Open(sink);
             Assert.AreEqual(1d, fight.DamageScale(7.9d), 1e-9);
@@ -39,8 +39,8 @@ namespace SpaceJunkCleaner.Tests
                 int heat = Mathf.Min(5, i + 1);
                 Assert.AreEqual(heat, fight.Heat);
                 Assert.AreEqual(1.5d, fight.DamageScale(at), 1e-9);
-                Assert.AreEqual(1.5d, fight.DamageScale(at + 2.99d), 1e-9, "직후 3초는 열과 상관없다.");
-                Assert.AreEqual(1d - heat * cut, fight.DamageScale(at + 3d), 1e-9);
+                Assert.AreEqual(1.5d, fight.DamageScale(at + rest - 0.01d), 1e-9, "직후 기회 시간은 열과 상관없다.");
+                Assert.AreEqual(1d - heat * cut, fight.DamageScale(at + rest), 1e-9);
             }
         }
 
@@ -134,7 +134,7 @@ namespace SpaceJunkCleaner.Tests
             CleanupRun run = TestRuns.Run(Boss);
             Assert.IsTrue(run.ResearchUnlocked(ResearchKind.HeatSink));
             Assert.AreEqual(BossKind.Flare, CleanupResearch.WeaknessPattern(ResearchKind.HeatSink));
-            Assert.AreEqual("열 한 단계마다 줄어드는 피해 10 → 7%", new CleanupResearch().EffectText(ResearchKind.HeatSink));
+            Assert.AreEqual("열마다 피해 감소 10 → 7%, 폭발 뒤 기회 3 → 3.5초", new CleanupResearch().EffectText(ResearchKind.HeatSink));
             StringAssert.StartsWith("폭발:", run.MeetBossPatterns());
             Assert.IsTrue(CleanupChallenge.Fits(ChallengeRule.LaserOff, 19));
             Assert.IsTrue(CleanupChallenge.Fits(ChallengeRule.HalfTime, 19));

@@ -279,6 +279,8 @@ namespace SpaceJunkCleaner
         public double DarkDamageScale => CleanupBoss.DarkDamage + 0.15d * levels[(int)ResearchKind.NightScope];
         /// <summary>열 한 단계마다 줄어드는 보스 피해. 방열판 한 레벨마다 -3%p.</summary>
         public double HeatDamageCut => CleanupBoss.HeatDamageCut - 0.03d * levels[(int)ResearchKind.HeatSink];
+        /// <summary>폭발 직후 힘이 빠지는 시간에 더하는 초. 방열판 한 레벨마다 +0.5초(12-28).</summary>
+        public double FlareRestBonus => 0.5d * levels[(int)ResearchKind.HeatSink];
         /// <summary>어둠 보스의 등불 체력 배율. 야간 투시경 한 레벨마다 -25%p.</summary>
         public double LampHealthScale => 1d - 0.25d * levels[(int)ResearchKind.NightScope];
 
@@ -364,8 +366,8 @@ namespace SpaceJunkCleaner
                 ResearchKind.NightScope => maxed
                     ? $"어두울 때 피해 {DarkDamageScale * 100d:0}%, 등불 체력 {LampHealthScale * 100d:0}%(최대)"
                     : $"어두울 때 피해 {DarkDamageScale * 100d:0} → {DarkDamageScale * 100d + 15d:0}%, 등불 체력 {LampHealthScale * 100d:0} → {LampHealthScale * 100d - 25d:0}%",
-                ResearchKind.HeatSink => maxed ? $"열 한 단계마다 줄어드는 피해 {HeatDamageCut * 100d:0}%(최대)"
-                    : $"열 한 단계마다 줄어드는 피해 {HeatDamageCut * 100d:0} → {HeatDamageCut * 100d - 3d:0}%",
+                ResearchKind.HeatSink => maxed ? $"열마다 피해 감소 {HeatDamageCut * 100d:0}%, 폭발 뒤 기회 {CleanupBoss.FlareRest + FlareRestBonus:0.#}초(최대)"
+                    : $"열마다 피해 감소 {HeatDamageCut * 100d:0} → {HeatDamageCut * 100d - 3d:0}%, 폭발 뒤 기회 {CleanupBoss.FlareRest + FlareRestBonus:0.#} → {CleanupBoss.FlareRest + FlareRestBonus + 0.5d:0.#}초",
                 ResearchKind.LongSettle => maxed ? $"오프라인 정산 최대 {Duration(OfflineCapSeconds)}(최대)" :
                     $"오프라인 정산 최대 {Duration(OfflineCapSeconds)} → {Duration(OfflineCapSeconds + SettlePerLevel)}",
                 _ => maxed ? "가장 싼 강화부터 자동 구매" : "가장 싼 강화부터 자동 구매(켜기/끄기)"

@@ -203,7 +203,7 @@ namespace SpaceJunkCleaner
                 bossView.Flare();
                 CleanupAudio.Play(Sfx.BossWarning, 0.7f);
                 if (!hud.QuietStrips)
-                    hud.ShowStrip($"폭발! 지금 {CleanupBoss.FlareRest:0}초가 기회예요", LampColor);
+                    hud.ShowStrip($"폭발! 지금 {bossFight.FlareRestSeconds:0.#}초가 기회예요", LampColor);
             }
             // 어둠도 단독 패턴이라 Added는 등불뿐이다.
             if (changes.Darkened)

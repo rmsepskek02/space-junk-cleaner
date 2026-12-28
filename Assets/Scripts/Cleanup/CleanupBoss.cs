@@ -109,7 +109,7 @@ namespace SpaceJunkCleaner
         public const double LampHealth = 1d;
         public const double DarkDamage = 0.3d;
         /// <summary>폭발(프록시마, 12-28 임시 값): 8초에 처음, 10초마다 폭발한다(1초 예고). 폭발마다 열이 1단계 오르고(최대 5) 한 단계마다
-        /// 보스가 받는 피해가 10% 줄어든다(방열판으로 덜 준다). 폭발 직후 3초는 열과 상관없이 피해 1.5배. 냉각 빔으로 10번 맞히면 열이 1단계 내려간다.</summary>
+        /// 보스가 받는 피해가 10% 줄어든다(방열판으로 덜 준다). 폭발 직후 3초(방열판으로 늘어난다)는 열과 상관없이 피해 1.5배. 냉각 빔으로 10번 맞히면 열이 1단계 내려간다.</summary>
         public const float FlareFirst = 8f;
         public const float FlarePeriod = 10f;
         public const float FlareRest = 3f;
@@ -188,7 +188,7 @@ namespace SpaceJunkCleaner
             BossKind.Resonance => $"공명: {ResonancePeriod:0}초마다 무기 하나씩 차례로 강해지고 나머지는 약해져요. 고르게 키운 조합이 유리해요",
             BossKind.IceShell => "얼음 껍질: 세게 때려도 한 번에 한 겹만 벗겨져요. 자주 맞히는 무기가 유리해요",
             BossKind.Darkness => "어둠: 어두울 때는 피해가 줄어요. 등불을 모두 부수면 밝아져요. 여러 곳을 치는 무기가 유리해요",
-            BossKind.Flare => "폭발: 터질 때마다 단단해져요. 터진 직후 3초가 기회예요. 냉각 빔으로 식힐 수 있어요",
+            BossKind.Flare => "폭발: 터질 때마다 단단해져요. 터진 직후가 기회예요. 냉각 빔으로 식힐 수 있어요",
             _ => null
         };
 

@@ -236,8 +236,11 @@ namespace SpaceJunkCleaner
         /// <summary>보스의 열 단계(0~5). 폭발마다 오르고 냉각 빔으로 내려간다.</summary>
         public int Heat { get; private set; }
 
+        /// <summary>폭발 직후 힘이 빠지는 시간(방열판으로 늘어난다).</summary>
+        public double FlareRestSeconds => CleanupBoss.FlareRest + research.FlareRestBonus;
+
         /// <summary>방금 폭발해 힘이 빠진 동안인가. 열과 상관없이 피해가 1.5배로 들어간다.</summary>
-        public bool FlareResting(double t) => t >= flaredAt && t < flaredAt + CleanupBoss.FlareRest;
+        public bool FlareResting(double t) => t >= flaredAt && t < flaredAt + FlareRestSeconds;
 
         /// <summary>폭발 예고가 찬 비율(0~1). 폭발 1초 전부터 차오른다.</summary>
         public double FlareWarning(double t) =>

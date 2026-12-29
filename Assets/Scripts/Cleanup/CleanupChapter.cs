@@ -59,7 +59,7 @@ namespace SpaceJunkCleaner
     }
 
     /// <summary>도착 장면의 움직임. Brake는 돛이 부풀며 멈추고(프록시마), Glide는 낮과 밤의 경계를 미끄러지며(프록시마 b), TwinSuns는 양옆에서 두 해의 빛이 번갈아 비친다(알파 센타우리).</summary>
-    internal enum ArrivalMotion { Open = 0, Brake = 1, Glide = 2, TwinSuns = 3 }
+    internal enum ArrivalMotion { Open = 0, Brake = 1, Glide = 2, TwinSuns = 3, Shades = 4 }
 
     [Serializable]
     internal sealed class ChapterStage

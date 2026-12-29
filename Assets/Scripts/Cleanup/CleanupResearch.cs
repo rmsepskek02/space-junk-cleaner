@@ -25,7 +25,7 @@ namespace SpaceJunkCleaner
         CryoMastery = 45, BoomerangMastery = 46, StormMastery = 47,
         CryoTrait = 48, BoomerangTrait = 49, StormTrait = 50,
         // 12-27 카이퍼대 너머 보스 약점.
-        Tuner = 51, IceBreaker = 52, NightScope = 53, HeatSink = 54, DawnCompass = 55, Teamwork = 56, MasterKey = 57, Pinwheel = 58
+        Tuner = 51, IceBreaker = 52, NightScope = 53, HeatSink = 54, DawnCompass = 55, Teamwork = 56, MasterKey = 57, Pinwheel = 58, Sunglasses = 59
     }
 
     /// <summary>
@@ -35,7 +35,7 @@ namespace SpaceJunkCleaner
     /// </summary>
     internal sealed class CleanupResearch
     {
-        public const int Count = 59;
+        public const int Count = 60;
         /// <summary>무기 특화 연구가 시작하는 번호(보조 무기 번호를 더한다). 10번 무기부터는 저장 순서를 지키려고 뒤에 붙인 번호를 쓴다.</summary>
         public const int MasteryOffset = 9;
         /// <summary>무기 고유 특성 연구가 시작하는 번호(보조 무기 번호를 더한다).</summary>
@@ -46,7 +46,7 @@ namespace SpaceJunkCleaner
         /// <summary>특성 연구 단계별 가격(12-15 임시 값, 밸런싱에서 정한다). 단계 수 = 레벨 상한(4·5단계).</summary>
         private static readonly int[] TraitCosts = { 40, 120 };
         /// <summary>워프 좌표 단계별 가격(12-15 임시 값, 14챕터부터는 카이퍼대 임시 값). 단계 수 = 레벨 상한(마지막 여행 챕터 출발).</summary>
-        private static readonly int[] WarpCosts = { 20, 40, 70, 110, 160, 230, 320, 440, 600, 800, 1050, 1350, 1700, 2100, 2600, 3200, 3900, 4700, 5700, 6900, 8300, 10000 };
+        private static readonly int[] WarpCosts = { 20, 40, 70, 110, 160, 230, 320, 440, 600, 800, 1050, 1350, 1700, 2100, 2600, 3200, 3900, 4700, 5700, 6900, 8300, 10000, 12000 };
         /// <summary>좌표 기록 장치 단계별 가격(12-15 임시 값). 뒤 단계일수록 비싸다.</summary>
         private static readonly int[] WarpRecordCosts = { 30, 60, 100, 150, 220, 300, 400, 550, 750, 1000 };
         /// <summary>좌표 기록 장치 한 단계마다 돌려받는 비율.</summary>
@@ -94,7 +94,7 @@ namespace SpaceJunkCleaner
             ResearchKind.BossTime, ResearchKind.ShieldBreak, ResearchKind.DroneJam, ResearchKind.FragmentGuard,
             ResearchKind.BarrierBreak, ResearchKind.ReflectAbsorb, ResearchKind.Coolant, ResearchKind.FuseDelay,
             ResearchKind.GravityAnchor, ResearchKind.TrackingAim, ResearchKind.SplitSuppress, ResearchKind.CoreJam,
-            ResearchKind.Deicer, ResearchKind.TwinCut, ResearchKind.Tuner, ResearchKind.IceBreaker, ResearchKind.NightScope, ResearchKind.HeatSink, ResearchKind.DawnCompass, ResearchKind.Teamwork, ResearchKind.MasterKey, ResearchKind.Pinwheel,
+            ResearchKind.Deicer, ResearchKind.TwinCut, ResearchKind.Tuner, ResearchKind.IceBreaker, ResearchKind.NightScope, ResearchKind.HeatSink, ResearchKind.DawnCompass, ResearchKind.Teamwork, ResearchKind.MasterKey, ResearchKind.Pinwheel, ResearchKind.Sunglasses,
             ResearchKind.AutoUpgrade, ResearchKind.LongSettle, ResearchKind.Thruster
         };
 
@@ -115,7 +115,7 @@ namespace SpaceJunkCleaner
             (weapon >= LateWeapons ? LateTraitOffset : TraitOffset));
         /// <summary>목적지 보스 전용 패턴의 약점 연구인가(12-15).</summary>
         public static bool IsPatternWeakness(ResearchKind kind) => kind is >= ResearchKind.BarrierBreak and <= ResearchKind.TwinCut
-            or ResearchKind.Tuner or ResearchKind.IceBreaker or ResearchKind.NightScope or ResearchKind.HeatSink or ResearchKind.DawnCompass or ResearchKind.Teamwork or ResearchKind.MasterKey or ResearchKind.Pinwheel;
+            or ResearchKind.Tuner or ResearchKind.IceBreaker or ResearchKind.NightScope or ResearchKind.HeatSink or ResearchKind.DawnCompass or ResearchKind.Teamwork or ResearchKind.MasterKey or ResearchKind.Pinwheel or ResearchKind.Sunglasses;
         /// <summary>약점 연구가 대응하는 패턴(새 패턴 순서와 같다).</summary>
         public static BossKind WeaknessPattern(ResearchKind kind) => kind >= ResearchKind.Tuner
             ? (BossKind)((int)kind - (int)ResearchKind.Tuner + (int)BossKind.Resonance)
@@ -164,6 +164,7 @@ namespace SpaceJunkCleaner
             ResearchKind.Teamwork => "손발 맞추기",
             ResearchKind.MasterKey => "만능 열쇠",
             ResearchKind.Pinwheel => "바람개비",
+            ResearchKind.Sunglasses => "색안경",
             _ => "자동 강화 장치"
         };
 
@@ -291,6 +292,8 @@ namespace SpaceJunkCleaner
         public double DoorCut => CleanupBoss.DoorCut * (1d - 0.3d * levels[(int)ResearchKind.MasterKey]);
         /// <summary>구름에 막힌 무기가 보스에게 주는 피해. 바람개비 한 레벨마다 +15%포인트(12-29).</summary>
         public double CloudedScale => CleanupBoss.CloudDamage + 0.15d * levels[(int)ResearchKind.Pinwheel];
+        /// <summary>눈부심에서 물러나는 거리(칸). 색안경 한 레벨마다 한 칸 덜 물러난다(12-29).</summary>
+        public int GlareRetreat => CleanupBoss.GlareRetreat - levels[(int)ResearchKind.Sunglasses];
         /// <summary>열 한 단계마다 줄어드는 보스 피해. 방열판 한 레벨마다 -3%p.</summary>
         public double HeatDamageCut => CleanupBoss.HeatDamageCut - 0.03d * levels[(int)ResearchKind.HeatSink];
         /// <summary>폭발 직후 힘이 빠지는 시간에 더하는 초. 방열판 한 레벨마다 +0.5초(12-28).</summary>
@@ -389,6 +392,8 @@ namespace SpaceJunkCleaner
                 ResearchKind.MasterKey => maxed ? $"문이 막는 피해 {DoorCut * 100d:0.##}%(최대)"
                     : $"문이 막는 피해 {DoorCut * 100d:0.##} → {(DoorCut - CleanupBoss.DoorCut * 0.3d) * 100d:0.##}%",
                 ResearchKind.Pinwheel => Step("구름에 막힌 무기 피해", CloudedScale, 0.15d, maxed),
+                ResearchKind.Sunglasses => maxed ? $"눈부실 때 물러나는 거리 {GlareRetreat}칸(최대)"
+                    : $"눈부실 때 물러나는 거리 {GlareRetreat} → {GlareRetreat - 1}칸",
                 ResearchKind.LongSettle => maxed ? $"오프라인 정산 최대 {Duration(OfflineCapSeconds)}(최대)" :
                     $"오프라인 정산 최대 {Duration(OfflineCapSeconds)} → {Duration(OfflineCapSeconds + SettlePerLevel)}",
                 _ => maxed ? "가장 싼 강화부터 자동 구매" : "가장 싼 강화부터 자동 구매(켜기/끄기)"

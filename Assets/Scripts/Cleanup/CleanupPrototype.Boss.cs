@@ -354,6 +354,21 @@ namespace SpaceJunkCleaner
             hud.SetBossNote(slot < 0 ? null : $"구름 · {CleanupCombat.Name(weapon)} {(scale == 0.5d ? "절반" : $"{scale * 100d:0}%")}", CloudColor);
         }
 
+        // 눈부심(시리우스): 예고 1초에는 가운데 빛과 테두리만 노랗고, 빛나는 동안 꽃잎이 금빛이 된다. 화면 전체는 번쩍이지 않는다.
+        private void UpdateGlareView()
+        {
+            if (!bossView || bossFight == null || !bossFight.Has(BossKind.Glare))
+                return;
+            bool alive = grid.HasBoss && bossEngaged;
+            bool on = alive && bossFight.Glaring(bossTime);
+            bossView.SetGlare(Battle.Info.Boss?.fragment, on, alive ? (float)bossFight.GlareWarning(bossTime) : 0f, bossFight.GlareRetreat);
+            if (on == glareShown)
+                return;
+            glareShown = on;
+            hud.SetBossNote(on ? "눈부심 · 먼 무기만" : null, LampColor);
+            CleanupAudio.Play(on ? Sfx.ShieldUp : Sfx.ShieldDown);
+        }
+
         private static readonly Color CloudColor = new(0.86f, 0.74f, 0.9f);
 
         private float glanceWait;

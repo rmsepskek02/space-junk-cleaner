@@ -98,6 +98,16 @@ namespace SpaceJunkCleaner
                     (motion == ArrivalMotion.Brake ? Mathf.Lerp(0.8f, 1.15f, Mathf.SmoothStep(0f, 1f, arrivalAge / 1.6f)) : 0.9f);
                 arrivalView.transform.rotation = Quaternion.Euler(0f, 0f, motion == ArrivalMotion.Glide
                     ? Mathf.Lerp(16f, -16f, glide) : 4f * Mathf.Sin(arrivalAge * 2.2f));
+                if (motion == ArrivalMotion.Shades)
+                {
+                    // 색안경은 로봇과 같은 중심, 같은 회전이다. 위에서 내려와 눌러 쓴다.
+                    float worn = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(Mathf.Min(arrivalAge, ArrivalSeconds - arrivalAge) / 0.6f));
+                    arrivalView.sortingOrder = 9;
+                    arrivalView.transform.SetPositionAndRotation(robot.position + Vector3.up * (0.7f * (1f - worn)), robot.rotation);
+                    arrivalView.transform.localScale = Vector3.one;
+                    arrivalView.color = new Color(1f, 1f, 1f, worn);
+                    return;
+                }
                 ShowSuns(motion == ArrivalMotion.TwinSuns ? eased : 0f);
                 Color sail = motion == ArrivalMotion.TwinSuns ? Color.Lerp(YellowSun, OrangeSun, 0.5f + 0.5f * Mathf.Sin(arrivalAge * 4.2f)) : motion == ArrivalMotion.Glide ? Color.Lerp(arrivalChapter.ArrivalTint, NightSail, glide) : arrivalChapter.ArrivalTint;
                 sail.a = eased;
@@ -136,6 +146,7 @@ namespace SpaceJunkCleaner
                 // 잔해(2)보다 앞, 로봇(6)보다 뒤.
                 arrivalView.sortingOrder = 4;
             }
+            arrivalView.sortingOrder = 4;
             arrivalView.sprite = data.ArrivalArt;
             arrivalView.color = Color.clear;
             arrivalView.enabled = true;

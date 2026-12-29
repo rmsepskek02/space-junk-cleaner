@@ -33,6 +33,7 @@ namespace SpaceJunkCleaner.Tests
             (21, "알파 센타우리", BossKind.ThreeDots, "꽉 찬 수거기"),
             (22, "바너드별", BossKind.ThickDoor, "문 닫은 여관"),
             (23, "루만 16", BossKind.CloudCoat, "날씨 기계"),
+            (24, "시리우스", BossKind.Glare, "빛에 취한 집열기"),
         };
 
         private static IEnumerable<int> Chapters => Destinations.Select(d => d.Chapter);

@@ -23,6 +23,7 @@ namespace SpaceJunkCleaner
     /// - 세 점(알파 센타우리): 체력 3분의 1마다 어둠, 폭발, 새벽이 차례로 나온다(DotHit, 사격 뒤).
     /// - 두꺼운 문(바너드별): 한 번 맞을 때마다 같은 양을 덜어 낸다(Prepare가 격자에 정해 두고 격자가 뺀다).
     /// - 구름 옷(루만 16): 10초마다 가장 아프게 때린 무기 칸을 막는다(NoteShots로 세고 Advance가 바꾼다. 배율은 Tune으로 사격기에 넘긴다).
+    /// - 눈부심(시리우스): 10초마다 4초 동안 로봇이 물러나고(WantsMove, Guide) 멀리 닿는 무기만 때린다(CleanupShots.FarOnly).
     /// 예고 뒤 떨어지는 파편·드론·장벽은 CleanupBoss.PickVolley/Land가 맡는다.
     /// </summary>
     internal sealed class CleanupBossFight
@@ -109,7 +110,9 @@ namespace SpaceJunkCleaner
             public bool DayTurned;
             /// <summary>바람이 바뀌어 구름이 새 무기를 막는다(루만 16).</summary>
             public bool WindTurned;
-            public bool Any => WindTurned || Shelled || Darkened || Flared || Removed.Count > 0 || Added.Count > 0 || BossMoved || Healed || ChargeStarted || ChargeFailed ||
+            /// <summary>눈부심이 켜지거나 꺼진다(시리우스).</summary>
+            public bool GlareTurned;
+            public bool Any => GlareTurned || WindTurned || Shelled || Darkened || Flared || Removed.Count > 0 || Added.Count > 0 || BossMoved || Healed || ChargeStarted || ChargeFailed ||
                 FrozeSlot > 0 || Thawed || Revived.HasValue;
         }
 
@@ -202,7 +205,7 @@ namespace SpaceJunkCleaner
         /// <summary>시각 t에 보스가 받는 피해 배율.</summary>
         public double DamageScale(double t) => (Helping(t) ? research.HelpDamage : 1d) *
             (ShieldUp(t) ? research.ShieldDamageScale : 1d) * (ChargeBroken(t) ? CleanupBoss.ChargeBrokenDamage : 1d) *
-            (Dark ? research.DarkDamageScale : 1d) * (FlareResting(t) ? CleanupBoss.FlareRestDamage : 1d - Heat * research.HeatDamageCut) * DawnScale(t);
+            (Dark ? research.DarkDamageScale : 1d) * (FlareResting(t) ? CleanupBoss.FlareRestDamage : 1d - Heat * research.HeatDamageCut) * DawnScale(t) * (Glaring(t) ? CleanupBoss.GlareDamage : 1d);
 
         /// <summary>시각 t에 보스와 공명하는 무기 칸(0 = 기본 레이저, 1·2 = 보조). 공명 보스가 아니면 -1.</summary>
         public int TunedSlot(double t) => Has(BossKind.Resonance) && t >= 0d
@@ -336,8 +339,8 @@ namespace SpaceJunkCleaner
             return true;
         }
 
-        /// <summary>로봇이 보스 둘레의 자리를 골라 다니는 보스인가(새벽).</summary>
-        public bool Moves => Active(BossKind.Dawn);
+        /// <summary>로봇이 보스 둘레의 자리를 골라 다니는 보스인가(새벽, 눈부심).</summary>
+        public bool Moves => Active(BossKind.Dawn) || Has(BossKind.Glare);
 
         /// <summary>카메라를 보스와 로봇 사이에 두는 보스인가. 20챕터부터의 보스는 로봇이 둘레를 옮겨 다니거나 몸의 표시(점, 금, 구름)를 봐야 한다.</summary>
         public bool SharedView => Kind >= BossKind.Dawn;
@@ -367,6 +370,42 @@ namespace SpaceJunkCleaner
             : !InPlace(robotCell, t) ? CleanupBoss.NightDamage
             : AtDawn(t) ? CleanupBoss.DawnDamage : 1d;
 
+        // 눈부심: 지난 차례(-1이면 아직 처음 전)와 그 차례 안의 시각. DayTurn처럼 아주 작은 오차를 덮는다.
+        private static double GlareClock(double t) => t - CleanupBoss.GlareFirst + 1e-6d;
+        private static int GlareTurn(double t) => GlareClock(t) < 0d ? -1 : (int)(GlareClock(t) / CleanupBoss.GlarePeriod);
+
+        /// <summary>빛나는 중인가. 로봇이 물러나고 멀리 닿는 무기만 1.5배로 때린다.</summary>
+        public bool Glaring(double t) => Has(BossKind.Glare) && GlareTurn(t) >= 0 &&
+            GlareClock(t) - GlareTurn(t) * CleanupBoss.GlarePeriod < CleanupBoss.GlareSeconds;
+
+        /// <summary>빛나기 1초 전부터 차오르는 예고(0~1).</summary>
+        public double GlareWarning(double t)
+        {
+            if (!Has(BossKind.Glare) || Glaring(t))
+                return 0d;
+            double at = CleanupBoss.GlareFirst + (GlareTurn(t) + 1) * CleanupBoss.GlarePeriod;
+            return at >= TimeLimit ? 0d : System.Math.Clamp(1d - (at - t) / CleanupBoss.Telegraph, 0d, 1d);
+        }
+
+        /// <summary>빛나는 동안 보스에서 물러나는 거리(칸).</summary>
+        public int GlareRetreat => research.GlareRetreat;
+
+        // 켜짐(짝수 차례)과 꺼짐(홀수 차례).
+        private int glareStep;
+        private double GlareAt => !Has(BossKind.Glare) ? double.PositiveInfinity
+            : CleanupBoss.GlareFirst + glareStep / 2 * CleanupBoss.GlarePeriod + (glareStep % 2 == 1 ? CleanupBoss.GlareSeconds : 0d);
+
+        // 빛나는 동안에는 물러난 거리(보스의 가장 가까운 칸에서 잰다), 아니면 보스 바로 옆이 제자리다.
+        private bool GlareInPlace(Vector2Int cell, double t)
+        {
+            int x = Mathf.Max(0, Mathf.Abs(cell.x - center.x) - 1);
+            int y = Mathf.Max(0, Mathf.Abs(cell.y - center.y) - 1);
+            if (!Glaring(t))
+                return Mathf.Max(x, y) == 1;
+            int far = x * x + y * y, retreat = GlareRetreat;
+            return far <= retreat * retreat && far > (retreat - 1) * (retreat - 1);
+        }
+
         // 그 칸이 지금 서 있을 자리인가. 보스의 낮인 쪽(대각선은 어느 쪽도 아니다).
         private bool InPlace(Vector2Int cell, double t)
         {
@@ -380,18 +419,30 @@ namespace SpaceJunkCleaner
         /// <summary>보스를 쏘던 로봇이 자리를 옮겨야 하는가. 갈 자리가 없으면 그 차례에는 옮기지 않는다.</summary>
         public bool WantsMove(CleanupGrid grid, Vector2Int cell, double t)
         {
-            if (!Runs(BossKind.Dawn, t) || t >= TimeLimit)
+            if (t >= TimeLimit)
                 return false;
             center = grid.BossCenter;
+            if (Has(BossKind.Glare))
+                return !GlareInPlace(cell, t) && !(Glaring(t) && blockedTurn == GlareTurn(t));
+            if (!Runs(BossKind.Dawn, t))
+                return false;
             return !InPlace(cell, t) && blockedTurn != DayTurn(t);
         }
 
         /// <summary>보스를 겨눈 로봇의 길(path)을 이번에 설 자리로 바꾼다. 원래 길의 끝이 이미 그 자리면 그대로 둔다.</summary>
         public void Guide(CleanupGrid grid, Vector2Int cell, Queue<Vector2Int> path, double t)
         {
+            center = grid.BossCenter;
+            if (Has(BossKind.Glare) && Glaring(t))
+            {
+                if (GlareInPlace(cell, t))
+                    path.Clear();
+                else if (!grid.TryFindWay(cell, spot => GlareInPlace(spot, t), path))
+                    blockedTurn = GlareTurn(t);
+                return;
+            }
             if (!Runs(BossKind.Dawn, t))
                 return;
-            center = grid.BossCenter;
             Vector2Int end = cell;
             foreach (Vector2Int step in path)
                 end = step;
@@ -535,14 +586,14 @@ namespace SpaceJunkCleaner
         private double DawnAt => Active(BossKind.Dawn) ? phaseStart + dawnStep * CleanupBoss.DawnPeriod : double.PositiveInfinity;
 
         // 12-29 뒤 보스들의 시간 사건.
-        private double LateAt => System.Math.Min(DawnAt, WindAt);
+        private double LateAt => System.Math.Min(System.Math.Min(DawnAt, WindAt), GlareAt);
 
-        /// <summary>다음 시간 사건(폭탄 시간 끝, 좌우 이동, 충전 시작·실패, 빙결, 쌍둥이 부활, 얼음 껍질, 어둠, 폭발, 새벽, 구름) 시각. 없으면 무한대.</summary>
+        /// <summary>다음 시간 사건(폭탄 시간 끝, 좌우 이동, 충전 시작·실패, 빙결, 쌍둥이 부활, 얼음 껍질, 어둠, 폭발, 새벽, 구름, 눈부심) 시각. 없으면 무한대.</summary>
         public double NextEvent => System.Math.Min(System.Math.Min(System.Math.Min(System.Math.Min(ShellAt, DuskAt), System.Math.Min(FlareAt, LateAt)), reviveAt),
             System.Math.Min(System.Math.Min(System.Math.Min(SwayAt, FirstBomb.At), ChargeAt), FreezeAt));
 
         /// <summary>
-        /// 시각 t까지의 시간 사건을 차례대로 처리한다(같은 시각이면 이동, 충전, 빙결, 부활, 껍질, 어둠, 폭발, 새벽, 구름, 폭탄 순). forbidden(로봇 칸과 가는 길)에는 잔해를 두지 않는다.
+        /// 시각 t까지의 시간 사건을 차례대로 처리한다(같은 시각이면 이동, 충전, 빙결, 부활, 껍질, 어둠, 폭발, 새벽, 구름, 눈부심, 폭탄 순). forbidden(로봇 칸과 가는 길)에는 잔해를 두지 않는다.
         /// loadout은 장착한 무기(빙결이 얼릴 칸을 고른다). robot은 로봇 칸. 좌우로 움직이는 보스가 그 칸으로 가면 로봇을 한 칸 민다(Changes.RobotMovedTo).
         /// </summary>
         public Changes Advance(CleanupGrid grid, double t, ICollection<Vector2Int> forbidden, Vector2Int? robot = null,
@@ -611,6 +662,11 @@ namespace SpaceJunkCleaner
                 {
                     TurnWind();
                     changes.WindTurned = true;
+                }
+                else if (GlareAt <= at)
+                {
+                    glareStep++;
+                    changes.GlareTurned = true;
                 }
                 else
                 {

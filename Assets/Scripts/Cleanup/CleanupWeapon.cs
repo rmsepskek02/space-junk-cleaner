@@ -788,6 +788,9 @@ namespace SpaceJunkCleaner
         /// <summary>공명 중 차례가 아닌 칸의 보스 피해 배율.</summary>
         public double DetunedScale { get; set; } = 1d;
 
+        /// <summary>로봇이 물러나 있어 기본 레이저가 보스에 닿지 않는다(시리우스 보스의 눈부심). 보조 무기는 사거리로 저절로 갈린다.</summary>
+        public bool FarOnly { get; set; }
+
         /// <summary>구름에 막힌 칸(루만 16 보스). 없으면 -1.</summary>
         public int CloudedSlot { get; set; } = -1;
         /// <summary>구름에 막힌 칸의 보스 피해 배율.</summary>
@@ -804,6 +807,7 @@ namespace SpaceJunkCleaner
             FrozenSlot = 0;
             TunedSlot = -1;
             CloudedSlot = -1;
+            FarOnly = false;
         }
 
         public double Next(CleanupRun run)
@@ -845,9 +849,9 @@ namespace SpaceJunkCleaner
             }
         }
 
-        /// <summary>쏘지 않는 칸인가. 빈 보조 칸, 언 칸, 레이저 고장 조건의 기본 레이저.</summary>
+        /// <summary>쏘지 않는 칸인가. 빈 보조 칸, 언 칸, 레이저 고장 조건이나 물러난 동안의 기본 레이저.</summary>
         private bool Silent(int slot, CleanupWeapon weapon, CleanupRun run) =>
-            slot == 0 ? run.LaserOff : weapon == CleanupWeapon.Laser || slot == FrozenSlot;
+            slot == 0 ? run.LaserOff || FarOnly : weapon == CleanupWeapon.Laser || slot == FrozenSlot;
 
         private double ReadyAt(int slot, CleanupWeapon weapon) => scheduled[slot] == weapon ? availableAt[slot] : 0d;
     }

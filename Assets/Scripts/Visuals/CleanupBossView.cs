@@ -79,6 +79,13 @@ namespace SpaceJunkCleaner
         private SpriteRenderer cloudIcon;
         private bool cloudOn;
         private float cloudAmount;
+        // 눈부심(시리우스). 테두리 선은 보스의 가장 가까운 칸에서 잰 거리로 그린다.
+        private SpriteRenderer glare;
+        private LineRenderer glareEdge;
+        private bool glareOn;
+        private float glareAmount;
+        private float glareWarning;
+        private int glareCells;
 
         public void Build(Vector3 center, StageInfo stage, Sprite fallback, float scale = 1f)
         {
@@ -133,6 +140,8 @@ namespace SpaceJunkCleaner
             // 두꺼운 문(바너드별). 체력이 줄수록 진해지는 금.
             wear = AddSprite("Boss wear", body, null, 5);
             wear.enabled = false;
+            glare = AddSprite("Boss glare", body, null, 4);
+            glare.enabled = false;
             cloud = AddSprite("Boss cloud", body, null, 6);
             cloudIcon = AddSprite("Boss cloud icon", body, null, 7);
             cloudIcon.transform.localPosition = CloudPlace;
@@ -174,6 +183,39 @@ namespace SpaceJunkCleaner
             view.color = new Color(1f, 1f, 1f, alpha);
             Vector2Int to = CleanupBoss.DaySides[side % CleanupBoss.DaySides.Length];
             view.transform.localRotation = Quaternion.Euler(0f, 0f, Vector2.SignedAngle(Vector2.up, to));
+        }
+
+        /// <summary>눈부심: on이면 금빛 꽃잎을 겹치고, warning(0~1) 동안은 가운데 빛과 cells칸 테두리만 노랗게 한다.</summary>
+        public void SetGlare(Sprite art, bool on, float warning, int cells)
+        {
+            glare.sprite = art;
+            glareOn = on;
+            glareWarning = Mathf.Clamp01(warning);
+            if (glareCells == cells)
+                return;
+            glareCells = cells;
+            if (!glareEdge)
+            {
+                glareEdge = new GameObject("Boss glare edge").AddComponent<LineRenderer>();
+                glareEdge.transform.SetParent(transform, false);
+                glareEdge.useWorldSpace = false;
+                glareEdge.loop = true;
+                glareEdge.widthMultiplier = 0.07f;
+                glareEdge.sharedMaterial = bodyView.sharedMaterial;
+                glareEdge.sortingOrder = 1;
+            }
+            const int steps = 12;
+            glareEdge.positionCount = 4 * (steps + 1);
+            float radius = cells - 0.55f;
+            for (int corner = 0; corner < 4; corner++)
+            {
+                var middle = new Vector2(corner is 0 or 3 ? 1f : -1f, corner < 2 ? 1f : -1f);
+                for (int step = 0; step <= steps; step++)
+                {
+                    float angle = (corner + step / (float)steps) * Mathf.PI * 0.5f;
+                    glareEdge.SetPosition(corner * (steps + 1) + step, middle + radius * new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)));
+                }
+            }
         }
 
         /// <summary>구름 옷: 구름을 두르고 동그라미 안에 막힌 무기 그림을 넣는다. art가 null이면 걷힌다.</summary>
@@ -294,7 +336,7 @@ namespace SpaceJunkCleaner
             float pulse = 0.5f + 0.5f * Mathf.Sin(age * 5f);
             core.transform.localScale = Vector3.one * (coreCharging
                 ? (1.9f + 0.35f * Mathf.Sin(age * 16f)) * (1f - 0.55f * coreProgress)
-                : 0.95f + 0.25f * pulse + 0.9f * charge + 2.6f * flareWarning);
+                : 0.95f + 0.25f * pulse + 0.9f * charge + 2.6f * flareWarning + 0.8f * glareWarning);
             Color baseGlow = rampage ? Color.Lerp(CoreColor, RampageColor, 0.5f + 0.5f * Mathf.Sin(age * 12f))
                 : healing ? Color.Lerp(CoreColor, HealColor, 0.6f + 0.4f * Mathf.Sin(age * 9f)) : CoreColor;
             if (coreCharging)
@@ -303,10 +345,10 @@ namespace SpaceJunkCleaner
                 baseGlow = ExposedColor;
             darkness = Mathf.MoveTowards(darkness, dark ? 1f : 0f, delta / 0.3f);
             baseGlow = Color.Lerp(baseGlow, NightEyeColor, darkness);
-            baseGlow = Color.Lerp(baseGlow, FlareColor, Mathf.Min(1f, 2f * flareWarning));
+            baseGlow = Color.Lerp(baseGlow, FlareColor, Mathf.Min(1f, 2f * Mathf.Max(flareWarning, glareWarning)));
             Color glow = Color.Lerp(baseGlow, Color.white, 0.35f * charge);
             glow.a = coreCharging ? 0.95f : 0.55f + 0.3f * pulse + 0.15f * charge;
-            glow.a = Mathf.Lerp(glow.a, 0.95f, flareWarning);
+            glow.a = Mathf.Lerp(glow.a, 0.95f, Mathf.Max(flareWarning, glareWarning));
             core.color = glow;
             Color bodyTint = rampage ? Color.Lerp(tint, RampageColor, 0.35f + 0.2f * Mathf.Sin(age * 12f))
                 : exposed ? Color.Lerp(tint, ExposedColor, 0.3f + 0.2f * Mathf.Sin(age * 14f)) : tint;
@@ -330,6 +372,15 @@ namespace SpaceJunkCleaner
                 Color hot = Color.Lerp(Color.white, FlareColor, 0.6f * flareWarning);
                 hot.a = heatAmount;
                 heat.color = hot;
+            }
+            glareAmount = Mathf.MoveTowards(glareAmount, glareOn ? 1f : 0f, delta / 0.3f);
+            glare.enabled = glare.sprite && glareAmount > 0f;
+            glare.color = new Color(1f, 1f, 1f, glareAmount);
+            if (glareEdge)
+            {
+                float edge = Mathf.Max(0.8f * glareWarning, 0.5f * glareAmount);
+                glareEdge.enabled = edge > 0f;
+                glareEdge.startColor = glareEdge.endColor = new Color(FlareColor.r, FlareColor.g, FlareColor.b, edge);
             }
             cloudAmount = Mathf.MoveTowards(cloudAmount, cloudOn ? 1f : 0f, delta / 0.5f);
             cloud.enabled = cloud.sprite && cloudAmount > 0f;

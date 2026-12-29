@@ -30,8 +30,14 @@ namespace SpaceJunkCleaner
             float aspect = worldCamera.aspect;
             if (aspect <= 0f)
                 return;
-            worldCamera.orthographicSize = Mathf.Max(BaseOrthographicSize, MinHalfWidth / aspect);
+            // 눈부심(시리우스)은 로봇이 4칸 물러나므로 그 보스전 동안만 조금 멀리서 본다. 켜질 때마다 당겼다 놓으면 어지러워 보스전 내내 둔다.
+            bool wide = bossEngaged && bossFight != null && bossFight.Has(BossKind.Glare) && grid.HasBoss;
+            farView = Mathf.MoveTowards(farView, wide ? 1f : 0f, Time.deltaTime / 0.8f);
+            worldCamera.orthographicSize = Mathf.Max(BaseOrthographicSize, MinHalfWidth / aspect) * Mathf.Lerp(1f, GlareZoom, Mathf.SmoothStep(0f, 1f, farView));
         }
+
+        private const float GlareZoom = 1.22f;
+        private float farView;
 
         // 카메라가 로봇을 따라가는 지연(초). 로봇이 움직이면 이만큼 늦게 부드럽게 따라간다.
         private const float CameraSmoothTime = 0.25f;
@@ -57,7 +63,7 @@ namespace SpaceJunkCleaner
             // 보스 몸을 봐야 하는 보스전은 보스와 로봇 사이를 비춘다. 로봇만 따라가면 자리를 옮길 때마다 화면이 흔들린다.
             Vector2 focus = target;
             if (bossEngaged && bossFight != null && bossFight.SharedView && grid.HasBoss)
-                focus = (target + new Vector2(grid.BossCenter.x, grid.BossCenter.y - offset)) * 0.5f;
+                focus = Vector2.Lerp(new Vector2(grid.BossCenter.x, grid.BossCenter.y - offset), target, bossFight.Has(BossKind.Glare) ? 0.4f : 0.5f);
             // 너무 멀리 떨어졌으면(순간 이동 등) 따라가지 않고 바로 맞춘다.
             if (snap || !cameraReady || (focus - cameraFocus).sqrMagnitude > view * view)
             {

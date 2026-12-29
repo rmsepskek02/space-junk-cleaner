@@ -1,0 +1,116 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e32ad118349e4d7f8f7fc258af451af4, type: 3}
+  m_Name: Sirius
+  m_EditorClassIdentifier:
+  chapter: 24
+  layoutVersion: 1
+  displayName: 시리우스
+  arrivalText: 눈부셔요!
+  arrivalArt: {fileID: 21300000, guid: 4fe6cda406534a56bfc393b836d9e5c3, type: 3}
+  arrivalTint: {r: 1, g: 1, b: 1, a: 1}
+  arrivalMotion: 4
+  letter: "너무 밝아 잠을 못 자요. 무거운 짐은 두고 가요."
+  stages:
+  - backdrop: {fileID: 21300000, guid: e07089ed8ef646ae8b3562a6887e6303, type: 3}
+    backdropHeight: 0.5
+    backdropOffset: {x: 0.04, y: 0.12}
+    heavyDebris: {fileID: 21300000, guid: 0106c557d18f4cc487321496fb9c1755, type: 3}
+    smallDebris:
+    - {fileID: 21300000, guid: f27bf914efcb4ea2be88c59a9b097d34, type: 3}
+    - {fileID: 21300000, guid: 32bd1a40d0924e639a44ec402deb1d16, type: 3}
+    metalDebris:
+    - {fileID: 21300000, guid: 5f5dd33a7f0d44498115922e317a0888, type: 3}
+    - {fileID: 21300000, guid: 6cdd6ccd3e3440d49c70b9296d417bfe, type: 3}
+    debris:
+      weights: {x: 5, y: 3, z: 2}
+      firstRow: 2
+      rowSpacing: 6
+      adjacentFuel: 0
+      startWithCrate: 0
+  - backdrop: {fileID: 21300000, guid: e07089ed8ef646ae8b3562a6887e6303, type: 3}
+    backdropHeight: 0.9
+    backdropOffset: {x: 0.02, y: 0.1}
+    heavyDebris: {fileID: 21300000, guid: 0106c557d18f4cc487321496fb9c1755, type: 3}
+    smallDebris:
+    - {fileID: 21300000, guid: f27bf914efcb4ea2be88c59a9b097d34, type: 3}
+    - {fileID: 21300000, guid: 32bd1a40d0924e639a44ec402deb1d16, type: 3}
+    metalDebris:
+    - {fileID: 21300000, guid: 5f5dd33a7f0d44498115922e317a0888, type: 3}
+    - {fileID: 21300000, guid: 6cdd6ccd3e3440d49c70b9296d417bfe, type: 3}
+    debris:
+      weights: {x: 4, y: 3, z: 3}
+      firstRow: 3
+      rowSpacing: 5
+      adjacentFuel: 0
+      startWithCrate: 1
+  - backdrop: {fileID: 21300000, guid: d6bfcc6c4767497b8a89e7c4bdd6c22a, type: 3}
+    backdropHeight: 1.3
+    backdropOffset: {x: 0.03, y: 0.08}
+    heavyDebris: {fileID: 21300000, guid: 0106c557d18f4cc487321496fb9c1755, type: 3}
+    smallDebris:
+    - {fileID: 21300000, guid: f27bf914efcb4ea2be88c59a9b097d34, type: 3}
+    - {fileID: 21300000, guid: 32bd1a40d0924e639a44ec402deb1d16, type: 3}
+    metalDebris:
+    - {fileID: 21300000, guid: 5f5dd33a7f0d44498115922e317a0888, type: 3}
+    - {fileID: 21300000, guid: 6cdd6ccd3e3440d49c70b9296d417bfe, type: 3}
+    debris:
+      weights: {x: 3, y: 4, z: 3}
+      firstRow: 3
+      rowSpacing: 5
+      adjacentFuel: 1
+      startWithCrate: 0
+  - backdrop: {fileID: 21300000, guid: c549ad40ede8432b8ddc28a57732e7a0, type: 3}
+    backdropHeight: 1.3
+    backdropOffset: {x: 0.03, y: 0.06}
+    heavyDebris: {fileID: 21300000, guid: 38b742b418de436896f30254efa6b5e9, type: 3}
+    smallDebris:
+    - {fileID: 21300000, guid: f27bf914efcb4ea2be88c59a9b097d34, type: 3}
+    - {fileID: 21300000, guid: 32bd1a40d0924e639a44ec402deb1d16, type: 3}
+    metalDebris:
+    - {fileID: 21300000, guid: 5f5dd33a7f0d44498115922e317a0888, type: 3}
+    - {fileID: 21300000, guid: 6cdd6ccd3e3440d49c70b9296d417bfe, type: 3}
+    debris:
+      weights: {x: 3, y: 3, z: 4}
+      firstRow: 4
+      rowSpacing: 5
+      adjacentFuel: 0
+      startWithCrate: 0
+  - backdrop: {fileID: 21300000, guid: c549ad40ede8432b8ddc28a57732e7a0, type: 3}
+    backdropHeight: 1.42
+    backdropOffset: {x: -0.06, y: 0.11}
+    heavyDebris: {fileID: 21300000, guid: 38b742b418de436896f30254efa6b5e9, type: 3}
+    smallDebris:
+    - {fileID: 21300000, guid: f27bf914efcb4ea2be88c59a9b097d34, type: 3}
+    - {fileID: 21300000, guid: 32bd1a40d0924e639a44ec402deb1d16, type: 3}
+    metalDebris:
+    - {fileID: 21300000, guid: 5f5dd33a7f0d44498115922e317a0888, type: 3}
+    - {fileID: 21300000, guid: 6cdd6ccd3e3440d49c70b9296d417bfe, type: 3}
+    debris:
+      weights: {x: 3, y: 3, z: 4}
+      firstRow: 4
+      rowSpacing: 5
+      adjacentFuel: 0
+      startWithCrate: 0
+    boss:
+      displayName: 빛에 취한 집열기
+      pattern: 21
+      hasSecondPattern: 0
+      secondPattern: 0
+      healthScale: 1.3
+      body: {fileID: 21300000, guid: 5cb48ea9177f4367a02713a9d32911a3, type: 3}
+      drill: {fileID: 0}
+      fragment: {fileID: 21300000, guid: 43298e1399d34b7b8d6468da10cd1600, type: 3}
+      overlays: []
+      minimumFragments: 0
+      maximumFragments: 0
+      fragmentKind: 2

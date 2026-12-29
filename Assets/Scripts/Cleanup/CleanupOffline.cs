@@ -256,12 +256,15 @@ namespace SpaceJunkCleaner
                     }
                     shots.FrozenSlot = bossStart >= 0d && fight != null && grid.HasBoss ? fight.FrozenSlot : 0;
                     shots.TunedSlot = shots.CloudedSlot = -1;
+                    shots.FarOnly = bossStart >= 0d && fight != null && grid.HasBoss && fight.Glaring(Elapsed - bossStart);
                     double next = shots.Next(run);
                     if (bossStart >= 0d && run.InBossFight && grid.HasBoss)
                     {
                         double deadline = bossStart + fight.TimeLimit;
                         double landing = bossStart + CleanupBoss.LandingTime(bossKind, volley);
-                        if (next >= deadline)
+                        // 물러난 동안 쏠 무기가 하나도 없으면 다음 사격이 끝없이 뒤다. 빛이 꺼지는 사건을 먼저 처리한다.
+                        bool waiting = shots.FarOnly && fight.NextEvent < fight.TimeLimit;
+                        if (next >= deadline && !waiting)
                         {
                             outOfTime = deadline > seconds;
                             Elapsed = System.Math.Min(deadline, seconds);

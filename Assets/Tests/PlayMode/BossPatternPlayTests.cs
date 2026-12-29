@@ -389,6 +389,30 @@ namespace SpaceJunkCleaner.Tests
         }
 
         [UnityTest]
+        public IEnumerator SiriusRobotStepsBackFromTheGlare()
+        {
+            yield return Start(120, 14, 4f);
+            var prototype = Object.FindFirstObjectByType<CleanupPrototype>();
+            var hud = Field<CleanupHud>(prototype, "hud");
+            yield return WaitBossTime(prototype, 0.1f);
+            StringAssert.StartsWith("눈부심:", hud.ExplainText);
+            var grid = Field<CleanupGrid>(prototype, "grid");
+            int Away() => Mathf.Max(Mathf.Abs(Field<Vector2Int>(prototype, "cell").x - grid.BossCenter.x), Mathf.Abs(Field<Vector2Int>(prototype, "cell").y - grid.BossCenter.y)) - 1;
+            yield return WaitBossTime(prototype, 6.7f);
+            Assert.AreEqual(1, Away());
+            yield return WaitBossTime(prototype, 9.5f);
+            Assert.IsTrue(grid.HasBoss, "보스가 먼저 끝났다(공격력 조정 필요).");
+            Assert.GreaterOrEqual(Away(), 3, "빛나는 동안 물러난다.");
+            Assert.IsTrue(Field<CleanupShots>(prototype, "shots").FarOnly);
+            StringAssert.Contains("눈부심 · 먼 무기만", GameObject.Find("Boss bar").GetComponentInChildren<TMPro.TextMeshProUGUI>().text);
+            Assert.IsTrue(GameObject.Find("Boss glare").GetComponent<SpriteRenderer>().enabled);
+            Assert.IsTrue(GameObject.Find("Boss glare edge").GetComponent<LineRenderer>().enabled);
+            yield return WaitBossTime(prototype, 13.5f);
+            Assert.AreEqual(1, Away(), "빛이 꺼지면 다시 다가간다.");
+            Assert.IsFalse(Field<CleanupShots>(prototype, "shots").FarOnly);
+        }
+
+        [UnityTest]
         public IEnumerator LuhmanMachineCloudsTheStrongestWeapon()
         {
             yield return Start(115, 14, 4f);

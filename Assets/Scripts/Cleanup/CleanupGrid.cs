@@ -459,6 +459,39 @@ namespace SpaceJunkCleaner
             return false;
         }
 
+        /// <summary>
+        /// goal을 만족하는 가장 가까운 빈 칸으로 가는 길을 path에 담는다(지금 칸은 목표로 치지 않는다). 없으면 false이고 path는 그대로다.
+        /// 보스전에서 설 자리를 고르는 규칙이 온라인과 오프라인에서 함께 쓴다(새벽, 12-29).
+        /// </summary>
+        public bool TryFindWay(Vector2Int origin, System.Func<Vector2Int, bool> goal, Queue<Vector2Int> path)
+        {
+            frontier.Clear();
+            parent.Clear();
+            reversePath.Clear();
+            parent[origin] = origin;
+            frontier.Enqueue(origin);
+            while (frontier.Count > 0)
+            {
+                Vector2Int current = frontier.Dequeue();
+                if (current != origin && goal(current))
+                {
+                    for (Vector2Int cell = current; cell != origin; cell = parent[cell])
+                        reversePath.Push(cell);
+                    path.Clear();
+                    while (reversePath.Count > 0)
+                        path.Enqueue(reversePath.Pop());
+                    return true;
+                }
+                foreach (Vector2Int direction in Directions)
+                {
+                    Vector2Int next = current + direction;
+                    if (IsEmpty(next) && parent.TryAdd(next, current))
+                        frontier.Enqueue(next);
+                }
+            }
+            return false;
+        }
+
         private bool InBounds(Vector2Int cell) =>
             cell.x >= 0 && cell.x < width && cell.y >= 0 && cell.y < height;
 

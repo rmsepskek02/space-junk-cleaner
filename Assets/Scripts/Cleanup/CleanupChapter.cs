@@ -14,8 +14,9 @@ namespace SpaceJunkCleaner
         [SerializeField] private string arrivalText;
         [SerializeField] private Sprite arrivalArt;
         [SerializeField] private Color arrivalTint = Color.white;
-        // 별빛을 받아 멈추는 도착(프록시마): 돛이 점점 부푼다.
-        [SerializeField] private bool arrivalBrake;
+        [SerializeField] private ArrivalMotion arrivalMotion;
+        // 이 챕터 보스를 처음 이긴 뒤 다음 챕터에 들어설 때 뜨는 한 줄(답장·엽서, 12-29). 마지막 챕터면 여행 지도에 적는다.
+        [SerializeField, TextArea] private string letter;
         [SerializeField] private ChapterStage[] stages;
 
         private static CleanupChapter[] catalog;
@@ -24,7 +25,8 @@ namespace SpaceJunkCleaner
         public string ArrivalText => arrivalText;
         public Sprite ArrivalArt => arrivalArt;
         public Color ArrivalTint => arrivalTint;
-        public bool ArrivalBrake => arrivalBrake;
+        public ArrivalMotion Motion => arrivalMotion;
+        public string Letter => letter;
         public ChapterStage StageAt(int sub) =>
             stages != null && sub > 0 && sub <= stages.Length ? stages[sub - 1] : null;
 
@@ -52,6 +54,9 @@ namespace SpaceJunkCleaner
 
         private static CleanupChapter[] Catalog => catalog ??= Resources.LoadAll<CleanupChapter>("CleanupChapters");
     }
+
+    /// <summary>도착 장면의 움직임. Brake는 돛이 부풀며 멈추고(프록시마), Glide는 낮과 밤의 경계를 미끄러진다(프록시마 b).</summary>
+    internal enum ArrivalMotion { Open = 0, Brake = 1, Glide = 2 }
 
     [Serializable]
     internal sealed class ChapterStage
@@ -102,6 +107,8 @@ namespace SpaceJunkCleaner
         public Sprite body;
         public Sprite drill;
         public Sprite fragment;
+        /// <summary>몸에 겹치는 그림들(12-29). 쓰는 차례는 보스마다 CleanupPrototype.Boss가 정한다.</summary>
+        public Sprite[] overlays;
         [Min(0)] public int minimumFragments;
         [Min(0)] public int maximumFragments;
         public CleanupBalance.DebrisKind fragmentKind;

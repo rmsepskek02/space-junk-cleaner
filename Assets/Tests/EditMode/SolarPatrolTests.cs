@@ -44,7 +44,7 @@ namespace SpaceJunkCleaner.Tests
         [Test]
         public void LapStartsOnlyAtPatrolMoon()
         {
-            var starts = Enumerable.Range(1, 200).Where(CleanupJourney.StartsLap).ToArray();
+            var starts = Enumerable.Range(1, Final + 3 * Lap).Where(CleanupJourney.StartsLap).ToArray();
             CollectionAssert.AreEqual(new[] { Final + 1, Final + 51, Final + 101 }, starts);
         }
 

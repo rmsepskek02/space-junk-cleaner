@@ -368,6 +368,36 @@ namespace SpaceJunkCleaner.Tests
         }
 
         [UnityTest]
+        public IEnumerator ProximaBTowerLeadsTheRobotAround()
+        {
+            yield return Start(100, 20, 4f);
+            var prototype = Object.FindFirstObjectByType<CleanupPrototype>();
+            var hud = Field<CleanupHud>(prototype, "hud");
+            yield return WaitBossTime(prototype, 0.1f);
+            StringAssert.StartsWith("새벽:", hud.ExplainText);
+            var grid = Field<CleanupGrid>(prototype, "grid");
+            var fight = Field<CleanupBossFight>(prototype, "bossFight");
+            var sides = new System.Collections.Generic.HashSet<int>();
+            var robot = Field<Transform>(prototype, "robot");
+            foreach (float at in new[] { 2.2f, 4.7f, 7.2f, 9.7f })
+            {
+                yield return WaitBossTime(prototype, at);
+                Assert.IsTrue(grid.HasBoss, "보스가 먼저 끝났다(공격력 조정 필요).");
+                int side = fight.DaySide(Field<float>(prototype, "bossTime"));
+                sides.Add(side);
+                Vector2 offset = (Vector2)robot.position - (Vector2)grid.BossCenter;
+                Vector2 day = CleanupBoss.DaySides[side];
+                Assert.Greater(Vector2.Dot(offset, day), 1.9f, $"{at}초: 낮인 쪽에 서 있어야 한다.");
+                Assert.Less(Mathf.Abs(offset.x * day.y - offset.y * day.x), 1.05f, $"{at}초");
+                Assert.AreEqual(1d, grid.BossDamageScale, 1e-9);
+                Vector2 toRobot = robot.position - Camera.main.transform.position;
+                Assert.Less(Mathf.Abs(toRobot.x), 2.6f, "로봇이 화면 안에 있다.");
+            }
+            Assert.AreEqual(4, sides.Count, "네 쪽을 모두 돈다.");
+            Assert.IsTrue(GameObject.Find("Boss day").GetComponent<SpriteRenderer>().enabled);
+        }
+
+        [UnityTest]
         public IEnumerator ProximaReplierHeatsWithEveryFlare()
         {
             yield return Start(95, 12, 4f);

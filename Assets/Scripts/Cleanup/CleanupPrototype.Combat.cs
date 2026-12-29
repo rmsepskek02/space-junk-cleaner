@@ -77,6 +77,11 @@ namespace SpaceJunkCleaner
                 CleanupAudio.Play(Sfx.BossWarning);
                 hud.SetBossTimer(BossTimeLimit, BossTimeLimit);
             }
+            if (bossEngaged && grid.IsBoss(target))
+            {
+                bossFight ??= new CleanupBossFight(Battle.Info, Battle.Research, grid, Battle.Challenge);
+                bossFight.Guide(grid, cell, path, bossTime);
+            }
 
             if (path.Count == 0)
             {

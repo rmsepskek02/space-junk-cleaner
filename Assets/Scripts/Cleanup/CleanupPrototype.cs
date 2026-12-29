@@ -120,6 +120,7 @@ namespace SpaceJunkCleaner
         private int shellShown;
         private int lampsShown;
         private int heatShown;
+        private int dawnShown;
         private float healSoundTime;
         private List<(Vector2Int Cell, CleanupBalance.DebrisKind Kind)> volleyPicks = new();
         private readonly HashSet<Vector2Int> forbidden = new();
@@ -402,6 +403,7 @@ namespace SpaceJunkCleaner
             UpdateShellView();
             UpdateDuskView();
             UpdateHeatView();
+            UpdateDawnView();
             UpdateFrostView();
             UpdateChilledDebris();
 
@@ -412,6 +414,10 @@ namespace SpaceJunkCleaner
                     break;
                 case Phase.Flying:
                     Fly(Battle.FlightSpeed * delta);
+                    break;
+                case Phase.Cleaning when bossEngaged && bossFight != null && grid.IsBoss(target) && bossFight.WantsMove(grid, cell, bossTime):
+                    // 낮인 쪽이 넘어갔다. 쏘지 않고 자리를 옮긴다.
+                    FindNextTarget();
                     break;
                 case Phase.Cleaning:
                     if (shots.Next(Battle) <= combatTime)

@@ -62,6 +62,12 @@ namespace SpaceJunkCleaner
         private int countedCools;
         private int coolCharge;
 
+        // 새벽: 다음에 낮이 넘어가는 차례(1부터), 보스 중심과 로봇 칸(피해 배율에 쓴다), 갈 자리를 못 찾은 차례.
+        private int dawnStep = 1;
+        private Vector2Int center;
+        private Vector2Int robotCell;
+        private int blockedTurn = -1;
+
         /// <summary>Advance가 바꾼 것. 온라인은 화면을 고치고, 오프라인은 조준을 다시 한다.</summary>
         public sealed class Changes
         {
@@ -85,6 +91,8 @@ namespace SpaceJunkCleaner
             public bool Darkened;
             /// <summary>폭발해 열이 올랐다(프록시마).</summary>
             public bool Flared;
+            /// <summary>낮인 쪽이 옆으로 넘어갔다(프록시마 b).</summary>
+            public bool DayTurned;
             public bool Any => Shelled || Darkened || Flared || Removed.Count > 0 || Added.Count > 0 || BossMoved || Healed || ChargeStarted || ChargeFailed ||
                 FrozeSlot > 0 || Thawed || Revived.HasValue;
         }
@@ -137,7 +145,7 @@ namespace SpaceJunkCleaner
         /// <summary>시각 t에 보스가 받는 피해 배율.</summary>
         public double DamageScale(double t) =>
             (ShieldUp(t) ? research.ShieldDamageScale : 1d) * (ChargeBroken(t) ? CleanupBoss.ChargeBrokenDamage : 1d) *
-            (Dark ? research.DarkDamageScale : 1d) * (FlareResting(t) ? CleanupBoss.FlareRestDamage : 1d - Heat * research.HeatDamageCut);
+            (Dark ? research.DarkDamageScale : 1d) * (FlareResting(t) ? CleanupBoss.FlareRestDamage : 1d - Heat * research.HeatDamageCut) * DawnScale(t);
 
         /// <summary>시각 t에 보스와 공명하는 무기 칸(0 = 기본 레이저, 1·2 = 보조). 공명 보스가 아니면 -1.</summary>
         public int TunedSlot(double t) => Has(BossKind.Resonance) && t >= 0d
@@ -231,6 +239,70 @@ namespace SpaceJunkCleaner
             lamps.Clear();
             duskAt = t + CleanupBoss.DuskRest;
             return true;
+        }
+
+        /// <summary>로봇이 보스 둘레의 자리를 골라 다니는 보스인가(새벽). 화면은 카메라를 보스와 로봇 사이에 둔다.</summary>
+        public bool Moves => Has(BossKind.Dawn);
+
+        /// <summary>시각 t에 낮인 쪽(CleanupBoss.DaySides의 차례).</summary>
+        public int DaySide(double t) => DayTurn(t) % CleanupBoss.DaySides.Length;
+
+        // 정산은 시작 시각을 더했다 빼므로 넘어가는 순간이 아주 조금 작게 나올 수 있다. 그 오차로 한 발을 밤 쪽에서 쏘지 않게 한다.
+        private static int DayTurn(double t) => (int)System.Math.Floor((System.Math.Max(0d, t) + 1e-6d) / CleanupBoss.DawnPeriod);
+
+        /// <summary>지금 낮이 시작된 뒤 지난 시간.</summary>
+        public double DayAge(double t) => t - DayTurn(t) * CleanupBoss.DawnPeriod;
+
+        /// <summary>낮이 막 시작된 동안(새벽)인가.</summary>
+        public bool AtDawn(double t) => DayAge(t) < research.DawnSeconds;
+
+        /// <summary>사격 앞에 부른다. 피해 배율이 로봇이 선 쪽을 본다.</summary>
+        public void NoteRobot(CleanupGrid grid, Vector2Int cell)
+        {
+            center = grid.BossCenter;
+            robotCell = cell;
+        }
+
+        private double DawnScale(double t) => !Has(BossKind.Dawn) ? 1d
+            : !InPlace(robotCell, t) ? CleanupBoss.NightDamage
+            : AtDawn(t) ? CleanupBoss.DawnDamage : 1d;
+
+        // 그 칸이 지금 서 있을 자리인가. 보스의 낮인 쪽(대각선은 어느 쪽도 아니다).
+        private bool InPlace(Vector2Int cell, double t)
+        {
+            Vector2Int offset = cell - center;
+            Vector2Int day = CleanupBoss.DaySides[DaySide(t)];
+            int along = offset.x * day.x + offset.y * day.y;
+            int across = Mathf.Abs(offset.x * day.y) + Mathf.Abs(offset.y * day.x);
+            return along > across;
+        }
+
+        /// <summary>보스를 쏘던 로봇이 자리를 옮겨야 하는가. 갈 자리가 없으면 그 차례에는 옮기지 않는다.</summary>
+        public bool WantsMove(CleanupGrid grid, Vector2Int cell, double t)
+        {
+            if (!Moves || t >= TimeLimit)
+                return false;
+            center = grid.BossCenter;
+            return !InPlace(cell, t) && blockedTurn != DayTurn(t);
+        }
+
+        /// <summary>보스를 겨눈 로봇의 길(path)을 이번에 설 자리로 바꾼다. 원래 길의 끝이 이미 그 자리면 그대로 둔다.</summary>
+        public void Guide(CleanupGrid grid, Vector2Int cell, Queue<Vector2Int> path, double t)
+        {
+            if (!Moves)
+                return;
+            center = grid.BossCenter;
+            Vector2Int end = cell;
+            foreach (Vector2Int step in path)
+                end = step;
+            if (InPlace(end, t))
+                return;
+            // 낮인 쪽 가운데 칸. 막혀 있으면 그 쪽의 보스 옆 칸 아무 데나.
+            Vector2Int day = CleanupBoss.DaySides[DaySide(t)];
+            Vector2Int middle = center + day * 2;
+            if (!grid.TryFindWay(cell, spot => spot == middle, path) &&
+                !grid.TryFindWay(cell, spot => Mathf.Max(Mathf.Abs(spot.x - center.x), Mathf.Abs(spot.y - center.y)) == 2 && InPlace(spot, t), path))
+                blockedTurn = DayTurn(t);
         }
 
         /// <summary>보스의 열 단계(0~5). 폭발마다 오르고 냉각 빔으로 내려간다.</summary>
@@ -356,12 +428,14 @@ namespace SpaceJunkCleaner
 
         private double FlareAt => Has(BossKind.Flare) ? CleanupBoss.FlareFirst + flareIndex * (double)CleanupBoss.FlarePeriod : double.PositiveInfinity;
 
-        /// <summary>다음 시간 사건(폭탄 시간 끝, 좌우 이동, 충전 시작·실패, 빙결, 쌍둥이 부활, 얼음 껍질, 어둠, 폭발) 시각. 없으면 무한대.</summary>
-        public double NextEvent => System.Math.Min(System.Math.Min(System.Math.Min(System.Math.Min(ShellAt, DuskAt), FlareAt), reviveAt),
+        private double DawnAt => Has(BossKind.Dawn) ? dawnStep * CleanupBoss.DawnPeriod : double.PositiveInfinity;
+
+        /// <summary>다음 시간 사건(폭탄 시간 끝, 좌우 이동, 충전 시작·실패, 빙결, 쌍둥이 부활, 얼음 껍질, 어둠, 폭발, 새벽) 시각. 없으면 무한대.</summary>
+        public double NextEvent => System.Math.Min(System.Math.Min(System.Math.Min(System.Math.Min(ShellAt, DuskAt), System.Math.Min(FlareAt, DawnAt)), reviveAt),
             System.Math.Min(System.Math.Min(System.Math.Min(SwayAt, FirstBomb.At), ChargeAt), FreezeAt));
 
         /// <summary>
-        /// 시각 t까지의 시간 사건을 차례대로 처리한다(같은 시각이면 이동, 충전, 빙결, 부활, 껍질, 어둠, 폭발, 폭탄 순). forbidden(로봇 칸과 가는 길)에는 잔해를 두지 않는다.
+        /// 시각 t까지의 시간 사건을 차례대로 처리한다(같은 시각이면 이동, 충전, 빙결, 부활, 껍질, 어둠, 폭발, 새벽, 폭탄 순). forbidden(로봇 칸과 가는 길)에는 잔해를 두지 않는다.
         /// loadout은 장착한 무기(빙결이 얼릴 칸을 고른다). robot은 로봇 칸. 좌우로 움직이는 보스가 그 칸으로 가면 로봇을 한 칸 민다(Changes.RobotMovedTo).
         /// </summary>
         public Changes Advance(CleanupGrid grid, double t, ICollection<Vector2Int> forbidden, Vector2Int? robot = null,
@@ -374,7 +448,7 @@ namespace SpaceJunkCleaner
                 double charge = ChargeAt;
                 (double bombAt, Vector2Int bombCell) = FirstBomb;
                 double freeze = FreezeAt;
-                double at = System.Math.Min(System.Math.Min(System.Math.Min(System.Math.Min(ShellAt, DuskAt), FlareAt), reviveAt), System.Math.Min(System.Math.Min(System.Math.Min(sway, bombAt), charge), freeze));
+                double at = System.Math.Min(System.Math.Min(System.Math.Min(System.Math.Min(ShellAt, DuskAt), System.Math.Min(FlareAt, DawnAt)), reviveAt), System.Math.Min(System.Math.Min(System.Math.Min(sway, bombAt), charge), freeze));
                 if (at > t || at >= TimeLimit)
                     break;
                 if (sway <= at)
@@ -420,6 +494,11 @@ namespace SpaceJunkCleaner
                     flareIndex++;
                     Heat = System.Math.Min(CleanupBoss.MaxHeat, Heat + 1);
                     changes.Flared = true;
+                }
+                else if (DawnAt <= at)
+                {
+                    dawnStep++;
+                    changes.DayTurned = true;
                 }
                 else
                 {

@@ -213,6 +213,8 @@ namespace SpaceJunkCleaner
                     healClock = Elapsed;
                     fight = new CleanupBossFight(run.Info, run.Research, grid, run.Challenge);
                 }
+                if (!resuming && bossStart >= 0d && grid.IsBoss(target))
+                    fight.Guide(grid, cell, path, Elapsed - bossStart);
                 BossKind bossKind = CleanupBoss.Kind(run.Info);
 
                 if (!resuming)
@@ -246,6 +248,12 @@ namespace SpaceJunkCleaner
                             break;
                         }
                     }
+                    // 낮인 쪽이 넘어갔으면 쏘지 않고 자리를 옮긴다(온라인은 프레임마다 같은 함수).
+                    if (bossStart >= 0d && fight != null && grid.IsBoss(target) && fight.WantsMove(grid, cell, Elapsed - bossStart))
+                    {
+                        retarget = true;
+                        break;
+                    }
                     shots.FrozenSlot = bossStart >= 0d && fight != null && grid.HasBoss ? fight.FrozenSlot : 0;
                     shots.TunedSlot = -1;
                     double next = shots.Next(run);
@@ -273,7 +281,8 @@ namespace SpaceJunkCleaner
                                 break;
                             }
                             Heal(grid, eventAt);
-                            Elapsed = eventAt;
+                            // 자리를 옮기는 동안 지나간 사건은 시간을 되돌리지 않는다.
+                            Elapsed = fight.Moves ? System.Math.Max(Elapsed, eventAt) : eventAt;
                             forbidden.Clear();
                             forbidden.Add(cell);
                             bool aimingBoss = grid.IsBoss(target);
@@ -332,6 +341,7 @@ namespace SpaceJunkCleaner
                     {
                         // 보스전: 회복을 지금까지 반영하고, 이 사격 시각의 보호막 배율을 쓴다(온라인과 같다).
                         Heal(grid, next);
+                        fight.NoteRobot(grid, cell);
                         grid.BossDamageScale = fight.DamageScale(next - bossStart);
                         fight.Tune(shots, next - bossStart);
                     }

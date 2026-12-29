@@ -54,16 +54,20 @@ namespace SpaceJunkCleaner
             float visibleCenter = (bottom + (1f - top)) * 0.5f;
             float offset = (visibleCenter - 0.5f) * view;
             var target = new Vector2(robot.position.x, robot.position.y - offset);
+            // 로봇이 보스 둘레를 도는 보스전은 보스와 로봇 사이를 비춘다. 로봇만 따라가면 자리를 옮길 때마다 화면이 흔들린다.
+            Vector2 focus = target;
+            if (bossEngaged && bossFight != null && bossFight.Moves && grid.HasBoss)
+                focus = (target + new Vector2(grid.BossCenter.x, grid.BossCenter.y - offset)) * 0.5f;
             // 너무 멀리 떨어졌으면(순간 이동 등) 따라가지 않고 바로 맞춘다.
-            if (snap || !cameraReady || (target - cameraFocus).sqrMagnitude > view * view)
+            if (snap || !cameraReady || (focus - cameraFocus).sqrMagnitude > view * view)
             {
-                cameraFocus = target;
+                cameraFocus = focus;
                 cameraVelocity = Vector2.zero;
                 cameraReady = true;
             }
             else
             {
-                cameraFocus = Vector2.SmoothDamp(cameraFocus, target, ref cameraVelocity, CameraSmoothTime,
+                cameraFocus = Vector2.SmoothDamp(cameraFocus, focus, ref cameraVelocity, CameraSmoothTime,
                     Mathf.Infinity, Time.deltaTime);
             }
             // Keep one world unit around the robot inside the visible playfield.

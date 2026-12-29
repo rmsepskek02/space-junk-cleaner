@@ -19,7 +19,9 @@ namespace SpaceJunkCleaner
         Resonance = 13, IceShell = 14,
         // 12-27 태양계 밖. 떠돌이 행성(어둠).
         // 12-28 프록시마(폭발).
-        Darkness = 15, Flare = 16
+        Darkness = 15, Flare = 16,
+        // 12-29 프록시마 b(새벽).
+        Dawn = 17
     }
 
     /// <summary>
@@ -117,6 +119,16 @@ namespace SpaceJunkCleaner
         public const int MaxHeat = 5;
         public const double HeatDamageCut = 0.1d;
         public const int CoolHitsPerHeat = 10;
+        /// <summary>새벽(프록시마 b, 12-29 임시 값): 네 쪽 가운데 한 쪽만 낮이고 2.5초마다 옆쪽으로 넘어간다. 로봇이 낮인 쪽으로 따라간다.
+        /// 낮이 된 뒤 1초(여명 나침반으로 늘어난다)는 피해 2배, 밤인 쪽에서는 30%.</summary>
+        public const double DawnPeriod = 2.5d;
+        public const double DawnSeconds = 1d;
+        public const double DawnDamage = 2d;
+        public const double NightDamage = 0.3d;
+        /// <summary>다음에 낮이 될 쪽을 희미하게 미리 보여 주는 시간.</summary>
+        public const double DawnPreview = 0.5d;
+        /// <summary>낮이 도는 차례. 로봇이 오는 아래쪽에서 시작해 시계 방향.</summary>
+        public static readonly Vector2Int[] DaySides = { Vector2Int.down, Vector2Int.left, Vector2Int.up, Vector2Int.right };
 
         private static readonly Dictionary<BossKind, int> firstChapters = new();
 
@@ -169,6 +181,7 @@ namespace SpaceJunkCleaner
             BossKind.IceShell => "껍질부터 벗겨요",
             BossKind.Darkness => "등불을 부숴 밝혀요",
             BossKind.Flare => "터진 직후를 노려요",
+            BossKind.Dawn => "낮인 쪽을 따라가요",
             _ => "파편 주의"
         };
 
@@ -189,6 +202,7 @@ namespace SpaceJunkCleaner
             BossKind.IceShell => "얼음 껍질: 세게 때려도 한 번에 한 겹만 벗겨져요. 자주 맞히는 무기가 유리해요",
             BossKind.Darkness => "어둠: 어두울 때는 피해가 줄어요. 등불을 모두 부수면 밝아져요. 여러 곳을 치는 무기가 유리해요",
             BossKind.Flare => "폭발: 터질 때마다 단단해져요. 터진 직후가 기회예요. 냉각 빔으로 식힐 수 있어요",
+            BossKind.Dawn => "새벽: 낮인 쪽이 돌고 돌아요. 낮이 막 되었을 때 피해가 2배예요. 이동 속도가 빠를수록 유리해요",
             _ => null
         };
 
@@ -208,7 +222,7 @@ namespace SpaceJunkCleaner
             BossKind.Cargo => 0.85d,
             BossKind.Barrier or BossKind.Reflect or BossKind.Rampage => 0.9d,
             BossKind.TimeBomb or BossKind.Gravity or BossKind.Sway => 0.9d,
-            BossKind.Split or BossKind.Charge or BossKind.Freeze or BossKind.Twin or BossKind.Resonance or BossKind.IceShell or BossKind.Darkness or BossKind.Flare => 0.9d,
+            BossKind.Split or BossKind.Charge or BossKind.Freeze or BossKind.Twin or BossKind.Resonance or BossKind.IceShell or BossKind.Darkness or BossKind.Flare or BossKind.Dawn => 0.9d,
             _ => 1d
         };
 

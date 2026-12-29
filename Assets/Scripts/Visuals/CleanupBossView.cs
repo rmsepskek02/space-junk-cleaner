@@ -65,6 +65,8 @@ namespace SpaceJunkCleaner
         private float flareWarning;
         private SpriteRenderer flareRing;
         private float flareAge = 1f;
+        private SpriteRenderer day;
+        private SpriteRenderer nextDay;
 
         public void Build(Vector3 center, StageInfo stage, Sprite fallback, float scale = 1f)
         {
@@ -112,6 +114,10 @@ namespace SpaceJunkCleaner
             heat = AddSprite("Boss heat", body, null, 4);
             flareRing = AddSprite("Boss flare ring", transform, CleanupArt.FxRing, 6);
             heat.enabled = flareRing.enabled = false;
+            // 새벽(프록시마 b). 위쪽이 낮인 그림을 90도씩 돌려 겹친다.
+            day = AddSprite("Boss day", body, null, 4);
+            nextDay = AddSprite("Boss next day", body, null, 4);
+            day.enabled = nextDay.enabled = false;
 
             SetHealth(1d);
         }
@@ -128,6 +134,22 @@ namespace SpaceJunkCleaner
 
         /// <summary>폭발 예고(0~1). 몸이 노랗게 부푼다.</summary>
         public void SetFlareWarning(float amount) => flareWarning = Mathf.Clamp01(amount);
+
+        /// <summary>새벽: 낮인 쪽(CleanupBoss.DaySides 차례)과 다음 쪽의 진하기. 0이면 끈다.</summary>
+        public void SetDay(Sprite art, int side, float now, float next)
+        {
+            ShowDay(day, art, side, now);
+            ShowDay(nextDay, art, side + 1, next);
+        }
+
+        private static void ShowDay(SpriteRenderer view, Sprite art, int side, float alpha)
+        {
+            view.sprite = art;
+            view.enabled = art && alpha > 0f;
+            view.color = new Color(1f, 1f, 1f, alpha);
+            Vector2Int to = CleanupBoss.DaySides[side % CleanupBoss.DaySides.Length];
+            view.transform.localRotation = Quaternion.Euler(0f, 0f, Vector2.SignedAngle(Vector2.up, to));
+        }
 
         /// <summary>폭발: 고리가 한 번 번진다. 눈부시지 않게 화면은 번쩍이지 않는다.</summary>
         public void Flare() => flareAge = 0f;

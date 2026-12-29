@@ -25,6 +25,7 @@ namespace SpaceJunkCleaner
             bossFight ??= new CleanupBossFight(Battle.Info, Battle.Research, grid, Battle.Challenge);
             if (twinView)
                 twinView.Mirror(bossView);
+            bossFight.NoteRobot(grid, cell);
             bool shield = bossFight.ShieldUp(bossTime);
             grid.BossDamageScale = bossFight.DamageScale(bossTime);
             if (shield != shieldShown)
@@ -306,6 +307,23 @@ namespace SpaceJunkCleaner
             heatShown = shown;
             bossView.SetHeat(Battle.Info.Boss?.fragment, heat / (float)CleanupBoss.MaxHeat);
             hud.SetBossNote(resting ? "지금 약해요" : heat > 0 ? $"열 {heat}단계" : null, resting ? mint : HeatColor);
+        }
+
+        // 새벽(프록시마 b): 낮인 쪽만 금빛이다. 새벽에는 진하고 그 뒤는 옅으며, 다음에 낮이 될 쪽이 조금 먼저 비친다.
+        private void UpdateDawnView()
+        {
+            if (!bossView || bossFight == null || !bossFight.Has(BossKind.Dawn))
+                return;
+            bool alive = grid.HasBoss && bossEngaged;
+            bool dawn = alive && bossFight.AtDawn(bossTime);
+            Sprite art = Battle.Info.Boss?.fragment;
+            double left = CleanupBoss.DawnPeriod - bossFight.DayAge(bossTime);
+            bossView.SetDay(art, bossFight.DaySide(bossTime), !alive ? 0f : dawn ? 1f : 0.62f, alive && left <= CleanupBoss.DawnPreview ? 0.28f : 0f);
+            int shown = dawn ? 1 : 0;
+            if (shown == dawnShown)
+                return;
+            dawnShown = shown;
+            hud.SetBossNote(dawn ? $"새벽 · 피해 {CleanupBoss.DawnDamage:0}배" : null, LampColor);
         }
 
         private static readonly Color HeatColor = new(1f, 0.62f, 0.4f);

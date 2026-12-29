@@ -27,8 +27,8 @@ MonoBehaviour:
       adjacentFuel: 0
       startWithCrate: 0
   - backdrop: {fileID: 21300000, guid: a28bded120154140b5beafadd3e134b7, type: 3}
-    backdropHeight: 1.2
-    backdropOffset: {x: 0.0, y: -0.03}
+    backdropHeight: 1.05
+    backdropOffset: {x: 0, y: -0.02}
     heavyDebris: {fileID: 0}
     debris:
       weights: {x: 3, y: 5, z: 2}
@@ -37,8 +37,8 @@ MonoBehaviour:
       adjacentFuel: 0
       startWithCrate: 0
   - backdrop: {fileID: 21300000, guid: a28bded120154140b5beafadd3e134b7, type: 3}
-    backdropHeight: 1.35
-    backdropOffset: {x: -0.04, y: -0.03}
+    backdropHeight: 1.3
+    backdropOffset: {x: 0, y: 0.08}
     heavyDebris: {fileID: 21300000, guid: 2d1ce5c387b74e6ba11326eeb3442199, type: 3}
     debris:
       weights: {x: 2, y: 5, z: 3}
@@ -48,7 +48,7 @@ MonoBehaviour:
       startWithCrate: 0
   - backdrop: {fileID: 21300000, guid: 33d7bcfcfe3644b2b414097c04bfe336, type: 3}
     backdropHeight: 1.2
-    backdropOffset: {x: 0.0, y: -0.035}
+    backdropOffset: {x: 0, y: 0.05}
     heavyDebris: {fileID: 21300000, guid: c7dcba0978de42f0aeb45a66c151464d, type: 3}
     debris:
       weights: {x: 1, y: 5, z: 4}
@@ -57,8 +57,8 @@ MonoBehaviour:
       adjacentFuel: 0
       startWithCrate: 1
   - backdrop: {fileID: 21300000, guid: 33d7bcfcfe3644b2b414097c04bfe336, type: 3}
-    backdropHeight: 1.41
-    backdropOffset: {x: 0.03, y: 0.025}
+    backdropHeight: 1.55
+    backdropOffset: {x: 0.02, y: 0.03}
     heavyDebris: {fileID: 21300000, guid: 2d1ce5c387b74e6ba11326eeb3442199, type: 3}
     debris:
       weights: {x: 1, y: 4, z: 5}

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="280" viewBox="0 0 320 280">
+<circle cx="160" cy="140" r="104" fill="#ffd66b" opacity=".18"/><g stroke="#ffe9a0" stroke-width="7" stroke-linecap="round"><path d="M160 18 V38" transform="rotate(0 160 140)"/><path d="M160 18 V38" transform="rotate(45 160 140)"/><path d="M160 18 V38" transform="rotate(90 160 140)"/><path d="M160 18 V38" transform="rotate(135 160 140)"/><path d="M160 18 V38" transform="rotate(180 160 140)"/><path d="M160 18 V38" transform="rotate(225 160 140)"/><path d="M160 18 V38" transform="rotate(270 160 140)"/><path d="M160 18 V38" transform="rotate(315 160 140)"/></g>
+<g stroke="#283349" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"><path d="M112 140H88M208 140H232" stroke-width="12"/>
+<rect x="18" y="104" width="72" height="72" rx="8" fill="#f0a72e"/><rect x="230" y="104" width="72" height="72" rx="8" fill="#f0a72e"/>
+<path d="M160 88V62"/><path d="M130 60Q160 84 190 60Q186 40 160 38Q134 40 130 60Z" fill="#fff0b8"/>
+<circle cx="160" cy="140" r="52" fill="#ffc93d"/></g>
+<g stroke="#a86a10" stroke-width="4"><path d="M54 108V172M22 140H86M266 108V172M234 140H298"/></g>
+<path d="M124 124Q134 100 160 98" stroke="#fff6cf" stroke-width="9" fill="none" stroke-linecap="round"/>
+<circle cx="160" cy="146" r="25" fill="#fff0b8" stroke="#a86a10" stroke-width="5"/><g stroke="#a86a10" stroke-width="4" fill="none"><circle cx="160" cy="146" r="13"/><path d="M160 128V146L172 154"/></g>
+</svg>

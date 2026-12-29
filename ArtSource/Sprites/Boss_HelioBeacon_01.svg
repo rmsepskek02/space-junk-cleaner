@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="768" height="768" viewBox="0 0 768 768">
+<!-- 보스 16: 떠도는 신호탑. 3×3칸, 피벗 중앙. 소리굽쇠 모양 안테나와 양옆 울림판. 코어 빛과 공명 고리는 코드에서 그린다. -->
+<defs><linearGradient id="b" x2="0" y2="1"><stop stop-color="#d8d2f0"/><stop offset="1" stop-color="#6f6a9c"/></linearGradient><linearGradient id="k" x2="0" y2="1"><stop stop-color="#ffe09a"/><stop offset="1" stop-color="#b9782c"/></linearGradient><linearGradient id="p" x2="1" y2="1"><stop stop-color="#7f8be0"/><stop offset="1" stop-color="#3c3f86"/></linearGradient></defs>
+<g stroke="#111a24" stroke-width="12" stroke-linejoin="round" stroke-linecap="round">
+<path d="M290 236V96Q290 56 322 56T354 96V196H414V96Q414 56 446 56T478 96V236Z" fill="url(#k)"/><path d="M290 128H354M414 128H478" fill="none" stroke-width="10"/>
+<path d="M196 384L120 384M572 384L648 384" fill="none" stroke-width="40"/><path d="M196 384L120 384M572 384L648 384" fill="none" stroke="#9aa6c8" stroke-width="18"/>
+<path d="M126 238Q36 300 36 384T126 530Q156 460 156 384T126 238Z" fill="url(#p)"/><path d="M642 238Q732 300 732 384T642 530Q612 460 612 384T642 238Z" fill="url(#p)"/>
+<path d="M112 288Q78 336 78 384T112 480M656 288Q690 336 690 384T656 480" fill="none" stroke="#c8d0ff" stroke-width="10"/>
+<path d="M268 210H500L590 300V468L500 558H268L178 468V300Z" fill="url(#b)"/>
+<path d="M178 330H230M178 438H230M538 330H590M538 438H590" fill="none"/>
+<path d="M296 558H472L446 626H322Z" fill="#55557c"/><path d="M350 626H418L398 726H370Z" fill="url(#k)"/><path d="M356 660H412M362 692H406" fill="none" stroke-width="8"/>
+<circle cx="384" cy="384" r="116" fill="#3c3f86"/><circle cx="384" cy="384" r="88" fill="#6f7ad0"/><circle cx="384" cy="384" r="58" fill="#3c3f86"/><circle cx="384" cy="384" r="30" fill="#20224c"/>
+</g>
+<g fill="#ffcf70" stroke="#111a24" stroke-width="7"><circle cx="262" cy="262" r="14"/><circle cx="506" cy="262" r="14"/><circle cx="262" cy="506" r="14"/><circle cx="506" cy="506" r="14"/></g>
+<g stroke="#fff" stroke-linecap="round" fill="none"><path d="M310 92V180M434 92V180" stroke-width="10" opacity=".75"/><path d="M206 316L276 238" stroke-width="10" opacity=".6"/></g>
+</svg>

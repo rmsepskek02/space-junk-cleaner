@@ -15,11 +15,11 @@ namespace SpaceJunkCleaner.Tests
         [Test]
         public void DestinationGuidesCoverTheWholeJourney()
         {
-            Assert.AreEqual(CleanupMissions.FirstDestinationGuide + 19, CleanupMissions.GuideCount);
-            Assert.LessOrEqual(CleanupMissions.GuideCount, 31, "받은 안내 임무 비트는 int에 들어가야 한다.");
+            Assert.AreEqual(CleanupMissions.FirstDestinationGuide + 20, CleanupMissions.GuideCount);
+            Assert.LessOrEqual(CleanupMissions.GuideCount, 62, "받은 안내 임무 비트는 long에 들어가야 한다.");
             CleanupRun run = TestRuns.Run(CleanupJourney.FinalStage + 1);
             MissionView[] views = Destination(run);
-            Assert.AreEqual(19, views.Length);
+            Assert.AreEqual(20, views.Length);
             Assert.IsTrue(views.All(v => v.State == MissionState.Claimable));
             MissionView moon = views.Single(v => v.Index == CleanupMissions.FirstDestinationGuide);
             Assert.AreEqual("고장 난 달 채굴기 격파 (4-5)", moon.Title);
@@ -97,6 +97,25 @@ namespace SpaceJunkCleaner.Tests
             data.missionTiers = from.Missions.Tiers;
             data.missionClaimed = from.Missions.ClaimedGuides;
             return data;
+        }
+
+        [Test]
+        public void EveryGuideIsClaimedOnceAndSurvivesTheSave()
+        {
+            // 임무가 32개를 넘으면 앞 임무의 표시와 겹치지 않고 저장에도 남아야 한다(12-29).
+            CleanupSaveData data = TestRuns.Save(CleanupJourney.FinalStage + 1);
+            data.auxiliary = new[] { CleanupWeapon.Laser, CleanupWeapon.Laser };
+            data.weaponCopies = new int[CleanupCombat.AuxiliaryCount * CleanupCombat.LevelCount];
+            var run = new CleanupRun(data, 10);
+            for (int i = CleanupMissions.FirstDestinationGuide; i < CleanupMissions.GuideCount; i++)
+            {
+                Assert.IsTrue(run.Missions.TryClaim(run, false, i, out _, out _), i.ToString());
+                Assert.IsFalse(run.Missions.TryClaim(run, false, i, out _, out _), i.ToString());
+            }
+            CleanupSaveData copy = JsonUtility.FromJson<CleanupSaveData>(JsonUtility.ToJson(WithStats(data, run)));
+            var back = new CleanupRun(copy, 10);
+            Assert.AreEqual(run.Missions.ClaimedGuides, back.Missions.ClaimedGuides);
+            Assert.IsTrue(Destination(back).All(v => v.State == MissionState.Done));
         }
 
         [Test]

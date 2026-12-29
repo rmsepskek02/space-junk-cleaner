@@ -255,7 +255,7 @@ namespace SpaceJunkCleaner
                         break;
                     }
                     shots.FrozenSlot = bossStart >= 0d && fight != null && grid.HasBoss ? fight.FrozenSlot : 0;
-                    shots.TunedSlot = -1;
+                    shots.TunedSlot = shots.CloudedSlot = -1;
                     double next = shots.Next(run);
                     if (bossStart >= 0d && run.InBossFight && grid.HasBoss)
                     {
@@ -348,6 +348,8 @@ namespace SpaceJunkCleaner
                     Elapsed = next;
                     shots.FireDue(Elapsed, grid, run, removed, cell, target);
                     grid.BossDamageScale = 1d;
+                    if (bossStart >= 0d)
+                        fight.NoteShots(shots);
                     ApplyAutomaticSpending(run, ref result);
                     if (bossStart >= 0d && run.InBossFight && grid.HasBoss)
                     {

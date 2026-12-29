@@ -389,6 +389,28 @@ namespace SpaceJunkCleaner.Tests
         }
 
         [UnityTest]
+        public IEnumerator LuhmanMachineCloudsTheStrongestWeapon()
+        {
+            yield return Start(115, 14, 4f);
+            var prototype = Object.FindFirstObjectByType<CleanupPrototype>();
+            var hud = Field<CleanupHud>(prototype, "hud");
+            yield return WaitBossTime(prototype, 0.1f);
+            StringAssert.StartsWith("구름 옷:", hud.ExplainText);
+            var grid = Field<CleanupGrid>(prototype, "grid");
+            var fight = Field<CleanupBossFight>(prototype, "bossFight");
+            yield return WaitBossTime(prototype, 9f);
+            Assert.AreEqual(-1, fight.CloudedSlot);
+            yield return WaitBossTime(prototype, 11.5f);
+            Assert.IsTrue(grid.HasBoss, "보스가 먼저 끝났다(공격력 조정 필요).");
+            double[] dealt = Field<CleanupShots>(prototype, "shots").BossDamageBySlot;
+Assert.GreaterOrEqual(fight.CloudedSlot, 0, "가장 아프게 때린 무기를 구름이 막는다.");
+            Assert.Greater(dealt[fight.CloudedSlot], 0d);
+            StringAssert.Contains("구름 · ", GameObject.Find("Boss bar").GetComponentInChildren<TMPro.TextMeshProUGUI>().text);
+            Assert.IsTrue(GameObject.Find("Boss cloud").GetComponent<SpriteRenderer>().enabled);
+            Assert.IsTrue(GameObject.Find("Boss cloud icon").GetComponent<SpriteRenderer>().enabled);
+        }
+
+        [UnityTest]
         public IEnumerator BarnardInnTurnsWeakShotsAway()
         {
             yield return Start(110, 14, 4f);

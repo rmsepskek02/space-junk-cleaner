@@ -123,6 +123,7 @@ namespace SpaceJunkCleaner
         private int dawnShown;
         private int dotsShown;
         private bool doorShown;
+        private int cloudShown;
         private float healSoundTime;
         private List<(Vector2Int Cell, CleanupBalance.DebrisKind Kind)> volleyPicks = new();
         private readonly HashSet<Vector2Int> forbidden = new();
@@ -401,7 +402,7 @@ namespace SpaceJunkCleaner
             if (bossEngaged && bossFight != null && grid.HasBoss)
                 bossFight.Tune(shots, bossTime);
             else
-                shots.TunedSlot = -1;
+                shots.TunedSlot = shots.CloudedSlot = -1;
             UpdateResonanceView();
             UpdateShellView();
             UpdateDuskView();
@@ -409,6 +410,7 @@ namespace SpaceJunkCleaner
             UpdateDawnView();
             UpdateDotsView();
             UpdateDoorView(delta);
+            UpdateCloudView();
             UpdateFrostView();
             UpdateChilledDebris();
 

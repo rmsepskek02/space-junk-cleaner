@@ -59,7 +59,8 @@ namespace SpaceJunkCleaner
 
         private readonly int[] stats = new int[StatCount];
         private readonly int[] tiers = new int[RepeatCount];
-        private int claimedGuides;
+        // 임무마다 한 비트. 23챕터부터 32개를 넘어 long을 쓴다(12-29, 옛 저장의 int 값은 그대로 읽힌다).
+        private long claimedGuides;
 
         private readonly struct Guide
         {
@@ -143,19 +144,19 @@ namespace SpaceJunkCleaner
 
         public int[] Stats => (int[])stats.Clone();
         public int[] Tiers => (int[])tiers.Clone();
-        public int ClaimedGuides => claimedGuides;
+        public long ClaimedGuides => claimedGuides;
 
         /// <summary>저장에서 되살린다. 배열이 짧거나 없으면 나머지는 0이다.</summary>
-        public void Restore(int[] savedStats, int savedClaimed, int[] savedTiers)
+        public void Restore(int[] savedStats, long savedClaimed, int[] savedTiers)
         {
             for (int i = 0; i < stats.Length; i++)
                 stats[i] = savedStats != null && i < savedStats.Length ? Math.Max(0, savedStats[i]) : 0;
             for (int i = 0; i < tiers.Length; i++)
                 tiers[i] = savedTiers != null && i < savedTiers.Length ? Math.Max(0, savedTiers[i]) : 0;
-            claimedGuides = savedClaimed & ((1 << Guides.Length) - 1);
+            claimedGuides = savedClaimed & ((1L << Guides.Length) - 1);
         }
 
-        private bool GuideClaimed(int index) => (claimedGuides & (1 << index)) != 0;
+        private bool GuideClaimed(int index) => (claimedGuides & (1L << index)) != 0;
 
         /// <summary>임무 창 목록. 받을 수 있는 임무 → 진행 중 → 받은 안내 임무 순서.</summary>
         public List<MissionView> Build(CleanupRun run)
@@ -206,7 +207,7 @@ namespace SpaceJunkCleaner
             if (repeat)
                 tiers[index]++;
             else
-                claimedGuides |= 1 << index;
+                claimedGuides |= 1L << index;
             run.GrantMissionReward(reward, amount);
             return true;
         }

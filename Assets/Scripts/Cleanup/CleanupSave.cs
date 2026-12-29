@@ -26,7 +26,7 @@ namespace SpaceJunkCleaner
         public int[] weaponCopies;
         // 임무(11-29). 누적 기록, 받은 안내 임무(비트), 반복 임무 단계. 빠지면 0이라 형식 번호를 올리지 않는다.
         public int[] missionStats;
-        public int missionClaimed;
+        public long missionClaimed;
         public int[] missionTiers;
         public bool autoMerge;
         public int drawCount;

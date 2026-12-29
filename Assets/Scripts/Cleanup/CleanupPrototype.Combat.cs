@@ -148,6 +148,8 @@ namespace SpaceJunkCleaner
                 CleanupCombat.CrateOpened = null;
                 CleanupCombat.CriticalFired = null;
             }
+            if (bossEngaged && bossFight != null)
+                bossFight.NoteShots(shots);
             if (removed.Count != clearedBefore)
             {
                 SpendAndAnnounce();

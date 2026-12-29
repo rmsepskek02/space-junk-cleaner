@@ -175,6 +175,8 @@ namespace SpaceJunkCleaner
             Place(22, "Debris_TravelMetal_02", "꼭 잠긴 자물쇠", "무엇을 잠갔는지는 잊어버렸대요.");
             Place(22, "Debris_BarnardLuggage_01", "여행 가방 탑", "맨 아래 가방은 한 번도 안 열었대요.");
             Place(22, "Debris_BarnardKeys_01", "녹슨 열쇠 꾸러미", "어느 방 열쇠인지 아무도 몰라요.");
+            Place(23, "Debris_LuhmanUmbrella_01", "뒤집힌 우산", "모래 비에는 소용이 없었나 봐요.");
+            Place(23, "Debris_LuhmanRoof_01", "덧댄 지붕 조각", "세어 보니 정말 열두 번 고쳤어요.");
 
             string[] bossTexts =
             {
@@ -189,7 +191,8 @@ namespace SpaceJunkCleaner
                 "답장을 부치느라 한 번도 쉬지 못했대요.",
                 "멈추는 법을 잊고 같은 답장만 되풀이했대요.",
                 "두고 간 물건을 하나도 버리지 못했대요.",
-                "손님이 다 떠난 뒤에도 문을 지켰대요."
+                "손님이 다 떠난 뒤에도 문을 지켰대요.",
+                "날마다 다른 날씨를 만들어 주고 싶었대요."
             };
             for (int chapter = 1; chapter <= CleanupJourney.FinalChapter; chapter++)
             {

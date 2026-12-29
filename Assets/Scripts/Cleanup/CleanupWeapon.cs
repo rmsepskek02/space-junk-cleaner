@@ -788,6 +788,13 @@ namespace SpaceJunkCleaner
         /// <summary>공명 중 차례가 아닌 칸의 보스 피해 배율.</summary>
         public double DetunedScale { get; set; } = 1d;
 
+        /// <summary>구름에 막힌 칸(루만 16 보스). 없으면 -1.</summary>
+        public int CloudedSlot { get; set; } = -1;
+        /// <summary>구름에 막힌 칸의 보스 피해 배율.</summary>
+        public double CloudedScale { get; set; } = 1d;
+        /// <summary>칸마다 보스에게 준 피해의 합. 구름이 막을 칸을 고를 때 CleanupBossFight가 구간마다 견준다.</summary>
+        public double[] BossDamageBySlot { get; } = new double[CleanupCombat.SlotCount];
+
         public void Begin(double now, double aimTime) => aimedAt = now + aimTime;
 
         public void Reset()
@@ -796,6 +803,7 @@ namespace SpaceJunkCleaner
             Array.Clear(scheduled, 0, scheduled.Length);
             FrozenSlot = 0;
             TunedSlot = -1;
+            CloudedSlot = -1;
         }
 
         public double Next(CleanupRun run)
@@ -828,7 +836,11 @@ namespace SpaceJunkCleaner
                 double bossScale = grid.BossDamageScale;
                 if (TunedSlot >= 0)
                     grid.BossDamageScale = bossScale * (slot == TunedSlot ? CleanupBoss.ResonanceDamage : DetunedScale);
+                if (slot == CloudedSlot)
+                    grid.BossDamageScale *= CloudedScale;
+                double dealt = grid.BossDamageTaken;
                 CleanupCombat.Fire(grid, run, removed, weapon, origin, primary, onHit, onCleared, onPulse);
+                BossDamageBySlot[slot] += Math.Max(0d, grid.BossDamageTaken - dealt);
                 grid.BossDamageScale = bossScale;
             }
         }

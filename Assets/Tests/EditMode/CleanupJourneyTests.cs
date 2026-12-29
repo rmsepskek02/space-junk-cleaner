@@ -8,10 +8,10 @@ namespace SpaceJunkCleaner.Tests
         [Test]
         public void FinalStageIsTheLastJourneyBoss()
         {
-            Assert.AreEqual(110, CleanupJourney.FinalStage);
+            Assert.AreEqual(115, CleanupJourney.FinalStage);
             var info = new StageInfo(CleanupJourney.FinalStage);
             Assert.IsTrue(info.IsBossStage);
-            Assert.AreEqual("바너드별", info.ChapterName);
+            Assert.AreEqual("루만 16", info.ChapterName);
         }
 
         [TestCase(0, 1, true)]
@@ -28,9 +28,9 @@ namespace SpaceJunkCleaner.Tests
         {
             CollectionAssert.AreEqual(new[]
             {
-                "지구 주변", "달", "금성", "수성", "화성", "소행성대", "목성", "토성 고리", "토성 관측 구역", "천왕성", "해왕성", "명왕성", "아로코트", "태양권 경계", "오르트 구름", "떠돌이 행성", "프록시마", "프록시마 b", "알파 센타우리", "바너드별"
+                "지구 주변", "달", "금성", "수성", "화성", "소행성대", "목성", "토성 고리", "토성 관측 구역", "천왕성", "해왕성", "명왕성", "아로코트", "태양권 경계", "오르트 구름", "떠돌이 행성", "프록시마", "프록시마 b", "알파 센타우리", "바너드별", "루만 16"
             }, CleanupJourney.Stops());
-            Assert.AreEqual(5, CleanupJourney.StopsBeyond, "태양계 밖은 떠돌이 행성부터다.");
+            Assert.AreEqual(6, CleanupJourney.StopsBeyond, "태양계 밖은 떠돌이 행성부터다.");
         }
 
         [TestCase(85, 86, 86, 18)]
@@ -45,6 +45,7 @@ namespace SpaceJunkCleaner.Tests
         [TestCase(95, 96, 96, 20)]
         [TestCase(100, 101, 101, 21)]
         [TestCase(105, 106, 106, 22)]
+        [TestCase(110, 111, 111, 23)]
         [TestCase(91, 91, 91, 19)]
         [TestCase(91, 92, 92, 0)]
         [TestCase(85, 93, 0, 19)]

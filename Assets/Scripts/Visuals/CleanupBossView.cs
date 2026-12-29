@@ -72,6 +72,13 @@ namespace SpaceJunkCleaner
         private SpriteRenderer[] dots;
         private int dotsOut;
         private SpriteRenderer wear;
+        // 구름 옷(루만 16): 768픽셀 본체 위쪽 동그라미 자리와 지름(칸).
+        private static readonly Vector2 CloudPlace = new(0f, 1.0625f);
+        private const float CloudIconSize = 0.36f;
+        private SpriteRenderer cloud;
+        private SpriteRenderer cloudIcon;
+        private bool cloudOn;
+        private float cloudAmount;
 
         public void Build(Vector3 center, StageInfo stage, Sprite fallback, float scale = 1f)
         {
@@ -126,6 +133,10 @@ namespace SpaceJunkCleaner
             // 두꺼운 문(바너드별). 체력이 줄수록 진해지는 금.
             wear = AddSprite("Boss wear", body, null, 5);
             wear.enabled = false;
+            cloud = AddSprite("Boss cloud", body, null, 6);
+            cloudIcon = AddSprite("Boss cloud icon", body, null, 7);
+            cloudIcon.transform.localPosition = CloudPlace;
+            cloud.enabled = cloudIcon.enabled = false;
             dots = new SpriteRenderer[DotPlaces.Length];
             for (int i = 0; i < dots.Length; i++)
             {
@@ -163,6 +174,17 @@ namespace SpaceJunkCleaner
             view.color = new Color(1f, 1f, 1f, alpha);
             Vector2Int to = CleanupBoss.DaySides[side % CleanupBoss.DaySides.Length];
             view.transform.localRotation = Quaternion.Euler(0f, 0f, Vector2.SignedAngle(Vector2.up, to));
+        }
+
+        /// <summary>구름 옷: 구름을 두르고 동그라미 안에 막힌 무기 그림을 넣는다. art가 null이면 걷힌다.</summary>
+        public void SetCloud(Sprite art, Sprite icon)
+        {
+            cloudOn = art;
+            if (!art)
+                return;
+            cloud.sprite = art;
+            cloudIcon.sprite = icon;
+            cloudAmount = Mathf.Min(cloudAmount, 0.35f);
         }
 
         /// <summary>두꺼운 문: 줄어든 체력(0~1)만큼 금이 진해진다. 전용 그림이 있으므로 어디서나 쓰는 균열은 끈다.</summary>
@@ -308,6 +330,21 @@ namespace SpaceJunkCleaner
                 Color hot = Color.Lerp(Color.white, FlareColor, 0.6f * flareWarning);
                 hot.a = heatAmount;
                 heat.color = hot;
+            }
+            cloudAmount = Mathf.MoveTowards(cloudAmount, cloudOn ? 1f : 0f, delta / 0.5f);
+            cloud.enabled = cloud.sprite && cloudAmount > 0f;
+            cloudIcon.enabled = cloud.enabled && cloudIcon.sprite;
+            if (cloud.enabled)
+            {
+                cloud.color = cloudIcon.color = new Color(1f, 1f, 1f, cloudAmount);
+                cloud.transform.localPosition = new Vector3(0.05f * Mathf.Sin(age * 0.9f), 0f, 0f);
+                cloud.transform.localScale = Vector3.one * (1.12f - 0.12f * cloudAmount);
+                if (cloudIcon.enabled)
+                {
+                    cloudIcon.transform.localPosition = (Vector3)CloudPlace + cloud.transform.localPosition;
+                    Vector3 size = cloudIcon.sprite.bounds.size;
+                    cloudIcon.transform.localScale = Vector3.one * (CloudIconSize / Mathf.Max(0.01f, Mathf.Max(size.x, size.y)));
+                }
             }
             for (int i = 0; i < dots.Length; i++)
             {

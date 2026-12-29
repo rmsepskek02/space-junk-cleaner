@@ -27,6 +27,7 @@ namespace SpaceJunkCleaner
             dawnShown = 0;
             dotsShown = 0;
             doorShown = false;
+            cloudShown = 0;
             reflectShown = false;
             rampageShown = false;
             grid.BossDamageScale = 1d;

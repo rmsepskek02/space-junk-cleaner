@@ -206,6 +206,13 @@ namespace SpaceJunkCleaner
                 if (!hud.QuietStrips)
                     hud.ShowStrip($"폭발! 지금 {bossFight.FlareRestSeconds:0.#}초가 기회예요", LampColor);
             }
+            if (changes.WindTurned)
+            {
+                int blocked = bossFight.CloudedSlot;
+                CleanupAudio.Play(Sfx.ShieldUp, 0.7f);
+                if (blocked >= 0 && !hud.QuietStrips)
+                    hud.ShowStrip($"바람이 바뀌었어요! 구름이 {WithObject(CleanupCombat.Name(Battle.WeaponAt(blocked)))} 막아요", Danger);
+            }
             // 어둠도 단독 패턴이라 Added는 등불뿐이다.
             if (changes.Darkened)
             {
@@ -325,6 +332,29 @@ namespace SpaceJunkCleaner
             };
             hud.SetBossNote(note, bossFight.Dot == 1 ? heatShown < 0 ? mint : HeatColor : LampColor);
         }
+
+        // 받침이 있으면 "을", 없으면 "를".
+        private static string WithObject(string name) =>
+            name + (name.Length > 0 && name[^1] is >= '가' and <= '힣' && (name[^1] - '가') % 28 != 0 ? "을" : "를");
+
+        // 구름 옷(루만 16): 막힌 무기의 그림을 구름 안에 띄우고 체력 바에 적는다.
+        private void UpdateCloudView()
+        {
+            if (!bossView || bossFight == null || !bossFight.Has(BossKind.CloudCoat))
+                return;
+            int slot = grid.HasBoss && bossEngaged ? bossFight.CloudedSlot : -1;
+            // 보스전 중에 무기를 바꿔 달아도 그림이 따라가게 칸과 무기를 함께 본다.
+            int shown = slot < 0 ? 0 : slot * 100 + (int)Battle.WeaponAt(slot) + 1;
+            if (shown == cloudShown)
+                return;
+            cloudShown = shown;
+            CleanupWeapon weapon = slot < 0 ? CleanupWeapon.Laser : Battle.WeaponAt(slot);
+            bossView.SetCloud(slot < 0 ? null : Battle.Info.Boss?.fragment, UiArt.WeaponIcon(weapon));
+            double scale = Battle.Research.CloudedScale;
+            hud.SetBossNote(slot < 0 ? null : $"구름 · {CleanupCombat.Name(weapon)} {(scale == 0.5d ? "절반" : $"{scale * 100d:0}%")}", CloudColor);
+        }
+
+        private static readonly Color CloudColor = new(0.86f, 0.74f, 0.9f);
 
         private float glanceWait;
         private int glancesShown;

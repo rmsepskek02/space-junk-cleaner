@@ -22,6 +22,7 @@ namespace SpaceJunkCleaner
     /// - 새벽(프록시마 b): 네 쪽 가운데 낮인 쪽이 돈다(Advance). 로봇이 낮인 쪽으로 옮긴다(WantsMove, Guide).
     /// - 세 점(알파 센타우리): 체력 3분의 1마다 어둠, 폭발, 새벽이 차례로 나온다(DotHit, 사격 뒤).
     /// - 두꺼운 문(바너드별): 한 번 맞을 때마다 같은 양을 덜어 낸다(Prepare가 격자에 정해 두고 격자가 뺀다).
+    /// - 구름 옷(루만 16): 10초마다 가장 아프게 때린 무기 칸을 막는다(NoteShots로 세고 Advance가 바꾼다. 배율은 Tune으로 사격기에 넘긴다).
     /// 예고 뒤 떨어지는 파편·드론·장벽은 CleanupBoss.PickVolley/Land가 맡는다.
     /// </summary>
     internal sealed class CleanupBossFight
@@ -75,6 +76,12 @@ namespace SpaceJunkCleaner
         private int dot;
         private double phaseStart;
 
+        // 구름 옷: 지금 막힌 칸, 다음에 바람이 바뀌는 차례(1부터), 이번 구간이 시작할 때 칸마다의 피해 합과 마지막으로 본 합.
+        private int windStep = 1;
+        private bool windReady;
+        private readonly double[] windBase = new double[CleanupCombat.SlotCount];
+        private readonly double[] windDamage = new double[CleanupCombat.SlotCount];
+
         /// <summary>Advance가 바꾼 것. 온라인은 화면을 고치고, 오프라인은 조준을 다시 한다.</summary>
         public sealed class Changes
         {
@@ -100,7 +107,9 @@ namespace SpaceJunkCleaner
             public bool Flared;
             /// <summary>낮인 쪽이 옆으로 넘어갔다(프록시마 b).</summary>
             public bool DayTurned;
-            public bool Any => Shelled || Darkened || Flared || Removed.Count > 0 || Added.Count > 0 || BossMoved || Healed || ChargeStarted || ChargeFailed ||
+            /// <summary>바람이 바뀌어 구름이 새 무기를 막는다(루만 16).</summary>
+            public bool WindTurned;
+            public bool Any => WindTurned || Shelled || Darkened || Flared || Removed.Count > 0 || Added.Count > 0 || BossMoved || Healed || ChargeStarted || ChargeFailed ||
                 FrozeSlot > 0 || Thawed || Revived.HasValue;
         }
 
@@ -200,12 +209,50 @@ namespace SpaceJunkCleaner
             ? (int)(t / CleanupBoss.ResonancePeriod) % CleanupCombat.SlotCount
             : -1;
 
-        /// <summary>시각 t의 공명 상태를 사격기에 넘긴다(온라인·오프라인 공통).</summary>
+        /// <summary>시각 t의 공명과 구름 상태를 사격기에 넘긴다(온라인·오프라인 공통).</summary>
         public void Tune(CleanupShots shots, double t)
         {
             shots.TunedSlot = TunedSlot(t);
             shots.DetunedScale = research.DetunedScale;
+            if (!windReady)
+            {
+                // 사격기는 보스전마다 새로 만들지 않으므로 지난 싸움에서 준 피해는 뺀다.
+                windReady = true;
+                System.Array.Copy(shots.BossDamageBySlot, windBase, windBase.Length);
+                System.Array.Copy(shots.BossDamageBySlot, windDamage, windDamage.Length);
+            }
+            shots.CloudedSlot = CloudedSlot;
+            shots.CloudedScale = research.CloudedScale;
         }
+
+        /// <summary>구름이 막고 있는 무기 칸. 구름이 없으면 -1.</summary>
+        public int CloudedSlot { get; private set; } = -1;
+
+        /// <summary>사격 뒤 부른다. 칸마다 보스에게 준 피해를 적어 둔다(구름 옷이 다음에 막을 칸을 고른다).</summary>
+        public void NoteShots(CleanupShots shots)
+        {
+            if (Has(BossKind.CloudCoat))
+                System.Array.Copy(shots.BossDamageBySlot, windDamage, windDamage.Length);
+        }
+
+        // 지난 구간에 보스를 가장 아프게 한 칸. 피해가 없었으면(잔해만 치웠으면) 구름이 걷힌다. 같으면 앞 칸.
+        private void TurnWind()
+        {
+            windStep++;
+            CloudedSlot = -1;
+            double most = 0d;
+            for (int slot = 0; slot < windDamage.Length; slot++)
+            {
+                double dealt = windDamage[slot] - windBase[slot];
+                windBase[slot] = windDamage[slot];
+                if (dealt <= most)
+                    continue;
+                most = dealt;
+                CloudedSlot = slot;
+            }
+        }
+
+        private double WindAt => Has(BossKind.CloudCoat) ? windStep * CleanupBoss.CloudPeriod : double.PositiveInfinity;
 
         /// <summary>핵을 충전하는 중인가.</summary>
         public bool Charging => chargeStart >= 0d;
@@ -487,12 +534,15 @@ namespace SpaceJunkCleaner
 
         private double DawnAt => Active(BossKind.Dawn) ? phaseStart + dawnStep * CleanupBoss.DawnPeriod : double.PositiveInfinity;
 
-        /// <summary>다음 시간 사건(폭탄 시간 끝, 좌우 이동, 충전 시작·실패, 빙결, 쌍둥이 부활, 얼음 껍질, 어둠, 폭발, 새벽) 시각. 없으면 무한대.</summary>
-        public double NextEvent => System.Math.Min(System.Math.Min(System.Math.Min(System.Math.Min(ShellAt, DuskAt), System.Math.Min(FlareAt, DawnAt)), reviveAt),
+        // 12-29 뒤 보스들의 시간 사건.
+        private double LateAt => System.Math.Min(DawnAt, WindAt);
+
+        /// <summary>다음 시간 사건(폭탄 시간 끝, 좌우 이동, 충전 시작·실패, 빙결, 쌍둥이 부활, 얼음 껍질, 어둠, 폭발, 새벽, 구름) 시각. 없으면 무한대.</summary>
+        public double NextEvent => System.Math.Min(System.Math.Min(System.Math.Min(System.Math.Min(ShellAt, DuskAt), System.Math.Min(FlareAt, LateAt)), reviveAt),
             System.Math.Min(System.Math.Min(System.Math.Min(SwayAt, FirstBomb.At), ChargeAt), FreezeAt));
 
         /// <summary>
-        /// 시각 t까지의 시간 사건을 차례대로 처리한다(같은 시각이면 이동, 충전, 빙결, 부활, 껍질, 어둠, 폭발, 새벽, 폭탄 순). forbidden(로봇 칸과 가는 길)에는 잔해를 두지 않는다.
+        /// 시각 t까지의 시간 사건을 차례대로 처리한다(같은 시각이면 이동, 충전, 빙결, 부활, 껍질, 어둠, 폭발, 새벽, 구름, 폭탄 순). forbidden(로봇 칸과 가는 길)에는 잔해를 두지 않는다.
         /// loadout은 장착한 무기(빙결이 얼릴 칸을 고른다). robot은 로봇 칸. 좌우로 움직이는 보스가 그 칸으로 가면 로봇을 한 칸 민다(Changes.RobotMovedTo).
         /// </summary>
         public Changes Advance(CleanupGrid grid, double t, ICollection<Vector2Int> forbidden, Vector2Int? robot = null,
@@ -505,7 +555,7 @@ namespace SpaceJunkCleaner
                 double charge = ChargeAt;
                 (double bombAt, Vector2Int bombCell) = FirstBomb;
                 double freeze = FreezeAt;
-                double at = System.Math.Min(System.Math.Min(System.Math.Min(System.Math.Min(ShellAt, DuskAt), System.Math.Min(FlareAt, DawnAt)), reviveAt), System.Math.Min(System.Math.Min(System.Math.Min(sway, bombAt), charge), freeze));
+                double at = System.Math.Min(System.Math.Min(System.Math.Min(System.Math.Min(ShellAt, DuskAt), System.Math.Min(FlareAt, LateAt)), reviveAt), System.Math.Min(System.Math.Min(System.Math.Min(sway, bombAt), charge), freeze));
                 if (at > t || at >= TimeLimit)
                     break;
                 if (sway <= at)
@@ -556,6 +606,11 @@ namespace SpaceJunkCleaner
                 {
                     dawnStep++;
                     changes.DayTurned = true;
+                }
+                else if (WindAt <= at)
+                {
+                    TurnWind();
+                    changes.WindTurned = true;
                 }
                 else
                 {

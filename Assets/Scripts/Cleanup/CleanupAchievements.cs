@@ -82,6 +82,8 @@ namespace SpaceJunkCleaner
                 ((long)CleanupJourney.LastSolarChapter, 20, 20, "태양계 끝을 본 로봇"),
                 // 12-29 답장을 쓴 친구를 만나는 곳(임시 보상).
                 ((long)CleanupJourney.FriendChapter, 20, 20, "답장을 받은 로봇"),
+                // 12-29 여정의 끝(임시 보상).
+                ((long)CleanupJourney.NewHomeChapter, 20, 20, "새 주소를 찾은 로봇"),
             });
             Series(list, "patrol", "보스·여정", n => $"순찰 {n}바퀴 완주", PatrolLaps, new[]
             {

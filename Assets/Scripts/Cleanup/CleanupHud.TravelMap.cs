@@ -25,7 +25,7 @@ namespace SpaceJunkCleaner
         /// <summary>다른 창이 열려 있지 않아 여행 지도를 띄울 수 있는가.</summary>
         public bool CanShowTravelMap => CanShowUpdateNotice && !IsOfflineRewardDelivering && !IsTravelMapOpen && !IsChallengeOpen && !IsShopOpen && !IsOddsOpen;
 
-        /// <summary>beyond는 stops 뒤쪽에서 태양계 밖에 있는 목적지 수. 있으면 "태양계 밖"과 "태양계" 두 쪽으로 나누고 앞쪽을 먼저 보인다.</summary>
+        /// <summary>next가 없으면 여정의 끝이다. beyond는 stops 뒤쪽에서 태양계 밖에 있는 목적지 수. 있으면 "태양계 밖"과 "태양계" 두 쪽으로 나누고 앞쪽을 먼저 보인다.</summary>
         public void ShowTravelMap(IReadOnlyList<string> stops, string next, string note, int beyond = 0)
         {
             if (travelMap)
@@ -40,12 +40,13 @@ namespace SpaceJunkCleaner
             RectTransform panel = AddFrame("Travel map", overlay);
             StretchRow(panel, 0.5f, -height / 2f, height / 2f, 28f);
             AddLabel(panel, "여행 지도", 26, Color.white, TextAlignmentOptions.Center, 1f, -58f, -16f, bold: true);
-            AddLabel(panel, $"{stops[stops.Count - 1]}까지 청소 완료!", 18, Gold, TextAlignmentOptions.Center,
+            AddLabel(panel, next == null ? "새 주소에 도착했어요!" : $"{stops[stops.Count - 1]}까지 청소 완료!", 18, Gold, TextAlignmentOptions.Center,
                 1f, -88f, -60f, bold: true);
 
             var near = new List<(string, Color, Color, bool)>();
             var far = new List<(string, Color, Color, bool)>();
-            (beyond > 0 ? far : near).Add(($"{next} · 준비 중", new Color(Muted.r, Muted.g, Muted.b, 0.55f), Rail, false));
+            if (next != null)
+                (beyond > 0 ? far : near).Add(($"{next} · 준비 중", new Color(Muted.r, Muted.g, Muted.b, 0.55f), Rail, false));
             for (int i = stops.Count - 1; i >= 0; i--)
             {
                 bool last = i == stops.Count - 1;

@@ -86,6 +86,9 @@ namespace SpaceJunkCleaner
         private float glareAmount;
         private float glareWarning;
         private int glareCells;
+        private SpriteRenderer dust;
+        private float dustAmount;
+        private float dustGoal;
 
         public void Build(Vector3 center, StageInfo stage, Sprite fallback, float scale = 1f)
         {
@@ -142,6 +145,9 @@ namespace SpaceJunkCleaner
             wear.enabled = false;
             glare = AddSprite("Boss glare", body, null, 4);
             glare.enabled = false;
+            // 먼지 띠(에리다누스자리 엡실론). 본체 앞을 두르는 먼지.
+            dust = AddSprite("Boss dust", body, null, 6);
+            dust.enabled = false;
             cloud = AddSprite("Boss cloud", body, null, 6);
             cloudIcon = AddSprite("Boss cloud icon", body, null, 7);
             cloudIcon.transform.localPosition = CloudPlace;
@@ -183,6 +189,13 @@ namespace SpaceJunkCleaner
             view.color = new Color(1f, 1f, 1f, alpha);
             Vector2Int to = CleanupBoss.DaySides[side % CleanupBoss.DaySides.Length];
             view.transform.localRotation = Quaternion.Euler(0f, 0f, Vector2.SignedAngle(Vector2.up, to));
+        }
+
+        /// <summary>먼지 띠: 두른 먼지의 진하기(0~1). 0이면 걷힌다.</summary>
+        public void SetDust(Sprite art, float amount)
+        {
+            dust.sprite = art;
+            dustGoal = Mathf.Clamp01(amount);
         }
 
         /// <summary>눈부심: on이면 금빛 꽃잎을 겹치고, warning(0~1) 동안은 가운데 빛과 cells칸 테두리만 노랗게 한다.</summary>
@@ -373,6 +386,9 @@ namespace SpaceJunkCleaner
                 hot.a = heatAmount;
                 heat.color = hot;
             }
+            dustAmount = Mathf.MoveTowards(dustAmount, dustGoal, delta * 1.5f);
+            dust.enabled = dust.sprite && dustAmount > 0f;
+            dust.color = new Color(1f, 1f, 1f, dustAmount);
             glareAmount = Mathf.MoveTowards(glareAmount, glareOn ? 1f : 0f, delta / 0.3f);
             glare.enabled = glare.sprite && glareAmount > 0f;
             glare.color = new Color(1f, 1f, 1f, glareAmount);

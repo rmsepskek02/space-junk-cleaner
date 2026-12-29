@@ -24,6 +24,7 @@ namespace SpaceJunkCleaner
     /// - 두꺼운 문(바너드별): 한 번 맞을 때마다 같은 양을 덜어 낸다(Prepare가 격자에 정해 두고 격자가 뺀다).
     /// - 구름 옷(루만 16): 10초마다 가장 아프게 때린 무기 칸을 막는다(NoteShots로 세고 Advance가 바꾼다. 배율은 Tune으로 사격기에 넘긴다).
     /// - 눈부심(시리우스): 10초마다 4초 동안 로봇이 물러나고(WantsMove, Guide) 멀리 닿는 무기만 때린다(CleanupShots.FarOnly).
+    /// - 먼지 띠(에리다누스자리 엡실론): 5초마다 먼지 덩이를 날리고(Advance), 치우면 제한시간이 는다(DustHit).
     /// 예고 뒤 떨어지는 파편·드론·장벽은 CleanupBoss.PickVolley/Land가 맡는다.
     /// </summary>
     internal sealed class CleanupBossFight
@@ -112,7 +113,9 @@ namespace SpaceJunkCleaner
             public bool WindTurned;
             /// <summary>눈부심이 켜지거나 꺼진다(시리우스).</summary>
             public bool GlareTurned;
-            public bool Any => GlareTurned || WindTurned || Shelled || Darkened || Flared || Removed.Count > 0 || Added.Count > 0 || BossMoved || Healed || ChargeStarted || ChargeFailed ||
+            /// <summary>먼지 덩이를 날렸다(Added, 에리다누스자리 엡실론).</summary>
+            public bool Dusted;
+            public bool Any => Dusted || GlareTurned || WindTurned || Shelled || Darkened || Flared || Removed.Count > 0 || Added.Count > 0 || BossMoved || Healed || ChargeStarted || ChargeFailed ||
                 FrozeSlot > 0 || Thawed || Revived.HasValue;
         }
 
@@ -122,6 +125,8 @@ namespace SpaceJunkCleaner
             this.research = research;
             patterns = CleanupBoss.Patterns(stage);
             TimeLimit = research.BossTimeLimit;
+            if (Has(BossKind.DustBelt))
+                TimeLimit += CleanupBoss.DustTimeLimit - CleanupBoss.TimeLimit;
             // 보스 도전의 조건. 더하는 공격은 기본 패턴(patterns[0]) 뒤에 붙인다.
             if (challenge != null)
             {
@@ -132,6 +137,8 @@ namespace SpaceJunkCleaner
             }
             if (Has(BossKind.ThreeDots))
                 duskAt = CleanupBoss.DotsDuskFirst;
+            StartLimit = TimeLimit;
+            dustRandom = new System.Random(stage.Level * 7919 + 53);
             countedHits = grid?.BossHits ?? 0;
             countedCools = grid?.BossCoolHits ?? 0;
             chargeRandom = new System.Random(stage.Level * 7919 + 17);
@@ -142,7 +149,10 @@ namespace SpaceJunkCleaner
         /// <summary>예고 뒤 떨어뜨리는 패턴(파편·드론·장벽). 기본 패턴.</summary>
         public BossKind Kind => patterns[0];
         public IReadOnlyList<BossKind> Patterns => patterns;
-        public double TimeLimit { get; }
+        /// <summary>제한시간. 먼지 띠 보스만 싸우는 도중에 는다.</summary>
+        public double TimeLimit { get; private set; }
+        /// <summary>처음 제한시간(시간 막대의 길이).</summary>
+        public double StartLimit { get; }
 
         public bool Has(BossKind kind)
         {
@@ -370,6 +380,35 @@ namespace SpaceJunkCleaner
             : !InPlace(robotCell, t) ? CleanupBoss.NightDamage
             : AtDawn(t) ? CleanupBoss.DawnDamage : 1d;
 
+        private readonly System.Random dustRandom;
+        private readonly List<Vector2Int> dusts = new();
+        private int dustStep = 1;
+        private double DustAt => Has(BossKind.DustBelt) ? dustStep * CleanupBoss.DustPeriod : double.PositiveInfinity;
+
+        /// <summary>둘레에 남은 먼지 덩이 수.</summary>
+        public int DustsLeft => dusts.Count;
+
+        /// <summary>
+        /// 사격 뒤 부른다. 방금 치운 먼지 덩이만큼 제한시간을 늘리고 늘어난 시간을 돌려준다(끝까지 늘었으면 0).
+        /// cleared에는 치운 칸을 담는다. 치우는 방법(레이저, 폭발)은 가리지 않는다.
+        /// </summary>
+        public double DustHit(CleanupGrid grid, ICollection<Vector2Int> cleared = null)
+        {
+            int before = dusts.Count;
+            for (int i = dusts.Count - 1; i >= 0; i--)
+            {
+                if (grid.SpecialAt(dusts[i]) == DebrisSpecial.Dust)
+                    continue;
+                cleared?.Add(dusts[i]);
+                dusts.RemoveAt(i);
+            }
+            if (dusts.Count == before)
+                return 0d;
+            double old = TimeLimit;
+            TimeLimit = System.Math.Max(old, System.Math.Min(research.DustLongest, old + (before - dusts.Count) * research.DustTime));
+            return TimeLimit - old;
+        }
+
         // 눈부심: 지난 차례(-1이면 아직 처음 전)와 그 차례 안의 시각. DayTurn처럼 아주 작은 오차를 덮는다.
         private static double GlareClock(double t) => t - CleanupBoss.GlareFirst + 1e-6d;
         private static int GlareTurn(double t) => GlareClock(t) < 0d ? -1 : (int)(GlareClock(t) / CleanupBoss.GlarePeriod);
@@ -586,14 +625,14 @@ namespace SpaceJunkCleaner
         private double DawnAt => Active(BossKind.Dawn) ? phaseStart + dawnStep * CleanupBoss.DawnPeriod : double.PositiveInfinity;
 
         // 12-29 뒤 보스들의 시간 사건.
-        private double LateAt => System.Math.Min(System.Math.Min(DawnAt, WindAt), GlareAt);
+        private double LateAt => System.Math.Min(System.Math.Min(System.Math.Min(DawnAt, WindAt), GlareAt), DustAt);
 
-        /// <summary>다음 시간 사건(폭탄 시간 끝, 좌우 이동, 충전 시작·실패, 빙결, 쌍둥이 부활, 얼음 껍질, 어둠, 폭발, 새벽, 구름, 눈부심) 시각. 없으면 무한대.</summary>
+        /// <summary>다음 시간 사건(폭탄 시간 끝, 좌우 이동, 충전 시작·실패, 빙결, 쌍둥이 부활, 얼음 껍질, 어둠, 폭발, 새벽, 구름, 눈부심, 먼지) 시각. 없으면 무한대.</summary>
         public double NextEvent => System.Math.Min(System.Math.Min(System.Math.Min(System.Math.Min(ShellAt, DuskAt), System.Math.Min(FlareAt, LateAt)), reviveAt),
             System.Math.Min(System.Math.Min(System.Math.Min(SwayAt, FirstBomb.At), ChargeAt), FreezeAt));
 
         /// <summary>
-        /// 시각 t까지의 시간 사건을 차례대로 처리한다(같은 시각이면 이동, 충전, 빙결, 부활, 껍질, 어둠, 폭발, 새벽, 구름, 눈부심, 폭탄 순). forbidden(로봇 칸과 가는 길)에는 잔해를 두지 않는다.
+        /// 시각 t까지의 시간 사건을 차례대로 처리한다(같은 시각이면 이동, 충전, 빙결, 부활, 껍질, 어둠, 폭발, 새벽, 구름, 눈부심, 먼지, 폭탄 순). forbidden(로봇 칸과 가는 길)에는 잔해를 두지 않는다.
         /// loadout은 장착한 무기(빙결이 얼릴 칸을 고른다). robot은 로봇 칸. 좌우로 움직이는 보스가 그 칸으로 가면 로봇을 한 칸 민다(Changes.RobotMovedTo).
         /// </summary>
         public Changes Advance(CleanupGrid grid, double t, ICollection<Vector2Int> forbidden, Vector2Int? robot = null,
@@ -667,6 +706,17 @@ namespace SpaceJunkCleaner
                 {
                     glareStep++;
                     changes.GlareTurned = true;
+                }
+                else if (DustAt <= at)
+                {
+                    dustStep++;
+                    for (int i = 0; i < CleanupBoss.DustBalls && dusts.Count < CleanupBoss.DustMost &&
+                         CleanupBoss.DropDust(grid, stage, forbidden, dustRandom, out Vector2Int dust); i++)
+                    {
+                        dusts.Add(dust);
+                        changes.Added.Add(dust);
+                        changes.Dusted = true;
+                    }
                 }
                 else
                 {

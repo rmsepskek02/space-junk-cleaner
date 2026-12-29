@@ -90,15 +90,20 @@ namespace SpaceJunkCleaner.Tests
 
             Time.timeScale = 4f;
             float deadline = Time.realtimeSinceStartup + 120f;
+            bool neighborsSeen = false;
             while (!hud.IsTravelMapOpen && Time.realtimeSinceStartup < deadline)
             {
+                neighborsSeen |= GameObject.Find("Neighbor 7") && Text(hud) == CleanupJourney.Letter(CleanupJourney.FinalChapter);
                 Assert.IsFalse(hud.IsReturnSummaryOpen, "오프라인 정산이 돌았다(저장 시각 설정 확인).");
                 yield return null;
             }
             Time.timeScale = 1f;
             Assert.AreEqual(CleanupJourney.FinalStage + 1, Run(prototype).BestStage, "마지막 보스를 넘지 못했다.");
             Assert.IsTrue(hud.IsTravelMapOpen, "여행 지도가 열리지 않았다.");
-            Assert.IsNotNull(GameObject.Find($"{CleanupJourney.NextDestination} · 준비 중"), "다음 목적지 예고가 없다.");
+            Assert.IsTrue(neighborsSeen, "새 주소의 이웃들을 만나지 못했다.");
+            yield return null;
+            Assert.IsNull(GameObject.Find("Neighbor 1"), "장면이 끝나면 돌아간다.");
+            Assert.IsNotNull(GameObject.Find("새 주소에 도착했어요!"), "여정의 끝 안내가 없다.");
             Assert.IsNotNull(GameObject.Find("떠돌이 행성"));
             Assert.IsNull(GameObject.Find("해왕성"), "태양계 밖 쪽이 먼저 보인다.");
             Press("Solar tab");
@@ -169,10 +174,16 @@ namespace SpaceJunkCleaner.Tests
                 yield return null;
             }
 
+            Assert.IsNull(GameObject.Find("Neighbor 1"), "복귀 요약보다 장면이 먼저 나왔다.");
             Press("Continue");
-            deadline = Time.realtimeSinceStartup + 20f;
+            deadline = Time.realtimeSinceStartup + 30f;
+            bool neighborsSeen = false;
             while (!hud.IsTravelMapOpen && Time.realtimeSinceStartup < deadline)
+            {
+                neighborsSeen |= GameObject.Find("Neighbor 7") && Text(hud) == CleanupJourney.Letter(CleanupJourney.FinalChapter);
                 yield return null;
+            }
+            Assert.IsTrue(neighborsSeen, "자리를 비운 사이 이겼어도 새 주소의 이웃들을 만난다.");
             Assert.IsTrue(hud.IsTravelMapOpen, "복귀 요약을 닫은 뒤 지도가 열리지 않았다.");
             Press("Close travel map");
             yield return null;

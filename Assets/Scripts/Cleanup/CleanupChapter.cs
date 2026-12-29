@@ -10,6 +10,8 @@ namespace SpaceJunkCleaner
         [SerializeField, Min(1)] private int chapter = 1;
         [SerializeField, Min(1)] private int layoutVersion = 1;
         [SerializeField] private string displayName;
+        // 화면 위 스테이지 줄에 쓰는 짧은 이름(이름이 긴 곳만). 비어 있으면 displayName.
+        [SerializeField] private string shortName;
         // 이 챕터에 처음 닿을 때 한 번 보이는 장면(12-27, 태양계 밖). 없으면 비워 둔다.
         [SerializeField] private string arrivalText;
         [SerializeField] private Sprite arrivalArt;
@@ -19,11 +21,15 @@ namespace SpaceJunkCleaner
         [SerializeField, TextArea] private string letter;
         // 편지와 함께 로봇 곁에 찾아오는 이의 그림(알파 센타우리의 친구 로봇). 없으면 글만 뜬다.
         [SerializeField] private Sprite letterArt;
+        // 이 챕터 보스를 처음 이긴 뒤의 장면에 쓰는 배경(여정의 끝, 불 켜진 마을). 자리와 크기는 마지막 스테이지와 같다.
+        [SerializeField] private Sprite endingBackdrop;
         [SerializeField] private ChapterStage[] stages;
 
         private static CleanupChapter[] catalog;
 
         public string DisplayName => displayName;
+        public string ShortName => string.IsNullOrEmpty(shortName) ? displayName : shortName;
+        public Sprite EndingBackdrop => endingBackdrop;
         public string ArrivalText => arrivalText;
         public Sprite ArrivalArt => arrivalArt;
         public Color ArrivalTint => arrivalTint;

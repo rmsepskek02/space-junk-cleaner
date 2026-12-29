@@ -321,6 +321,7 @@ namespace SpaceJunkCleaner
             // 배너가 떠 있는 동안 창을 열면 배너를 닫아 창 내용을 가리지 않는다(AND-T19).
             if (celebration.IsShowing && hud.IsWindowOpen)
                 celebration.Hide();
+            TickEnding(delta);
             TickTravelMap();
             TickArrival(delta);
             TickFriend(delta);
@@ -374,6 +375,10 @@ namespace SpaceJunkCleaner
             if (pausedAt.HasValue)
                 return;
 
+            // 새 주소에 모인 이웃들을 보는 동안에는 청소를 멈춘다.
+            if (EndingPlaying)
+                return;
+
             combatTime += delta;
             if (challenge == null)
                 run.AdvanceBossRetryWait(delta);
@@ -414,6 +419,7 @@ namespace SpaceJunkCleaner
             UpdateDoorView(delta);
             UpdateCloudView();
             UpdateGlareView();
+            UpdateDustView();
             UpdateFrostView();
             UpdateChilledDebris();
 

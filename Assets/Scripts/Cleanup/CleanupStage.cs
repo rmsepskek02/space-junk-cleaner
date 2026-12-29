@@ -18,6 +18,7 @@ namespace SpaceJunkCleaner
             LayoutVersion = layoutVersion ?? CleanupChapter.LatestLayout(Chapter);
             CleanupChapter chapter = CleanupChapter.Find(Chapter, LayoutVersion);
             ChapterName = chapter ? chapter.DisplayName : null;
+            ShortName = chapter ? chapter.ShortName : null;
             ChapterStage definition = chapter ? chapter.StageAt(Sub) : null;
             Definition = definition;
             // 태양계 순찰 2바퀴부터는 보스만 정해진 회전으로 다른 목적지 보스가 나온다(배경·배치는 구역 그대로).
@@ -51,6 +52,8 @@ namespace SpaceJunkCleaner
         public int RewardChapter => CleanupStage.ChapterOf(Level);
         public int LayoutVersion { get; }
         public string ChapterName { get; }
+        /// <summary>화면 위 줄에 쓰는 이름. 긴 이름만 줄여 쓴다.</summary>
+        public string ShortName { get; }
         public ChapterStage Definition { get; }
         private DebrisLayout Layout => Definition?.debris;
         public int FirstRow => Layout == null ? CleanupStage.FirstRowY : Mathf.Max(2, Layout.firstRow);

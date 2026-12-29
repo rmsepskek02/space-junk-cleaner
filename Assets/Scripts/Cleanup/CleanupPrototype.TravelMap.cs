@@ -17,7 +17,7 @@ namespace SpaceJunkCleaner
         private void NoteJourney(int journeyBefore)
         {
             if (CleanupJourney.Completed(journeyBefore, run.JourneyBest))
-                travelMapPending = true;
+                travelMapPending = endingPending = true;
         }
 
         /// <summary>새 최고 스테이지가 순찰 두 번째 바퀴 이후의 첫 스테이지면 바퀴 배너를 예약한다.</summary>
@@ -48,7 +48,7 @@ namespace SpaceJunkCleaner
                 celebration.Show(LapHeading(lapBannerPending), LapLine(lapBannerPending, run.Info.ChapterName), 2.4f);
                 lapBannerPending = 0;
             }
-            if (!travelMapPending || SplashShowing || pendingSummary != null || settling != null ||
+            if (!travelMapPending || endingPending || EndingPlaying || SplashShowing || pendingSummary != null || settling != null ||
                 (celebration && celebration.IsShowing) || !hud.CanShowTravelMap)
                 return;
             travelMapPending = false;

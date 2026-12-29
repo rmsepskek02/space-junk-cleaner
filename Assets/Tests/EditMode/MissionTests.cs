@@ -15,11 +15,11 @@ namespace SpaceJunkCleaner.Tests
         [Test]
         public void DestinationGuidesCoverTheWholeJourney()
         {
-            Assert.AreEqual(CleanupMissions.FirstDestinationGuide + 21, CleanupMissions.GuideCount);
+            Assert.AreEqual(CleanupMissions.FirstDestinationGuide + 22, CleanupMissions.GuideCount);
             Assert.LessOrEqual(CleanupMissions.GuideCount, 62, "받은 안내 임무 비트는 long에 들어가야 한다.");
             CleanupRun run = TestRuns.Run(CleanupJourney.FinalStage + 1);
             MissionView[] views = Destination(run);
-            Assert.AreEqual(21, views.Length);
+            Assert.AreEqual(22, views.Length);
             Assert.IsTrue(views.All(v => v.State == MissionState.Claimable));
             MissionView moon = views.Single(v => v.Index == CleanupMissions.FirstDestinationGuide);
             Assert.AreEqual("고장 난 달 채굴기 격파 (4-5)", moon.Title);

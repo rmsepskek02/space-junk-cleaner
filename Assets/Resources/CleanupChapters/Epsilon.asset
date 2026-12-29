@@ -1,0 +1,120 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e32ad118349e4d7f8f7fc258af451af4, type: 3}
+  m_Name: Epsilon
+  m_EditorClassIdentifier:
+  chapter: 25
+  layoutVersion: 1
+  displayName: 에리다누스자리 엡실론
+  shortName: 엡실론
+  arrivalText: 여기예요, 새 주소!
+  arrivalArt: {fileID: 21300000, guid: 33bef8bcaee04e47abfce082f96ec0b0, type: 3}
+  arrivalTint: {r: 1, g: 0.9, b: 0.66, a: 1}
+  arrivalMotion: 0
+  letter: "이번에는 처음부터 치우면서 살아 볼게요."
+  letterArt: {fileID: 21300000, guid: 39d543ac87e44734a474f808f953b1ff, type: 3}
+  endingBackdrop: {fileID: 21300000, guid: fa7aa160642740fa9e5c0128985ef12f, type: 3}
+  stages:
+  - backdrop: {fileID: 21300000, guid: 65b9d364d7894d2096b31b50380710e0, type: 3}
+    backdropHeight: 0.5
+    backdropOffset: {x: 0.02, y: 0.12}
+    heavyDebris: {fileID: 21300000, guid: 8bf716e6d44b4e27911c1b8d4c1a8fb3, type: 3}
+    smallDebris:
+    - {fileID: 21300000, guid: f27bf914efcb4ea2be88c59a9b097d34, type: 3}
+    - {fileID: 21300000, guid: 32bd1a40d0924e639a44ec402deb1d16, type: 3}
+    metalDebris:
+    - {fileID: 21300000, guid: 5f5dd33a7f0d44498115922e317a0888, type: 3}
+    - {fileID: 21300000, guid: 6cdd6ccd3e3440d49c70b9296d417bfe, type: 3}
+    debris:
+      weights: {x: 5, y: 3, z: 2}
+      firstRow: 2
+      rowSpacing: 6
+      adjacentFuel: 0
+      startWithCrate: 0
+  - backdrop: {fileID: 21300000, guid: 65b9d364d7894d2096b31b50380710e0, type: 3}
+    backdropHeight: 0.9
+    backdropOffset: {x: 0, y: 0.1}
+    heavyDebris: {fileID: 21300000, guid: 8bf716e6d44b4e27911c1b8d4c1a8fb3, type: 3}
+    smallDebris:
+    - {fileID: 21300000, guid: f27bf914efcb4ea2be88c59a9b097d34, type: 3}
+    - {fileID: 21300000, guid: 32bd1a40d0924e639a44ec402deb1d16, type: 3}
+    metalDebris:
+    - {fileID: 21300000, guid: 5f5dd33a7f0d44498115922e317a0888, type: 3}
+    - {fileID: 21300000, guid: 6cdd6ccd3e3440d49c70b9296d417bfe, type: 3}
+    debris:
+      weights: {x: 4, y: 3, z: 3}
+      firstRow: 3
+      rowSpacing: 5
+      adjacentFuel: 0
+      startWithCrate: 1
+  - backdrop: {fileID: 21300000, guid: 720dd00883c84c08adf51dfb29e2eacb, type: 3}
+    backdropHeight: 1.3
+    backdropOffset: {x: 0, y: 0.1}
+    heavyDebris: {fileID: 21300000, guid: 8bf716e6d44b4e27911c1b8d4c1a8fb3, type: 3}
+    smallDebris:
+    - {fileID: 21300000, guid: f27bf914efcb4ea2be88c59a9b097d34, type: 3}
+    - {fileID: 21300000, guid: 32bd1a40d0924e639a44ec402deb1d16, type: 3}
+    metalDebris:
+    - {fileID: 21300000, guid: 5f5dd33a7f0d44498115922e317a0888, type: 3}
+    - {fileID: 21300000, guid: 6cdd6ccd3e3440d49c70b9296d417bfe, type: 3}
+    debris:
+      weights: {x: 3, y: 4, z: 3}
+      firstRow: 3
+      rowSpacing: 5
+      adjacentFuel: 1
+      startWithCrate: 0
+  - backdrop: {fileID: 21300000, guid: fa2854b258d14223835f5fb214b83b80, type: 3}
+    backdropHeight: 1.3
+    backdropOffset: {x: 0, y: 0.1}
+    heavyDebris: {fileID: 21300000, guid: 40cc65692c6246b397e558784f39771a, type: 3}
+    smallDebris:
+    - {fileID: 21300000, guid: f27bf914efcb4ea2be88c59a9b097d34, type: 3}
+    - {fileID: 21300000, guid: 32bd1a40d0924e639a44ec402deb1d16, type: 3}
+    metalDebris:
+    - {fileID: 21300000, guid: 5f5dd33a7f0d44498115922e317a0888, type: 3}
+    - {fileID: 21300000, guid: 6cdd6ccd3e3440d49c70b9296d417bfe, type: 3}
+    debris:
+      weights: {x: 3, y: 3, z: 4}
+      firstRow: 4
+      rowSpacing: 5
+      adjacentFuel: 0
+      startWithCrate: 0
+  - backdrop: {fileID: 21300000, guid: fa2854b258d14223835f5fb214b83b80, type: 3}
+    backdropHeight: 1.42
+    backdropOffset: {x: -0.06, y: 0.15}
+    heavyDebris: {fileID: 21300000, guid: 40cc65692c6246b397e558784f39771a, type: 3}
+    smallDebris:
+    - {fileID: 21300000, guid: f27bf914efcb4ea2be88c59a9b097d34, type: 3}
+    - {fileID: 21300000, guid: 32bd1a40d0924e639a44ec402deb1d16, type: 3}
+    metalDebris:
+    - {fileID: 21300000, guid: 5f5dd33a7f0d44498115922e317a0888, type: 3}
+    - {fileID: 21300000, guid: 6cdd6ccd3e3440d49c70b9296d417bfe, type: 3}
+    debris:
+      weights: {x: 3, y: 3, z: 4}
+      firstRow: 4
+      rowSpacing: 5
+      adjacentFuel: 0
+      startWithCrate: 0
+    boss:
+      displayName: 새집 짓는 기계
+      pattern: 22
+      hasSecondPattern: 0
+      secondPattern: 0
+      healthScale: 1.3
+      body: {fileID: 21300000, guid: 8991d971f11a4bc397a339e96b468ca4, type: 3}
+      drill: {fileID: 0}
+      fragment: {fileID: 21300000, guid: dc0bf0c3bc6043cc89d4e7d0a3c5f1b7, type: 3}
+      overlays:
+      - {fileID: 21300000, guid: 713b1f31cd934657852674dbaad76866, type: 3}
+      minimumFragments: 0
+      maximumFragments: 0
+      fragmentKind: 2

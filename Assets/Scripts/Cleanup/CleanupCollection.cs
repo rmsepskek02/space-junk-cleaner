@@ -179,6 +179,8 @@ namespace SpaceJunkCleaner
             Place(23, "Debris_LuhmanRoof_01", "덧댄 지붕 조각", "세어 보니 정말 열두 번 고쳤어요.");
             Place(24, "Debris_SiriusJar_01", "꽉 찬 빛 항아리", "뚜껑을 열면 한낮처럼 환해요.");
             Place(24, "Debris_SiriusPanel_01", "접힌 집열판", "아직도 해를 찾아 고개를 돌려요.");
+            Place(25, "Debris_EpsilonBrick_01", "쓰고 남은 벽돌", "점이 하나 늘었어요. 새 주소인가 봐요.");
+            Place(25, "Debris_EpsilonDrawer_01", "다시 쓰는 수납장", "버리려다 고쳐 쓴 자국이 있어요.");
 
             string[] bossTexts =
             {
@@ -195,7 +197,8 @@ namespace SpaceJunkCleaner
                 "두고 간 물건을 하나도 버리지 못했대요.",
                 "손님이 다 떠난 뒤에도 문을 지켰대요.",
                 "날마다 다른 날씨를 만들어 주고 싶었대요.",
-                "빛을 너무 많이 모아 잠들지 못했대요."
+                "빛을 너무 많이 모아 잠들지 못했대요.",
+                "이웃들의 새집을 하나씩 지어 주고 있었대요."
             };
             for (int chapter = 1; chapter <= CleanupJourney.FinalChapter; chapter++)
             {

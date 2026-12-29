@@ -389,6 +389,34 @@ namespace SpaceJunkCleaner.Tests
         }
 
         [UnityTest]
+        public IEnumerator EpsilonDustBuysTime()
+        {
+            yield return Start(125, 14, 4f);
+            var prototype = Object.FindFirstObjectByType<CleanupPrototype>();
+            var hud = Field<CleanupHud>(prototype, "hud");
+            yield return WaitBossTime(prototype, 0.1f);
+            StringAssert.StartsWith("먼지 띠:", hud.ExplainText);
+            var grid = Field<CleanupGrid>(prototype, "grid");
+            var fight = Field<CleanupBossFight>(prototype, "bossFight");
+            double start = fight.TimeLimit;
+            Assert.AreEqual(fight.StartLimit, start);
+            Assert.Less(start, 60d);
+            bool flew = false;
+            float until = Time.realtimeSinceStartup + 40f;
+            while (Time.realtimeSinceStartup < until && grid.HasBoss && Field<float>(prototype, "bossTime") < 9.8f)
+            {
+                flew |= GameObject.Find("Boss time gain");
+                yield return null;
+            }
+            Assert.IsTrue(grid.HasBoss, "보스가 먼저 끝났다(공격력 조정 필요).");
+            Assert.Greater(fight.TimeLimit, start, "먼지를 치우면 시간이 는다.");
+            Assert.IsTrue(flew, "번 시간이 날아가지 않았다.");
+            Assert.IsTrue(GameObject.Find("Boss dust").GetComponent<SpriteRenderer>().enabled);
+            StringAssert.Contains("엡실론", Field<TMPro.TextMeshProUGUI>(hud, "stage").text);
+            StringAssert.DoesNotContain("에리다누스", Field<TMPro.TextMeshProUGUI>(hud, "stage").text);
+        }
+
+        [UnityTest]
         public IEnumerator SiriusRobotStepsBackFromTheGlare()
         {
             yield return Start(120, 14, 4f);

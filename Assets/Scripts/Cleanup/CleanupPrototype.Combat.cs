@@ -68,8 +68,9 @@ namespace SpaceJunkCleaner
 
             if (Battle.InBossFight && !bossEngaged && grid.IsBoss(target))
             {
-                // 주변 잔해를 다 치우고 처음 보스를 조준했다. 여기서부터 60초와 파편 낙하를 잰다.
+                // 주변 잔해를 다 치우고 처음 보스를 조준했다. 여기서부터 제한시간과 파편 낙하를 잰다.
                 bossEngaged = true;
+                bossFight ??= new CleanupBossFight(Battle.Info, Battle.Research, grid, Battle.Challenge);
                 hud.ShowStrip($"보스 도전!  {BossTimeLimit:0}초 · {CleanupBoss.Hint(bossKind)}", Danger);
                 // 처음 만나는 패턴이면 띠 아래에 설명(12-15). 타이틀 화면이 덮고 있으면 다음 도전으로 미룬다.
                 if (!hud.QuietStrips && challenge == null)
@@ -188,6 +189,8 @@ namespace SpaceJunkCleaner
                 }
                 if (bossFight.CoolHit(grid))
                     CleanupAudio.Play(Sfx.ShieldDown, 0.6f);
+                dotCleared.Clear();
+                ShowDustTime(bossFight.DustHit(grid, dotCleared), dotCleared);
                 dotCleared.Clear();
                 if (bossFight.DotHit(grid, bossTime, dotCleared))
                     ShowDotOut(dotCleared);

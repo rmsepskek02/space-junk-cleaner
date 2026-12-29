@@ -29,7 +29,9 @@ namespace SpaceJunkCleaner
         // 12-29 루만 16(구름 옷).
         CloudCoat = 20,
         // 12-29 시리우스(눈부심).
-        Glare = 21
+        Glare = 21,
+        // 12-29 에리다누스자리 엡실론(먼지 띠).
+        DustBelt = 22
     }
 
     /// <summary>
@@ -167,6 +169,15 @@ namespace SpaceJunkCleaner
         public const double GlareDamage = 1.5d;
         public const int GlareRetreat = 4;
 
+        /// <summary>먼지 띠(에리다누스자리 엡실론, 12-29 임시 값): 제한시간이 40초로 시작한다(보스 분석 연구는 그대로 더한다). 5초마다 먼지 덩이 셋을 날리고,
+        /// 하나를 치울 때마다 1.5초씩 80초까지 는다. 먼지떨이는 둘 다 늘린다(80초에는 누구나 닿아 하나당 시간만으로는 효과가 없었다).</summary>
+        public const float DustTimeLimit = 40f;
+        public const double DustLongest = 80d;
+        public const double DustPeriod = 5d;
+        public const int DustBalls = 3;
+        public const int DustMost = 8;
+        public const double DustTime = 1.5d;
+
         private static readonly Dictionary<BossKind, int> firstChapters = new();
 
         /// <summary>그 패턴을 쓰는 첫 여정 챕터(목적지 보스). 없으면 0. 약점 연구의 해금과 가격에 쓴다.</summary>
@@ -223,6 +234,7 @@ namespace SpaceJunkCleaner
             BossKind.ThickDoor => "한 방을 세게 때려요",
             BossKind.CloudCoat => "무기를 고르게 써요",
             BossKind.Glare => "멀리 닿는 무기를 써요",
+            BossKind.DustBelt => "먼지를 치워 시간을 벌어요",
             _ => "파편 주의"
         };
 
@@ -248,6 +260,7 @@ namespace SpaceJunkCleaner
             BossKind.ThickDoor => "두꺼운 문: 모든 공격을 똑같은 양만큼 막아요. 여러 번보다 센 한 방이 유리해요",
             BossKind.CloudCoat => "구름 옷: 10초마다 가장 아프게 때린 무기를 구름이 막아요. 무기 셋을 고르게 키우면 유리해요",
             BossKind.Glare => "눈부심: 빛나는 동안 로봇이 물러나요. 멀리 닿는 무기만 때리고 피해가 1.5배예요",
+            BossKind.DustBelt => "먼지 띠: 시간이 짧은 대신 먼지 덩이를 치우면 늘어나요. 여러 곳을 치는 무기가 유리해요",
             _ => null
         };
 
@@ -267,7 +280,7 @@ namespace SpaceJunkCleaner
             BossKind.Cargo => 0.85d,
             BossKind.Barrier or BossKind.Reflect or BossKind.Rampage => 0.9d,
             BossKind.TimeBomb or BossKind.Gravity or BossKind.Sway => 0.9d,
-            BossKind.Split or BossKind.Charge or BossKind.Freeze or BossKind.Twin or BossKind.Resonance or BossKind.IceShell or BossKind.Darkness or BossKind.Flare or BossKind.Dawn or BossKind.ThreeDots or BossKind.ThickDoor or BossKind.CloudCoat or BossKind.Glare => 0.9d,
+            BossKind.Split or BossKind.Charge or BossKind.Freeze or BossKind.Twin or BossKind.Resonance or BossKind.IceShell or BossKind.Darkness or BossKind.Flare or BossKind.Dawn or BossKind.ThreeDots or BossKind.ThickDoor or BossKind.CloudCoat or BossKind.Glare or BossKind.DustBelt => 0.9d,
             _ => 1d
         };
 
@@ -497,14 +510,18 @@ namespace SpaceJunkCleaner
 
         /// <summary>빙결 보스의 얼음 조각 하나를 빈 공격 자리에 놓는다(빈 자리를 하나 이상 남긴다). 놓았으면 true와 칸.</summary>
         public static bool DropIce(CleanupGrid grid, StageInfo stage, ICollection<Vector2Int> forbidden, System.Random random,
-            out Vector2Int cell) => DropInRing(grid, stage, forbidden, random, IceHealth, DebrisSpecial.Ice, out cell);
+            out Vector2Int cell) => DropInRing(grid, stage, forbidden, random, CleanupBalance.DebrisKind.Heavy, IceHealth, DebrisSpecial.Ice, out cell);
 
         /// <summary>어둠 보스의 등불 하나를 빈 공격 자리에 놓는다. 규칙은 얼음 조각과 같다. healthScale은 야간 투시경 연구 배율.</summary>
         public static bool DropLamp(CleanupGrid grid, StageInfo stage, ICollection<Vector2Int> forbidden, System.Random random,
-            double healthScale, out Vector2Int cell) => DropInRing(grid, stage, forbidden, random, LampHealth * healthScale, DebrisSpecial.Lamp, out cell);
+            double healthScale, out Vector2Int cell) => DropInRing(grid, stage, forbidden, random, CleanupBalance.DebrisKind.Heavy, LampHealth * healthScale, DebrisSpecial.Lamp, out cell);
+
+        /// <summary>먼지 띠 보스의 먼지 덩이 하나(작은 잔해 체력)를 빈 공격 자리에 놓는다. 규칙은 얼음 조각과 같다.</summary>
+        public static bool DropDust(CleanupGrid grid, StageInfo stage, ICollection<Vector2Int> forbidden, System.Random random,
+            out Vector2Int cell) => DropInRing(grid, stage, forbidden, random, CleanupBalance.DebrisKind.Light, 1d, DebrisSpecial.Dust, out cell);
 
         private static bool DropInRing(CleanupGrid grid, StageInfo stage, ICollection<Vector2Int> forbidden, System.Random random,
-            double healthScale, DebrisSpecial special, out Vector2Int cell)
+            CleanupBalance.DebrisKind kind, double healthScale, DebrisSpecial special, out Vector2Int cell)
         {
             cell = default;
             var empty = new List<Vector2Int>();
@@ -520,8 +537,8 @@ namespace SpaceJunkCleaner
             if (empty.Count == 0 || ringOpen < 2)
                 return false;
             cell = empty[random.Next(empty.Count)];
-            (double health, double reward) = CleanupStage.FragmentStats(CleanupBalance.DebrisKind.Heavy, stage);
-            grid.Add(cell, CleanupBalance.DebrisKind.Heavy, health * healthScale, reward, special: special);
+            (double health, double reward) = CleanupStage.FragmentStats(kind, stage);
+            grid.Add(cell, kind, health * healthScale, reward, special: special);
             return true;
         }
 

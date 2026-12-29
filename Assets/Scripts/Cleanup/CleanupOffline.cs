@@ -363,6 +363,7 @@ namespace SpaceJunkCleaner
                         fight.ShellHit(grid, Elapsed - bossStart);
                         fight.LightHit(grid, Elapsed - bossStart);
                         fight.CoolHit(grid);
+                        fight.DustHit(grid);
                         forbidden.Clear();
                         if (fight.DotHit(grid, Elapsed - bossStart, forbidden))
                         {

@@ -18,8 +18,8 @@ namespace SpaceJunkCleaner
             stage.text = string.IsNullOrEmpty(info.ChapterName)
                 ? $"<size=16><color=#A8C7DE>챕터 {info.Chapter}</color></size>  {info.Name}"
                 : CleanupJourney.IsPatrol(info.Index)
-                    ? $"{info.Name} · {info.ChapterName} · <size=18>{CleanupJourney.PatrolLap(info.Index)}바퀴</size>"
-                    : $"{info.Name} · {info.ChapterName}";
+                    ? $"{info.Name} · {info.ShortName} · <size=18>{CleanupJourney.PatrolLap(info.Index)}바퀴</size>"
+                    : $"{info.Name} · {info.ShortName}";
             if (ChallengeTitle != null)
                 stage.text = ChallengeTitle;
             scrap.text = CleanupNumber.Format(System.Math.Max(0d, run.Scrap - rewardInFlight));

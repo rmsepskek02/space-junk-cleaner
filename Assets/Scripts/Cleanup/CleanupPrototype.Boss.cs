@@ -13,7 +13,7 @@ namespace SpaceJunkCleaner
         private void TickBoss(float delta)
         {
             bossTime += delta;
-            hud.SetBossTimer(BossTimeLimit - bossTime, BossTimeLimit);
+            hud.SetBossTimer(BossTimeLimit - bossTime, BossTimerLength);
             if (bossTime >= BossTimeLimit)
             {
                 grid.BossDamageScale = 1d;
@@ -213,6 +213,16 @@ namespace SpaceJunkCleaner
                 if (blocked >= 0 && !hud.QuietStrips)
                     hud.ShowStrip($"바람이 바뀌었어요! 구름이 {WithObject(CleanupCombat.Name(Battle.WeaponAt(blocked)))} 막아요", Danger);
             }
+            // 먼지 띠도 단독 패턴이라 Added는 먼지 덩이뿐이다.
+            if (changes.Dusted)
+            {
+                foreach (Vector2Int dust in changes.Added)
+                    if (Battle.Info.Boss?.fragment is Sprite ball && ball)
+                        effects.PlayArc(ToWorld(grid.BossCenter), ToWorld(dust), ball, 0.25f, DebrisArtScale);
+                ShowLanded(changes.Added, Sfx.Fragment);
+                RetargetIfLost();
+                return;
+            }
             // 어둠도 단독 패턴이라 Added는 등불뿐이다.
             if (changes.Darkened)
             {
@@ -367,6 +377,31 @@ namespace SpaceJunkCleaner
             glareShown = on;
             hud.SetBossNote(on ? "눈부심 · 먼 무기만" : null, LampColor);
             CleanupAudio.Play(on ? Sfx.ShieldUp : Sfx.ShieldDown);
+        }
+
+        private const int DustArt = 0;
+
+        // 먼지 띠(에리다누스자리 엡실론): 둘레에 남은 먼지 덩이가 많을수록 보스가 두른 먼지가 짙다.
+        private void UpdateDustView()
+        {
+            if (!bossView || bossFight == null || !bossFight.Has(BossKind.DustBelt))
+                return;
+            Sprite[] art = Battle.Info.Boss?.overlays;
+            bossView.SetDust(art is { Length: > DustArt } ? art[DustArt] : null,
+                grid.HasBoss ? Mathf.Lerp(0.3f, 1f, bossFight.DustsLeft / 6f) : 0f);
+        }
+
+        /// <summary>먼지를 치운 만큼 "+1.5초"가 시간 막대로 날아가고 막대가 잠깐 초록으로 빛난다.</summary>
+        private void ShowDustTime(double gained, List<Vector2Int> cleared)
+        {
+            if (gained <= 0d || cleared.Count == 0)
+                return;
+            Vector3 center = Vector3.zero;
+            foreach (Vector2Int dust in cleared)
+                center += ToWorld(dust) / cleared.Count;
+            hud.FlyBossTime(worldCamera.WorldToScreenPoint(center), $"+{gained:0.#}초");
+            hud.SetBossTimer(BossTimeLimit - bossTime, BossTimerLength);
+            CleanupAudio.Play(Sfx.MissionClaim, 0.5f);
         }
 
         private static readonly Color CloudColor = new(0.86f, 0.74f, 0.9f);
@@ -570,7 +605,7 @@ namespace SpaceJunkCleaner
             CleanupAudio.Play(sound);
             fragmentsLanded = true;
             hud.Refresh(run);
-            hud.SetBossTimer(BossTimeLimit - bossTime, BossTimeLimit);
+            hud.SetBossTimer(BossTimeLimit - bossTime, BossTimerLength);
         }
 
         // 파편이 떨어지면 안 되는 칸. 로봇이 있는 칸과 가는 길.
@@ -585,6 +620,9 @@ namespace SpaceJunkCleaner
         }
 
         /// <summary>지금 보스전의 제한시간(초). 보스 도전의 시간 절반 조건까지 반영한다.</summary>
+        // 시간 막대의 길이. 먼지 띠 보스는 시간이 늘어도 막대가 줄어 보이지 않게 처음 제한시간으로 잰다.
+        private float BossTimerLength => (float)(bossFight?.StartLimit ?? Battle.Research.BossTimeLimit);
+
         private float BossTimeLimit => (float)(bossFight?.TimeLimit ?? Battle.Research.BossTimeLimit);
 
         private void FailBossFight()

@@ -80,6 +80,8 @@ namespace SpaceJunkCleaner
                 ((long)CleanupJourney.KuiperChapter, 20, 20, "카이퍼대 개척자"),
                 // 12-27 카이퍼대 너머(임시 보상).
                 ((long)CleanupJourney.LastSolarChapter, 20, 20, "태양계 끝을 본 로봇"),
+                // 12-29 답장을 쓴 친구를 만나는 곳(임시 보상).
+                ((long)CleanupJourney.FriendChapter, 20, 20, "답장을 받은 로봇"),
             });
             Series(list, "patrol", "보스·여정", n => $"순찰 {n}바퀴 완주", PatrolLaps, new[]
             {

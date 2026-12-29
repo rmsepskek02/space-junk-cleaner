@@ -144,7 +144,7 @@ namespace SpaceJunkCleaner.Tests
             Assert.AreEqual(5, CleanupChallenge.HardestBoss(TestRuns.Run(10)).Index);
             // 순찰 초반은 마지막 여행 보스보다 쉬우므로 여행 보스를 쓴다.
             Assert.AreEqual(CleanupJourney.FinalStage, CleanupChallenge.HardestBoss(TestRuns.Run(CleanupJourney.FinalStage + 6)).Index);
-            Assert.AreEqual(CleanupJourney.FinalStage + 40, CleanupChallenge.HardestBoss(TestRuns.Run(CleanupJourney.FinalStage + 41)).Index);
+            Assert.AreEqual(CleanupJourney.FinalStage + 100, CleanupChallenge.HardestBoss(TestRuns.Run(CleanupJourney.FinalStage + 101)).Index);
 
             CleanupRun home = TestRuns.Run(31, new[] { 5000, 0, 0, 0 });
             var fight = new ChallengeFight(3, ChallengeRule.HalfTime, ChallengeLevel.Normal, CleanupChallenge.HardestBoss(home));

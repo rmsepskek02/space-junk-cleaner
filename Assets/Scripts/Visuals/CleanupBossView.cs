@@ -67,6 +67,10 @@ namespace SpaceJunkCleaner
         private float flareAge = 1f;
         private SpriteRenderer day;
         private SpriteRenderer nextDay;
+        // 세 점(알파 센타우리): 768픽셀 본체 안의 자리(위, 왼쪽, 오른쪽)와 남은 밝기.
+        private static readonly Vector2[] DotPlaces = { new(0f, 0.664f), new(-0.633f, -0.398f), new(0.633f, -0.398f) };
+        private SpriteRenderer[] dots;
+        private int dotsOut;
 
         public void Build(Vector3 center, StageInfo stage, Sprite fallback, float scale = 1f)
         {
@@ -118,6 +122,12 @@ namespace SpaceJunkCleaner
             day = AddSprite("Boss day", body, null, 4);
             nextDay = AddSprite("Boss next day", body, null, 4);
             day.enabled = nextDay.enabled = false;
+            dots = new SpriteRenderer[DotPlaces.Length];
+            for (int i = 0; i < dots.Length; i++)
+            {
+                dots[i] = AddSprite($"Boss dot {i + 1}", body, null, 5);
+                dots[i].transform.localPosition = DotPlaces[i];
+            }
 
             SetHealth(1d);
         }
@@ -149,6 +159,14 @@ namespace SpaceJunkCleaner
             view.color = new Color(1f, 1f, 1f, alpha);
             Vector2Int to = CleanupBoss.DaySides[side % CleanupBoss.DaySides.Length];
             view.transform.localRotation = Quaternion.Euler(0f, 0f, Vector2.SignedAngle(Vector2.up, to));
+        }
+
+        /// <summary>세 점: 앞에서부터 off개가 꺼졌다. 어둠 속에서도 점은 그대로 빛난다.</summary>
+        public void SetDots(Sprite art, int off)
+        {
+            foreach (SpriteRenderer view in dots)
+                view.sprite = art;
+            dotsOut = off;
         }
 
         /// <summary>폭발: 고리가 한 번 번진다. 눈부시지 않게 화면은 번쩍이지 않는다.</summary>
@@ -277,6 +295,16 @@ namespace SpaceJunkCleaner
                 Color hot = Color.Lerp(Color.white, FlareColor, 0.6f * flareWarning);
                 hot.a = heatAmount;
                 heat.color = hot;
+            }
+            for (int i = 0; i < dots.Length; i++)
+            {
+                if (!dots[i].sprite)
+                    continue;
+                Color lit = dots[i].color;
+                lit.a = Mathf.MoveTowards(lit.a, i < dotsOut ? 0f : 1f, delta / 0.4f);
+                dots[i].color = lit;
+                // 지금 규칙을 내는 점은 조금 크게 숨 쉰다.
+                dots[i].transform.localScale = Vector3.one * (i == dotsOut ? 1.08f + 0.1f * Mathf.Sin(age * 5f) : 1f);
             }
             flareAge = Mathf.Min(1f, flareAge + delta / 0.7f);
             flareRing.enabled = flareAge < 1f && flareRing.sprite;

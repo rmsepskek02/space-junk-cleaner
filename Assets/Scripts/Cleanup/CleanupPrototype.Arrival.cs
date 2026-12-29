@@ -19,6 +19,47 @@ namespace SpaceJunkCleaner
         private SpriteRenderer arrivalView;
         private CleanupChapter arrivalChapter;
 
+        private static readonly Color YellowSun = new(1f, 0.93f, 0.62f);
+        private static readonly Color OrangeSun = new(1f, 0.68f, 0.38f);
+        private SpriteRenderer yellowSun;
+        private SpriteRenderer orangeSun;
+
+        // 두 해(알파 센타우리): 로봇 양옆에서 노란빛과 주황빛이 번갈아 비친다.
+        private void ShowSuns(float amount)
+        {
+            if (amount <= 0f)
+            {
+                if (yellowSun)
+                    yellowSun.enabled = orangeSun.enabled = false;
+                return;
+            }
+            yellowSun = SunView(yellowSun, "Yellow sun");
+            orangeSun = SunView(orangeSun, "Orange sun");
+            float turn = 0.5f + 0.5f * Mathf.Sin(arrivalAge * 4.2f);
+            PlaceSun(yellowSun, -1.35f, YellowSun, amount * (1f - turn));
+            PlaceSun(orangeSun, 1.35f, OrangeSun, amount * turn);
+        }
+
+        private SpriteRenderer SunView(SpriteRenderer view, string name)
+        {
+            if (view)
+                return view;
+            view = new GameObject(name).AddComponent<SpriteRenderer>();
+            view.transform.SetParent(transform, false);
+            view.sprite = CleanupArt.FxBurst;
+            view.sortingOrder = 4;
+            return view;
+        }
+
+        private void PlaceSun(SpriteRenderer view, float side, Color color, float amount)
+        {
+            view.enabled = view.sprite;
+            view.transform.position = robot.position + new Vector3(side, 0.2f, 0f);
+            view.transform.localScale = Vector3.one * (2.2f + 0.8f * amount);
+            color.a = 0.15f + 0.7f * amount;
+            view.color = color;
+        }
+
         private static readonly Color NightSail = new(0.62f, 0.78f, 1f);
 
         /// <summary>도착 장면이 나오거나 기다리는 중. 그동안 다른 알림 띠는 기다린다.</summary>
@@ -44,6 +85,7 @@ namespace SpaceJunkCleaner
                 {
                     arrivalAge = -1f;
                     arrivalView.enabled = false;
+                    ShowSuns(0f);
                     return;
                 }
                 float open = Mathf.Clamp01(Mathf.Min(arrivalAge, ArrivalSeconds - arrivalAge) / ArrivalFold);
@@ -56,7 +98,8 @@ namespace SpaceJunkCleaner
                     (motion == ArrivalMotion.Brake ? Mathf.Lerp(0.8f, 1.15f, Mathf.SmoothStep(0f, 1f, arrivalAge / 1.6f)) : 0.9f);
                 arrivalView.transform.rotation = Quaternion.Euler(0f, 0f, motion == ArrivalMotion.Glide
                     ? Mathf.Lerp(16f, -16f, glide) : 4f * Mathf.Sin(arrivalAge * 2.2f));
-                Color sail = motion == ArrivalMotion.Glide ? Color.Lerp(arrivalChapter.ArrivalTint, NightSail, glide) : arrivalChapter.ArrivalTint;
+                ShowSuns(motion == ArrivalMotion.TwinSuns ? eased : 0f);
+                Color sail = motion == ArrivalMotion.TwinSuns ? Color.Lerp(YellowSun, OrangeSun, 0.5f + 0.5f * Mathf.Sin(arrivalAge * 4.2f)) : motion == ArrivalMotion.Glide ? Color.Lerp(arrivalChapter.ArrivalTint, NightSail, glide) : arrivalChapter.ArrivalTint;
                 sail.a = eased;
                 arrivalView.color = sail;
                 return;
@@ -74,6 +117,8 @@ namespace SpaceJunkCleaner
                 if (run.Info.Chapter == chapter && CleanupJourney.Letter(chapter - 1) is string letter)
                 {
                     letterLeft = LetterSeconds;
+                    if (CleanupChapter.Find(chapter - 1, CleanupChapter.LatestLayout(chapter - 1)).LetterArt is Sprite visitor && visitor)
+                        VisitFriend(visitor, LetterSeconds - 0.5f);
                     hud.ShowArrival(letter, LampColor, LetterSeconds);
                     CleanupAudio.Play(Sfx.MissionClaim);
                     return;

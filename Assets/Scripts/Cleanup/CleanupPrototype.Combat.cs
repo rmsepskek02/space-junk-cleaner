@@ -120,6 +120,8 @@ namespace SpaceJunkCleaner
             }
         }
 
+        private readonly List<Vector2Int> dotCleared = new();
+
         private void BeginCleaning()
         {
             Face(ToWorld(target) - robot.position);
@@ -184,6 +186,9 @@ namespace SpaceJunkCleaner
                 }
                 if (bossFight.CoolHit(grid))
                     CleanupAudio.Play(Sfx.ShieldDown, 0.6f);
+                dotCleared.Clear();
+                if (bossFight.DotHit(grid, bossTime, dotCleared))
+                    ShowDotOut(dotCleared);
                 if (bossFight.TrySplit(grid))
                     ShowSplit();
             }

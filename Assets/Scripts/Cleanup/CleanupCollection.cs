@@ -167,6 +167,8 @@ namespace SpaceJunkCleaner
             Place(19, "Debris_ProximaShield_01", "그을린 방패판", "별 바로 앞에서 거울을 지키던 판이에요.");
             Place(20, "Debris_ProximaBLetter_01", "부치지 못한 편지통", "안에 똑같은 답장이 가득해요.");
             Place(20, "Debris_ProximaBPot_01", "반쯤 언 화분", "낮 쪽 잎만 아직 초록이에요.");
+            Place(21, "Debris_AlphaCenBundle_01", "끈으로 묶은 꾸러미", "누가 이렇게 단정히 묶어 뒀을까요?");
+            Place(21, "Debris_AlphaCenSundial_01", "바늘 둘 해시계", "해가 둘이라 시간도 두 개예요.");
 
             string[] bossTexts =
             {
@@ -179,7 +181,8 @@ namespace SpaceJunkCleaner
                 "이제 막 좋은 꿈을 꾸던 참이었대요.",
                 "별이 사라진 뒤에도 자리를 떠나지 않았어요.",
                 "답장을 부치느라 한 번도 쉬지 못했대요.",
-                "멈추는 법을 잊고 같은 답장만 되풀이했대요."
+                "멈추는 법을 잊고 같은 답장만 되풀이했대요.",
+                "두고 간 물건을 하나도 버리지 못했대요."
             };
             for (int chapter = 1; chapter <= CleanupJourney.FinalChapter; chapter++)
             {

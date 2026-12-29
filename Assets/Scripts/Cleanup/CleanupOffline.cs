@@ -282,7 +282,7 @@ namespace SpaceJunkCleaner
                             }
                             Heal(grid, eventAt);
                             // 자리를 옮기는 동안 지나간 사건은 시간을 되돌리지 않는다.
-                            Elapsed = fight.Moves ? System.Math.Max(Elapsed, eventAt) : eventAt;
+                            Elapsed = fight.KeepsClock ? System.Math.Max(Elapsed, eventAt) : eventAt;
                             forbidden.Clear();
                             forbidden.Add(cell);
                             bool aimingBoss = grid.IsBoss(target);
@@ -358,6 +358,13 @@ namespace SpaceJunkCleaner
                         fight.ShellHit(grid, Elapsed - bossStart);
                         fight.LightHit(grid, Elapsed - bossStart);
                         fight.CoolHit(grid);
+                        forbidden.Clear();
+                        if (fight.DotHit(grid, Elapsed - bossStart, forbidden))
+                        {
+                            run.AddDebris(-forbidden.Count);
+                            retarget = true;
+                            break;
+                        }
                         if (fight.TrySplit(grid))
                         {
                             run.AddDebris(1);

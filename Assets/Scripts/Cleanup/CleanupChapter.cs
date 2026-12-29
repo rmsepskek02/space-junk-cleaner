@@ -17,6 +17,8 @@ namespace SpaceJunkCleaner
         [SerializeField] private ArrivalMotion arrivalMotion;
         // 이 챕터 보스를 처음 이긴 뒤 다음 챕터에 들어설 때 뜨는 한 줄(답장·엽서, 12-29). 마지막 챕터면 여행 지도에 적는다.
         [SerializeField, TextArea] private string letter;
+        // 편지와 함께 로봇 곁에 찾아오는 이의 그림(알파 센타우리의 친구 로봇). 없으면 글만 뜬다.
+        [SerializeField] private Sprite letterArt;
         [SerializeField] private ChapterStage[] stages;
 
         private static CleanupChapter[] catalog;
@@ -27,6 +29,7 @@ namespace SpaceJunkCleaner
         public Color ArrivalTint => arrivalTint;
         public ArrivalMotion Motion => arrivalMotion;
         public string Letter => letter;
+        public Sprite LetterArt => letterArt;
         public ChapterStage StageAt(int sub) =>
             stages != null && sub > 0 && sub <= stages.Length ? stages[sub - 1] : null;
 
@@ -55,8 +58,8 @@ namespace SpaceJunkCleaner
         private static CleanupChapter[] Catalog => catalog ??= Resources.LoadAll<CleanupChapter>("CleanupChapters");
     }
 
-    /// <summary>도착 장면의 움직임. Brake는 돛이 부풀며 멈추고(프록시마), Glide는 낮과 밤의 경계를 미끄러진다(프록시마 b).</summary>
-    internal enum ArrivalMotion { Open = 0, Brake = 1, Glide = 2 }
+    /// <summary>도착 장면의 움직임. Brake는 돛이 부풀며 멈추고(프록시마), Glide는 낮과 밤의 경계를 미끄러지며(프록시마 b), TwinSuns는 양옆에서 두 해의 빛이 번갈아 비친다(알파 센타우리).</summary>
+    internal enum ArrivalMotion { Open = 0, Brake = 1, Glide = 2, TwinSuns = 3 }
 
     [Serializable]
     internal sealed class ChapterStage

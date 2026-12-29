@@ -368,6 +368,40 @@ namespace SpaceJunkCleaner.Tests
         }
 
         [UnityTest]
+        public IEnumerator AlphaCentauriDotsGoOutOneByOne()
+        {
+            yield return Start(105, 4, 4f);
+            var prototype = Object.FindFirstObjectByType<CleanupPrototype>();
+            var hud = Field<CleanupHud>(prototype, "hud");
+            yield return WaitBossTime(prototype, 0.1f);
+            StringAssert.StartsWith("세 점:", hud.ExplainText);
+            var grid = Field<CleanupGrid>(prototype, "grid");
+            var fight = Field<CleanupBossFight>(prototype, "bossFight");
+            string Note() => GameObject.Find("Boss bar").GetComponentInChildren<TMPro.TextMeshProUGUI>().text;
+            StringAssert.Contains("첫째 점 · 어둠", Note());
+            float until = Time.realtimeSinceStartup + 40f;
+            for (int dot = 1; dot <= 2; dot++)
+            {
+                while (Time.realtimeSinceStartup < until && grid.HasBoss && fight.Dot < dot)
+                    yield return null;
+                Assert.IsTrue(grid.HasBoss, "점이 꺼지기 전에 보스전이 끝났다(공격력 조정 필요).");
+                Assert.AreEqual(dot, fight.Dot);
+                yield return null;
+                yield return null;
+                Assert.IsTrue(fight.Helping(Field<float>(prototype, "bossTime")));
+                StringAssert.Contains("친구가 도와요", Note());
+                Assert.IsTrue(GameObject.Find("Friend").GetComponent<SpriteRenderer>().enabled);
+                AssertViewsMatch(prototype, "점이 꺼진 뒤");
+                while (Time.realtimeSinceStartup < until && grid.HasBoss && fight.Helping(Field<float>(prototype, "bossTime")))
+                    yield return null;
+                yield return null;
+                yield return null;
+                if (grid.HasBoss)
+                    StringAssert.Contains(dot == 1 ? "둘째 점 · 폭발" : "셋째 점 · 새벽", Note());
+            }
+        }
+
+        [UnityTest]
         public IEnumerator ProximaBTowerLeadsTheRobotAround()
         {
             yield return Start(100, 20, 4f);

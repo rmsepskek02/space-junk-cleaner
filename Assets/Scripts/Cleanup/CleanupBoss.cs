@@ -21,7 +21,9 @@ namespace SpaceJunkCleaner
         // 12-28 프록시마(폭발).
         Darkness = 15, Flare = 16,
         // 12-29 프록시마 b(새벽).
-        Dawn = 17
+        Dawn = 17,
+        // 12-29 알파 센타우리(세 점: 어둠, 폭발, 새벽이 차례로).
+        ThreeDots = 18
     }
 
     /// <summary>
@@ -130,6 +132,17 @@ namespace SpaceJunkCleaner
         /// <summary>낮이 도는 차례. 로봇이 오는 아래쪽에서 시작해 시계 방향.</summary>
         public static readonly Vector2Int[] DaySides = { Vector2Int.down, Vector2Int.left, Vector2Int.up, Vector2Int.right };
 
+        /// <summary>세 점(알파 센타우리, 12-29 임시 값): 체력이 3분의 1 줄 때마다 점이 하나 꺼지고, 점마다 어둠 → 폭발 → 새벽 규칙이 나온다.
+        /// 점이 꺼지면 친구 로봇이 3초(손발 맞추기로 늘어난다) 돕는다. 그동안 규칙이 멈추고 피해 1.5배. 규칙마다 짧게 싸우므로 첫 어둠과 첫 폭발을 당기고 열은 3단계까지만 오른다.</summary>
+        public const int Dots = 3;
+        public const double HelpSeconds = 3d;
+        public const double HelpDamage = 1.5d;
+        public const double DotsDuskFirst = 2d;
+        public const double DotsFlareFirst = 4d;
+        public const int DotsMaxHeat = 3;
+        /// <summary>점마다 나오는 규칙.</summary>
+        public static readonly BossKind[] DotRules = { BossKind.Darkness, BossKind.Flare, BossKind.Dawn };
+
         private static readonly Dictionary<BossKind, int> firstChapters = new();
 
         /// <summary>그 패턴을 쓰는 첫 여정 챕터(목적지 보스). 없으면 0. 약점 연구의 해금과 가격에 쓴다.</summary>
@@ -182,6 +195,7 @@ namespace SpaceJunkCleaner
             BossKind.Darkness => "등불을 부숴 밝혀요",
             BossKind.Flare => "터진 직후를 노려요",
             BossKind.Dawn => "낮인 쪽을 따라가요",
+            BossKind.ThreeDots => "점 셋을 차례로 꺼요",
             _ => "파편 주의"
         };
 
@@ -203,6 +217,7 @@ namespace SpaceJunkCleaner
             BossKind.Darkness => "어둠: 어두울 때는 피해가 줄어요. 등불을 모두 부수면 밝아져요. 여러 곳을 치는 무기가 유리해요",
             BossKind.Flare => "폭발: 터질 때마다 단단해져요. 터진 직후가 기회예요. 냉각 빔으로 식힐 수 있어요",
             BossKind.Dawn => "새벽: 낮인 쪽이 돌고 돌아요. 낮이 막 되었을 때 피해가 2배예요. 이동 속도가 빠를수록 유리해요",
+            BossKind.ThreeDots => "세 점: 점마다 어둠, 폭발, 새벽이 차례로 나와요. 점이 꺼지면 친구가 잠깐 도와줘요",
             _ => null
         };
 
@@ -222,7 +237,7 @@ namespace SpaceJunkCleaner
             BossKind.Cargo => 0.85d,
             BossKind.Barrier or BossKind.Reflect or BossKind.Rampage => 0.9d,
             BossKind.TimeBomb or BossKind.Gravity or BossKind.Sway => 0.9d,
-            BossKind.Split or BossKind.Charge or BossKind.Freeze or BossKind.Twin or BossKind.Resonance or BossKind.IceShell or BossKind.Darkness or BossKind.Flare or BossKind.Dawn => 0.9d,
+            BossKind.Split or BossKind.Charge or BossKind.Freeze or BossKind.Twin or BossKind.Resonance or BossKind.IceShell or BossKind.Darkness or BossKind.Flare or BossKind.Dawn or BossKind.ThreeDots => 0.9d,
             _ => 1d
         };
 

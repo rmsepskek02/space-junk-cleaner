@@ -277,6 +277,73 @@ namespace SpaceJunkCleaner
             RetargetIfLost();
         }
 
+        // 세 점 보스의 겹침 그림 차례(ChapterBoss.overlays). 규칙이 하나인 보스는 fragment 하나를 쓴다.
+        private const int DotArt = 0;
+        private const int HeatArt = 1;
+        private const int DayArt = 2;
+
+        private Sprite RuleArt(int index) => bossFight.Has(BossKind.ThreeDots) ? Battle.Info.Boss?.overlays[index] : Battle.Info.Boss?.fragment;
+
+        private bool Shows(BossKind kind) => bossFight.Has(kind) || bossFight.Has(BossKind.ThreeDots);
+
+        // 규칙이 하나인 보스만 규칙마다 적는다. 세 점 보스는 UpdateDotsView가 한 줄로 모아 적는다.
+        private void RuleNote(string note, Color color)
+        {
+            if (!bossFight.Has(BossKind.ThreeDots))
+                hud.SetBossNote(note, color);
+        }
+
+        // 세 점(알파 센타우리): 남은 점을 켜 두고, 체력 바에 지금 점과 그 규칙의 상태를 적는다.
+        private void UpdateDotsView()
+        {
+            if (!bossView || bossFight == null || !bossFight.Has(BossKind.ThreeDots))
+                return;
+            bossView.SetDots(RuleArt(DotArt), bossFight.Dot);
+            if (!grid.HasBoss || !bossEngaged)
+                return;
+            bool helping = bossFight.Helping(bossTime);
+            int state = helping ? 0 : bossFight.Dot switch
+            {
+                0 => lampsShown,
+                1 => heatShown + 10,
+                _ => dawnShown
+            };
+            int shown = 1 + bossFight.Dot * 100 + (helping ? 50 : 0) + state;
+            if (shown == dotsShown)
+                return;
+            dotsShown = shown;
+            if (helping)
+            {
+                hud.SetBossNote($"친구가 도와요 · 피해 {Battle.Research.HelpDamage:0.##}배", mint);
+                return;
+            }
+            string note = bossFight.Dot switch
+            {
+                0 => "첫째 점 · 어둠" + (lampsShown > 0 ? $" · 등불 {lampsShown}개" : ""),
+                1 => "둘째 점 · 폭발" + (heatShown < 0 ? " · 지금 약해요" : heatShown > 0 ? $" · 열 {heatShown}단계" : ""),
+                _ => "셋째 점 · 새벽" + (dawnShown > 0 ? $" · 피해 {CleanupBoss.DawnDamage:0}배" : "")
+            };
+            hud.SetBossNote(note, bossFight.Dot == 1 ? heatShown < 0 ? mint : HeatColor : LampColor);
+        }
+
+        /// <summary>점이 꺼졌다. 남은 등불을 치우고 친구 로봇이 날아와 돕는다.</summary>
+        private void ShowDotOut(IReadOnlyList<Vector2Int> cleared)
+        {
+            foreach (Vector2Int lamp in cleared)
+            {
+                RemoveDebrisView(lamp);
+                effects.PlayBreak(ToWorld(lamp), CleanupBalance.DebrisKind.Light);
+            }
+            if (cleared.Count > 0)
+                Battle.AddDebris(-cleared.Count);
+            CallFriend();
+            CleanupAudio.Play(Sfx.ShieldDown);
+            shakeTime = 0.2f;
+            if (!hud.QuietStrips)
+                hud.ShowStrip("점이 꺼졌어요! 친구가 도와줘요", mint);
+            hud.Refresh(run);
+        }
+
         // 어둠(떠돌이 행성): 어두운 동안 보스를 그림자로 바꾸고 체력 바에 남은 등불을 적는다.
         private void UpdateDuskView()
         {
@@ -287,7 +354,7 @@ namespace SpaceJunkCleaner
                 return;
             lampsShown = lamps;
             bossView.SetDark(lamps > 0);
-            hud.SetBossNote(lamps > 0 ? $"어둠 · 등불 {lamps}개" : null, LampColor);
+            RuleNote(lamps > 0 ? $"어둠 · 등불 {lamps}개" : null, LampColor);
         }
 
         private static readonly Color LampColor = new(1f, 0.85f, 0.47f);
@@ -295,7 +362,7 @@ namespace SpaceJunkCleaner
         // 폭발(프록시마): 폭발 1초 전 노랗게 부풀고, 열 단계만큼 달아오른다. 체력 바에 열 단계나 기회를 적는다.
         private void UpdateHeatView()
         {
-            if (!bossView || bossFight == null || !bossFight.Has(BossKind.Flare))
+            if (!bossView || bossFight == null || !Shows(BossKind.Flare))
                 return;
             bool alive = grid.HasBoss && bossEngaged;
             bossView.SetFlareWarning(alive ? (float)bossFight.FlareWarning(bossTime) : 0f);
@@ -305,25 +372,25 @@ namespace SpaceJunkCleaner
             if (shown == heatShown)
                 return;
             heatShown = shown;
-            bossView.SetHeat(Battle.Info.Boss?.fragment, heat / (float)CleanupBoss.MaxHeat);
-            hud.SetBossNote(resting ? "지금 약해요" : heat > 0 ? $"열 {heat}단계" : null, resting ? mint : HeatColor);
+            bossView.SetHeat(RuleArt(HeatArt), heat / (float)bossFight.MaxHeat);
+            RuleNote(resting ? "지금 약해요" : heat > 0 ? $"열 {heat}단계" : null, resting ? mint : HeatColor);
         }
 
         // 새벽(프록시마 b): 낮인 쪽만 금빛이다. 새벽에는 진하고 그 뒤는 옅으며, 다음에 낮이 될 쪽이 조금 먼저 비친다.
         private void UpdateDawnView()
         {
-            if (!bossView || bossFight == null || !bossFight.Has(BossKind.Dawn))
+            if (!bossView || bossFight == null || !Shows(BossKind.Dawn))
                 return;
-            bool alive = grid.HasBoss && bossEngaged;
+            bool alive = grid.HasBoss && bossEngaged && bossFight.Runs(BossKind.Dawn, bossTime);
             bool dawn = alive && bossFight.AtDawn(bossTime);
-            Sprite art = Battle.Info.Boss?.fragment;
+            Sprite art = RuleArt(DayArt);
             double left = CleanupBoss.DawnPeriod - bossFight.DayAge(bossTime);
             bossView.SetDay(art, bossFight.DaySide(bossTime), !alive ? 0f : dawn ? 1f : 0.62f, alive && left <= CleanupBoss.DawnPreview ? 0.28f : 0f);
             int shown = dawn ? 1 : 0;
             if (shown == dawnShown)
                 return;
             dawnShown = shown;
-            hud.SetBossNote(dawn ? $"새벽 · 피해 {CleanupBoss.DawnDamage:0}배" : null, LampColor);
+            RuleNote(dawn ? $"새벽 · 피해 {CleanupBoss.DawnDamage:0}배" : null, LampColor);
         }
 
         private static readonly Color HeatColor = new(1f, 0.62f, 0.4f);

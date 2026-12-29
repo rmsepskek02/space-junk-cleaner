@@ -19,6 +19,8 @@ namespace SpaceJunkCleaner
     /// - 얼음 껍질(오르트 구름): 껍질을 두르는 것은 시간 사건(Advance), 다 벗긴 것은 사격 뒤(ShellHit).
     /// - 어둠(떠돌이 행성): 어두워지며 등불을 놓고(Advance), 다 부수면 밝아진다(LightHit, 사격 뒤). 어두운 동안 피해 배율이 낮다.
     /// - 폭발(프록시마): 폭발마다 열이 오르고(Advance), 냉각 빔이 식힌다(CoolHit, 사격 뒤). 열만큼 피해 배율이 낮고 폭발 직후에는 높다.
+    /// - 새벽(프록시마 b): 네 쪽 가운데 낮인 쪽이 돈다(Advance). 로봇이 낮인 쪽으로 옮긴다(WantsMove, Guide).
+    /// - 세 점(알파 센타우리): 체력 3분의 1마다 어둠, 폭발, 새벽이 차례로 나온다(DotHit, 사격 뒤).
     /// 예고 뒤 떨어지는 파편·드론·장벽은 CleanupBoss.PickVolley/Land가 맡는다.
     /// </summary>
     internal sealed class CleanupBossFight
@@ -68,6 +70,10 @@ namespace SpaceJunkCleaner
         private Vector2Int robotCell;
         private int blockedTurn = -1;
 
+        // 세 점: 지금 점(0~2)과 그 규칙이 시작하는 시각(친구가 돕는 동안은 앞날). 다른 보스는 늘 0이다.
+        private int dot;
+        private double phaseStart;
+
         /// <summary>Advance가 바꾼 것. 온라인은 화면을 고치고, 오프라인은 조준을 다시 한다.</summary>
         public sealed class Changes
         {
@@ -111,6 +117,8 @@ namespace SpaceJunkCleaner
                 if (challenge.Rule == ChallengeRule.HalfTime)
                     TimeLimit *= 0.5d;
             }
+            if (Has(BossKind.ThreeDots))
+                duskAt = CleanupBoss.DotsDuskFirst;
             countedHits = grid?.BossHits ?? 0;
             countedCools = grid?.BossCoolHits ?? 0;
             chargeRandom = new System.Random(stage.Level * 7919 + 17);
@@ -131,6 +139,45 @@ namespace SpaceJunkCleaner
             return false;
         }
 
+        // 세 점 보스는 지금 점의 규칙만 가진 것으로 본다.
+        private bool Active(BossKind kind) => Has(kind) || (Has(BossKind.ThreeDots) && CleanupBoss.DotRules[dot] == kind);
+
+        /// <summary>그 규칙이 지금 돌고 있는가(화면용). 친구가 돕는 동안은 아니다.</summary>
+        public bool Runs(BossKind kind, double t) => Active(kind) && t >= phaseStart;
+
+        /// <summary>지금 켜져 있는 첫 점(0~2).</summary>
+        public int Dot => dot;
+
+        /// <summary>점이 꺼져 친구 로봇이 돕는 동안인가. 규칙이 멈추고 피해가 1.5배로 들어간다.</summary>
+        public bool Helping(double t) => dot > 0 && t < phaseStart;
+
+        /// <summary>
+        /// 사격 뒤 부른다. 체력이 3분의 1 줄었으면 점을 끄고 친구가 돕는 시간을 잰다. 남은 등불은 치워 cleared에 담는다. 껐으면 true.
+        /// </summary>
+        public bool DotHit(CleanupGrid grid, double t, ICollection<Vector2Int> cleared)
+        {
+            bool Down() => dot < CleanupBoss.Dots - 1 && grid.BossHealth <= grid.BossMaxHealth * (CleanupBoss.Dots - 1 - dot) / CleanupBoss.Dots;
+            if (!Has(BossKind.ThreeDots) || !grid.HasBoss || !Down())
+                return false;
+            while (Down())
+                dot++;
+            phaseStart = t + research.HelpSeconds;
+            foreach (Vector2Int lamp in lamps)
+            {
+                if (grid.SpecialAt(lamp) != DebrisSpecial.Lamp)
+                    continue;
+                grid.RemoveRestoredDebris(lamp);
+                cleared.Add(lamp);
+            }
+            lamps.Clear();
+            Heat = coolCharge = 0;
+            flaredAt = double.NegativeInfinity;
+            return true;
+        }
+
+        /// <summary>정산이 자리를 옮기는 동안 지나간 사건으로 시간을 되돌리지 않는 보스(12-29 뒤의 보스). 앞 보스의 정산 결과는 그대로 둔다.</summary>
+        public bool KeepsClock => Kind >= BossKind.Dawn;
+
         public bool ShieldUp(double t) => Has(BossKind.Station) && CleanupBoss.ShieldUp(BossKind.Station, t);
 
         /// <summary>반사막이 켜져 있는가. 주기의 끝 3초(처음 켜지는 때 6초).</summary>
@@ -143,7 +190,7 @@ namespace SpaceJunkCleaner
         public double RampageStart => System.Math.Max(0d, TimeLimit - CleanupBoss.RampageSeconds);
 
         /// <summary>시각 t에 보스가 받는 피해 배율.</summary>
-        public double DamageScale(double t) =>
+        public double DamageScale(double t) => (Helping(t) ? research.HelpDamage : 1d) *
             (ShieldUp(t) ? research.ShieldDamageScale : 1d) * (ChargeBroken(t) ? CleanupBoss.ChargeBrokenDamage : 1d) *
             (Dark ? research.DarkDamageScale : 1d) * (FlareResting(t) ? CleanupBoss.FlareRestDamage : 1d - Heat * research.HeatDamageCut) * DawnScale(t);
 
@@ -241,17 +288,20 @@ namespace SpaceJunkCleaner
             return true;
         }
 
-        /// <summary>로봇이 보스 둘레의 자리를 골라 다니는 보스인가(새벽). 화면은 카메라를 보스와 로봇 사이에 둔다.</summary>
-        public bool Moves => Has(BossKind.Dawn);
+        /// <summary>로봇이 보스 둘레의 자리를 골라 다니는 보스인가(새벽).</summary>
+        public bool Moves => Active(BossKind.Dawn);
+
+        /// <summary>카메라를 보스와 로봇 사이에 두는 보스인가. 로봇이 보스 둘레를 돌거나 보스 몸의 표시(점 셋)를 봐야 하는 싸움이다.</summary>
+        public bool SharedView => Has(BossKind.Dawn) || Has(BossKind.ThreeDots);
 
         /// <summary>시각 t에 낮인 쪽(CleanupBoss.DaySides의 차례).</summary>
         public int DaySide(double t) => DayTurn(t) % CleanupBoss.DaySides.Length;
 
         // 정산은 시작 시각을 더했다 빼므로 넘어가는 순간이 아주 조금 작게 나올 수 있다. 그 오차로 한 발을 밤 쪽에서 쏘지 않게 한다.
-        private static int DayTurn(double t) => (int)System.Math.Floor((System.Math.Max(0d, t) + 1e-6d) / CleanupBoss.DawnPeriod);
+        private int DayTurn(double t) => (int)System.Math.Floor((System.Math.Max(0d, t - phaseStart) + 1e-6d) / CleanupBoss.DawnPeriod);
 
         /// <summary>지금 낮이 시작된 뒤 지난 시간.</summary>
-        public double DayAge(double t) => t - DayTurn(t) * CleanupBoss.DawnPeriod;
+        public double DayAge(double t) => t - phaseStart - DayTurn(t) * CleanupBoss.DawnPeriod;
 
         /// <summary>낮이 막 시작된 동안(새벽)인가.</summary>
         public bool AtDawn(double t) => DayAge(t) < research.DawnSeconds;
@@ -263,7 +313,7 @@ namespace SpaceJunkCleaner
             robotCell = cell;
         }
 
-        private double DawnScale(double t) => !Has(BossKind.Dawn) ? 1d
+        private double DawnScale(double t) => !Runs(BossKind.Dawn, t) ? 1d
             : !InPlace(robotCell, t) ? CleanupBoss.NightDamage
             : AtDawn(t) ? CleanupBoss.DawnDamage : 1d;
 
@@ -280,7 +330,7 @@ namespace SpaceJunkCleaner
         /// <summary>보스를 쏘던 로봇이 자리를 옮겨야 하는가. 갈 자리가 없으면 그 차례에는 옮기지 않는다.</summary>
         public bool WantsMove(CleanupGrid grid, Vector2Int cell, double t)
         {
-            if (!Moves || t >= TimeLimit)
+            if (!Runs(BossKind.Dawn, t) || t >= TimeLimit)
                 return false;
             center = grid.BossCenter;
             return !InPlace(cell, t) && blockedTurn != DayTurn(t);
@@ -289,7 +339,7 @@ namespace SpaceJunkCleaner
         /// <summary>보스를 겨눈 로봇의 길(path)을 이번에 설 자리로 바꾼다. 원래 길의 끝이 이미 그 자리면 그대로 둔다.</summary>
         public void Guide(CleanupGrid grid, Vector2Int cell, Queue<Vector2Int> path, double t)
         {
-            if (!Moves)
+            if (!Runs(BossKind.Dawn, t))
                 return;
             center = grid.BossCenter;
             Vector2Int end = cell;
@@ -304,6 +354,9 @@ namespace SpaceJunkCleaner
                 !grid.TryFindWay(cell, spot => Mathf.Max(Mathf.Abs(spot.x - center.x), Mathf.Abs(spot.y - center.y)) == 2 && InPlace(spot, t), path))
                 blockedTurn = DayTurn(t);
         }
+
+        /// <summary>열이 오르는 끝(세 점 보스는 3).</summary>
+        public int MaxHeat => Has(BossKind.ThreeDots) ? CleanupBoss.DotsMaxHeat : CleanupBoss.MaxHeat;
 
         /// <summary>보스의 열 단계(0~5). 폭발마다 오르고 냉각 빔으로 내려간다.</summary>
         public int Heat { get; private set; }
@@ -424,11 +477,12 @@ namespace SpaceJunkCleaner
 
         private double ShellAt => Has(BossKind.IceShell) ? shellAt : double.PositiveInfinity;
 
-        private double DuskAt => Has(BossKind.Darkness) ? duskAt : double.PositiveInfinity;
+        private double DuskAt => Active(BossKind.Darkness) ? duskAt : double.PositiveInfinity;
 
-        private double FlareAt => Has(BossKind.Flare) ? CleanupBoss.FlareFirst + flareIndex * (double)CleanupBoss.FlarePeriod : double.PositiveInfinity;
+        private double FlareAt => Active(BossKind.Flare)
+            ? phaseStart + (Has(BossKind.ThreeDots) ? CleanupBoss.DotsFlareFirst : CleanupBoss.FlareFirst) + flareIndex * (double)CleanupBoss.FlarePeriod : double.PositiveInfinity;
 
-        private double DawnAt => Has(BossKind.Dawn) ? dawnStep * CleanupBoss.DawnPeriod : double.PositiveInfinity;
+        private double DawnAt => Active(BossKind.Dawn) ? phaseStart + dawnStep * CleanupBoss.DawnPeriod : double.PositiveInfinity;
 
         /// <summary>다음 시간 사건(폭탄 시간 끝, 좌우 이동, 충전 시작·실패, 빙결, 쌍둥이 부활, 얼음 껍질, 어둠, 폭발, 새벽) 시각. 없으면 무한대.</summary>
         public double NextEvent => System.Math.Min(System.Math.Min(System.Math.Min(System.Math.Min(ShellAt, DuskAt), System.Math.Min(FlareAt, DawnAt)), reviveAt),
@@ -492,7 +546,7 @@ namespace SpaceJunkCleaner
                 {
                     flaredAt = FlareAt;
                     flareIndex++;
-                    Heat = System.Math.Min(CleanupBoss.MaxHeat, Heat + 1);
+                    Heat = System.Math.Min(MaxHeat, Heat + 1);
                     changes.Flared = true;
                 }
                 else if (DawnAt <= at)

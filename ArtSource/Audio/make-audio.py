@@ -221,6 +221,21 @@ def sfx():
     bubble = sine(steady(1, 0.42) * (180 + 70 * np.sin(2 * np.pi * 11 * np.arange(length(0.42)) / SR)))
     s["sfx_plasma"] = bubble * adsr(0.42, 0.02, 0.2) * 0.6 + \
         lowpass(noise(0.42, arms), sweep(3200, 600, 0.42)) * adsr(0.42, 0.01, 0.25) * 0.45
+    # 보조 무기 3종(12-26). 따로 난수를 써서 기존 소리·배경음악이 바뀌지 않게 한다.
+    late = np.random.default_rng(20261226)
+    # 냉각 빔: 얇게 내려가는 빛 소리 뒤에 얼음이 어는 맑은 잔울림.
+    s["sfx_cryo"] = place(0.4, [(0, sine(sweep(1900, 1100, 0.18)) * decay(0.18, 4) * 0.5 + highpass(noise(0.18, late), 4500) * decay(0.18, 5) * 0.25),
+                                (0.08, triangle(steady(2637, 0.3)) * decay(0.3, 6) * 0.35),
+                                (0.13, triangle(steady(3520, 0.25)) * decay(0.25, 7) * 0.3)])
+    # 부메랑 톱날: 휙휙 도는 바람 소리가 커졌다 작아졌다 하며 갔다가 돌아온다.
+    whirl = 0.5 + 0.5 * np.sin(2 * np.pi * 15 * np.arange(length(0.44)) / SR)
+    s["sfx_boomerang"] = lowpass(noise(0.44, late), sweep(1400, 3600, 0.44)) * whirl * adsr(0.44, 0.04, 0.16) * 0.9 + \
+        sine(sweep(620, 940, 0.44)) * whirl * adsr(0.44, 0.03, 0.2) * 0.25
+    # 낙뢰 폭풍: 날카롭게 갈라지는 소리와 낮게 구르는 천둥.
+    s["sfx_storm"] = place(0.5, [(0, highpass(noise(0.1, late), 2500) * decay(0.1, 6) * 0.8),
+                                 (0.06, highpass(noise(0.08, late), 1800) * decay(0.08, 6) * 0.6),
+                                 (0.02, lowpass(noise(0.46, late), sweep(900, 160, 0.46)) * decay(0.46, 4) * 0.9),
+                                 (0.02, sine(sweep(120, 45, 0.4)) * decay(0.4, 4) * 0.5)])
     return s
 
 
@@ -284,7 +299,7 @@ def main():
     quieter = {"sfx_boss_alarm": 0.4, "sfx_merge": 0.5, "sfx_warp": 0.55, "sfx_click": 0.45, "sfx_scrap": 0.5,
                "sfx_upgrade": 0.6, "sfx_twin": 0.6, "sfx_boss_warning": 0.6,
                "sfx_shield_up": 0.55, "sfx_heal": 0.5, "sfx_mission_claim": 0.6,
-               "sfx_drone": 0.55, "sfx_plasma": 0.65}
+               "sfx_drone": 0.55, "sfx_plasma": 0.65, "sfx_cryo": 0.6, "sfx_boomerang": 0.65}
     made = {name: write(name, sig, quieter.get(name, 0.8)) for name, sig in sfx().items()}
     music = write("bgm_space_cleanup", bgm(), peak=0.7)
     print(f"made {len(made)} sound effects and bgm ({len(music) / SR:.1f}s) in {os.path.normpath(OUT)}")

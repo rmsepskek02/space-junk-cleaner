@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- 낙뢰 폭풍 아이콘 01: 먹구름에서 떨어지는 세 줄기 번개. 연쇄 방전기(지그재그 한 줄)와 구분되게 구름을 둔다. 원색으로 쓴다. -->
+  <g fill="#ffe45c" stroke="#111a24" stroke-width="3" stroke-linejoin="round">
+    <polygon points="31,30 22,47 30,47 26,61 42,41 34,41 38,30"/>
+    <polygon points="15,31 9,43 14,43 11,53 22,39 17,39 20,31"/>
+    <polygon points="49,31 43,43 48,43 45,53 56,39 51,39 54,31"/>
+  </g>
+  <path d="M15 35 C5 35 3 23 13 21 C13 9 28 5 34 13 C42 7 54 13 52 22 C62 24 60 35 50 35 Z" fill="#8c9fc4" stroke="#111a24" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M18 23 C19 15 27 12 31 17" fill="none" stroke="#dfe8fb" stroke-width="3" stroke-linecap="round"/>
+</svg>

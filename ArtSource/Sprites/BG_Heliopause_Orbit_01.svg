@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<!-- 태양권 경계 원경(16-1·16-2). 별만 하게 작아진 태양과 그 둘레를 감싼 둥근 빛의 막. -->
+<defs><radialGradient id="v" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd890" stop-opacity=".2"/><stop offset=".3" stop-color="#5b79d8" stop-opacity=".1"/><stop offset=".72" stop-color="#4c7ce0" stop-opacity=".16"/><stop offset=".9" stop-color="#69c8f0" stop-opacity=".5"/><stop offset=".97" stop-color="#b48cff" stop-opacity=".45"/><stop offset="1" stop-color="#b48cff" stop-opacity="0"/></radialGradient><radialGradient id="s" r=".5"><stop offset="0" stop-color="#fff6d8"/><stop offset=".22" stop-color="#ffdc8c" stop-opacity=".85"/><stop offset="1" stop-color="#ffb850" stop-opacity="0"/></radialGradient><clipPath id="c"><circle cx="512" cy="512" r="462"/></clipPath></defs>
+<circle cx="512" cy="512" r="490" fill="url(#v)"/>
+<g clip-path="url(#c)" fill="none" stroke-linecap="round"><path d="M70 640Q260 470 210 220M120 800Q330 640 330 470" stroke="#8fdcff" stroke-width="20" opacity=".22"/><path d="M954 380Q770 560 830 800M890 220Q700 380 690 560" stroke="#c4a4ff" stroke-width="20" opacity=".25"/><path d="M300 950Q500 860 760 930" stroke="#8fdcff" stroke-width="16" opacity=".22"/></g>
+<path d="M106 330A446 446 0 0 1 470 68" stroke="#e4f8ff" stroke-width="12" fill="none" stroke-linecap="round" opacity=".75"/><path d="M930 668A446 446 0 0 1 700 916" stroke="#dcc8ff" stroke-width="10" fill="none" stroke-linecap="round" opacity=".6"/>
+<circle cx="512" cy="512" r="130" fill="url(#s)"/><path d="M512 400Q512 512 624 512Q512 512 512 624Q512 512 400 512Q512 512 512 400Z" fill="#fff3cc" opacity=".9"/><circle cx="512" cy="512" r="26" fill="#fffdf2"/>
+<g fill="#cfe6ff"><circle cx="636" cy="452" r="6"/><circle cx="392" cy="590" r="5"/><circle cx="566" cy="680" r="7"/><circle cx="330" cy="420" r="6"/></g>
+</svg>

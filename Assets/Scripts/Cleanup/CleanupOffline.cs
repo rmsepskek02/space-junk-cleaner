@@ -341,7 +341,7 @@ namespace SpaceJunkCleaner
                     {
                         // 보스전: 회복을 지금까지 반영하고, 이 사격 시각의 보호막 배율을 쓴다(온라인과 같다).
                         Heal(grid, next);
-                        fight.NoteRobot(grid, cell);
+                        fight.Prepare(grid, cell);
                         grid.BossDamageScale = fight.DamageScale(next - bossStart);
                         fight.Tune(shots, next - bossStart);
                     }

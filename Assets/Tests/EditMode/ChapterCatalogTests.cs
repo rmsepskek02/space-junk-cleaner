@@ -31,6 +31,7 @@ namespace SpaceJunkCleaner.Tests
             (19, "프록시마", BossKind.Flare, "과열된 답신기"),
             (20, "프록시마 b", BossKind.Dawn, "돌고 도는 답장 탑"),
             (21, "알파 센타우리", BossKind.ThreeDots, "꽉 찬 수거기"),
+            (22, "바너드별", BossKind.ThickDoor, "문 닫은 여관"),
         };
 
         private static IEnumerable<int> Chapters => Destinations.Select(d => d.Chapter);

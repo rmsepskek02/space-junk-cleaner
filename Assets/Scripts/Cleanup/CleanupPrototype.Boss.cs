@@ -25,7 +25,7 @@ namespace SpaceJunkCleaner
             bossFight ??= new CleanupBossFight(Battle.Info, Battle.Research, grid, Battle.Challenge);
             if (twinView)
                 twinView.Mirror(bossView);
-            bossFight.NoteRobot(grid, cell);
+            bossFight.Prepare(grid, cell);
             bool shield = bossFight.ShieldUp(bossTime);
             grid.BossDamageScale = bossFight.DamageScale(bossTime);
             if (shield != shieldShown)
@@ -324,6 +324,35 @@ namespace SpaceJunkCleaner
                 _ => "셋째 점 · 새벽" + (dawnShown > 0 ? $" · 피해 {CleanupBoss.DawnDamage:0}배" : "")
             };
             hud.SetBossNote(note, bossFight.Dot == 1 ? heatShown < 0 ? mint : HeatColor : LampColor);
+        }
+
+        private float glanceWait;
+        private int glancesShown;
+
+        // 두꺼운 문(바너드별): 줄어든 체력만큼 문에 금이 가고, 절반도 못 들어간 공격은 "팅" 하고 튕긴다.
+        private void UpdateDoorView(float delta)
+        {
+            if (!bossView || bossFight == null || !bossFight.Has(BossKind.ThickDoor) || !grid.HasBoss)
+                return;
+            bossView.SetWear(Battle.Info.Boss?.fragment, 1f - (float)(grid.BossHealth / grid.BossMaxHealth));
+            if (!bossEngaged)
+                return;
+            if (!doorShown)
+            {
+                doorShown = true;
+                glancesShown = grid.BossGlances;
+                hud.SetBossNote("두꺼운 문", LampColor);
+            }
+            glanceWait -= delta;
+            if (grid.BossGlances == glancesShown || glanceWait > 0f)
+                return;
+            glancesShown = grid.BossGlances;
+            glanceWait = 0.7f;
+            Vector3 center = bossView.transform.position;
+            Vector3 toRobot = (robot.position - center).normalized;
+            Vector3 spot = center + toRobot * 1.15f + Vector3.Cross(toRobot, Vector3.forward) * UnityEngine.Random.Range(-0.7f, 0.7f);
+            effects.PlayImpact(spot, -toRobot);
+            effects.PlayLabel(spot, "팅", LampColor);
         }
 
         /// <summary>점이 꺼졌다. 남은 등불을 치우고 친구 로봇이 날아와 돕는다.</summary>

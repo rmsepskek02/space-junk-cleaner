@@ -71,6 +71,7 @@ namespace SpaceJunkCleaner
         private static readonly Vector2[] DotPlaces = { new(0f, 0.664f), new(-0.633f, -0.398f), new(0.633f, -0.398f) };
         private SpriteRenderer[] dots;
         private int dotsOut;
+        private SpriteRenderer wear;
 
         public void Build(Vector3 center, StageInfo stage, Sprite fallback, float scale = 1f)
         {
@@ -122,6 +123,9 @@ namespace SpaceJunkCleaner
             day = AddSprite("Boss day", body, null, 4);
             nextDay = AddSprite("Boss next day", body, null, 4);
             day.enabled = nextDay.enabled = false;
+            // 두꺼운 문(바너드별). 체력이 줄수록 진해지는 금.
+            wear = AddSprite("Boss wear", body, null, 5);
+            wear.enabled = false;
             dots = new SpriteRenderer[DotPlaces.Length];
             for (int i = 0; i < dots.Length; i++)
             {
@@ -159,6 +163,15 @@ namespace SpaceJunkCleaner
             view.color = new Color(1f, 1f, 1f, alpha);
             Vector2Int to = CleanupBoss.DaySides[side % CleanupBoss.DaySides.Length];
             view.transform.localRotation = Quaternion.Euler(0f, 0f, Vector2.SignedAngle(Vector2.up, to));
+        }
+
+        /// <summary>두꺼운 문: 줄어든 체력(0~1)만큼 금이 진해진다. 전용 그림이 있으므로 어디서나 쓰는 균열은 끈다.</summary>
+        public void SetWear(Sprite art, float amount)
+        {
+            wear.sprite = art;
+            wear.enabled = art && amount > 0f;
+            wear.color = new Color(1f, 1f, 1f, Mathf.Clamp01(amount * 1.15f));
+            crackLight.enabled = crackHeavy.enabled = false;
         }
 
         /// <summary>세 점: 앞에서부터 off개가 꺼졌다. 어둠 속에서도 점은 그대로 빛난다.</summary>

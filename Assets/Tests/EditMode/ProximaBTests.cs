@@ -44,14 +44,14 @@ namespace SpaceJunkCleaner.Tests
         public void DamageDependsOnWhereTheRobotStands(int compass, double dawn)
         {
             (CleanupGrid grid, CleanupBossFight fight, _) = Open(compass);
-            fight.NoteRobot(grid, grid.BossCenter + Vector2Int.down * 2);
+            fight.Prepare(grid, grid.BossCenter + Vector2Int.down * 2);
             Assert.AreEqual(2d, fight.DamageScale(0d), 1e-9);
             Assert.AreEqual(2d, fight.DamageScale(dawn - 0.01d), 1e-9);
             Assert.AreEqual(1d, fight.DamageScale(dawn), 1e-9);
             Assert.AreEqual(0.3d, fight.DamageScale(2.5d), 1e-9, "낮이 넘어간 쪽은 밤이다.");
-            fight.NoteRobot(grid, grid.BossCenter + Vector2Int.left * 2);
+            fight.Prepare(grid, grid.BossCenter + Vector2Int.left * 2);
             Assert.AreEqual(2d, fight.DamageScale(2.5d), 1e-9);
-            fight.NoteRobot(grid, grid.BossCenter + new Vector2Int(-2, -2));
+            fight.Prepare(grid, grid.BossCenter + new Vector2Int(-2, -2));
             Assert.AreEqual(0.3d, fight.DamageScale(2.5d), 1e-9, "모서리는 어느 쪽도 아니다.");
         }
 

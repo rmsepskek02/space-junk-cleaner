@@ -368,6 +368,45 @@ namespace SpaceJunkCleaner.Tests
         }
 
         [UnityTest]
+        public IEnumerator FriendComesWithTheReplyAfterTheLastDot()
+        {
+            yield return Start(105, 1, 4f);
+            var prototype = Object.FindFirstObjectByType<CleanupPrototype>();
+            float until = Time.realtimeSinceStartup + 40f;
+            while (Time.realtimeSinceStartup < until && Field<float>(prototype, "letterLeft") <= 0f)
+                yield return null;
+            Assert.Greater(Field<float>(prototype, "letterLeft"), 0f, "22-1에 들어섰는데 편지가 오지 않았다.");
+            Assert.AreEqual(22, prototype.QaRun.Info.Chapter);
+            Time.timeScale = 1f;
+            yield return new WaitForSeconds(1.5f);
+            var friend = GameObject.Find("Friend").GetComponent<SpriteRenderer>();
+            Assert.IsTrue(friend.enabled);
+            Assert.Less((friend.transform.position - Field<Transform>(prototype, "robot").position).magnitude, 2.2f, "로봇 곁에 선다.");
+            Time.timeScale = 4f;
+            while (Time.realtimeSinceStartup < until && friend.enabled)
+                yield return null;
+            Assert.IsFalse(friend.enabled, "편지가 끝나면 돌아간다.");
+        }
+
+        [UnityTest]
+        public IEnumerator BarnardInnTurnsWeakShotsAway()
+        {
+            yield return Start(110, 14, 4f);
+            var prototype = Object.FindFirstObjectByType<CleanupPrototype>();
+            var hud = Field<CleanupHud>(prototype, "hud");
+            yield return WaitBossTime(prototype, 0.1f);
+            StringAssert.StartsWith("두꺼운 문:", hud.ExplainText);
+            var grid = Field<CleanupGrid>(prototype, "grid");
+            yield return WaitBossTime(prototype, 6f);
+            Assert.IsTrue(grid.HasBoss, "보스가 먼저 끝났다(공격력 조정 필요).");
+            Assert.AreEqual(grid.BossMaxHealth * 0.001d, grid.BossArmor, grid.BossMaxHealth * 1e-9);
+            StringAssert.Contains("두꺼운 문", GameObject.Find("Boss bar").GetComponentInChildren<TMPro.TextMeshProUGUI>().text);
+            var wear = GameObject.Find("Boss wear").GetComponent<SpriteRenderer>();
+            Assert.IsTrue(wear.enabled);
+            Assert.Less(wear.color.a, 1f);
+        }
+
+        [UnityTest]
         public IEnumerator AlphaCentauriDotsGoOutOneByOne()
         {
             yield return Start(105, 4, 4f);

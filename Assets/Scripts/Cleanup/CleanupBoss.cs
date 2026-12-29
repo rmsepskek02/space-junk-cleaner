@@ -23,7 +23,9 @@ namespace SpaceJunkCleaner
         // 12-29 프록시마 b(새벽).
         Dawn = 17,
         // 12-29 알파 센타우리(세 점: 어둠, 폭발, 새벽이 차례로).
-        ThreeDots = 18
+        ThreeDots = 18,
+        // 12-29 바너드별(두꺼운 문).
+        ThickDoor = 19
     }
 
     /// <summary>
@@ -143,6 +145,11 @@ namespace SpaceJunkCleaner
         /// <summary>점마다 나오는 규칙.</summary>
         public static readonly BossKind[] DotRules = { BossKind.Darkness, BossKind.Flare, BossKind.Dawn };
 
+        /// <summary>두꺼운 문(바너드별, 12-29 임시 값): 모든 공격에서 보스 최대 체력의 일정 비율(만능 열쇠로 줄어든다)을 똑같이 덜어 낸다. 아무리 약해도 10%는 들어간다.
+        /// 센 한 방은 거의 그대로 들어가고, 공격력이 오르면 깎이는 몫이 저절로 작아져 막히지 않는다.</summary>
+        public const double DoorCut = 0.001d;
+        public const double DoorMinimum = 0.1d;
+
         private static readonly Dictionary<BossKind, int> firstChapters = new();
 
         /// <summary>그 패턴을 쓰는 첫 여정 챕터(목적지 보스). 없으면 0. 약점 연구의 해금과 가격에 쓴다.</summary>
@@ -196,6 +203,7 @@ namespace SpaceJunkCleaner
             BossKind.Flare => "터진 직후를 노려요",
             BossKind.Dawn => "낮인 쪽을 따라가요",
             BossKind.ThreeDots => "점 셋을 차례로 꺼요",
+            BossKind.ThickDoor => "한 방을 세게 때려요",
             _ => "파편 주의"
         };
 
@@ -218,6 +226,7 @@ namespace SpaceJunkCleaner
             BossKind.Flare => "폭발: 터질 때마다 단단해져요. 터진 직후가 기회예요. 냉각 빔으로 식힐 수 있어요",
             BossKind.Dawn => "새벽: 낮인 쪽이 돌고 돌아요. 낮이 막 되었을 때 피해가 2배예요. 이동 속도가 빠를수록 유리해요",
             BossKind.ThreeDots => "세 점: 점마다 어둠, 폭발, 새벽이 차례로 나와요. 점이 꺼지면 친구가 잠깐 도와줘요",
+            BossKind.ThickDoor => "두꺼운 문: 모든 공격을 똑같은 양만큼 막아요. 여러 번보다 센 한 방이 유리해요",
             _ => null
         };
 
@@ -237,7 +246,7 @@ namespace SpaceJunkCleaner
             BossKind.Cargo => 0.85d,
             BossKind.Barrier or BossKind.Reflect or BossKind.Rampage => 0.9d,
             BossKind.TimeBomb or BossKind.Gravity or BossKind.Sway => 0.9d,
-            BossKind.Split or BossKind.Charge or BossKind.Freeze or BossKind.Twin or BossKind.Resonance or BossKind.IceShell or BossKind.Darkness or BossKind.Flare or BossKind.Dawn or BossKind.ThreeDots => 0.9d,
+            BossKind.Split or BossKind.Charge or BossKind.Freeze or BossKind.Twin or BossKind.Resonance or BossKind.IceShell or BossKind.Darkness or BossKind.Flare or BossKind.Dawn or BossKind.ThreeDots or BossKind.ThickDoor => 0.9d,
             _ => 1d
         };
 

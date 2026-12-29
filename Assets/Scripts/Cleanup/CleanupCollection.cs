@@ -169,6 +169,12 @@ namespace SpaceJunkCleaner
             Place(20, "Debris_ProximaBPot_01", "반쯤 언 화분", "낮 쪽 잎만 아직 초록이에요.");
             Place(21, "Debris_AlphaCenBundle_01", "끈으로 묶은 꾸러미", "누가 이렇게 단정히 묶어 뒀을까요?");
             Place(21, "Debris_AlphaCenSundial_01", "바늘 둘 해시계", "해가 둘이라 시간도 두 개예요.");
+            Place(22, "Debris_TravelSmall_01", "매듭 보따리", "풀지 않고 들고만 다녔나 봐요.");
+            Place(22, "Debris_TravelSmall_02", "빛바랜 짐표", "주소가 여러 번 고쳐 적혀 있어요.");
+            Place(22, "Debris_TravelMetal_01", "찌그러진 보온병", "아직 온기가 조금 남아 있어요.");
+            Place(22, "Debris_TravelMetal_02", "꼭 잠긴 자물쇠", "무엇을 잠갔는지는 잊어버렸대요.");
+            Place(22, "Debris_BarnardLuggage_01", "여행 가방 탑", "맨 아래 가방은 한 번도 안 열었대요.");
+            Place(22, "Debris_BarnardKeys_01", "녹슨 열쇠 꾸러미", "어느 방 열쇠인지 아무도 몰라요.");
 
             string[] bossTexts =
             {
@@ -182,7 +188,8 @@ namespace SpaceJunkCleaner
                 "별이 사라진 뒤에도 자리를 떠나지 않았어요.",
                 "답장을 부치느라 한 번도 쉬지 못했대요.",
                 "멈추는 법을 잊고 같은 답장만 되풀이했대요.",
-                "두고 간 물건을 하나도 버리지 못했대요."
+                "두고 간 물건을 하나도 버리지 못했대요.",
+                "손님이 다 떠난 뒤에도 문을 지켰대요."
             };
             for (int chapter = 1; chapter <= CleanupJourney.FinalChapter; chapter++)
             {

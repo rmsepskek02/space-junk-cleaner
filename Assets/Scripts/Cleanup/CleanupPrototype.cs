@@ -122,6 +122,7 @@ namespace SpaceJunkCleaner
         private int heatShown;
         private int dawnShown;
         private int dotsShown;
+        private bool doorShown;
         private float healSoundTime;
         private List<(Vector2Int Cell, CleanupBalance.DebrisKind Kind)> volleyPicks = new();
         private readonly HashSet<Vector2Int> forbidden = new();
@@ -407,6 +408,7 @@ namespace SpaceJunkCleaner
             UpdateHeatView();
             UpdateDawnView();
             UpdateDotsView();
+            UpdateDoorView(delta);
             UpdateFrostView();
             UpdateChilledDebris();
 

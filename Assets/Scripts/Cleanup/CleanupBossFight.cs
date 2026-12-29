@@ -21,6 +21,7 @@ namespace SpaceJunkCleaner
     /// - 폭발(프록시마): 폭발마다 열이 오르고(Advance), 냉각 빔이 식힌다(CoolHit, 사격 뒤). 열만큼 피해 배율이 낮고 폭발 직후에는 높다.
     /// - 새벽(프록시마 b): 네 쪽 가운데 낮인 쪽이 돈다(Advance). 로봇이 낮인 쪽으로 옮긴다(WantsMove, Guide).
     /// - 세 점(알파 센타우리): 체력 3분의 1마다 어둠, 폭발, 새벽이 차례로 나온다(DotHit, 사격 뒤).
+    /// - 두꺼운 문(바너드별): 한 번 맞을 때마다 같은 양을 덜어 낸다(Prepare가 격자에 정해 두고 격자가 뺀다).
     /// 예고 뒤 떨어지는 파편·드론·장벽은 CleanupBoss.PickVolley/Land가 맡는다.
     /// </summary>
     internal sealed class CleanupBossFight
@@ -291,8 +292,8 @@ namespace SpaceJunkCleaner
         /// <summary>로봇이 보스 둘레의 자리를 골라 다니는 보스인가(새벽).</summary>
         public bool Moves => Active(BossKind.Dawn);
 
-        /// <summary>카메라를 보스와 로봇 사이에 두는 보스인가. 로봇이 보스 둘레를 돌거나 보스 몸의 표시(점 셋)를 봐야 하는 싸움이다.</summary>
-        public bool SharedView => Has(BossKind.Dawn) || Has(BossKind.ThreeDots);
+        /// <summary>카메라를 보스와 로봇 사이에 두는 보스인가. 20챕터부터의 보스는 로봇이 둘레를 옮겨 다니거나 몸의 표시(점, 금, 구름)를 봐야 한다.</summary>
+        public bool SharedView => Kind >= BossKind.Dawn;
 
         /// <summary>시각 t에 낮인 쪽(CleanupBoss.DaySides의 차례).</summary>
         public int DaySide(double t) => DayTurn(t) % CleanupBoss.DaySides.Length;
@@ -306,11 +307,13 @@ namespace SpaceJunkCleaner
         /// <summary>낮이 막 시작된 동안(새벽)인가.</summary>
         public bool AtDawn(double t) => DayAge(t) < research.DawnSeconds;
 
-        /// <summary>사격 앞에 부른다. 피해 배율이 로봇이 선 쪽을 본다.</summary>
-        public void NoteRobot(CleanupGrid grid, Vector2Int cell)
+        /// <summary>사격 앞에 부른다. 피해 배율이 볼 로봇 칸과, 문이 덜어 내는 피해를 정한다.</summary>
+        public void Prepare(CleanupGrid grid, Vector2Int cell)
         {
             center = grid.BossCenter;
             robotCell = cell;
+            if (Has(BossKind.ThickDoor))
+                grid.BossArmor = grid.BossMaxHealth * research.DoorCut;
         }
 
         private double DawnScale(double t) => !Runs(BossKind.Dawn, t) ? 1d

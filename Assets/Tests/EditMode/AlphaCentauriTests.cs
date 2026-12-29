@@ -61,7 +61,7 @@ namespace SpaceJunkCleaner.Tests
             Assert.IsFalse(fight.WantsMove(grid, above, 52d), "돕는 동안은 규칙이 멈춘다.");
             Assert.IsTrue(fight.WantsMove(grid, above, 53d));
             Assert.AreEqual(55.5d, fight.NextEvent, 1e-9);
-            fight.NoteRobot(grid, grid.BossCenter + Vector2Int.down * 2);
+            fight.Prepare(grid, grid.BossCenter + Vector2Int.down * 2);
             Assert.AreEqual(1.5d, fight.DamageScale(52.9d), 1e-9);
             Assert.AreEqual(2d, fight.DamageScale(53.1d), 1e-9);
             Wound(grid, 0.2d);

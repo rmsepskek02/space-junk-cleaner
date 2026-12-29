@@ -85,6 +85,12 @@ namespace SpaceJunkCleaner
         /// <summary>보스가 받는 피해 배율. 정거장 모듈 보호막 동안 0.2, 평소 1.</summary>
         public double BossDamageScale { get; set; } = 1d;
 
+        /// <summary>보스가 한 번 맞을 때마다 덜어 내는 피해(바너드별의 두꺼운 문). 사격 앞에 CleanupBossFight가 정한다.</summary>
+        public double BossArmor { get; set; }
+
+        /// <summary>문에 막혀 절반도 들어가지 않은 공격 수(화면의 "팅"에 쓴다).</summary>
+        public int BossGlances { get; private set; }
+
         /// <summary>냉각 빔으로 보스를 맞힌 누적 횟수(과열된 답신기의 열을 식힌다).</summary>
         public int BossCoolHits { get; private set; }
         public void NoteBossCooled() => BossCoolHits++;
@@ -362,6 +368,13 @@ namespace SpaceJunkCleaner
             if (target.IsBoss)
             {
                 damage *= BossDamageScale;
+                if (BossArmor > 0d)
+                {
+                    double through = System.Math.Max(damage * CleanupBoss.DoorMinimum, damage - BossArmor);
+                    if (through < damage * 0.5d)
+                        BossGlances++;
+                    damage = through;
+                }
                 BossHits++;
                 BossDamageTaken += System.Math.Min(damage, target.Health);
             }

@@ -14,13 +14,22 @@ namespace SpaceJunkCleaner
     {
         private const float HoldTime = 2f;
         private const float FadeTime = 0.5f;
-        private const int StarCount = 34;
+        private const int StarCount = 18;
+        // 로봇은 배경 그림의 비워 둔 가운데에 놓는다. 별은 지구와 잔해를 가리지 않게 위쪽에만 둔다.
+        private const float RobotY = 0.5f;
+        private const float LogoY = 0.815f;
+        private const float HintY = 0.13f;
+        private const float StarMinY = 0.64f;
+        private const float LogoWidth = 480f;
         private static readonly Color Background = new(0.035f, 0.055f, 0.1f, 1f);
         private static readonly Color Title = new(1f, 0.84f, 0.42f);
         private static readonly Color Sub = new(0.76f, 0.87f, 0.96f);
-        private static readonly Color Hint = new(0.55f, 0.68f, 0.8f);
+        private static readonly Color Hint = Color.white;
 
         private CanvasGroup group;
+        private CleanupTitleArt art;
+        private Image picture;
+        private Image logo;
         private RectTransform robot;
         private Image robotImage;
         private CleanupRobotPreview dressed;
@@ -63,6 +72,20 @@ namespace SpaceJunkCleaner
             backImage.raycastTarget = true;
             back.gameObject.AddComponent<SplashTap>().Owner = this;
 
+            // 배경 그림과 제목 로고. 시작 화면이 사라지면 메모리에서 내린다. 그림이 없으면 단색 배경과 글자 제목을 쓴다.
+            art = CleanupTitleArt.Load();
+            if (art)
+            {
+                RectTransform pictureRect = Rect("Title picture", back);
+                picture = pictureRect.gameObject.AddComponent<Image>();
+                picture.sprite = art.Background;
+                picture.raycastTarget = false;
+                // 어떤 화면비에서도 비율을 지키며 화면을 덮는다. 가운데를 맞추므로 로봇 자리는 그대로다.
+                var fitter = pictureRect.gameObject.AddComponent<AspectRatioFitter>();
+                fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+                fitter.aspectRatio = art.Background.rect.width / art.Background.rect.height;
+            }
+
             // 반짝이는 별. 위치는 고정 시드로 정한다.
             var random = new System.Random(20261129);
             stars = new Image[StarCount];
@@ -70,27 +93,20 @@ namespace SpaceJunkCleaner
             for (int i = 0; i < StarCount; i++)
             {
                 RectTransform star = Rect("Star", back);
-                star.anchorMin = star.anchorMax = new Vector2((float)random.NextDouble(), (float)random.NextDouble());
-                float size = 6f + (float)random.NextDouble() * 14f;
+                star.anchorMin = star.anchorMax = new Vector2((float)random.NextDouble(),
+                    Mathf.Lerp(StarMinY, 1f, (float)random.NextDouble()));
+                float size = 8f + (float)random.NextDouble() * 10f;
                 star.sizeDelta = new Vector2(size, size);
                 stars[i] = star.gameObject.AddComponent<Image>();
-                stars[i].sprite = CleanupArt.FxSpark;
+                stars[i].sprite = CleanupArt.BackdropStarGlint;
                 stars[i].color = new Color(0.8f, 0.9f, 1f, 0.6f);
                 stars[i].raycastTarget = false;
                 starPhase[i] = (float)random.NextDouble() * Mathf.PI * 2f;
             }
 
-            // 가운데 로봇(위아래로 떠다님)과 뒤의 은은한 빛.
-            RectTransform glow = Rect("Robot glow", back);
-            glow.anchorMin = glow.anchorMax = new Vector2(0.5f, 0.6f);
-            glow.sizeDelta = new Vector2(320f, 320f);
-            Image glowImage = glow.gameObject.AddComponent<Image>();
-            glowImage.sprite = CleanupArt.FxBurst;
-            glowImage.color = new Color(0.43f, 1f, 0.85f, 0.22f);
-            glowImage.raycastTarget = false;
-            glowImage.enabled = glowImage.sprite;
+            // 가운데 로봇(위아래로 떠다님).
             robot = Rect("Robot", back);
-            robot.anchorMin = robot.anchorMax = new Vector2(0.5f, 0.6f);
+            robot.anchorMin = robot.anchorMax = new Vector2(0.5f, RobotY);
             robot.sizeDelta = new Vector2(170f, 170f);
             robotImage = robot.gameObject.AddComponent<Image>();
             robotImage.sprite = CleanupArt.RobotBody;
@@ -98,11 +114,23 @@ namespace SpaceJunkCleaner
             robotImage.raycastTarget = false;
             robotImage.enabled = robotImage.sprite;
 
-            // 제목(한글 크게), 영문 부제, 안내. 화면 글자는 메이플스토리 TextMeshPro 폰트(AGENTS.md 5번).
-            TextMeshProUGUI title = Text("Title", back, "우주 청소 로봇", UiFonts.BoldOutline, 52, Title, 0.42f);
-            titleRect = title.rectTransform;
-            Text("Subtitle", back, "Space Junk Cleaner", UiFonts.Light, 22, Sub, 0.355f);
-            hint = Text("Hint", back, "화면을 누르면 시작", UiFonts.Light, 18, Hint, 0.16f);
+            // 제목 로고. 그림이 없으면 글자로 쓴다. 화면 글자는 메이플스토리 TextMeshPro 폰트(AGENTS.md 5번).
+            if (art)
+            {
+                titleRect = Rect("Title logo", back);
+                titleRect.anchorMin = titleRect.anchorMax = new Vector2(0.5f, LogoY);
+                UnityEngine.Rect size = art.Logo.rect;
+                titleRect.sizeDelta = new Vector2(LogoWidth, LogoWidth * size.height / size.width);
+                logo = titleRect.gameObject.AddComponent<Image>();
+                logo.sprite = art.Logo;
+                logo.raycastTarget = false;
+            }
+            else
+            {
+                titleRect = Text("Title", back, "우주 청소 로봇", UiFonts.BoldOutline, 52, Title, LogoY).rectTransform;
+                Text("Subtitle", back, "Space Junk Cleaner", UiFonts.Light, 22, Sub, LogoY - 0.065f);
+            }
+            hint = Text("Hint", back, "화면을 누르면 시작", UiFonts.BoldOutline, 20, Hint, HintY);
             Animate();
         }
 
@@ -127,7 +155,21 @@ namespace SpaceJunkCleaner
                 fadeStart = age;
             Animate();
             if (fadeStart >= 0f && age - fadeStart >= FadeTime)
+            {
                 group.gameObject.SetActive(false);
+                ReleaseArt();
+            }
+        }
+
+        /// <summary>큰 그림 두 장을 메모리에서 내린다. 시작 화면은 한 번만 보인다.</summary>
+        private void ReleaseArt()
+        {
+            if (!art)
+                return;
+            picture.sprite = null;
+            logo.sprite = null;
+            art.Unload();
+            art = null;
         }
 
         public void WaitForAccountChoice()

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- 상점 상품 02: 에너지 셀 중간 묶음. 셀 셋을 금색 띠로 묶었다. -->
+  <g transform="translate(66 128) rotate(-9)"><rect x="-17.16" y="-67.86" width="34.32" height="23.4" rx="6.24" fill="#bdfcef" stroke="#111a24" stroke-width="8.8" />
+    <clipPath id="c2"><rect x="-39" y="-54.6" width="78" height="109.2" rx="19.5" fill="#fff" /></clipPath>
+    <rect x="-39" y="-54.6" width="78" height="109.2" rx="19.5" fill="#1fb89a" />
+    <g clip-path="url(#c2)"><rect x="-39" y="-54.6" width="35.88" height="109.2" rx="0" fill="#4fe3c3" /><rect x="-39" y="37.128" width="78" height="17.472" rx="0" fill="#148a75" /><rect x="-39" y="37.128" width="35.88" height="17.472" rx="0" fill="#2fc4a6" /></g>
+    <rect x="-39" y="-54.6" width="78" height="109.2" rx="19.5" fill="none" stroke="#111a24" stroke-width="11" />
+    <circle cx="-20.28" cy="-33.54" r="5.85" fill="#e8fff9"/>
+    <path d="M6.4 -38.4 L-21.3 4.3 L-2.1 4.3 L-8.5 38.4 L21.3 -8.5 L2.1 -8.5 Z" fill="#fff3a6" stroke="#111a24" stroke-width="7.26" stroke-linejoin="round" stroke-linecap="round" /></g>
+  <g transform="translate(190 128) rotate(9)"><rect x="-17.16" y="-67.86" width="34.32" height="23.4" rx="6.24" fill="#bdfcef" stroke="#111a24" stroke-width="8.8" />
+    <clipPath id="c3"><rect x="-39" y="-54.6" width="78" height="109.2" rx="19.5" fill="#fff" /></clipPath>
+    <rect x="-39" y="-54.6" width="78" height="109.2" rx="19.5" fill="#1fb89a" />
+    <g clip-path="url(#c3)"><rect x="-39" y="-54.6" width="35.88" height="109.2" rx="0" fill="#4fe3c3" /><rect x="-39" y="37.128" width="78" height="17.472" rx="0" fill="#148a75" /><rect x="-39" y="37.128" width="35.88" height="17.472" rx="0" fill="#2fc4a6" /></g>
+    <rect x="-39" y="-54.6" width="78" height="109.2" rx="19.5" fill="none" stroke="#111a24" stroke-width="11" />
+    <circle cx="-20.28" cy="-33.54" r="5.85" fill="#e8fff9"/>
+    <path d="M6.4 -38.4 L-21.3 4.3 L-2.1 4.3 L-8.5 38.4 L21.3 -8.5 L2.1 -8.5 Z" fill="#fff3a6" stroke="#111a24" stroke-width="7.26" stroke-linejoin="round" stroke-linecap="round" /></g>
+  <g transform="translate(128 134) rotate(0)"><rect x="-20.68" y="-81.78" width="41.36" height="28.2" rx="7.52" fill="#bdfcef" stroke="#111a24" stroke-width="8.8" />
+    <clipPath id="c4"><rect x="-47" y="-65.8" width="94" height="131.6" rx="23.5" fill="#fff" /></clipPath>
+    <rect x="-47" y="-65.8" width="94" height="131.6" rx="23.5" fill="#1fb89a" />
+    <g clip-path="url(#c4)"><rect x="-47" y="-65.8" width="43.24" height="131.6" rx="0" fill="#4fe3c3" /><rect x="-47" y="44.744" width="94" height="21.056" rx="0" fill="#148a75" /><rect x="-47" y="44.744" width="43.24" height="21.056" rx="0" fill="#2fc4a6" /></g>
+    <rect x="-47" y="-65.8" width="94" height="131.6" rx="23.5" fill="none" stroke="#111a24" stroke-width="11" />
+    <circle cx="-24.44" cy="-40.42" r="7.05" fill="#e8fff9"/>
+    <path d="M7.7 -46.3 L-25.7 5.1 L-2.6 5.1 L-10.3 46.3 L25.7 -10.3 L2.6 -10.3 Z" fill="#fff3a6" stroke="#111a24" stroke-width="7.26" stroke-linejoin="round" stroke-linecap="round" /></g>
+  <path d="M22 170 Q128 200 234 170 L231 199 Q128 229 25 199 Z" fill="#ffd66b" stroke="#111a24" stroke-width="11" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M36 184 Q128 207 220 184" fill="none" stroke="#fff4c4" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="107" y="178" width="42" height="46" rx="9" fill="#e09a3c" stroke="#111a24" stroke-width="9" />
+  <rect x="119" y="190" width="18" height="22" rx="4" fill="#ffe9a3" stroke="#111a24" stroke-width="6" />
+</svg>

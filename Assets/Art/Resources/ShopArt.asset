@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3e5b12f0cc0d5ef894e76d15987d2e7e, type: 3}
+  m_Name: ShopArt
+  m_EditorClassIdentifier: 
+  pictures:
+  - {fileID: 21300000, guid: e64b6006a5d25a9c8e237cede93c840f, type: 3}
+  - {fileID: 21300000, guid: 0f56dd4a0a5459e7af15bfe8ed3c6b00, type: 3}
+  - {fileID: 21300000, guid: 084975d25abd518d8f6c16b9b0c0c3a5, type: 3}
+  - {fileID: 21300000, guid: 97e753cb84c35012956af5aa02fe89a4, type: 3}
+  - {fileID: 21300000, guid: fdfde47a0637505fa002b74ec0791b7c, type: 3}
+  - {fileID: 21300000, guid: 7283e127809553848dc70fbbf83db503, type: 3}
+  - {fileID: 21300000, guid: 233e14f7edaa5ed8bc8cbfd334b84e1c, type: 3}
+  - {fileID: 21300000, guid: 028565c6f72a5303ac3a9c368eeb8a17, type: 3}
+  - {fileID: 21300000, guid: 9e034c45930e55c3b0ac7eb138185cd6, type: 3}
+  - {fileID: 21300000, guid: b8142bcfb27857eaace9e79330b4d5c1, type: 3}
+  - {fileID: 21300000, guid: d3be656939225275b6b6109f87c6a2a4, type: 3}

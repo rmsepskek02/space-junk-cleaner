@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- 상점 상품 08: 고철 즉시 받기. 고철 더미와 빨리 감기 표시. -->
+  <path d="M12 192 L44 140 L108 150 L104 226 L34 234 Z" fill="#6a7cab" stroke="#111a24" stroke-width="11" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M30 190L52 156" fill="none" stroke="#a3b3da" stroke-width="9" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M52 214L84 210" fill="none" stroke="#53638e" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" />
+  <g transform="translate(200 162) rotate(-38) scale(1.12)"><rect x="-13" y="-12" width="26" height="62" rx="6" fill="#c9d6df" stroke="#111a24" stroke-width="11" />
+    <path d="M-6 14H7M-6 27H7M-6 40H7" fill="none" stroke="#8c9aa8" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" />
+    <rect x="-25" y="-32" width="50" height="24" rx="6" fill="#eef4f8" stroke="#111a24" stroke-width="11" />
+    <rect x="4" y="-27" width="16" height="14" rx="3" fill="#c9d6df" /></g>
+  <path d="M150 222 L168 196 L228 208 L240 236 L160 240 Z" fill="#8c6a52" stroke="#111a24" stroke-width="11" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M172 208L216 217" fill="none" stroke="#c79a78" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" />
+  <g transform="translate(122 172) rotate(0)"><polygon points="0.0,-56.2 49.5,-28.1 49.5,28.1 0.0,56.2 -49.5,28.1 -49.5,-28.1" fill="#c9d6df"/>
+    <polygon points="0.0,-56.2 49.5,-28.1 0.0,0.0 -49.5,-28.1" fill="#eef4f8"/>
+    <polygon points="0.0,0.0 49.5,-28.1 49.5,28.1 0.0,56.2" fill="#9fb2c0"/>
+    <polygon points="0.0,-56.2 49.5,-28.1 49.5,28.1 0.0,56.2 -49.5,28.1 -49.5,-28.1" fill="none" stroke="#111a24" stroke-width="11" stroke-linejoin="round"/>
+    <circle cx="0" cy="0" r="22.5" fill="#1b2633" stroke="#111a24" stroke-width="5.5"/>
+    <circle cx="-7.875" cy="-7.875" r="6.75" fill="#6effd9"/></g>
+  <path d="M60 18H88L120 56L88 94H60L92 56Z" fill="#2fc9a8" stroke="#111a24" stroke-width="11" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M120 18H148L180 56L148 94H120L152 56Z" fill="#6effd9" stroke="#111a24" stroke-width="11" stroke-linejoin="round" stroke-linecap="round" />
+</svg>

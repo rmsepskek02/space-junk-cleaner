@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- 상점 상품 09: 출격 부스터. 불을 뿜는 부스터 두 개를 묶었다. -->
+  <g transform="translate(4 -2) rotate(24 128 128)"><rect x="88" y="100" width="80" height="26" rx="8" fill="#6a7cab" stroke="#111a24" stroke-width="11" />
+    <path d="M59.3 174.9Q51.7 211.0 84 243.3Q116.3 211.0 108.7 174.9Z" fill="#ff8f3c" stroke="#111a24" stroke-width="11" stroke-linejoin="round" stroke-linecap="round" /><path d="M70.7 174.9Q68.8 199.6 84 218.6Q99.2 199.6 97.3 174.9Z" fill="#ffe27a" />
+    <path d="M65.95 159.7H102.05L108.7 180.6H59.3Z" fill="#6a7cab" stroke="#111a24" stroke-width="11" stroke-linejoin="round" stroke-linecap="round" />
+    <path d="M55.5 161.6V97.0Q55.5 57.1 84 36.2Q112.5 57.1 112.5 97.0V161.6Z" fill="#eef4f8" />
+    <path d="M84 36.2Q112.5 57.1 112.5 97.0V161.6H89.7V78.0Z" fill="#c9d6df" />
+    <path d="M55.5 91.3Q55.5 57.1 84 36.2Q112.5 57.1 112.5 91.3Z" fill="#ff6f61" />
+    <rect x="55.5" y="135" width="57" height="11.4" rx="0" fill="#6effd9" />
+    <path d="M55.5 161.6V97.0Q55.5 57.1 84 36.2Q112.5 57.1 112.5 97.0V161.6Z" fill="none" stroke="#111a24" stroke-width="11" stroke-linejoin="round" stroke-linecap="round" />
+    <path d="M55.5 91.3H112.5" fill="none" stroke="#111a24" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" />
+    <path d="M147.3 174.9Q139.7 211.0 172 243.3Q204.3 211.0 196.7 174.9Z" fill="#ff8f3c" stroke="#111a24" stroke-width="11" stroke-linejoin="round" stroke-linecap="round" /><path d="M158.7 174.9Q156.8 199.6 172 218.6Q187.2 199.6 185.3 174.9Z" fill="#ffe27a" />
+    <path d="M153.95 159.7H190.05L196.7 180.6H147.3Z" fill="#6a7cab" stroke="#111a24" stroke-width="11" stroke-linejoin="round" stroke-linecap="round" />
+    <path d="M143.5 161.6V97.0Q143.5 57.1 172 36.2Q200.5 57.1 200.5 97.0V161.6Z" fill="#eef4f8" />
+    <path d="M172 36.2Q200.5 57.1 200.5 97.0V161.6H177.7V78.0Z" fill="#c9d6df" />
+    <path d="M143.5 91.3Q143.5 57.1 172 36.2Q200.5 57.1 200.5 91.3Z" fill="#ff6f61" />
+    <rect x="143.5" y="135" width="57" height="11.4" rx="0" fill="#6effd9" />
+    <path d="M143.5 161.6V97.0Q143.5 57.1 172 36.2Q200.5 57.1 200.5 97.0V161.6Z" fill="none" stroke="#111a24" stroke-width="11" stroke-linejoin="round" stroke-linecap="round" />
+    <path d="M143.5 91.3H200.5" fill="none" stroke="#111a24" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" />
+    <rect x="104" y="115" width="48" height="26" rx="7" fill="#ffd66b" stroke="#111a24" stroke-width="9" /></g>
+</svg>

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- 상점 상품 05: 정산 연장 기간권. 밤하늘색 출입증 위의 늘어난 시계와 달. -->
+  <g transform="rotate(-6 128 132)"><clipPath id="pc"><rect x="44" y="30" width="168" height="204" rx="24" fill="#fff" /></clipPath>
+    <rect x="44" y="30" width="168" height="204" rx="24" fill="#4a6fd6" />
+    <g clip-path="url(#pc)"><rect x="44" y="30" width="168" height="46" rx="0" fill="#7f9df0" /><rect x="44" y="200" width="168" height="34" rx="0" fill="#2f4796" /><path d="M24 238l30 -42h13l-30 42Z" fill="#8fb0ff" /><path d="M54 238l30 -42h13l-30 42Z" fill="#8fb0ff" /><path d="M84 238l30 -42h13l-30 42Z" fill="#8fb0ff" /><path d="M114 238l30 -42h13l-30 42Z" fill="#8fb0ff" /><path d="M144 238l30 -42h13l-30 42Z" fill="#8fb0ff" /><path d="M174 238l30 -42h13l-30 42Z" fill="#8fb0ff" /><path d="M204 238l30 -42h13l-30 42Z" fill="#8fb0ff" /><path d="M234 238l30 -42h13l-30 42Z" fill="#8fb0ff" /><rect x="44" y="195" width="168" height="6" rx="0" fill="#111a24" /></g>
+    <rect x="44" y="30" width="168" height="204" rx="24" fill="none" stroke="#111a24" stroke-width="11" />
+    <rect x="101" y="45" width="54" height="16" rx="8" fill="#1b2633" stroke="#111a24" stroke-width="6" /></g>
+  <circle cx="134" cy="140" r="66" fill="#dfeaf2" stroke="#111a24" stroke-width="11"/>
+  <path d="M134 140m-60 0a60 60 0 0 0 120 0Z" fill="#c3d3df" />
+  <circle cx="134" cy="140" r="66" fill="none" stroke="#111a24" stroke-width="11"/>
+  <path d="M134 140V80A60 60 0 0 1 186.2 170.0Z" fill="#6effd9" />
+  <path d="M186.0 140.0L179.0 140.0" fill="none" stroke="#111a24" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M134.0 192.0L134.0 185.0" fill="none" stroke="#111a24" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M82.0 140.0L89.0 140.0" fill="none" stroke="#111a24" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M134.0 88.0L134.0 95.0" fill="none" stroke="#111a24" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M134 102V140L161 155" fill="none" stroke="#111a24" stroke-width="11" stroke-linejoin="round" stroke-linecap="round" />
+  <circle cx="134" cy="140" r="8" fill="#ffb35c" stroke="#111a24" stroke-width="6"/>
+  <path d="M66 58 A34 34 0 1 0 98 104 A29 29 0 0 1 66 58 Z" fill="#ffe9a3" stroke="#111a24" stroke-width="11" stroke-linejoin="round" stroke-linecap="round" />
+  <circle cx="206" cy="206" r="34" fill="#6effd9" stroke="#111a24" stroke-width="11"/><path d="M184.9 193.8A24.5 24.5 0 0 1 202.6 181.5" fill="none" stroke="#d8fff5" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" /><path d="M188.32 206H223.68M206 188.32V223.68" fill="none" stroke="#0b3d3a" stroke-width="12.24" stroke-linejoin="round" stroke-linecap="round" />
+</svg>

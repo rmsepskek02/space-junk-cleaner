@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- 상점 상품 04: 광고 패스. 재생 화면에 금지 표시를 얹은 분홍 출입증. -->
+  <g transform="rotate(-6 128 132)"><clipPath id="pc"><rect x="44" y="30" width="168" height="204" rx="24" fill="#fff" /></clipPath>
+    <rect x="44" y="30" width="168" height="204" rx="24" fill="#ff7f92" />
+    <g clip-path="url(#pc)"><rect x="44" y="30" width="168" height="46" rx="0" fill="#ffa9b4" /><rect x="44" y="200" width="168" height="34" rx="0" fill="#c94f6b" /><path d="M24 238l30 -42h13l-30 42Z" fill="#ffd66b" /><path d="M54 238l30 -42h13l-30 42Z" fill="#ffd66b" /><path d="M84 238l30 -42h13l-30 42Z" fill="#ffd66b" /><path d="M114 238l30 -42h13l-30 42Z" fill="#ffd66b" /><path d="M144 238l30 -42h13l-30 42Z" fill="#ffd66b" /><path d="M174 238l30 -42h13l-30 42Z" fill="#ffd66b" /><path d="M204 238l30 -42h13l-30 42Z" fill="#ffd66b" /><path d="M234 238l30 -42h13l-30 42Z" fill="#ffd66b" /><rect x="44" y="195" width="168" height="6" rx="0" fill="#111a24" /></g>
+    <rect x="44" y="30" width="168" height="204" rx="24" fill="none" stroke="#111a24" stroke-width="11" />
+    <rect x="101" y="45" width="54" height="16" rx="8" fill="#1b2633" stroke="#111a24" stroke-width="6" /></g>
+  <g transform="rotate(-6 128 132)"><rect x="60" y="86" width="136" height="92" rx="14" fill="#1b2633" stroke="#111a24" stroke-width="11" />
+    <rect x="72" y="98" width="112" height="68" rx="6" fill="#36506a" />
+    <path d="M72 98H140L96 166H72Z" fill="#4a6a88" />
+    <path d="M112 108 L154 132 L112 156 Z" fill="#ffffff" stroke="#111a24" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" /></g>
+  <circle cx="190" cy="182" r="43" fill="none" stroke="#111a24" stroke-width="30"/>
+  <path d="M161 153L219 211" fill="none" stroke="#111a24" stroke-width="30" stroke-linejoin="round" stroke-linecap="round" />
+  <circle cx="190" cy="182" r="43" fill="none" stroke="#ff4d5e" stroke-width="14"/>
+  <path d="M161 153L219 211" fill="none" stroke="#ff4d5e" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" />
+</svg>

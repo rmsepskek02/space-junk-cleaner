@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- 상점 상품 01: 에너지 셀 작은 묶음. 셀 하나. 색과 모양은 Icon_Cell_01을 따른다. -->
+  <g transform="translate(128 138) rotate(8)"><rect x="-23.76" y="-93.96" width="47.52" height="32.4" rx="8.64" fill="#bdfcef" stroke="#111a24" stroke-width="8.8" />
+    <clipPath id="c1"><rect x="-54" y="-75.6" width="108" height="151.2" rx="27" fill="#fff" /></clipPath>
+    <rect x="-54" y="-75.6" width="108" height="151.2" rx="27" fill="#1fb89a" />
+    <g clip-path="url(#c1)"><rect x="-54" y="-75.6" width="49.68" height="151.2" rx="0" fill="#4fe3c3" /><rect x="-54" y="51.408" width="108" height="24.192" rx="0" fill="#148a75" /><rect x="-54" y="51.408" width="49.68" height="24.192" rx="0" fill="#2fc4a6" /></g>
+    <rect x="-54" y="-75.6" width="108" height="151.2" rx="27" fill="none" stroke="#111a24" stroke-width="11" />
+    <circle cx="-28.08" cy="-46.44" r="8.1" fill="#e8fff9"/>
+    <path d="M8.9 -53.2 L-29.6 5.9 L-3.0 5.9 L-11.8 53.2 L29.6 -11.8 L3.0 -11.8 Z" fill="#fff3a6" stroke="#111a24" stroke-width="7.26" stroke-linejoin="round" stroke-linecap="round" /></g>
+  <path d="M42.0 73.0 L46.0 88.0 L61.0 92.0 L46.0 96.0 L42.0 111.0 L38.0 96.0 L23.0 92.0 L38.0 88.0 Z" fill="#fff4c4" />
+  <path d="M222.0 52.0 L225.0 63.0 L236.0 66.0 L225.0 69.0 L222.0 80.0 L219.0 69.0 L208.0 66.0 L219.0 63.0 Z" fill="#fff4c4" />
+  <path d="M216.0 183.0 L219.6 196.4 L233.0 200.0 L219.6 203.6 L216.0 217.0 L212.4 203.6 L199.0 200.0 L212.4 196.4 Z" fill="#fff4c4" />
+</svg>

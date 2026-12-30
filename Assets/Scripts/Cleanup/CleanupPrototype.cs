@@ -251,7 +251,7 @@ namespace SpaceJunkCleaner
                 SaveProgress(UtcNow());
 
             if (backdrop)
-                backdrop.Show(run.Info.Definition);
+                backdrop.Show(CleanupChapter.BackdropFor(run.Info));
             CreateDebrisViews();
             CreateRobot();
             UpdateLens();

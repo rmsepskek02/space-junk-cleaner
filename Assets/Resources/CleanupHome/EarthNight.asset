@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e32ad118349e4d7f8f7fc258af451af4, type: 3}
+  m_Name: EarthNight
+  m_EditorClassIdentifier:
+  chapter: 2
+  layoutVersion: 1
+  displayName: 지구 주변
+  stages:
+  - backdrop: {fileID: 21300000, guid: 86c31731ff38500ad9885963db9bd251, type: 3}
+    backdropHeight: 1.5
+    backdropOffset: {x: 0, y: 0.09}
+    heavyDebris: {fileID: 0}
+  - backdrop: {fileID: 21300000, guid: 86c31731ff38500ad9885963db9bd251, type: 3}
+    backdropHeight: 1.42
+    backdropOffset: {x: 0, y: 0.07}
+    heavyDebris: {fileID: 0}
+  - backdrop: {fileID: 21300000, guid: 86c31731ff38500ad9885963db9bd251, type: 3}
+    backdropHeight: 1.34
+    backdropOffset: {x: 0, y: 0.05}
+    heavyDebris: {fileID: 0}
+  - backdrop: {fileID: 21300000, guid: 86c31731ff38500ad9885963db9bd251, type: 3}
+    backdropHeight: 1.26
+    backdropOffset: {x: 0, y: 0.03}
+    heavyDebris: {fileID: 0}
+  - backdrop: {fileID: 21300000, guid: 86c31731ff38500ad9885963db9bd251, type: 3}
+    backdropHeight: 1.18
+    backdropOffset: {x: 0, y: 0.01}
+    heavyDebris: {fileID: 0}

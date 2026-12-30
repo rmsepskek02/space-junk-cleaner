@@ -203,7 +203,7 @@ namespace SpaceJunkCleaner
             hitViewColors.Clear();
             bombScales.Clear();
             if (backdrop)
-                backdrop.Show(run.Info.Definition);
+                backdrop.Show(CleanupChapter.BackdropFor(run.Info));
             CreateDebrisViews();
             robot.position = ToWorld(cell);
             FollowRobot();

@@ -13,6 +13,7 @@ namespace SpaceJunkCleaner
         [SerializeField] private ChapterStage[] stages;
 
         private static CleanupChapter[] catalog;
+        private static CleanupChapter[] homeCatalog;
 
         public string DisplayName => displayName;
         public ChapterStage StageAt(int sub) =>
@@ -37,6 +38,23 @@ namespace SpaceJunkCleaner
             foreach (CleanupChapter entry in Catalog)
                 if (entry.chapter == chapter && entry.layoutVersion == version)
                     return entry;
+            return null;
+        }
+
+        /// <summary>
+        /// 그 스테이지에 보일 배경. 목적지 챕터는 챕터 데이터를, 지구 주변(1~3챕터)은 배경 값만 담은 CleanupHome 에셋을 쓴다.
+        /// 1~3챕터를 CleanupChapters에 넣으면 저장에 배치 버전이 적혀 예전 앱이 그 저장을 읽지 못하므로 폴더를 나눈다.
+        /// </summary>
+        public static ChapterStage BackdropFor(StageInfo info)
+        {
+            if (info.Definition != null)
+                return info.Definition;
+            if (info.Chapter >= CleanupJourney.FirstDestinationChapter)
+                return null;
+            homeCatalog ??= Resources.LoadAll<CleanupChapter>("CleanupHome");
+            foreach (CleanupChapter entry in homeCatalog)
+                if (entry.chapter == info.Chapter)
+                    return entry.StageAt(info.Sub);
             return null;
         }
 

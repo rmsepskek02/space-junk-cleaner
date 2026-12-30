@@ -35,6 +35,14 @@ namespace SpaceJunkCleaner
         public CosmeticItem[] Items = System.Array.Empty<CosmeticItem>();
         /// <summary>Placeholder 중 현금으로만 파는 상품(광고 패스 등).</summary>
         public bool CashOnly;
+        /// <summary>줄 왼쪽과 위쪽 미리보기에 보일 상품 그림. 외형 상품은 외형 그림을 쓰므로 비워 둔다.</summary>
+        public ShopPicture Picture;
+
+        public ShopOffer WithPicture(ShopPicture picture)
+        {
+            Picture = picture;
+            return this;
+        }
     }
 
     /// <summary>
@@ -76,24 +84,25 @@ namespace SpaceJunkCleaner
 
             // 편의.
             Add(ShopTab.Convenience, ShopOfferKind.InstantScrap, "고철 즉시 받기",
-                $"지금 속도로 {CleanupPrices.InstantScrapMinutes / 60}시간 동안 벌 고철을 바로 받아요.");
+                $"지금 속도로 {CleanupPrices.InstantScrapMinutes / 60}시간 동안 벌 고철을 바로 받아요.").WithPicture(ShopPicture.InstantScrap);
             Add(ShopTab.Convenience, ShopOfferKind.Booster, "출격 부스터",
-                $"{CleanupPrices.BoosterSeconds / 60d:0}분 동안 고철 ×{CleanupPrices.BoosterScrap:0}. 자리를 비운 동안에도 이어져요.");
-            Add(ShopTab.Convenience, ShopOfferKind.Placeholder, "정산 연장 기간권", "자리를 비운 동안 정산 시간이 늘어나요. 셀로도 살 수 있어요.");
+                $"{CleanupPrices.BoosterSeconds / 60d:0}분 동안 고철 ×{CleanupPrices.BoosterScrap:0}. 자리를 비운 동안에도 이어져요.").WithPicture(ShopPicture.Booster);
+            Add(ShopTab.Convenience, ShopOfferKind.Placeholder, "정산 연장 기간권", "자리를 비운 동안 정산 시간이 늘어나요. 셀로도 살 수 있어요.")
+                .WithPicture(ShopPicture.OfflinePass);
             Add(ShopTab.Convenience, ShopOfferKind.WeaponPresetSlot, "무기 프리셋 칸",
-                $"장착 조합을 저장해 한 번에 바꿔요. 기본 {CleanupPresets.BaseSlots}칸, 최대 {CleanupPresets.MaxSlots}칸.");
+                $"장착 조합을 저장해 한 번에 바꿔요. 기본 {CleanupPresets.BaseSlots}칸, 최대 {CleanupPresets.MaxSlots}칸.").WithPicture(ShopPicture.WeaponSlot);
             Add(ShopTab.Convenience, ShopOfferKind.CosmeticPresetSlot, "외형 프리셋 칸",
-                $"외형·칭호 조합을 저장해 한 번에 바꿔요. 기본 {CleanupPresets.BaseSlots}칸, 최대 {CleanupPresets.MaxSlots}칸.");
+                $"외형·칭호 조합을 저장해 한 번에 바꿔요. 기본 {CleanupPresets.BaseSlots}칸, 최대 {CleanupPresets.MaxSlots}칸.").WithPicture(ShopPicture.CosmeticSlot);
 
             // 패키지(현금). 결제는 Codex 작업에서 연결한다.
-            Add(ShopTab.Packages, ShopOfferKind.Placeholder, "에너지 셀 300", "에너지 셀 충전").CashOnly = true;
-            Add(ShopTab.Packages, ShopOfferKind.Placeholder, "에너지 셀 1,000", "에너지 셀 충전 · 보너스 포함").CashOnly = true;
-            Add(ShopTab.Packages, ShopOfferKind.Placeholder, "에너지 셀 3,000", "에너지 셀 충전 · 큰 보너스 포함").CashOnly = true;
-            Add(ShopTab.Packages, ShopOfferKind.Placeholder, "광고 패스", "광고 없이 추가 보상을 받아요. 현금 결제 전용.").CashOnly = true;
-            Add(ShopTab.Packages, ShopOfferKind.Placeholder, "챕터 돌파 패스", "처음 돌파한 챕터마다 추가 보상을 받아요.").CashOnly = true;
-            Add(ShopTab.Packages, ShopOfferKind.Placeholder, "성장 패키지", "연구 칩·무기 부품을 정해진 양만 담은 한정 상품.").CashOnly = true;
+            Add(ShopTab.Packages, ShopOfferKind.Placeholder, "에너지 셀 300", "에너지 셀 충전").WithPicture(ShopPicture.CellSmall).CashOnly = true;
+            Add(ShopTab.Packages, ShopOfferKind.Placeholder, "에너지 셀 1,000", "에너지 셀 충전 · 보너스 포함").WithPicture(ShopPicture.CellMedium).CashOnly = true;
+            Add(ShopTab.Packages, ShopOfferKind.Placeholder, "에너지 셀 3,000", "에너지 셀 충전 · 큰 보너스 포함").WithPicture(ShopPicture.CellLarge).CashOnly = true;
+            Add(ShopTab.Packages, ShopOfferKind.Placeholder, "광고 패스", "광고 없이 추가 보상을 받아요. 현금 결제 전용.").WithPicture(ShopPicture.AdPass).CashOnly = true;
+            Add(ShopTab.Packages, ShopOfferKind.Placeholder, "챕터 돌파 패스", "처음 돌파한 챕터마다 추가 보상을 받아요.").WithPicture(ShopPicture.ChapterPass).CashOnly = true;
+            Add(ShopTab.Packages, ShopOfferKind.Placeholder, "성장 패키지", "연구 칩·무기 부품을 정해진 양만 담은 한정 상품.").WithPicture(ShopPicture.GrowthPack).CashOnly = true;
             Add(ShopTab.Packages, ShopOfferKind.DevCharge, "개발용 충전",
-                $"에너지 셀 +{CleanupPrices.DevCharge:N0} · 외형 조각 +{CleanupPrices.DevCharge / 10:N0} (개발 빌드 전용)");
+                $"에너지 셀 +{CleanupPrices.DevCharge:N0} · 외형 조각 +{CleanupPrices.DevCharge / 10:N0} (개발 빌드 전용)").WithPicture(ShopPicture.CellSmall);
         }
 
         private static string ItemDetail(CosmeticItem item) =>

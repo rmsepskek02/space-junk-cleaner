@@ -30,6 +30,7 @@ namespace SpaceJunkCleaner
 
         private GameObject shopOverlay;
         private CleanupRobotPreview shopPreview;
+        private Image shopPicture;
         private TextMeshProUGUI shopName;
         private TextMeshProUGUI shopDetail;
         private TextMeshProUGUI shopWallet;
@@ -133,6 +134,7 @@ namespace SpaceJunkCleaner
             frame.gameObject.AddComponent<RectMask2D>();
             shopPreview = new CleanupRobotPreview(frame, 104f);
             shopPreview.Root.anchorMin = shopPreview.Root.anchorMax = new Vector2(0.5f, 0.5f);
+            shopPicture = AddShopPicture(frame, new Vector2(0.5f, 0.5f), Vector2.zero, 132f);
 
             shopName = AddLabel(window, "", 20, Color.white, TextAlignmentOptions.Left, 1f, -96f, -66f, bold: true);
             shopName.rectTransform.offsetMin = new Vector2(202f, shopName.rectTransform.offsetMin.y);
@@ -285,16 +287,43 @@ namespace SpaceJunkCleaner
             }
             else
             {
+                // 상품 그림이 있으면 왼쪽에 놓고 글자를 그만큼 민다. 그림이 없으면 글자만 있는 줄 그대로다.
+                Sprite picture = ShopArt.Picture(offer.Picture);
+                float left = 14f;
+                if (picture)
+                {
+                    ShowShopPicture(AddShopPicture(rect, new Vector2(0f, 0.5f), new Vector2(38f, 0f), 54f), picture);
+                    left = 74f;
+                }
                 TextMeshProUGUI name = AddLabel(rect, offer.Name, 17, Color.white, TextAlignmentOptions.Left, 1f, -32f, -8f, bold: true);
-                name.rectTransform.offsetMin = new Vector2(14f, -32f);
+                name.rectTransform.offsetMin = new Vector2(left, -32f);
                 TextMeshProUGUI detail = AddLabel(rect, offer.Detail, 12, Muted, TextAlignmentOptions.Left, 1f, -56f, -34f);
-                detail.rectTransform.offsetMin = new Vector2(14f, -56f);
+                detail.rectTransform.offsetMin = new Vector2(left, -56f);
                 detail.rectTransform.offsetMax = new Vector2(-110f, -34f);
                 detail.overflowMode = TextOverflowModes.Ellipsis;
             }
             TextMeshProUGUI price = AddLabel(rect, "", 15, Muted, TextAlignmentOptions.Right, 0.5f, -12f, 12f, bold: true);
             price.rectTransform.offsetMax = new Vector2(-14f, 12f);
             return new ShopRow { Offer = offer, Back = back, Outline = outline, Price = price };
+        }
+
+        private static Image AddShopPicture(RectTransform parent, Vector2 anchor, Vector2 position, float size)
+        {
+            RectTransform rect = MakeRect("Shop picture", parent);
+            rect.anchorMin = rect.anchorMax = anchor;
+            rect.sizeDelta = new Vector2(size, size);
+            rect.anchoredPosition = position;
+            Image image = rect.gameObject.AddComponent<Image>();
+            image.preserveAspect = true;
+            image.raycastTarget = false;
+            image.enabled = false;
+            return image;
+        }
+
+        private static void ShowShopPicture(Image image, Sprite sprite)
+        {
+            image.sprite = sprite;
+            image.enabled = sprite;
         }
 
         public void OpenShop()
@@ -421,6 +450,10 @@ namespace SpaceJunkCleaner
             if (shopSelected != null)
                 foreach (CosmeticItem item in shopSelected.Items)
                     shopPreview.Wear(item);
+            // 외형이 아닌 상품을 고르면 로봇 대신 상품 그림을 크게 보여 준다.
+            Sprite picture = shopSelected != null ? ShopArt.Picture(shopSelected.Picture) : null;
+            ShowShopPicture(shopPicture, picture);
+            shopPreview.Root.gameObject.SetActive(!picture);
 
             foreach (ShopRow row in shopRows)
             {

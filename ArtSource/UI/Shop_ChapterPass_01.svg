@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- 상점 상품 06: 챕터 돌파 패스. 행성에 깃발을 꽂은 금빛 출입증. -->
+  <g transform="rotate(-6 128 132)"><clipPath id="pc"><rect x="44" y="30" width="168" height="204" rx="24" fill="#fff" /></clipPath>
+    <rect x="44" y="30" width="168" height="204" rx="24" fill="#ffc659" />
+    <g clip-path="url(#pc)"><rect x="44" y="30" width="168" height="46" rx="0" fill="#ffe09a" /><rect x="44" y="200" width="168" height="34" rx="0" fill="#d98a35" /><path d="M24 238l30 -42h13l-30 42Z" fill="#fff0c0" /><path d="M54 238l30 -42h13l-30 42Z" fill="#fff0c0" /><path d="M84 238l30 -42h13l-30 42Z" fill="#fff0c0" /><path d="M114 238l30 -42h13l-30 42Z" fill="#fff0c0" /><path d="M144 238l30 -42h13l-30 42Z" fill="#fff0c0" /><path d="M174 238l30 -42h13l-30 42Z" fill="#fff0c0" /><path d="M204 238l30 -42h13l-30 42Z" fill="#fff0c0" /><path d="M234 238l30 -42h13l-30 42Z" fill="#fff0c0" /><rect x="44" y="195" width="168" height="6" rx="0" fill="#111a24" /></g>
+    <rect x="44" y="30" width="168" height="204" rx="24" fill="none" stroke="#111a24" stroke-width="11" />
+    <rect x="101" y="45" width="54" height="16" rx="8" fill="#1b2633" stroke="#111a24" stroke-width="6" /></g>
+  <circle cx="122" cy="158" r="55" fill="#ff8f5c"/>
+  <path d="M70 142A55 55 0 0 1 174 142Q148 156 122 144T70 142Z" fill="#ffb98a" />
+  <path d="M75 186Q120 172 172 182A55 55 0 0 1 75 186Z" fill="#d9683f" />
+  <circle cx="100" cy="170" r="9" fill="#d9683f"/>
+  <circle cx="140" cy="164" r="6" fill="#d9683f"/>
+  <circle cx="122" cy="158" r="55" fill="none" stroke="#111a24" stroke-width="11"/>
+  <path d="M50 184 Q34 200 48 205 Q90 214 150 180 Q206 148 208 130 Q206 120 186 126" fill="none" stroke="#111a24" stroke-width="19" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M50 184 Q34 200 48 205 Q90 214 150 180 Q206 148 208 130 Q206 120 186 126" fill="none" stroke="#bfe6ff" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M140 110V18" fill="none" stroke="#111a24" stroke-width="18" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M140 108V20" fill="none" stroke="#eef4f8" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M146 18 L240 30 L216 54 L238 80 L146 74 Z" fill="#6effd9" stroke="#111a24" stroke-width="11" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M154 30L216 38L205 49L154 45Z" fill="#c9fff1" />
+</svg>

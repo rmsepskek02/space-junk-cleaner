@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- 상점 상품 11: 외형 프리셋 칸. 로봇 외형이 걸린 옷장과 더하기 표시. -->
+  <rect x="20" y="44" width="196" height="172" rx="24" fill="#a88cff" />
+  <path d="M20 74V68Q20 44 44 44H192Q216 44 216 68V80H20Z" fill="#c7b6ff" />
+  <path d="M20 190H216V192Q216 216 192 216H44Q20 216 20 192Z" fill="#7d61d6" />
+  <rect x="20" y="44" width="196" height="172" rx="24" fill="none" stroke="#111a24" stroke-width="11" />
+  <rect x="38" y="62" width="112" height="136" rx="14" fill="#2c465e" stroke="#111a24" stroke-width="8" />
+  <rect x="164" y="62" width="34" height="60" rx="14" fill="#22354a" stroke="#111a24" stroke-width="8" />
+  <rect x="164" y="138" width="34" height="60" rx="14" fill="#22354a" stroke="#111a24" stroke-width="8" />
+  <g transform="translate(94 136) scale(0.78)"><rect x="-62" y="-4" width="28" height="54" rx="10" fill="#ff9a4d" stroke="#111a24" stroke-width="10" />
+    <rect x="34" y="-4" width="28" height="54" rx="10" fill="#ff9a4d" stroke="#111a24" stroke-width="10" />
+    <path d="M-42 56V-14Q-42 -60 0 -60Q42 -60 42 -14V56Q42 62 36 62H-36Q-42 62 -42 56Z" fill="#ffb35c" />
+    <path d="M10 -59Q42 -52 42 -14V56Q42 62 36 62H20Q30 0 10 -59Z" fill="#e58a3a" />
+    <rect x="-42" y="28" width="84" height="14" rx="0" fill="#fff3d6" />
+    <path d="M-42 56V-14Q-42 -60 0 -60Q42 -60 42 -14V56Q42 62 36 62H-36Q-42 62 -42 56Z" fill="none" stroke="#111a24" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" />
+    <circle cx="0" cy="-14" r="23" fill="#1c5a73" stroke="#111a24" stroke-width="10"/>
+    <circle cx="-7" cy="-21" r="7" fill="#8fe0f0"/></g>
+  <path d="M62 78H126" fill="none" stroke="#8c9aa8" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" />
+  <circle cx="206" cy="200" r="37" fill="#6effd9" stroke="#111a24" stroke-width="11"/><path d="M183.1 186.7A26.6 26.6 0 0 1 202.3 173.4" fill="none" stroke="#d8fff5" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" /><path d="M186.76 200H225.24M206 180.76V219.24" fill="none" stroke="#0b3d3a" stroke-width="13.32" stroke-linejoin="round" stroke-linecap="round" />
+</svg>

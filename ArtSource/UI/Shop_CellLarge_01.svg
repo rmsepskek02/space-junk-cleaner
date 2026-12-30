@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- 상점 상품 03: 에너지 셀 큰 묶음. 셀이 가득 찬 보라색 상자. -->
+  <g transform="translate(64 86) rotate(-12)"><rect x="-13.64" y="-53.94" width="27.28" height="18.6" rx="4.96" fill="#86cfc0" stroke="#111a24" stroke-width="8.8" />
+    <clipPath id="c5"><rect x="-31" y="-43.4" width="62" height="86.8" rx="15.5" fill="#fff" /></clipPath>
+    <rect x="-31" y="-43.4" width="62" height="86.8" rx="15.5" fill="#178f79" />
+    <g clip-path="url(#c5)"><rect x="-31" y="-43.4" width="28.52" height="86.8" rx="0" fill="#2fb99e" /><rect x="-31" y="29.512" width="62" height="13.888" rx="0" fill="#106a5a" /><rect x="-31" y="29.512" width="28.52" height="13.888" rx="0" fill="#1d9a83" /></g>
+    <rect x="-31" y="-43.4" width="62" height="86.8" rx="15.5" fill="none" stroke="#111a24" stroke-width="11" />
+    <circle cx="-16.12" cy="-26.66" r="4.65" fill="#e8fff9"/>
+    <path d="M5.1 -30.5 L-17.0 3.4 L-1.7 3.4 L-6.8 30.5 L17.0 -6.8 L1.7 -6.8 Z" fill="#e0d27c" stroke="#111a24" stroke-width="7.26" stroke-linejoin="round" stroke-linecap="round" /></g>
+  <g transform="translate(192 86) rotate(12)"><rect x="-13.64" y="-53.94" width="27.28" height="18.6" rx="4.96" fill="#86cfc0" stroke="#111a24" stroke-width="8.8" />
+    <clipPath id="c6"><rect x="-31" y="-43.4" width="62" height="86.8" rx="15.5" fill="#fff" /></clipPath>
+    <rect x="-31" y="-43.4" width="62" height="86.8" rx="15.5" fill="#178f79" />
+    <g clip-path="url(#c6)"><rect x="-31" y="-43.4" width="28.52" height="86.8" rx="0" fill="#2fb99e" /><rect x="-31" y="29.512" width="62" height="13.888" rx="0" fill="#106a5a" /><rect x="-31" y="29.512" width="28.52" height="13.888" rx="0" fill="#1d9a83" /></g>
+    <rect x="-31" y="-43.4" width="62" height="86.8" rx="15.5" fill="none" stroke="#111a24" stroke-width="11" />
+    <circle cx="-16.12" cy="-26.66" r="4.65" fill="#e8fff9"/>
+    <path d="M5.1 -30.5 L-17.0 3.4 L-1.7 3.4 L-6.8 30.5 L17.0 -6.8 L1.7 -6.8 Z" fill="#e0d27c" stroke="#111a24" stroke-width="7.26" stroke-linejoin="round" stroke-linecap="round" /></g>
+  <g transform="translate(128 70) rotate(0)"><rect x="-14.52" y="-57.42" width="29.04" height="19.8" rx="5.28" fill="#86cfc0" stroke="#111a24" stroke-width="8.8" />
+    <clipPath id="c7"><rect x="-33" y="-46.2" width="66" height="92.4" rx="16.5" fill="#fff" /></clipPath>
+    <rect x="-33" y="-46.2" width="66" height="92.4" rx="16.5" fill="#178f79" />
+    <g clip-path="url(#c7)"><rect x="-33" y="-46.2" width="30.36" height="92.4" rx="0" fill="#2fb99e" /><rect x="-33" y="31.416" width="66" height="14.784" rx="0" fill="#106a5a" /><rect x="-33" y="31.416" width="30.36" height="14.784" rx="0" fill="#1d9a83" /></g>
+    <rect x="-33" y="-46.2" width="66" height="92.4" rx="16.5" fill="none" stroke="#111a24" stroke-width="11" />
+    <circle cx="-17.16" cy="-28.38" r="4.95" fill="#e8fff9"/>
+    <path d="M5.4 -32.5 L-18.1 3.6 L-1.8 3.6 L-7.2 32.5 L18.1 -7.2 L1.8 -7.2 Z" fill="#e0d27c" stroke="#111a24" stroke-width="7.26" stroke-linejoin="round" stroke-linecap="round" /></g>
+  <g transform="translate(92 104) rotate(-6)"><rect x="-14.52" y="-57.42" width="29.04" height="19.8" rx="5.28" fill="#bdfcef" stroke="#111a24" stroke-width="8.8" />
+    <clipPath id="c8"><rect x="-33" y="-46.2" width="66" height="92.4" rx="16.5" fill="#fff" /></clipPath>
+    <rect x="-33" y="-46.2" width="66" height="92.4" rx="16.5" fill="#1fb89a" />
+    <g clip-path="url(#c8)"><rect x="-33" y="-46.2" width="30.36" height="92.4" rx="0" fill="#4fe3c3" /><rect x="-33" y="31.416" width="66" height="14.784" rx="0" fill="#148a75" /><rect x="-33" y="31.416" width="30.36" height="14.784" rx="0" fill="#2fc4a6" /></g>
+    <rect x="-33" y="-46.2" width="66" height="92.4" rx="16.5" fill="none" stroke="#111a24" stroke-width="11" />
+    <circle cx="-17.16" cy="-28.38" r="4.95" fill="#e8fff9"/>
+    <path d="M5.4 -32.5 L-18.1 3.6 L-1.8 3.6 L-7.2 32.5 L18.1 -7.2 L1.8 -7.2 Z" fill="#fff3a6" stroke="#111a24" stroke-width="7.26" stroke-linejoin="round" stroke-linecap="round" /></g>
+  <g transform="translate(164 104) rotate(6)"><rect x="-14.52" y="-57.42" width="29.04" height="19.8" rx="5.28" fill="#bdfcef" stroke="#111a24" stroke-width="8.8" />
+    <clipPath id="c9"><rect x="-33" y="-46.2" width="66" height="92.4" rx="16.5" fill="#fff" /></clipPath>
+    <rect x="-33" y="-46.2" width="66" height="92.4" rx="16.5" fill="#1fb89a" />
+    <g clip-path="url(#c9)"><rect x="-33" y="-46.2" width="30.36" height="92.4" rx="0" fill="#4fe3c3" /><rect x="-33" y="31.416" width="66" height="14.784" rx="0" fill="#148a75" /><rect x="-33" y="31.416" width="30.36" height="14.784" rx="0" fill="#2fc4a6" /></g>
+    <rect x="-33" y="-46.2" width="66" height="92.4" rx="16.5" fill="none" stroke="#111a24" stroke-width="11" />
+    <circle cx="-17.16" cy="-28.38" r="4.95" fill="#e8fff9"/>
+    <path d="M5.4 -32.5 L-18.1 3.6 L-1.8 3.6 L-7.2 32.5 L18.1 -7.2 L1.8 -7.2 Z" fill="#fff3a6" stroke="#111a24" stroke-width="7.26" stroke-linejoin="round" stroke-linecap="round" /></g>
+  <path d="M18 128 H238 L226 236 Q225 243 218 243 H38 Q31 243 30 236 Z" fill="#8a6cf0" stroke="#111a24" stroke-width="11" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M24 134 H232 L229 160 H27 Z" fill="#a68cff" />
+  <path d="M33 214 L31 200 H225 L223 214 L221 237 H35 Z" fill="#6a4fd0" />
+  <path d="M18 128 H238 L226 236 Q225 243 218 243 H38 Q31 243 30 236 Z" fill="none" stroke="#111a24" stroke-width="11" stroke-linejoin="round" stroke-linecap="round" />
+  <rect x="10" y="118" width="236" height="26" rx="11" fill="#ffd66b" stroke="#111a24" stroke-width="11" />
+  <rect x="22" y="124" width="150" height="6" rx="3" fill="#fff4c4" />
+  <g transform="translate(128 0) scale(1 1)"><path d="M-98 243 L-100 212 L-70 243 Z" fill="#ffd66b" stroke="#111a24" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" /></g>
+  <g transform="translate(128 0) scale(-1 1)"><path d="M-98 243 L-100 212 L-70 243 Z" fill="#ffd66b" stroke="#111a24" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" /></g>
+  <circle cx="128" cy="188" r="37" fill="#1b2633" stroke="#111a24" stroke-width="11"/>
+  <circle cx="128" cy="188" r="27" fill="#1fb89a"/>
+  <path d="M134 162 L112 192 H126 L121 215 L145 183 H131 Z" fill="#fff3a6" stroke="#111a24" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" />
+  <path d="M28.0 25.0 L31.6 38.4 L45.0 42.0 L31.6 45.6 L28.0 59.0 L24.4 45.6 L11.0 42.0 L24.4 38.4 Z" fill="#fff4c4" />
+  <path d="M230.0 20.0 L234.2 35.8 L250.0 40.0 L234.2 44.2 L230.0 60.0 L225.8 44.2 L210.0 40.0 L225.8 35.8 Z" fill="#fff4c4" />
+</svg>

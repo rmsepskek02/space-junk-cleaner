@@ -1,0 +1,66 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 927e102c83c05a47b7c3fe2d34659368, type: 3}
+  m_Name: TravelMapArt
+  m_EditorClassIdentifier: 
+  here: {fileID: 21300000, guid: 9c41a3286da95f5683afaef8d9d05368, type: 3}
+  places:
+  - name: "\uC9C0\uAD6C \uC8FC\uBCC0"
+    icon: {fileID: 21300000, guid: 2e63bd4ea5af5542a41e9004a04296a9, type: 3}
+  - name: "\uB2EC"
+    icon: {fileID: 21300000, guid: f5684a06bacc574e9b7987cf6429e9cc, type: 3}
+  - name: "\uAE08\uC131"
+    icon: {fileID: 21300000, guid: bfc5e15ba31a5dfd993c95f8825be65b, type: 3}
+  - name: "\uC218\uC131"
+    icon: {fileID: 21300000, guid: 2258d601b1af5947b025f083f1338b78, type: 3}
+  - name: "\uD654\uC131"
+    icon: {fileID: 21300000, guid: 88a74761dea752f0b6538c4178a1843d, type: 3}
+  - name: "\uC18C\uD589\uC131\uB300"
+    icon: {fileID: 21300000, guid: f677ea69f3db586c9a759701b837b31e, type: 3}
+  - name: "\uBAA9\uC131"
+    icon: {fileID: 21300000, guid: bc05de08f9f658b28cf42639623645b4, type: 3}
+  - name: "\uD1A0\uC131 \uACE0\uB9AC"
+    icon: {fileID: 21300000, guid: 37d20f27dbe455f0b676738b27921f75, type: 3}
+  - name: "\uD1A0\uC131 \uAD00\uCE21 \uAD6C\uC5ED"
+    icon: {fileID: 21300000, guid: c5ac478ff8705d5bad877968453d0e63, type: 3}
+  - name: "\uCC9C\uC655\uC131"
+    icon: {fileID: 21300000, guid: e99f79ad1005534fb20c65613060d3ad, type: 3}
+  - name: "\uD574\uC655\uC131"
+    icon: {fileID: 21300000, guid: 7f9c5063c440596f8c6d34fafbeac9d0, type: 3}
+  - name: "\uCE74\uC774\uD37C\uB300"
+    icon: {fileID: 21300000, guid: 45969cf809045bbd9efed7a73ca6a666, type: 3}
+  - name: "\uBA85\uC655\uC131"
+    icon: {fileID: 21300000, guid: fbb8085ad73e53709fd2eb303ac55df0, type: 3}
+  - name: "\uC544\uB85C\uCF54\uD2B8"
+    icon: {fileID: 21300000, guid: 63f3c48e86895ecebf0121df8a5895be, type: 3}
+  - name: "\uD0DC\uC591\uAD8C \uACBD\uACC4"
+    icon: {fileID: 21300000, guid: cdfb5a23215d57839e96636cf55ec166, type: 3}
+  - name: "\uC624\uB974\uD2B8 \uAD6C\uB984"
+    icon: {fileID: 21300000, guid: 755ab934645c59ba8f9dfcd6c6c2fc6c, type: 3}
+  - name: "\uB5A0\uB3CC\uC774 \uD589\uC131"
+    icon: {fileID: 21300000, guid: 62bde0c6be43579e860a25be0e271c3f, type: 3}
+  - name: "\uD504\uB85D\uC2DC\uB9C8"
+    icon: {fileID: 21300000, guid: 44686f8ffa195345afb0d63d27c8df6a, type: 3}
+  - name: "\uD504\uB85D\uC2DC\uB9C8 b"
+    icon: {fileID: 21300000, guid: 74ad94df12d25200a253a9314353fd67, type: 3}
+  - name: "\uC54C\uD30C \uC13C\uD0C0\uC6B0\uB9AC"
+    icon: {fileID: 21300000, guid: 3aa240d7adbb5eb48cf949338a47c160, type: 3}
+  - name: "\uBC14\uB108\uB4DC\uBCC4"
+    icon: {fileID: 21300000, guid: f0885b7a582e52388ee5dabcba135617, type: 3}
+  - name: "\uB8E8\uB9CC 16"
+    icon: {fileID: 21300000, guid: f87ecd17b57757c3aff56d125edaab7e, type: 3}
+  - name: "\uC2DC\uB9AC\uC6B0\uC2A4"
+    icon: {fileID: 21300000, guid: d8c639e6e8845a979e0d281cf878bb0a, type: 3}
+  - name: "\uC5D0\uB9AC\uB2E4\uB204\uC2A4\uC790\uB9AC \uC5E1\uC2E4\uB860"
+    icon: {fileID: 21300000, guid: eae0eb8f936250d5b3ea2f50b84f7a55, type: 3}
+  - name: "\uD0DC\uC591\uACC4"
+    icon: {fileID: 21300000, guid: 5f8410f1134b505aa9a97294d588b619, type: 3}

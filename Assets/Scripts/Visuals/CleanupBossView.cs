@@ -32,6 +32,17 @@ namespace SpaceJunkCleaner
 
         private Transform body;
         private SpriteRenderer bodyView;
+
+        internal Bounds GlareBodyBounds
+        {
+            get
+            {
+                Bounds bounds = bodyView.bounds;
+                if (glare && glare.sprite && glareOn)
+                    bounds.Encapsulate(glare.bounds);
+                return bounds;
+            }
+        }
         private SpriteRenderer drill;
         private SpriteRenderer crackLight;
         private SpriteRenderer crackHeavy;

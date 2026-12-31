@@ -1,0 +1,80 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e32ad118349e4d7f8f7fc258af451af4, type: 3}
+  m_Name: Heliopause
+  m_EditorClassIdentifier:
+  chapter: 16
+  layoutVersion: 1
+  displayName: 태양권 경계
+  stages:
+  - backdrop: {fileID: 21300000, guid: d78a559cfcbf4a7ba5874a8a1d5aaf9f, type: 3}
+    backdropHeight: 0.55
+    backdropOffset: {x: 0.12, y: 0.1}
+    heavyDebris: {fileID: 0}
+    debris:
+      weights: {x: 4, y: 4, z: 2}
+      firstRow: 2
+      rowSpacing: 6
+      adjacentFuel: 0
+      startWithCrate: 0
+  - backdrop: {fileID: 21300000, guid: d78a559cfcbf4a7ba5874a8a1d5aaf9f, type: 3}
+    backdropHeight: 0.95
+    backdropOffset: {x: -0.1, y: 0.05}
+    heavyDebris: {fileID: 21300000, guid: 7e9660b4b0dc499594251d1cf0a56d85, type: 3}
+    debris:
+      weights: {x: 3, y: 4, z: 3}
+      firstRow: 3
+      rowSpacing: 5
+      adjacentFuel: 0
+      startWithCrate: 0
+  - backdrop: {fileID: 21300000, guid: 69911233d2e749efa2a142181314d5ad, type: 3}
+    backdropHeight: 1.3
+    backdropOffset: {x: 0, y: 0.1}
+    heavyDebris: {fileID: 21300000, guid: 8af6b9486c7844a499b6564ae4f1f3eb, type: 3}
+    debris:
+      weights: {x: 3, y: 3, z: 4}
+      firstRow: 3
+      rowSpacing: 5
+      adjacentFuel: 1
+      startWithCrate: 0
+  - backdrop: {fileID: 21300000, guid: a0bdc4357d5243fea7cca864318c2aae, type: 3}
+    backdropHeight: 1.3
+    backdropOffset: {x: 0.1, y: 0.15}
+    heavyDebris: {fileID: 21300000, guid: 7e9660b4b0dc499594251d1cf0a56d85, type: 3}
+    debris:
+      weights: {x: 3, y: 3, z: 4}
+      firstRow: 4
+      rowSpacing: 5
+      adjacentFuel: 0
+      startWithCrate: 1
+  - backdrop: {fileID: 21300000, guid: a0bdc4357d5243fea7cca864318c2aae, type: 3}
+    backdropHeight: 1.42
+    backdropOffset: {x: -0.15, y: 0.18}
+    heavyDebris: {fileID: 21300000, guid: 8af6b9486c7844a499b6564ae4f1f3eb, type: 3}
+    debris:
+      weights: {x: 2, y: 3, z: 5}
+      firstRow: 4
+      rowSpacing: 5
+      adjacentFuel: 0
+      startWithCrate: 0
+    boss:
+      displayName: 떠도는 신호탑
+      pattern: 13
+      hasSecondPattern: 0
+      secondPattern: 0
+      healthScale: 1.3
+      body: {fileID: 21300000, guid: 91a848c97c28469481a98907351c0b55, type: 3}
+      drill: {fileID: 0}
+      fragment: {fileID: 0}
+      minimumFragments: 0
+      maximumFragments: 0
+      fragmentKind: 2

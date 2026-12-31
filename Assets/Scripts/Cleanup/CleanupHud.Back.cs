@@ -48,6 +48,10 @@ namespace SpaceJunkCleaner
                     CloseReturnConfirm();
                 else if (window == missionOverlay)
                     CloseMissions();
+                else if (window == challengeOverlay)
+                    CloseChallenge();
+                else if (window == collectionOverlay)
+                    CloseCollection();
                 else if (window == shopOverlay)
                     CloseShop();
                 else if (window == oddsOverlay)

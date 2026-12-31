@@ -5,8 +5,8 @@ namespace SpaceJunkCleaner
 {
     internal enum CosmeticKind { Color, Emblem, Pattern, Aura }
 
-    // Fragment: 외형 조각으로만 바꾸는 외형(12-14). Paid 외형은 에너지 셀로 사거나 많은 조각으로 바꾼다.
-    internal enum CosmeticSource { Base, Journey, Paid, Fragment }
+    // Visitor: 떠돌이 손님의 이야기를 끝까지 보면 얻는다(12-26). Fragment: 외형 조각으로만 바꾸는 외형(12-14). Paid 외형은 에너지 셀로 사거나 많은 조각으로 바꾼다.
+    internal enum CosmeticSource { Base, Journey, Paid, Fragment, Visitor }
 
     /// <summary>외형 부품 하나. Index는 종류 안의 순서이며 CleanupArt의 그림 배열 순서와 같다.</summary>
     internal sealed class CosmeticItem
@@ -136,6 +136,14 @@ namespace SpaceJunkCleaner
             Add(CosmeticKind.Aura, "aura.halo", "개선 광륜", CosmeticSource.Fragment);
             AddSet("set.worker", "성실한 청소부", "color.worker", "emblem.wrench", "pattern.grease", "aura.dust");
             AddSet("set.veteran", "베테랑 순찰대", "color.veteran", "emblem.medal", "pattern.stripes", "aura.halo");
+
+            // 떠돌이 손님(12-26). 만난 횟수로 계산해 소유하고 따로 저장하지 않는다.
+            Add(CosmeticKind.Emblem, "emblem.whale", "우주 고래", CosmeticSource.Visitor);
+            Add(CosmeticKind.Emblem, "emblem.parcel", "소포", CosmeticSource.Visitor);
+            Add(CosmeticKind.Emblem, "emblem.sleep", "단잠", CosmeticSource.Visitor);
+            Add(CosmeticKind.Emblem, "emblem.comet", "혜성", CosmeticSource.Visitor);
+            Add(CosmeticKind.Emblem, "emblem.button", "별 단추", CosmeticSource.Visitor);
+            Add(CosmeticKind.Emblem, "emblem.golden", "황금 위성", CosmeticSource.Visitor);
         }
 
         private static void Add(CosmeticKind kind, string id, string name, CosmeticSource source, int chapter = 0, int laps = 0)
@@ -208,6 +216,11 @@ namespace SpaceJunkCleaner
                 case CosmeticSource.Journey:
                     string place = new StageInfo(item.BossChapter * CleanupStage.StagesPerChapter).ChapterName ?? $"챕터 {item.BossChapter}";
                     return $"{place} 보스 첫 격파";
+                case CosmeticSource.Visitor:
+                    foreach (Visitor visitor in CleanupVisitors.All)
+                        if (visitor.Emblem == item.Id)
+                            return $"{visitor.Name}의 이야기 끝까지 보기";
+                    return "";
                 case CosmeticSource.Fragment:
                     return item.Set >= 0 ? $"조각 교환 · {sets[item.Set].Name} 세트" : "조각 교환";
                 default:
@@ -231,6 +244,9 @@ namespace SpaceJunkCleaner
         private readonly HashSet<string> devOwned = new();
         // 에너지 셀·외형 조각으로 산 외형(12-14). 출시 빌드에서도 유효하다.
         private readonly HashSet<string> bought = new();
+
+        // 떠돌이 손님에게 받은 외형(12-26). 진행을 읽을 때 만난 횟수로 다시 채운다.
+        private readonly HashSet<string> granted = new();
 
         /// <summary>장착이나 해금이 바뀔 때마다 오른다. 화면이 다시 그릴지 고를 때 쓴다.</summary>
         public int Version { get; private set; }
@@ -257,6 +273,7 @@ namespace SpaceJunkCleaner
             CosmeticSource.Base => true,
             CosmeticSource.Journey => CleanupCosmetics.JourneyEarned(item, bestStage),
             CosmeticSource.Fragment => bought.Contains(item.Id),
+            CosmeticSource.Visitor => granted.Contains(item.Id),
             _ => bought.Contains(item.Id) || (CleanupCosmetics.DevPurchase && devOwned.Contains(item.Id))
         };
 
@@ -292,6 +309,15 @@ namespace SpaceJunkCleaner
             bought.Add(item.Id);
             Version++;
             return true;
+        }
+
+        /// <summary>손님에게 외형을 받는다. 이미 가졌거나 손님 외형이 아니면 null.</summary>
+        public CosmeticItem Grant(string id)
+        {
+            if (CleanupCosmetics.Find(id) is not { Source: CosmeticSource.Visitor } item || !granted.Add(id))
+                return null;
+            Version++;
+            return item;
         }
 
         public string[] BoughtIds()

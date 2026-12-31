@@ -90,6 +90,8 @@ namespace SpaceJunkCleaner
         private CleanupBossView twinView;
         private Vector2Int bossViewCell;
         private Vector2Int twinViewCell;
+        // 언 보조 무기 표시(명왕성 보스).
+        private SpriteRenderer frost;
         private bool chargeShown;
         private float bossTime;
         private int volley;
@@ -106,12 +108,23 @@ namespace SpaceJunkCleaner
         private static readonly Color BombTint = new(1f, 0.45f, 0.4f);
         // 분열한 작은 보스 그림 크기(큰 보스 3칸 대비).
         private const float SplitViewScale = 0.5f;
+        // 쌍둥이 보스(아로코트)는 두 덩어리가 거의 맞닿게 조금 크게 그린다.
+        private const float TwinViewScale = 0.66f;
         // 시한 폭탄 그림의 원래 크기. 시간이 3초 남으면 부풀었다 줄어들며 깜빡인다.
         private readonly Dictionary<Vector2Int, Vector3> bombScales = new();
         private bool reflectShown;
         private bool rampageShown;
         private CleanupBackdrop backdrop;
         private bool shieldShown;
+        private int tunedShown = -1;
+        private int shellShown;
+        private int lampsShown;
+        private int heatShown;
+        private int dawnShown;
+        private int dotsShown;
+        private bool doorShown;
+        private int cloudShown;
+        private bool glareShown;
         private float healSoundTime;
         private List<(Vector2Int Cell, CleanupBalance.DebrisKind Kind)> volleyPicks = new();
         private readonly HashSet<Vector2Int> forbidden = new();
@@ -222,7 +235,9 @@ namespace SpaceJunkCleaner
             BindPresets();
             HookDaily();
             HookAchievements();
-            hud.ConfigureQa(QaJump, QaStrengthen, QaResources, QaWeapons, QaRewind, QaNotice, QaResetHints);
+            HookChallenge();
+            HookCollection();
+            hud.ConfigureQa(QaJump, QaStrengthen, QaResources, QaWeapons, QaRewind, QaNotice, QaResetHints, QaVisitor);
             hud.ConfigureSettings(ReplayHints, ResetProgress, ToggleNotice);
             if (TestPurchaseCloudCode.Enabled)
                 hud.BuildTestPurchase(BuyTestCredit, RetryTestPurchase);
@@ -265,7 +280,7 @@ namespace SpaceJunkCleaner
             reveal.GradeColor = CleanupHud.GradeColor;
             reveal.Arrived += hud.WeaponArrived;
             reveal.Blocked = () => celebration.IsShowing || SplashShowing || hud.IsReturnSummaryOpen || hud.IsOfflineRewardDelivering ||
-                travelMapPending || hud.IsTravelMapOpen || hud.IsMissionOpen || hud.IsShopOpen || hud.IsOddsOpen || hud.IsQaOpen || hud.IsSettingsOpen;
+                travelMapPending || hud.IsTravelMapOpen || hud.IsMissionOpen || hud.IsChallengeOpen || hud.IsShopOpen || hud.IsOddsOpen || hud.IsQaOpen || hud.IsSettingsOpen;
             // 오프라인에서 보스를 격파했으면 복귀 요약을 닫은 뒤 배너만 짧게 띄운다(F8).
             hud.SummaryClosed += lastBoss =>
             {
@@ -306,14 +321,18 @@ namespace SpaceJunkCleaner
             // 배너가 떠 있는 동안 창을 열면 배너를 닫아 창 내용을 가리지 않는다(AND-T19).
             if (celebration.IsShowing && hud.IsWindowOpen)
                 celebration.Hide();
+            TickEnding(delta);
             TickTravelMap();
+            TickArrival(delta);
+            TickFriend(delta);
             TickHints();
             TickCosmetics(delta);
             TickTitle(delta);
             TickDaily(delta);
+            TickVisitors(delta);
             TickBossLoadout();
-            // 출격 부스터는 실제 시각으로 줄어든다. 정산 중에는 정산 계산이 줄인다.
-            if (settling == null)
+            // 출격 부스터는 실제 시각으로 줄어든다. 정산 중에는 정산 계산이 줄이고, 보스 도전 중에는 원래 청소와 함께 멈춘다.
+            if (settling == null && challenge == null)
                 run.ConsumeBoost(delta);
             if (beam.enabled && (beamTime -= delta) <= 0f)
                 beam.enabled = false;
@@ -356,8 +375,13 @@ namespace SpaceJunkCleaner
             if (pausedAt.HasValue)
                 return;
 
+            // 새 주소에 모인 이웃들을 보는 동안에는 청소를 멈춘다.
+            if (EndingPlaying)
+                return;
+
             combatTime += delta;
-            run.AdvanceBossRetryWait(delta);
+            if (challenge == null)
+                run.AdvanceBossRetryWait(delta);
             if (run.AutoDraw && run.CanDraw)
             {
                 SpendAndAnnounce();
@@ -367,9 +391,12 @@ namespace SpaceJunkCleaner
 
             if (phase is Phase.Seeking or Phase.Flying or Phase.Cleaning or Phase.Departing)
             {
-                stageElapsed += delta;
-                UpdateStallGlow();
-                if (run.InBossFight && grid.HasBoss && bossEngaged)
+                if (challenge == null)
+                {
+                    stageElapsed += delta;
+                    UpdateStallGlow();
+                }
+                if (Battle.InBossFight && grid.HasBoss && bossEngaged)
                 {
                     TickBoss(delta);
                     if (phase == Phase.StageClear)
@@ -377,16 +404,39 @@ namespace SpaceJunkCleaner
                 }
             }
 
+            shots.FarOnly = bossEngaged && bossFight != null && grid.HasBoss && bossFight.Glaring(bossTime);
+            shots.FrozenSlot = bossEngaged && bossFight != null && grid.HasBoss ? bossFight.FrozenSlot : 0;
+            if (bossEngaged && bossFight != null && grid.HasBoss)
+                bossFight.Tune(shots, bossTime);
+            else
+                shots.TunedSlot = shots.CloudedSlot = -1;
+            UpdateResonanceView();
+            UpdateShellView();
+            UpdateDuskView();
+            UpdateHeatView();
+            UpdateDawnView();
+            UpdateDotsView();
+            UpdateDoorView(delta);
+            UpdateCloudView();
+            UpdateGlareView();
+            UpdateDustView();
+            UpdateFrostView();
+            UpdateChilledDebris();
+
             switch (phase)
             {
                 case Phase.Seeking:
                     FindNextTarget();
                     break;
                 case Phase.Flying:
-                    Fly(run.FlightSpeed * delta);
+                    Fly(Battle.FlightSpeed * delta);
+                    break;
+                case Phase.Cleaning when bossEngaged && bossFight != null && grid.IsBoss(target) && bossFight.WantsMove(grid, cell, bossTime):
+                    // 낮인 쪽이 넘어갔다. 쏘지 않고 자리를 옮긴다.
+                    FindNextTarget();
                     break;
                 case Phase.Cleaning:
-                    if (shots.Next(run) <= combatTime)
+                    if (shots.Next(Battle) <= combatTime)
                         Fire();
                     break;
                 case Phase.Departing:
@@ -408,6 +458,7 @@ namespace SpaceJunkCleaner
             if (phase == Phase.Warping)
                 return;
             FollowRobot(snap: false);
+            PlaceVisitor();
             if (shakeTime > 0f && CleanupSettings.Current.ReduceEffects)
                 shakeTime = 0f;
             if (shakeTime > 0f)
@@ -440,6 +491,7 @@ namespace SpaceJunkCleaner
                     FinishOffline();
                     ResumeAfterOffline();
                 }
+                AbortChallenge();
                 pausedAt = UtcNow();
                 // 귀환은 이미 저장됐으므로 연출만 끝낸다. 확인 창은 복귀 뒤 다시 누르게 닫는다.
                 if (phase == Phase.Warping)
@@ -491,7 +543,7 @@ namespace SpaceJunkCleaner
 
         private void SaveProgress(long now)
         {
-            if (!saveSlots.AccountDeletionBlocksPlay && !hud.IsAccountChoicePending && save.Write(run, grid, removed, cell, now))
+            if (!saveSlots.AccountDeletionBlocksPlay && !hud.IsAccountChoicePending && save.Write(CaptureProgress(now)))
                 lastLocalSaveAt = now;
         }
 

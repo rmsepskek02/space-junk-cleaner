@@ -46,10 +46,10 @@ namespace SpaceJunkCleaner.Tests
             public string StopReason;
         }
 
-        internal static Report Simulate(double hoursLimit) => Simulate(hoursLimit, CleanupJourney.FinalStage, "해왕성 격파");
+        internal static Report Simulate(double hoursLimit) => Simulate(hoursLimit, CleanupJourney.LaunchFinalStage, "해왕성 격파");
 
         /// <summary>최고 스테이지가 stopAfter를 넘거나 시간 상한에 닿을 때까지 돌린다.</summary>
-        internal static Report Simulate(double hoursLimit, int stopAfter, string stopReason)
+        internal static Report Simulate(double hoursLimit, int stopAfter, string stopReason, System.Action<CleanupRun, CleanupGrid, int> arrived = null)
         {
             var report = new Report();
             var seed = new CleanupSaveData
@@ -81,6 +81,7 @@ namespace SpaceJunkCleaner.Tests
                         DamageLog10 = System.Math.Log10(run.DamageFor(CleanupWeapon.Laser)),
                         BossHealthLog10 = System.Math.Log10(CleanupStage.BossStats(new StageInfo(bossStage)).Health),
                     });
+                    arrived?.Invoke(run, grid, c);
                 }
                 reachedChapter = System.Math.Max(reachedChapter, chapter);
             }
@@ -224,7 +225,7 @@ namespace SpaceJunkCleaner.Tests
                     maxWallWait = System.Math.Max(maxWallWait, t - waitStart);
                     waitStart = -1d;
                 }
-                if (finalDays < 0d && best > CleanupJourney.FinalStage)
+                if (finalDays < 0d && best > CleanupJourney.LaunchFinalStage)
                     finalDays = Days(t);
                 int chapter = CleanupStage.ChapterOf(best);
                 for (int c = reachedChapter + 1; c <= chapter; c++)
@@ -404,12 +405,12 @@ namespace SpaceJunkCleaner.Tests
             string first = null;
             foreach (TargetUser user in users)
             {
-                string result = SimulateTargetUser(user, 40, CleanupJourney.FinalStage);
+                string result = SimulateTargetUser(user, 40, CleanupJourney.LaunchFinalStage);
                 first ??= result;
                 text.Append(result);
             }
             // 결정성: 같은 설정은 같은 결과여야 한다(S6).
-            Assert.AreEqual(first, SimulateTargetUser(users[0], 40, CleanupJourney.FinalStage), "같은 설정인데 결과가 다르다.");
+            Assert.AreEqual(first, SimulateTargetUser(users[0], 40, CleanupJourney.LaunchFinalStage), "같은 설정인데 결과가 다르다.");
             TestContext.WriteLine(text.ToString());
             UnityEngine.Debug.Log($"[SIM-TARGET] 계산 {clock.Elapsed.TotalSeconds:0}초\n{text}");
         }
@@ -439,7 +440,7 @@ namespace SpaceJunkCleaner.Tests
                 CleanupTuning.ResearchCostExponent = exponent;
                 if (moonScale > 0d)
                     CleanupTuning.BossScaleOverrides[CleanupJourney.FirstDestinationChapter] = moonScale;
-                string result = SimulateTargetUser(user, daysLimit, CleanupJourney.FinalStage);
+                string result = SimulateTargetUser(user, daysLimit, CleanupJourney.LaunchFinalStage);
                 string[] lines = result.Split('\n');
                 var keep = new StringBuilder();
                 keep.AppendLine($"### {label} (체력 {health}, 곱연산 {compound}, 비용 지수 {exponent}, 달 보스 배율 {(moonScale > 0d ? moonScale.ToString() : "데이터 값")})");

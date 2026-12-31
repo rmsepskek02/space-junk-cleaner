@@ -13,13 +13,13 @@ namespace SpaceJunkCleaner.Tests
             Views(run).Where(v => !v.Repeat && v.Index >= CleanupMissions.FirstDestinationGuide).ToArray();
 
         [Test]
-        public void DestinationGuidesCoverMoonToNeptune()
+        public void DestinationGuidesCoverTheWholeJourney()
         {
-            Assert.AreEqual(CleanupMissions.FirstDestinationGuide + 10, CleanupMissions.GuideCount);
-            Assert.LessOrEqual(CleanupMissions.GuideCount, 31, "받은 안내 임무 비트는 int에 들어가야 한다.");
+            Assert.AreEqual(CleanupMissions.FirstDestinationGuide + 22, CleanupMissions.GuideCount);
+            Assert.LessOrEqual(CleanupMissions.GuideCount, 62, "받은 안내 임무 비트는 long에 들어가야 한다.");
             CleanupRun run = TestRuns.Run(CleanupJourney.FinalStage + 1);
             MissionView[] views = Destination(run);
-            Assert.AreEqual(10, views.Length);
+            Assert.AreEqual(22, views.Length);
             Assert.IsTrue(views.All(v => v.State == MissionState.Claimable));
             MissionView moon = views.Single(v => v.Index == CleanupMissions.FirstDestinationGuide);
             Assert.AreEqual("고장 난 달 채굴기 격파 (4-5)", moon.Title);
@@ -28,6 +28,9 @@ namespace SpaceJunkCleaner.Tests
             MissionView neptune = views.Single(v => v.Index == CleanupMissions.FirstDestinationGuide + 9);
             Assert.AreEqual("외곽 관측 기지 코어 격파 (13-5)", neptune.Title);
             Assert.AreEqual(26, neptune.Amount);
+            Assert.AreEqual("빙결 시추기 격파 (14-5)", views.Single(v => v.Index == CleanupMissions.FirstDestinationGuide + 10).Title);
+            Assert.AreEqual("쌍둥이 중계핵 격파 (15-5)", views.Single(v => v.Index == CleanupMissions.FirstDestinationGuide + 11).Title);
+            Assert.AreEqual("떠도는 신호탑 격파 (16-5)", views.Single(v => v.Index == CleanupMissions.FirstDestinationGuide + 12).Title);
         }
 
         [Test]
@@ -94,6 +97,25 @@ namespace SpaceJunkCleaner.Tests
             data.missionTiers = from.Missions.Tiers;
             data.missionClaimed = from.Missions.ClaimedGuides;
             return data;
+        }
+
+        [Test]
+        public void EveryGuideIsClaimedOnceAndSurvivesTheSave()
+        {
+            // 임무가 32개를 넘으면 앞 임무의 표시와 겹치지 않고 저장에도 남아야 한다(12-29).
+            CleanupSaveData data = TestRuns.Save(CleanupJourney.FinalStage + 1);
+            data.auxiliary = new[] { CleanupWeapon.Laser, CleanupWeapon.Laser };
+            data.weaponCopies = new int[CleanupCombat.AuxiliaryCount * CleanupCombat.LevelCount];
+            var run = new CleanupRun(data, 10);
+            for (int i = CleanupMissions.FirstDestinationGuide; i < CleanupMissions.GuideCount; i++)
+            {
+                Assert.IsTrue(run.Missions.TryClaim(run, false, i, out _, out _), i.ToString());
+                Assert.IsFalse(run.Missions.TryClaim(run, false, i, out _, out _), i.ToString());
+            }
+            CleanupSaveData copy = JsonUtility.FromJson<CleanupSaveData>(JsonUtility.ToJson(WithStats(data, run)));
+            var back = new CleanupRun(copy, 10);
+            Assert.AreEqual(run.Missions.ClaimedGuides, back.Missions.ClaimedGuides);
+            Assert.IsTrue(Destination(back).All(v => v.State == MissionState.Done));
         }
 
         [Test]

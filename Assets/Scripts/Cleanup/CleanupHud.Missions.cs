@@ -117,6 +117,7 @@ namespace SpaceJunkCleaner
             missionScroll.movementType = ScrollRect.MovementType.Elastic;
             missionScroll.scrollSensitivity = 20f;
             BuildDailyPages(viewport);
+            BuildCollectionEntry(window);
 
             // 받기 때 떠오르는 "+N 칩/부품".
             missionFloat = MakeRect("Mission reward float", window);
@@ -198,7 +199,7 @@ namespace SpaceJunkCleaner
                 : run.Daily.ClaimableCount(false) > 0 ? MissionTab.Daily
                 : run.Daily.ClaimableCount(true) > 0 ? MissionTab.Weekly
                 : run.Missions.ClaimableCount(run) > 0 ? MissionTab.Growth
-                : run.Achievements.ClaimableCount(run) > 0 ? MissionTab.Achievement : MissionTab.Daily);
+                : run.Achievements.ClaimableCount(run) > 0 || run.Collection.AnyClaimable ? MissionTab.Achievement : MissionTab.Daily);
         }
 
         public void CloseMissions()
@@ -252,7 +253,7 @@ namespace SpaceJunkCleaner
         private void RefreshMissions(CleanupRun run)
         {
             int claimable = run.Missions.ClaimableCount(run) + run.Achievements.ClaimableCount(run) + run.Daily.ClaimableCount(false) + run.Daily.ClaimableCount(true) +
-                (run.Daily.AttendanceReady ? 1 : 0);
+                (run.Daily.AttendanceReady ? 1 : 0) + (run.Collection.AnyClaimable ? 1 : 0);
             if (claimable > missionClaimable)
                 missionPulse = 0f;
             missionClaimable = claimable;

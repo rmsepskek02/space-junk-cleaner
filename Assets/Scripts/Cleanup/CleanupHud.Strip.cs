@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
@@ -10,16 +11,26 @@ namespace SpaceJunkCleaner
     // 알림 띠, 보스 타이머, 안내 줄 (12-23 큰 클래스 파일 분리).
     internal sealed partial class CleanupHud
     {
-        public void ShowStrip(string text, Color color)
+        public void ShowStrip(string text, Color color) => ShowStrip(text, color, StripDuration, false);
+
+        /// <summary>도착 문구. 로봇과 돛을 가리지 않게 로봇 아래 빈 곳에 오래 띄운다(12-27).</summary>
+        public void ShowArrival(string text, Color color, float seconds) => ShowStrip(text, color, seconds, true);
+
+        private bool stripLowered;
+        private float StripTargetY => stripLowered ? StripLoweredAnchorY : StripRaised ? StripRaisedAnchorY : StripAnchorY;
+
+        private void ShowStrip(string text, Color color, float seconds, bool lowered)
         {
             if (QuietStrips)
                 return;
             // 숨어 있던 띠는 지금 높이(카드가 있으면 올린 높이)에서 바로 뜬다.
-            if (!StripShowing)
-                PlaceStrip(StripRaised ? StripRaisedAnchorY : StripAnchorY);
+            bool moved = lowered != stripLowered;
+            stripLowered = lowered;
+            if (!StripShowing || moved)
+                PlaceStrip(StripTargetY);
             stripLabel.text = text;
             stripLabel.color = color;
-            stripTime = StripDuration;
+            stripTime = seconds;
             strip.alpha = 1f;
         }
 
@@ -45,7 +56,49 @@ namespace SpaceJunkCleaner
             float left = bossTimerLeft, limit = bossTimerLimit;
             progress.text = $"보스  <color=#FF8C99>{Mathf.CeilToInt(Mathf.Max(0f, left))}초</color>";
             progressFill.anchorMax = new Vector2(Mathf.Clamp01(left / limit), 1f);
-            progressFillImage.color = Short;
+            progressFillImage.color = Color.Lerp(Short, Mint, bossTimeGlow);
+        }
+
+        // 먼지 띠 보스(12-29): 번 시간이 시간 막대로 날아간다.
+        private const float TimeFlight = 0.55f;
+        private float bossTimeGlow;
+        private readonly List<(TextMeshProUGUI Label, Vector2 From, float Age)> timeFlights = new();
+
+        /// <summary>screen에서 시간 막대로 글자를 날린다. 닿으면 막대가 잠깐 초록으로 빛난다.</summary>
+        public void FlyBossTime(Vector2 screen, string text)
+        {
+            TextMeshProUGUI label = AddLabel(safeAreaRoot, text, 26, Mint, TextAlignmentOptions.Center, 0.5f, -18f, 18f, bold: true);
+            RectTransform rect = label.rectTransform;
+            rect.name = "Boss time gain";
+            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.sizeDelta = new Vector2(160f, 36f);
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(safeAreaRoot, screen, null, out Vector2 from);
+            rect.localPosition = from;
+            timeFlights.Add((label, from, 0f));
+        }
+
+        private void AnimateBossTime(float delta)
+        {
+            bossTimeGlow = Mathf.MoveTowards(bossTimeGlow, 0f, delta / 0.6f);
+            if (timeFlights.Count == 0)
+                return;
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(safeAreaRoot, ScreenCenter(progressFill), null, out Vector2 bar);
+            for (int i = timeFlights.Count - 1; i >= 0; i--)
+            {
+                (TextMeshProUGUI label, Vector2 from, float age) = timeFlights[i];
+                age += delta;
+                if (age >= TimeFlight || !bossTimerOn)
+                {
+                    if (bossTimerOn)
+                        bossTimeGlow = 1f;
+                    Object.Destroy(label.gameObject);
+                    timeFlights.RemoveAt(i);
+                    continue;
+                }
+                float along = Mathf.Max(0f, age / TimeFlight - 0.25f) / 0.75f;
+                label.rectTransform.localPosition = Vector2.Lerp(from, bar, along * along);
+                timeFlights[i] = (label, from, age);
+            }
         }
 
         /// <summary>정체 시 귀환 버튼 강조(F2·F6). 귀환할 수 있을 때만 빛나며 맥동한다.</summary>
@@ -65,7 +118,7 @@ namespace SpaceJunkCleaner
         // 떠 있는 띠는 짧게 미끄러져 올라가고 내려온다. 숨은 띠는 바로 옮긴다.
         private void MoveStrip(float delta)
         {
-            float target = StripRaised ? StripRaisedAnchorY : StripAnchorY;
+            float target = StripTargetY;
             if (stripAnchorY != target)
                 PlaceStrip(StripShowing ? Mathf.MoveTowards(stripAnchorY, target, delta * StripMoveSpeed) : target);
         }

@@ -20,10 +20,19 @@ namespace SpaceJunkCleaner
             fragmentsLanded = false;
             bossEngaged = false;
             shieldShown = false;
+            tunedShown = -1;
+            shellShown = 0;
+            lampsShown = 0;
+            heatShown = 0;
+            dawnShown = 0;
+            dotsShown = 0;
+            doorShown = false;
+            cloudShown = 0;
+            glareShown = false;
             reflectShown = false;
             rampageShown = false;
             grid.BossDamageScale = 1d;
-            bossKind = CleanupBoss.Kind(run.Info);
+            bossKind = CleanupBoss.Kind(Battle.Info);
             bossFight = null;
             if (bossView)
                 Destroy(bossView.gameObject);
@@ -33,14 +42,17 @@ namespace SpaceJunkCleaner
             twinView = null;
             chargeShown = false;
             hud.HideBossBar();
-            if (!run.InBossFight || !grid.HasBoss)
+            if (!Battle.InBossFight || !grid.HasBoss)
                 return;
 
-            bossView = CreateBossView(grid.BossCenter, 1f);
-            bossFight = new CleanupBossFight(run.Info, run.Research, grid);
-            hud.ShowBossBar(CleanupBoss.Name(run.Info));
+            if (grid.IsSplit)
+                CreatePartViews(TwinViewScale);
+            else
+                bossView = CreateBossView(grid.BossCenter, 1f);
+            bossFight = new CleanupBossFight(Battle.Info, Battle.Research, grid, Battle.Challenge);
+            hud.ShowBossBar(CleanupBoss.Name(Battle.Info));
             SetBossHealth();
-            hud.ShowStrip($"{run.Info.Name} 보스", Danger);
+            hud.ShowStrip(challenge != null ? $"오늘의 조건 · {CleanupChallenge.Name(challenge.Challenge.Rule)}" : $"{run.Info.Name} 보스", Danger);
             CleanupAudio.Play(Sfx.BossAlarm);
         }
 
@@ -85,6 +97,11 @@ namespace SpaceJunkCleaner
         // 귀환 버튼. 스테이지 전환·워프 중에는 열지 않는다(전환 중 칩 적립을 놓치지 않게).
         private void RequestReturn()
         {
+            if (challenge != null)
+            {
+                hud.ShowStrip("도전이 끝난 뒤 귀환할 수 있어요", Danger);
+                return;
+            }
             if (!run.CanReturn || phase is Phase.Warping or Phase.Stalled)
                 return;
             hud.ShowReturnConfirm(run);
@@ -97,6 +114,8 @@ namespace SpaceJunkCleaner
         private void ConfirmReturn()
         {
             hud.CloseReturnConfirm();
+            if (challenge != null)
+                return;
             // 확인 창이 떠 있는 사이 스테이지를 깼으면 넘어가던 스테이지를 먼저 마무리해 그 칩도 받는다.
             if (phase == Phase.StageClear)
                 NextStage();
@@ -153,6 +172,11 @@ namespace SpaceJunkCleaner
 
         private void NextStage()
         {
+            if (challenge != null)
+            {
+                FinishChallenge();
+                return;
+            }
             switch (transition)
             {
                 case Transition.Fail:
@@ -178,8 +202,10 @@ namespace SpaceJunkCleaner
                     }
                     grid = CleanupStage.Build(run.Stage + 1);
                     int bestBefore = run.BestStage;
+                    int journeyBefore = run.JourneyBest;
                     run.AdvanceStage(grid.Remaining);
-                    NoteJourney(bestBefore);
+                    NoteJourney(journeyBefore);
+                    NoteArrival(journeyBefore, run.Stage);
                     NoteLap(bestBefore);
                     NoteCosmetics(bestBefore);
                     break;
@@ -203,7 +229,7 @@ namespace SpaceJunkCleaner
             hitViewColors.Clear();
             bombScales.Clear();
             if (backdrop)
-                backdrop.Show(CleanupChapter.BackdropFor(run.Info));
+                backdrop.Show(CleanupChapter.BackdropFor(Battle.Info));
             CreateDebrisViews();
             robot.position = ToWorld(cell);
             FollowRobot();

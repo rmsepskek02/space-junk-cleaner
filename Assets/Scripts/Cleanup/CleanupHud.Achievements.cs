@@ -31,6 +31,7 @@ namespace SpaceJunkCleaner
         private void RefreshAchievements(CleanupRun run)
         {
             PaintMissionTabs(run);
+            RefreshCollection(run);
             CleanupAchievements achievements = run.Achievements;
             achievementViews.Clear();
             achievementViews.AddRange(achievements.Ordered(run));
@@ -55,9 +56,11 @@ namespace SpaceJunkCleaner
                 row.Fill.anchorMax = new Vector2(Mathf.Clamp01(progress / (float)achievement.Target), 1f);
                 row.Fill.GetComponent<Image>().color = ready ? Gold : Mint;
                 row.RewardIcon.sprite = cellsFirst ? UiArt.IconCell : UiArt.IconFragment;
-                row.RewardIcon.enabled = row.RewardIcon.sprite;
                 int amount = cellsFirst ? achievement.Cells : achievement.Fragments;
+                row.RewardIcon.enabled = amount > 0 && row.RewardIcon.sprite;
                 row.Reward.text = row.RewardIcon.enabled ? CleanupNumber.Format(amount) : (cellsFirst ? $"셀{CleanupNumber.Format(amount)}" : $"조각{CleanupNumber.Format(amount)}");
+                if (amount == 0)
+                    row.Reward.text = "";
                 row.Reward.color = cellsFirst ? Mint : Gold;
                 row.Claim.interactable = ready;
                 ((Image)row.Claim.targetGraphic).color = ready ? Mint : Rail;

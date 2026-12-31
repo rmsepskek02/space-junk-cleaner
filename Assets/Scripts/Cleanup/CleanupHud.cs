@@ -44,6 +44,7 @@ namespace SpaceJunkCleaner
         // 띠 높이(안전 영역 높이 비율)와 크기. 무기 공개 카드가 떠 있으면 카드 제목 위로 올린다(12-20 AND-T24).
         internal const float StripAnchorY = 0.7f;
         internal const float StripRaisedAnchorY = 0.765f;
+        internal const float StripLoweredAnchorY = 0.545f;
         internal const float StripHalfHeight = 34f;
         private const float StripMoveSpeed = 0.5f;
         // 보스 체력 바 아래 끝(화면 위에서 잰 거리). 올린 띠가 이보다 아래에 있어야 한다.
@@ -232,6 +233,7 @@ namespace SpaceJunkCleaner
             // 창(귀환 확인, 복귀 요약 등)보다 먼저 만들어 창이 열리면 가려지게 한다.
             BuildSettingsButton();
             BuildShopButton();
+            BuildChallengeButton();
             BuildBossBar();
 
             // 스테이지 완료 띠. 잠깐 떴다 사라진다.
@@ -251,6 +253,7 @@ namespace SpaceJunkCleaner
             stripLabel.overflowMode = TextOverflowModes.Ellipsis;
             strip.alpha = 0f;
             BuildBossExplain();
+            BuildVisitorCard();
 
             // 하단 탭 패널.
             panel = AddFrame("Tab panel", safeAreaRoot);
@@ -354,6 +357,8 @@ namespace SpaceJunkCleaner
             // 오프라인 정산을 여러 프레임에 나눠 계산하는 동안 보여 준다.
             BuildMissionWindow();
             BuildShopWindow();
+            BuildChallengeWindow();
+            BuildCollectionWindow();
             BuildOddsWindow();
             BuildTitleWindow();
             RectTransform settlingDim = Overlay("Settling overlay", 0.6f);
@@ -373,7 +378,7 @@ namespace SpaceJunkCleaner
         public bool IsReturnConfirmOpen => confirmOverlay.activeSelf;
 
         /// <summary>화면을 덮는 창이 하나라도 열려 있는가. 보스 격파 배너가 창 위를 가리지 않게 한다(AND-T19).</summary>
-        public bool IsWindowOpen => IsTravelMapOpen || IsMissionOpen || IsTitleOpen || IsShopOpen || IsOddsOpen || IsQaOpen ||
+        public bool IsWindowOpen => IsTravelMapOpen || IsMissionOpen || IsChallengeOpen || IsCollectionOpen || IsTitleOpen || IsShopOpen || IsOddsOpen || IsQaOpen ||
             IsSettingsOpen || IsReturnSummaryOpen || IsReturnConfirmOpen || (accountOverlay && accountOverlay.activeSelf);
         public bool IsChipGainShowing => chipGainTime >= 0f;
 
@@ -400,11 +405,15 @@ namespace SpaceJunkCleaner
             AnimateHint(delta);
             AnimateWardrobe(delta);
             TickBooster();
+            TickChallenge(delta);
+            TickCollection(delta);
+            TickVisitor(delta);
             AnimateOfflineReward(Time.unscaledDeltaTime);
             TickResetConfirm(Time.unscaledDeltaTime);
             TickPresetConfirm(Time.unscaledDeltaTime);
             AnimateBossExplain(delta);
             AnimateBossBar(delta);
+            AnimateBossTime(delta);
             // 셀이 오르내리면(상점·임무 상자·업적) 위쪽 셀 숫자를 바로 고친다.
             if (lastRun != null && lastRun.Wallet.Version != cellsDrawn)
                 Refresh(lastRun, lastStalled);

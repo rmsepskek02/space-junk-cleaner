@@ -25,9 +25,9 @@ namespace SpaceJunkCleaner.Tests
         }
 
         [Test]
-        public void NineAuxiliaryWeaponsHaveNamesIconsOrderAndTraits()
+        public void TwelveAuxiliaryWeaponsHaveNamesIconsOrderAndTraits()
         {
-            Assert.AreEqual(9, CleanupCombat.AuxiliaryCount);
+            Assert.AreEqual(12, CleanupCombat.AuxiliaryCount);
             var names = new HashSet<string>();
             for (int value = 1; value <= CleanupCombat.AuxiliaryCount; value++)
             {
@@ -72,9 +72,10 @@ namespace SpaceJunkCleaner.Tests
             Assert.AreEqual(1d, CleanupCombat.NewWeaponOdds(2));
             Assert.AreEqual(0.25d, CleanupCombat.NewWeaponOdds(3));
             Assert.AreEqual(0.25d, CleanupCombat.NewWeaponOdds(8));
-            Assert.AreEqual(0d, CleanupCombat.NewWeaponOdds(9));
+            Assert.AreEqual(0.25d, CleanupCombat.NewWeaponOdds(9), "9종을 다 모은 사람도 새 무기가 다시 나온다(12-26).");
+            Assert.AreEqual(0d, CleanupCombat.NewWeaponOdds(12));
             Assert.AreEqual(0.25d, CleanupCombat.DrawOdds(3, true), 1e-9, "가진 3종은 75%를 나눠 25%씩.");
-            Assert.AreEqual(0.25d / 6d, CleanupCombat.DrawOdds(3, false), 1e-9);
+            Assert.AreEqual(0.25d / 9d, CleanupCombat.DrawOdds(3, false), 1e-9);
         }
 
         [Test]

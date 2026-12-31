@@ -21,12 +21,12 @@ namespace SpaceJunkCleaner
         public CleanupWeapon[] auxiliary;
         public bool autoDraw;
         public int drawSeed;
-        // 형식 7(F7). 무기 부품, 보조 무기 종류 × 레벨 보유 수(형식 9부터 무기 수 × 30, 12-14부터 9종, 그 전은 5 × D~S), 자동 합성, 뽑은 횟수.
+        // 형식 7(F7). 무기 부품, 보조 무기 종류 × 레벨 보유 수(형식 9부터 무기 수 × 30, 12-14부터 9종, 12-26부터 12종, 그 전은 5 × D~S), 자동 합성, 뽑은 횟수.
         public int parts;
         public int[] weaponCopies;
         // 임무(11-29). 누적 기록, 받은 안내 임무(비트), 반복 임무 단계. 빠지면 0이라 형식 번호를 올리지 않는다.
         public int[] missionStats;
-        public int missionClaimed;
+        public long missionClaimed;
         public int[] missionTiers;
         public bool autoMerge;
         public int drawCount;
@@ -57,6 +57,15 @@ namespace SpaceJunkCleaner
         // 7일 출석부(12-26). 이번 판에서 받은 칸 수(0~7)와 마지막으로 받은 날(UTC 일수). 빠지면 0이라 1일부터 시작한다.
         public int attendanceClaimed;
         public int attendanceDay;
+        // 보스 도전(12-26). 오늘의 도전을 정한 날(UTC 일수), 보스 챕터(0 = 아직 없음), 조건, 보상을 받은 횟수.
+        public int challengeDay;
+        public int challengeChapter;
+        public int challengeRule;
+        public int challengeWins;
+        // 잔해 도감(12-26)에서 받은 단계. 개수는 debrisCounts에 있다.
+        public CollectionSave[] collection;
+        // 떠돌이 손님(12-26). 마지막 손님 뒤로 켜 둔 시간(초). 만난 횟수는 debrisCounts에 있다.
+        public double visitorSeconds;
         // 치운 잔해의 종류별 개수(12-26). 치운 적이 있는 종류만 적는다.
         public DebrisCount[] debrisCounts;
         // 반복 청소 상자·보관함 게이지(0~3, 12-14 3단계).
@@ -102,8 +111,9 @@ namespace SpaceJunkCleaner
         public double failedBossDamage;
         public double bossFailWaitSeconds;
         public int runCleared;
-        // 형식 13(12-25). 태양계 순찰 단계(없으면 0). stage·bestStage·runCleared는 여행 스테이지(마지막은 13-5)만 센다.
-        // 순찰 값이 있으면 대응하는 여행 값은 그 버전의 마지막 여행 스테이지다. 코드는 아래 이어진 번호로 읽고 쓴다.
+        // 형식 13(12-25). 태양계 순찰 단계(없으면 0). stage·bestStage·runCleared는 여행 스테이지만 센다.
+        // 순찰 값이 있으면 stage·runCleared는 그 버전의 마지막 여행 스테이지다. bestStage는 여행 최고 기록이고(여정을 마치면
+        // 마지막 스테이지 + 1), 출시 버전은 순찰에 들어가면 13-5로 적었다(CleanupJourney.JourneyBest가 읽는다). 코드는 아래 이어진 번호로 읽고 쓴다.
         public int patrolStage;
         public int bestPatrolStage;
         public int runPatrolCleared;
@@ -119,11 +129,12 @@ namespace SpaceJunkCleaner
             set => (stage, patrolStage) = CleanupJourney.Split(value);
         }
 
-        /// <summary>최고 스테이지의 이어진 번호.</summary>
+        /// <summary>최고 스테이지의 이어진 번호. 순찰 번호를 넣으면 여정을 모두 마친 기록이 된다.</summary>
         public int BestIndex
         {
             get => CleanupJourney.Join(bestStage, bestPatrolStage);
-            set => (bestStage, bestPatrolStage) = CleanupJourney.Split(value);
+            set => (bestStage, bestPatrolStage) = CleanupJourney.IsPatrol(value)
+                ? (CleanupJourney.FinalStage + 1, CleanupJourney.PatrolStep(value)) : (value, 0);
         }
 
         /// <summary>이번 회차에 깬 스테이지의 이어진 번호.</summary>
@@ -194,6 +205,8 @@ namespace SpaceJunkCleaner
                 boughtCosmetics = run.Wardrobe.BoughtIds(),
                 achievements = run.Achievements.ClaimedIds(),
                 title = run.Achievements.Title ?? "",
+                collection = run.Collection.Capture(),
+                visitorSeconds = run.Visitors.Seconds,
                 debrisCounts = run.DebrisCounts.Capture(),
                 crateCharge = run.CrateCharge,
                 chipCharge = run.ChipCharge,
@@ -209,7 +222,8 @@ namespace SpaceJunkCleaner
                 chips = run.Chips,
                 research = run.Research.Levels,
                 autoUpgradeOn = run.AutoUpgradeOn,
-                BestIndex = run.BestStage,
+                bestStage = run.JourneyBest,
+                bestPatrolStage = CleanupJourney.PatrolStep(run.BestStage),
                 returns = run.Returns,
                 warpChapter = run.WarpChapter,
                 resetCount = run.ResetCount,
@@ -323,12 +337,16 @@ namespace SpaceJunkCleaner
             // 형식 12 → 13. 이어진 번호 하나로 적던 여행과 순찰을 나눈다.
             if (data.version == 12)
             {
-                data.StageIndex = data.stage;
-                data.BestIndex = data.bestStage;
-                data.RunClearedIndex = data.runCleared;
+                (data.stage, data.patrolStage) = SplitLaunch(data.stage);
+                (data.bestStage, data.bestPatrolStage) = SplitLaunch(data.bestStage);
+                (data.runCleared, data.runPatrolCleared) = SplitLaunch(data.runCleared);
                 data.version = 13;
             }
         }
+
+        // 형식 12까지는 13-5 다음(66)부터 순찰이었다. 지금 여정 길이와 상관없이 그 기준으로 나눈다.
+        private static (int Journey, int Patrol) SplitLaunch(int stage) => stage > CleanupJourney.LaunchFinalStage
+            ? (CleanupJourney.LaunchFinalStage, stage - CleanupJourney.LaunchFinalStage) : (stage, 0);
 
         private static void MigrateToTen(CleanupSaveData data)
         {
@@ -448,9 +466,13 @@ namespace SpaceJunkCleaner
         }
 
 
-        /// <summary>여행 스테이지는 13-5까지이고, 순찰 단계는 여행을 마친 뒤에만 있다.</summary>
-        private static bool ValidPatrol(int journey, int patrol) =>
-            patrol == 0 ? journey <= CleanupJourney.FinalStage : patrol > 0 && journey == CleanupJourney.FinalStage;
+        /// <summary>
+        /// 여행 스테이지는 마지막 보스까지이고, 순찰 단계는 여행을 마친 뒤에만 있다. 여정이 짧던 버전에서 순찰에 들어간 저장은
+        /// 그 버전의 마지막 스테이지(13-5 이상)로 적혀 있다. last는 적을 수 있는 가장 큰 여행 값.
+        /// </summary>
+        private static bool ValidPatrol(int journey, int patrol, int last) => patrol == 0
+            ? journey <= CleanupJourney.FinalStage
+            : patrol > 0 && journey >= CleanupJourney.LaunchFinalStage && journey <= last;
 
         private static bool IsValid(CleanupSaveData data)
         {
@@ -458,8 +480,9 @@ namespace SpaceJunkCleaner
                 data.removed == null || data.upgrades == null || data.upgrades.Length != CleanupUpgrades.Count ||
                 data.research == null || data.research.Length != CleanupResearch.Count ||
                 data.chips < 0 || data.runChips < 0 || data.returns < 0 || data.bestStage < 1 || data.runCleared < 0 ||
-                !ValidPatrol(data.stage, data.patrolStage) || !ValidPatrol(data.bestStage, data.bestPatrolStage) ||
-                !ValidPatrol(data.runCleared, data.runPatrolCleared) ||
+                !ValidPatrol(data.stage, data.patrolStage, CleanupJourney.FinalStage) ||
+                !ValidPatrol(data.bestStage, data.bestPatrolStage, CleanupJourney.FinalStage + 1) ||
+                !ValidPatrol(data.runCleared, data.runPatrolCleared, CleanupJourney.FinalStage) ||
                 (data.farming && new StageInfo(data.StageIndex).IsBossStage))
                 return false;
             foreach (int level in data.upgrades)

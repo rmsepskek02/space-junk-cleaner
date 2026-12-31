@@ -12,7 +12,8 @@ namespace SpaceJunkCleaner
         Warp, ChipGain, NewWeapon, Merge,
         ShieldUp, ShieldDown, DroneLaunch, Heal,
         Explosion, CrateOpen, MissionClaim,
-        Missile, Railgun, Drone, Plasma
+        Missile, Railgun, Drone, Plasma,
+        Cryo, Boomerang, Storm
     }
 
     /// <summary>
@@ -64,6 +65,9 @@ namespace SpaceJunkCleaner
             [Sfx.Railgun] = ("sfx_railgun", 0.2f, 0.12f, 0.04f),
             [Sfx.Drone] = ("sfx_drone", 0.11f, 0.06f, 0.08f),
             [Sfx.Plasma] = ("sfx_plasma", 0.2f, 0.12f, 0.05f),
+            [Sfx.Cryo] = ("sfx_cryo", 0.18f, 0.1f, 0.04f),
+            [Sfx.Boomerang] = ("sfx_boomerang", 0.18f, 0.12f, 0.05f),
+            [Sfx.Storm] = ("sfx_storm", 0.22f, 0.12f, 0.06f),
             [Sfx.MissionClaim] = ("sfx_mission_claim", 0.36f, 0.1f, 0f),
         };
 
@@ -169,6 +173,9 @@ namespace SpaceJunkCleaner
             CleanupWeapon.Railgun => Sfx.Railgun,
             CleanupWeapon.Drone => Sfx.Drone,
             CleanupWeapon.Plasma => Sfx.Plasma,
+            CleanupWeapon.Cryo => Sfx.Cryo,
+            CleanupWeapon.Boomerang => Sfx.Boomerang,
+            CleanupWeapon.Storm => Sfx.Storm,
             _ => Sfx.Laser
         };
     }

@@ -24,7 +24,7 @@ namespace SpaceJunkCleaner
             var rect = (RectTransform)entry.transform;
             rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.one;
             rect.sizeDelta = new Vector2(100f, 42f);
-            rect.anchoredPosition = new Vector2(-14f, -330f);
+            rect.anchoredPosition = new Vector2(-14f, -392f);
             AddLabel(entry.transform, "구매 테스트", 15, Color.white, TextAlignmentOptions.Center, 0.5f, -14f, 14f, bold: true);
 
             RectTransform overlay = Overlay("Test purchase overlay", 0.8f);

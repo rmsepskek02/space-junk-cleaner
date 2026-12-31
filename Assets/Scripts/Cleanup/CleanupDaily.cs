@@ -183,6 +183,7 @@ namespace SpaceJunkCleaner
             FullCounted = saved.dailyFullCounted;
             attendanceClaimed = Math.Clamp(saved.attendanceClaimed, 0, AttendanceRewards.Length);
             attendanceDay = Math.Max(0, saved.attendanceDay);
+            RestoreChallenge(saved);
             removed = saved.dailyRemoved & ((1 << RandomPool.Length) - 1);
             lastRemoved = saved.dailyLastRemoved > 0 && saved.dailyLastRemoved <= RandomPool.Length ? saved.dailyLastRemoved - 1 : -1;
             bool valid = saved.dailyPicks != null && saved.dailyPicks.Length == RandomCount;
@@ -212,6 +213,7 @@ namespace SpaceJunkCleaner
             data.dailyFullCounted = FullCounted;
             data.attendanceClaimed = attendanceClaimed;
             data.attendanceDay = attendanceDay;
+            CaptureChallenge(data);
             data.dailyRemoved = removed;
             data.dailyLastRemoved = lastRemoved + 1;
         }
@@ -509,7 +511,7 @@ namespace SpaceJunkCleaner
         }
 
         /// <summary>지금 챕터 일반 스테이지 하나의 적립 칩(챕터 번호, 최소 1). 보상 칩은 이 배수다.</summary>
-        public static int ChipUnit(CleanupRun run) => Math.Max(1, run.Info.Chapter);
+        public static int ChipUnit(CleanupRun run) => Math.Max(1, run.Info.RewardChapter);
 
         public static void Grant(CleanupRun run, DailyReward[] rewards)
         {

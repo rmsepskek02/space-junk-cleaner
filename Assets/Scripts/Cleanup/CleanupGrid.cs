@@ -4,7 +4,7 @@ using UnityEngine;
 namespace SpaceJunkCleaner
 {
     /// <summary>특수 잔해. 연료통은 부서지면 주변 8칸에 폭발 피해, 보급 상자는 부품(처음 깨는 스테이지) 또는 고철을 준다.</summary>
-    internal enum DebrisSpecial { None, Fuel, Crate, DataChip, Bomb }
+    internal enum DebrisSpecial { None, Fuel, Crate, DataChip, Bomb, Ice, Lamp, Dust }
 
     /// <summary>
     /// 스테이지 격자. 칸마다 잔해 하나를 가리키며, 보스는 3×3칸 9칸이 같은 잔해 하나를 가리킨다(F6).
@@ -24,7 +24,7 @@ namespace SpaceJunkCleaner
         private readonly int width;
         private readonly int height;
         private Debris boss;
-        // 분열 보스(토성 고리·해왕성)가 나뉜 뒤의 두 번째 작은 보스. 나뉘기 전에는 null.
+        // 분열 보스(토성 고리·해왕성)가 나뉜 뒤, 또는 쌍둥이 보스(아로코트)의 두 번째 작은 보스. 나뉘기 전에는 null.
         private Debris twin;
         private double bossMaxHealth;
         private double bossReward;
@@ -85,6 +85,16 @@ namespace SpaceJunkCleaner
         /// <summary>보스가 받는 피해 배율. 정거장 모듈 보호막 동안 0.2, 평소 1.</summary>
         public double BossDamageScale { get; set; } = 1d;
 
+        /// <summary>보스가 한 번 맞을 때마다 덜어 내는 피해(바너드별의 두꺼운 문). 사격 앞에 CleanupBossFight가 정한다.</summary>
+        public double BossArmor { get; set; }
+
+        /// <summary>문에 막혀 절반도 들어가지 않은 공격 수(화면의 "팅"에 쓴다).</summary>
+        public int BossGlances { get; private set; }
+
+        /// <summary>냉각 빔으로 보스를 맞힌 누적 횟수(과열된 답신기의 열을 식힌다).</summary>
+        public int BossCoolHits { get; private set; }
+        public void NoteBossCooled() => BossCoolHits++;
+
         /// <summary>남아 있는 수리 드론 수(화물선 보스).</summary>
         public int DroneCount
         {
@@ -136,6 +146,26 @@ namespace SpaceJunkCleaner
             objects++;
             return true;
         }
+
+        /// <summary>
+        /// 쌍둥이 보스(아로코트)에서 부서진 한쪽을 최대 체력의 ratio만큼 되살린다. 보상은 처음 부쉈을 때 이미 줬으므로 0이다.
+        /// 한쪽만 살아 있고 그 칸이 비어 있을 때만 되살린다. 되살렸으면 true와 칸.
+        /// </summary>
+        public bool Revive(double ratio, ICollection<Vector2Int> forbidden, out Vector2Int cell)
+        {
+            cell = DownPart ?? default;
+            if (DownPart is not Vector2Int || !IsEmpty(cell) || forbidden.Contains(cell))
+                return false;
+            if (Alive(boss))
+                debris.Add(cell, twin = twin.Revived(ratio));
+            else
+                debris.Add(cell, boss = boss.Revived(ratio));
+            objects++;
+            return true;
+        }
+
+        /// <summary>둘로 나뉜 보스 가운데 한쪽만 부서졌으면 부서진 칸. 아니면 null.</summary>
+        public Vector2Int? DownPart => !IsSplit || Alive(boss) == Alive(twin) ? null : Alive(boss) ? twin.Origin : boss.Origin;
 
         public bool IsDrone(Vector2Int cell) => debris.TryGetValue(cell, out Debris value) && value.IsDrone;
 
@@ -204,6 +234,9 @@ namespace SpaceJunkCleaner
 
         /// <summary>보스를 맞힌 횟수(이 격자에서 센 누적). 반사막 보스(금성)가 반사막 동안 맞은 횟수를 센다.</summary>
         public int BossHits { get; private set; }
+
+        /// <summary>보스를 감싼 얼음 껍질의 남은 겹(오르트 구름). 있는 동안 보스는 피해 대신 한 번에 한 겹을 잃는다.</summary>
+        public int BossShell { get; set; }
 
         public DebrisSpecial SpecialAt(Vector2Int cell) => debris.TryGetValue(cell, out Debris value) ? value.Special : DebrisSpecial.None;
 
@@ -304,6 +337,7 @@ namespace SpaceJunkCleaner
         {
             foreach (Debris target in debris.Values)
                 target.ResetHealth();
+            ChillVersion++;
         }
 
         /// <summary>
@@ -318,9 +352,29 @@ namespace SpaceJunkCleaner
             if (damage <= 0 || !debris.TryGetValue(cell, out Debris target))
                 return false;
             origin = target.Origin;
+            if (target.IsBoss && BossShell > 0)
+            {
+                BossHits++;
+                BossShell--;
+                return false;
+            }
+            // 냉각 빔으로 얼린 잔해는 이번 공격 한 번을 더 아프게 받고 녹는다.
+            if (target.Chill > 0d)
+            {
+                damage *= 1d + target.Chill;
+                target.Chill = 0d;
+                ChillVersion++;
+            }
             if (target.IsBoss)
             {
                 damage *= BossDamageScale;
+                if (BossArmor > 0d)
+                {
+                    double through = System.Math.Max(damage * CleanupBoss.DoorMinimum, damage - BossArmor);
+                    if (through < damage * 0.5d)
+                        BossGlances++;
+                    damage = through;
+                }
                 BossHits++;
                 BossDamageTaken += System.Math.Min(damage, target.Health);
             }
@@ -332,6 +386,23 @@ namespace SpaceJunkCleaner
             kind = target.Kind;
             return true;
         }
+
+        /// <summary>얼린 보스가 더 받는 피해는 다른 잔해의 절반이다.</summary>
+        public const double BossChillRatio = 0.5d;
+
+        /// <summary>얼린 잔해가 바뀔 때마다 오른다(화면이 서리 그림을 맞출 때 쓴다).</summary>
+        public int ChillVersion { get; private set; }
+
+        /// <summary>그 칸의 잔해를 얼린다. 다음 공격 한 번이 bonus만큼 더 아프다(겹치지 않고 큰 값만 남는다). 저장하지 않는다.</summary>
+        public void Chill(Vector2Int cell, double bonus)
+        {
+            if (!debris.TryGetValue(cell, out Debris target))
+                return;
+            target.Chill = System.Math.Max(target.Chill, target.IsBoss ? bonus * BossChillRatio : bonus);
+            ChillVersion++;
+        }
+
+        public bool IsChilled(Vector2Int cell) => debris.TryGetValue(cell, out Debris value) && value.Chill > 0d;
 
         private void Remove(Debris target)
         {
@@ -401,6 +472,39 @@ namespace SpaceJunkCleaner
             return false;
         }
 
+        /// <summary>
+        /// goal을 만족하는 가장 가까운 빈 칸으로 가는 길을 path에 담는다(지금 칸은 목표로 치지 않는다). 없으면 false이고 path는 그대로다.
+        /// 보스전에서 설 자리를 고르는 규칙이 온라인과 오프라인에서 함께 쓴다(새벽, 12-29).
+        /// </summary>
+        public bool TryFindWay(Vector2Int origin, System.Func<Vector2Int, bool> goal, Queue<Vector2Int> path)
+        {
+            frontier.Clear();
+            parent.Clear();
+            reversePath.Clear();
+            parent[origin] = origin;
+            frontier.Enqueue(origin);
+            while (frontier.Count > 0)
+            {
+                Vector2Int current = frontier.Dequeue();
+                if (current != origin && goal(current))
+                {
+                    for (Vector2Int cell = current; cell != origin; cell = parent[cell])
+                        reversePath.Push(cell);
+                    path.Clear();
+                    while (reversePath.Count > 0)
+                        path.Enqueue(reversePath.Pop());
+                    return true;
+                }
+                foreach (Vector2Int direction in Directions)
+                {
+                    Vector2Int next = current + direction;
+                    if (IsEmpty(next) && parent.TryAdd(next, current))
+                        frontier.Enqueue(next);
+                }
+            }
+            return false;
+        }
+
         private bool InBounds(Vector2Int cell) =>
             cell.x >= 0 && cell.x < width && cell.y >= 0 && cell.y < height;
 
@@ -440,11 +544,19 @@ namespace SpaceJunkCleaner
             /// <summary>분열한 작은 보스(한 칸).</summary>
             public bool IsSmall { get; }
             public DebrisSpecial Special { get; }
-            public void ResetHealth() => Health = MaxHealth;
+            /// <summary>다음 공격 한 번이 더 아픈 비율(냉각 빔). 0이면 얼지 않았다.</summary>
+            public double Chill { get; set; }
+            public void ResetHealth()
+            {
+                Health = MaxHealth;
+                Chill = 0d;
+            }
 
             /// <summary>같은 잔해를 다른 칸에 둔 사본(남은 체력 유지).</summary>
             public Debris MovedTo(Vector2Int origin) =>
-                new(Kind, MaxHealth, Reward, origin, IsBoss, IsFragment, IsDrone, Special, IsBarrier, IsSmall) { Health = Health };
+                new(Kind, MaxHealth, Reward, origin, IsBoss, IsFragment, IsDrone, Special, IsBarrier, IsSmall) { Health = Health, Chill = Chill };
+            public Debris Revived(double ratio) =>
+                new(Kind, MaxHealth, 0d, Origin, IsBoss, IsFragment, IsDrone, Special, IsBarrier, IsSmall) { Health = MaxHealth * ratio };
             public void Heal(double amount) => Health = System.Math.Min(MaxHealth, Health + amount);
 
             public bool TakeDamage(double damage)

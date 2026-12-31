@@ -16,9 +16,9 @@ namespace SpaceJunkCleaner
         /// <summary>역대 최고로 보스를 깬 챕터(없으면 0). 최고 스테이지는 깨고 넘어간 다음 스테이지라 1을 뺀다.</summary>
         public static int BossClearedChapter(int bestStage) => Math.Max(0, bestStage - 1) / CleanupStage.StagesPerChapter;
 
-        /// <summary>고를 수 있는 가장 먼 출발 챕터. 연구, 역대 보스 기록 + 1, 해왕성(13) 가운데 가장 작은 값.</summary>
-        public static int MaxChapter(CleanupResearch research, int bestStage) =>
-            Math.Max(1, Math.Min(Math.Min(research.WarpChapters, BossClearedChapter(bestStage) + 1), CleanupJourney.FinalChapter));
+        /// <summary>고를 수 있는 가장 먼 출발 챕터. 연구, 역대 보스 기록 + 1, 마지막 여행 챕터 가운데 가장 작은 값.</summary>
+        public static int MaxChapter(CleanupResearch research, int journeyBest) =>
+            Math.Max(1, Math.Min(Math.Min(research.WarpChapters, BossClearedChapter(journeyBest) + 1), CleanupJourney.FinalChapter));
 
         public static int StartStage(int chapter) => (Math.Max(1, chapter) - 1) * CleanupStage.StagesPerChapter + 1;
 

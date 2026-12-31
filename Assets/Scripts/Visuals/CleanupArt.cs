@@ -32,6 +32,9 @@ namespace SpaceJunkCleaner
         [SerializeField] private Sprite fxRail;
         [SerializeField] private Sprite fxDrone;
         [SerializeField] private Sprite fxPlasma;
+        // 보조 무기 3종(12-26) 연출. 둘 다 원색. 낙뢰는 fxBolt를 함께 쓴다.
+        [SerializeField] private Sprite fxBoomerang;
+        [SerializeField] private Sprite fxFrost;
         [SerializeField] private Sprite bossBody;
         [SerializeField] private Sprite[] bossCracks;
         // 보스 종류별 본체(정거장 모듈, 화물선)와 화물선 수리 드론. 균열은 모든 보스가 함께 쓴다.
@@ -53,6 +56,8 @@ namespace SpaceJunkCleaner
         [SerializeField] private Sprite[] cosmeticEmblems;
         [SerializeField] private Sprite[] cosmeticPatterns;
         [SerializeField] private Sprite[] cosmeticAuras;
+        // 떠돌이 손님(12-26). CleanupVisitors.All의 순서와 같다.
+        [SerializeField] private Sprite[] visitors;
 
         private static CleanupArt instance;
         private static bool loaded;
@@ -75,6 +80,8 @@ namespace SpaceJunkCleaner
         public static Sprite FxRail => Instance ? Instance.fxRail : null;
         public static Sprite FxDrone => Instance ? Instance.fxDrone : null;
         public static Sprite FxPlasma => Instance ? Instance.fxPlasma : null;
+        public static Sprite FxBoomerang => Instance ? Instance.fxBoomerang : null;
+        public static Sprite FxFrost => Instance ? Instance.fxFrost : null;
         public static Sprite BossBody => Instance ? Instance.bossBody : null;
         public static Sprite[] BossCracks => Instance ? Instance.bossCracks : null;
         public static Sprite BossDrone => Instance ? Instance.bossDrone : null;
@@ -82,6 +89,7 @@ namespace SpaceJunkCleaner
         public static Sprite DebrisCrate => Instance ? Instance.debrisCrate : null;
         public static Sprite DebrisDataChip => Instance ? Instance.debrisDataChip : null;
         public static Sprite DebrisBomb => Instance ? Instance.debrisBomb : null;
+        public static Sprite Visitor(int index) => Instance && Instance.visitors != null && index < Instance.visitors.Length ? Instance.visitors[index] : null;
         public static Sprite DebrisBarrier => Instance ? Instance.debrisBarrier : null;
 
         /// <summary>외형 그림. 색상은 로봇 몸체 전체, 문양·무늬는 몸체 위 겹침(1칸), 오라는 로봇 뒤 2칸 그림.</summary>
@@ -156,5 +164,8 @@ namespace SpaceJunkCleaner
                 _ => Instance.debrisHeavy
             };
         }
+
+        /// <summary>보스 본체 그림. 챕터 전용 그림이 없으면 패턴별 기본 그림.</summary>
+        public static Sprite BossArt(StageInfo stage) => stage.Boss?.body ? stage.Boss.body : BossBodyFor(CleanupBoss.Kind(stage));
     }
 }

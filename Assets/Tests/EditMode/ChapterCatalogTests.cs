@@ -23,6 +23,18 @@ namespace SpaceJunkCleaner.Tests
             (11, "토성 관측 구역", BossKind.Charge, "폐관측소 모듈"),
             (12, "천왕성", BossKind.Station, "천왕성 중계 모듈"),
             (13, "해왕성", BossKind.Charge, "외곽 관측 기지 코어"),
+            (14, "명왕성", BossKind.Freeze, "빙결 시추기"),
+            (15, "아로코트", BossKind.Twin, "쌍둥이 중계핵"),
+            (16, "태양권 경계", BossKind.Resonance, "떠도는 신호탑"),
+            (17, "오르트 구름", BossKind.IceShell, "잠든 혜성 핵"),
+            (18, "떠돌이 행성", BossKind.Darkness, "꺼진 등대"),
+            (19, "프록시마", BossKind.Flare, "과열된 답신기"),
+            (20, "프록시마 b", BossKind.Dawn, "돌고 도는 답장 탑"),
+            (21, "알파 센타우리", BossKind.ThreeDots, "꽉 찬 수거기"),
+            (22, "바너드별", BossKind.ThickDoor, "문 닫은 여관"),
+            (23, "루만 16", BossKind.CloudCoat, "날씨 기계"),
+            (24, "시리우스", BossKind.Glare, "빛에 취한 집열기"),
+            (25, "에리다누스자리 엡실론", BossKind.DustBelt, "새집 짓는 기계"),
         };
 
         private static IEnumerable<int> Chapters => Destinations.Select(d => d.Chapter);

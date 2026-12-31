@@ -9,7 +9,8 @@ namespace SpaceJunkCleaner
     /// </summary>
     internal readonly struct StageInfo
     {
-        public StageInfo(int index, int? layoutVersion = null)
+        /// <param name="level">난이도 번호를 바꿀 때만 준다(보스 도전). 없으면 스테이지 번호로 정한다.</param>
+        public StageInfo(int index, int? layoutVersion = null, int? level = null)
         {
             Index = Mathf.Max(1, index);
             Chapter = CleanupStage.ChapterOf(Index);
@@ -17,6 +18,7 @@ namespace SpaceJunkCleaner
             LayoutVersion = layoutVersion ?? CleanupChapter.LatestLayout(Chapter);
             CleanupChapter chapter = CleanupChapter.Find(Chapter, LayoutVersion);
             ChapterName = chapter ? chapter.DisplayName : null;
+            ShortName = chapter ? chapter.ShortName : null;
             ChapterStage definition = chapter ? chapter.StageAt(Sub) : null;
             Definition = definition;
             // 태양계 순찰 2바퀴부터는 보스만 정해진 회전으로 다른 목적지 보스가 나온다(배경·배치는 구역 그대로).
@@ -38,13 +40,20 @@ namespace SpaceJunkCleaner
             Width = CleanupStage.MapWidth;
             BossCenter = new Vector2Int(Width / 2, firstRow + Rows * rowSpacing + 2);
             Height = boss ? BossCenter.y + 4 : firstRow + Rows * rowSpacing + 1;
-            HealthMultiplier = System.Math.Pow(CleanupStage.HealthGrowth, Index - 1);
-            RewardMultiplier = System.Math.Pow(CleanupStage.RewardGrowth, Index - 1);
+            Level = level ?? CleanupJourney.Level(Index);
+            HealthMultiplier = System.Math.Pow(CleanupStage.HealthGrowth, Level - 1);
+            RewardMultiplier = System.Math.Pow(CleanupStage.RewardGrowth, Level - 1);
         }
 
         public int Index { get; }
+        /// <summary>난이도 번호(여행은 Index와 같고 순찰은 13-5 다음부터 센다).</summary>
+        public int Level { get; }
+        /// <summary>칩 보상에 쓰는 챕터 번호. 순찰은 난이도 번호로 센다.</summary>
+        public int RewardChapter => CleanupStage.ChapterOf(Level);
         public int LayoutVersion { get; }
         public string ChapterName { get; }
+        /// <summary>화면 위 줄에 쓰는 이름. 긴 이름만 줄여 쓴다.</summary>
+        public string ShortName { get; }
         public ChapterStage Definition { get; }
         private DebrisLayout Layout => Definition?.debris;
         public int FirstRow => Layout == null ? CleanupStage.FirstRowY : Mathf.Max(2, Layout.firstRow);
@@ -122,7 +131,7 @@ namespace SpaceJunkCleaner
         {
             var stage = new StageInfo(index, layoutVersion);
             var grid = new CleanupGrid(stage.Width, stage.Height);
-            var random = new System.Random(index * 7919 + 13);
+            var random = new System.Random(stage.Level * 7919 + 13);
             for (int i = 0; i < stage.Clusters; i++)
             {
                 int row = i / Columns;
@@ -133,14 +142,17 @@ namespace SpaceJunkCleaner
                 var origin = new Vector2Int(
                     1 + column * 5 + Mathf.RoundToInt(shift) + random.Next(0, 2) * (inRow == Columns ? 0 : 1),
                     stage.FirstRow + row * stage.RowSpacing + random.Next(0, 2));
-                bool mirror = (column + row + index) % 2 == 1;
+                bool mirror = (column + row + stage.Level) % 2 == 1;
                 AddCluster(grid, stage, origin, mirror, random);
             }
-            AddSpecials(grid, stage, index);
+            AddSpecials(grid, stage, stage.Level);
             if (stage.IsBossStage)
             {
                 (double health, double reward) = BossStats(stage);
                 grid.AddBoss(stage.BossCenter, health, reward);
+                // 쌍둥이 보스(아로코트)는 처음부터 두 덩어리다. 체력과 보상은 반씩.
+                if (stage.Boss is { pattern: BossKind.Twin })
+                    grid.Split(health / 2d, out _, out _);
             }
             return grid;
         }

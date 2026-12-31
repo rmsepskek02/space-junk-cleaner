@@ -137,7 +137,7 @@ namespace SpaceJunkCleaner
                 string player = AuthenticationService.Instance.PlayerId;
                 if (!verifiedPlayGamesAccount || !MatchesActiveSave(player))
                     return (false, "현재 저장의 Google 계정으로 다시 연결해 주세요.");
-                var local = CleanupSave.Capture(run, grid, removed, cell, lastLocalSaveAt);
+                var local = CaptureProgress(lastLocalSaveAt);
                 var (remote, fingerprint) = await CleanupCloudSave.Synchronize(local, automatic: true, compareChangedRecord: true);
                 if (!this || pausedAt.HasValue || settling != null || lastLocalSaveAt != comparedLocalAt)
                     return (false, "게임 화면에서 다시 동기화해 주세요.");
@@ -197,7 +197,7 @@ namespace SpaceJunkCleaner
                 return (false, "현재 작업이 끝난 뒤 다시 시도해 주세요.");
             }
 
-            if (!saveSlots.AccountDeletionBlocksPlay && !hud.IsAccountChoicePending && !save.Write(run, grid, removed, cell, lastLocalSaveAt))
+            if (!saveSlots.AccountDeletionBlocksPlay && !hud.IsAccountChoicePending && !save.Write(CaptureProgress(lastLocalSaveAt)))
                 return (false, "현재 진행을 저장하지 못했어요.");
 
             cloudSyncInProgress = true;
@@ -215,7 +215,7 @@ namespace SpaceJunkCleaner
                     var target = saveSlots.OpenGoogle(player);
                     var local = target.Load();
                     if (saveSlots.HasUnassignedLegacy && player == previousPlayer)
-                        local ??= CleanupSave.Capture(run, grid, removed, cell, lastLocalSaveAt);
+                        local ??= CaptureProgress(lastLocalSaveAt);
                     var (remote, fingerprint) = await CleanupCloudSave.Synchronize(local, automatic: true, compareChangedRecord: true);
                     if (local != null && remote == null && fingerprint == null)
                         return LoginStopped("local save not uploaded");
@@ -274,6 +274,7 @@ namespace SpaceJunkCleaner
             lastAutoBackupAt = 0;
             nextCloudBackup = 0;
             lastLocalSaveAt = progress.savedAtUtcMs;
+            AbortChallenge();
             grid = CleanupStage.Build(progress.StageIndex, progress.layoutVersion);
             run = new CleanupRun(progress, grid.Remaining);
             ApplyCosmetics();

@@ -8,7 +8,8 @@ namespace SpaceJunkCleaner
     {
         Upgrades, BossKills, SatelliteKills, StationKills, CargoKills, Merges, Debris, Explosions, Crates, PatrolBossKills,
         // 12-15 업적. 일일 100점을 채운 날 수, 보조 무기별 청소 수(무기 번호 순서).
-        DailyFull, PulseDebris, FocusedDebris, ChainDebris, TwinDebris, CutterDebris, MissileDebris, RailgunDebris, DroneDebris, PlasmaDebris
+        DailyFull, PulseDebris, FocusedDebris, ChainDebris, TwinDebris, CutterDebris, MissileDebris, RailgunDebris, DroneDebris, PlasmaDebris,
+        CryoDebris, BoomerangDebris, StormDebris
     }
 
     internal enum MissionReward { Chips, Parts }
@@ -42,8 +43,8 @@ namespace SpaceJunkCleaner
     }
 
     /// <summary>
-    /// 임무. 안내 임무 22개(한 번씩, 뒤 10개는 달~해왕성 목적지 보스 첫 격파)와 반복 임무 6종류(받으면 다음 단계로 목표가 커진다).
-    /// 목적지 보스 안내 임무는 받을 수 있거나 받았거나 다음 목적지인 것만 보인다. 순찰 보스 반복 임무는 해왕성을 넘어야 보인다.
+    /// 임무. 안내 임무(한 번씩, 뒤쪽은 달~마지막 목적지 보스 첫 격파)와 반복 임무 6종류(받으면 다음 단계로 목표가 커진다).
+    /// 목적지 보스 안내 임무는 받을 수 있거나 받았거나 다음 목적지인 것만 보인다. 순찰 보스 반복 임무는 순찰에 들어가야 보인다.
     /// 진행은 누적 기록과 기존 값(뽑기 수, 귀환 수, 최고 스테이지, 연구 레벨, 무기 레벨)으로 정한다.
     /// 기록은 규칙(<see cref="CleanupRun"/>)이 올려 오프라인 정산에서도 쌓이고, 보상은 임무 창에서 받을 때만 더한다.
     /// </summary>
@@ -58,7 +59,8 @@ namespace SpaceJunkCleaner
 
         private readonly int[] stats = new int[StatCount];
         private readonly int[] tiers = new int[RepeatCount];
-        private int claimedGuides;
+        // 임무마다 한 비트. 23챕터부터 32개를 넘어 long을 쓴다(12-29, 옛 저장의 int 값은 그대로 읽힌다).
+        private long claimedGuides;
 
         private readonly struct Guide
         {
@@ -101,7 +103,7 @@ namespace SpaceJunkCleaner
             new("화물선 잔해 격파", run => run.Missions.Stat(MissionStat.CargoKills), 1, MissionReward.Chips, 6),
         };
 
-        /// <summary>기본 안내 임무 뒤에 목적지(달~해왕성) 보스 첫 격파 임무를 붙인다. 보상은 칩, 챕터 번호 × 2.</summary>
+        /// <summary>기본 안내 임무 뒤에 목적지(달부터 마지막 여행 챕터까지) 보스 첫 격파 임무를 붙인다. 보상은 칩, 챕터 번호 × 2.</summary>
         private static Guide[] BuildGuides()
         {
             var list = new List<Guide>(BaseGuides);
@@ -110,7 +112,7 @@ namespace SpaceJunkCleaner
                 int bossStage = chapter * CleanupStage.StagesPerChapter;
                 var info = new StageInfo(bossStage);
                 string boss = info.Boss?.displayName ?? info.ChapterName;
-                list.Add(new Guide($"{boss} 격파 ({info.Name})", run => run.BestStage > bossStage ? 1 : 0, 1,
+                list.Add(new Guide($"{boss} 격파 ({info.Name})", run => run.JourneyBest > bossStage ? 1 : 0, 1,
                     MissionReward.Chips, chapter * 2));
             }
             return list.ToArray();
@@ -126,10 +128,10 @@ namespace SpaceJunkCleaner
             if (GuideClaimed(index) || GuideView(run, index).State == MissionState.Claimable)
                 return true;
             int chapter = CleanupJourney.FirstDestinationChapter + index - FirstDestinationGuide;
-            return CleanupStage.ChapterOf(run.BestStage) >= chapter;
+            return CleanupStage.ChapterOf(run.JourneyBest) >= chapter;
         }
 
-        /// <summary>순찰 보스 반복 임무는 해왕성을 넘은 뒤에만 보인다.</summary>
+        /// <summary>순찰 보스 반복 임무는 순찰에 들어간 뒤에만 보인다.</summary>
         private static bool RepeatVisible(CleanupRun run, int kind) =>
             kind != PatrolRepeat || CleanupJourney.IsPatrol(run.BestStage);
 
@@ -142,19 +144,19 @@ namespace SpaceJunkCleaner
 
         public int[] Stats => (int[])stats.Clone();
         public int[] Tiers => (int[])tiers.Clone();
-        public int ClaimedGuides => claimedGuides;
+        public long ClaimedGuides => claimedGuides;
 
         /// <summary>저장에서 되살린다. 배열이 짧거나 없으면 나머지는 0이다.</summary>
-        public void Restore(int[] savedStats, int savedClaimed, int[] savedTiers)
+        public void Restore(int[] savedStats, long savedClaimed, int[] savedTiers)
         {
             for (int i = 0; i < stats.Length; i++)
                 stats[i] = savedStats != null && i < savedStats.Length ? Math.Max(0, savedStats[i]) : 0;
             for (int i = 0; i < tiers.Length; i++)
                 tiers[i] = savedTiers != null && i < savedTiers.Length ? Math.Max(0, savedTiers[i]) : 0;
-            claimedGuides = savedClaimed & ((1 << Guides.Length) - 1);
+            claimedGuides = savedClaimed & ((1L << Guides.Length) - 1);
         }
 
-        private bool GuideClaimed(int index) => (claimedGuides & (1 << index)) != 0;
+        private bool GuideClaimed(int index) => (claimedGuides & (1L << index)) != 0;
 
         /// <summary>임무 창 목록. 받을 수 있는 임무 → 진행 중 → 받은 안내 임무 순서.</summary>
         public List<MissionView> Build(CleanupRun run)
@@ -205,7 +207,7 @@ namespace SpaceJunkCleaner
             if (repeat)
                 tiers[index]++;
             else
-                claimedGuides |= 1 << index;
+                claimedGuides |= 1L << index;
             run.GrantMissionReward(reward, amount);
             return true;
         }

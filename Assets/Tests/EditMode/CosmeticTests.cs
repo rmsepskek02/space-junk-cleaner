@@ -24,8 +24,8 @@ namespace SpaceJunkCleaner.Tests
         [Test]
         public void CatalogMatchesAgreedCounts()
         {
-            Assert.AreEqual(48, CleanupCosmetics.All.Count);
-            int[] totals = { 14, 12, 11, 11 };
+            Assert.AreEqual(54, CleanupCosmetics.All.Count);
+            int[] totals = { 14, 18, 11, 11 };
             int[] journey = { 4, 3, 2, 2 };
             int[] paid = { 7, 6, 6, 6 };
             for (int kind = 0; kind < CleanupCosmetics.KindCount; kind++)
@@ -36,9 +36,10 @@ namespace SpaceJunkCleaner.Tests
                 Assert.AreEqual(journey[kind], Count(k, CosmeticSource.Journey), k.ToString());
                 Assert.AreEqual(paid[kind], Count(k, CosmeticSource.Paid), k.ToString());
                 Assert.AreEqual(2, Count(k, CosmeticSource.Fragment), k.ToString());
+                Assert.AreEqual(k == CosmeticKind.Emblem ? 6 : 0, Count(k, CosmeticSource.Visitor), k.ToString());
                 Assert.AreEqual(CosmeticSource.Base, CleanupCosmetics.Default(k).Source);
             }
-            Assert.AreEqual(48, CleanupCosmetics.All.Select(item => item.Id).Distinct().Count(), "저장 이름은 겹치지 않는다.");
+            Assert.AreEqual(54, CleanupCosmetics.All.Select(item => item.Id).Distinct().Count(), "저장 이름은 겹치지 않는다.");
         }
 
         [Test]

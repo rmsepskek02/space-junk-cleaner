@@ -21,6 +21,7 @@ namespace SpaceJunkCleaner
         private Image bossFillImage;
         private TextMeshProUGUI bossName;
         private TextMeshProUGUI bossPercent;
+        private string bossTitle;
         private bool bossShield;
         private bool bossHealing;
         private float bossAge;
@@ -46,11 +47,16 @@ namespace SpaceJunkCleaner
         /// <summary>보스 스테이지에 들어설 때 이름과 함께 보스 체력 바를 켠다.</summary>
         public void ShowBossBar(string name)
         {
+            bossTitle = name;
             bossName.text = name;
             bossShield = bossHealing = false;
             bossBar.gameObject.SetActive(true);
             SetBossHealth(1d);
         }
+
+        /// <summary>보스 이름 옆에 지금 상태를 덧붙인다(공명 차례). null이면 이름만.</summary>
+        public void SetBossNote(string note, Color color) =>
+            bossName.text = note == null ? bossTitle : $"{bossTitle}  <size=15><color=#{ColorUtility.ToHtmlStringRGB(color)}>{note}</color></size>";
 
         /// <summary>보스가 사라지면(격파, 스테이지 전환) 끈다.</summary>
         public void HideBossBar() => bossBar.gameObject.SetActive(false);

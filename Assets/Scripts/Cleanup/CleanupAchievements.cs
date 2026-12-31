@@ -37,7 +37,7 @@ namespace SpaceJunkCleaner
     /// </summary>
     internal sealed class CleanupAchievements
     {
-        public static readonly string[] Groups = { "청소", "보스·여정", "성장", "특수 잔해", "생활", "무기 숙련" };
+        public static readonly string[] Groups = { "청소", "보스·여정", "성장", "특수 잔해", "생활", "잔해 도감", "무기 숙련" };
 
         private static List<Achievement> all;
         public static IReadOnlyList<Achievement> All => all ??= Build();
@@ -72,15 +72,31 @@ namespace SpaceJunkCleaner
             {
                 (10L, 0, 5, (string)null), (50L, 5, 10, "보스 사냥꾼"), (200L, 10, 20, null), (1_000L, 30, 40, "보스 천적"),
             });
-            Series(list, "chapter", "보스·여정", n => $"챕터 {n} 도달", run => Math.Min(CleanupJourney.FinalChapter, (run.BestStage - 1) / CleanupStage.StagesPerChapter + 1), new[]
+            Series(list, "chapter", "보스·여정", n => $"챕터 {n} 도달", run => Math.Min(CleanupJourney.FinalChapter, (run.JourneyBest - 1) / CleanupStage.StagesPerChapter + 1), new[]
             {
                 ((long)CleanupJourney.FirstDestinationChapter, 5, 10, "달 착륙"), (8L, 10, 10, (string)null),
-                ((long)CleanupJourney.FinalChapter, 20, 20, "해왕성 도달"),
+                ((long)CleanupJourney.LastPatrolChapter, 20, 20, "해왕성 도달"),
+                // 12-26 카이퍼대 업데이트(임시 보상).
+                ((long)CleanupJourney.KuiperChapter, 20, 20, "카이퍼대 개척자"),
+                // 12-27 카이퍼대 너머(임시 보상).
+                ((long)CleanupJourney.LastSolarChapter, 20, 20, "태양계 끝을 본 로봇"),
+                // 12-29 답장을 쓴 친구를 만나는 곳(임시 보상).
+                ((long)CleanupJourney.FriendChapter, 20, 20, "답장을 받은 로봇"),
+                // 12-29 여정의 끝(임시 보상).
+                ((long)CleanupJourney.NewHomeChapter, 20, 20, "새 주소를 찾은 로봇"),
             });
             Series(list, "patrol", "보스·여정", n => $"순찰 {n}바퀴 완주", PatrolLaps, new[]
             {
                 (1L, 10, 10, "태양계 순찰자"), (3L, 20, 20, (string)null), (10L, 40, 40, "은하 순찰대장"),
             });
+            // 12-26 잔해 도감. 묶음 하나를 모두 등록하면 칭호만 준다(조각은 도감 창에서 단계마다 받는다).
+            string[] collectors = { "고물 감정사", "잔해 탐험가", "보스 기록가" };
+            for (int g = 0; g < collectors.Length; g++)
+            {
+                var kind = (CollectionGroup)g;
+                Series(list, $"collection.{kind.ToString().ToLowerInvariant()}", "잔해 도감", n => $"{CleanupCollection.GroupNames[(int)kind]} {n}종 등록",
+                    run => run.Collection.RegisteredCount(kind), new[] { ((long)CleanupCollection.GroupSize(kind), 0, 0, collectors[g]) });
+            }
             Series(list, "returns", "성장", n => $"귀환 {CleanupNumber.Format(n)}회", run => run.Returns, new[]
             {
                 (5L, 5, 5, (string)null), (20L, 10, 10, "귀환 베테랑"), (100L, 30, 30, null),

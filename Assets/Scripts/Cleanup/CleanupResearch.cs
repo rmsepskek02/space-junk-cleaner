@@ -18,7 +18,14 @@ namespace SpaceJunkCleaner
         Warp = 33, WarpRecord = 34,
         // 12-15 목적지 보스 전용 패턴 약점(패턴 순서). 그 패턴 보스를 처음 만난 뒤 열린다.
         BarrierBreak = 35, ReflectAbsorb = 36, Coolant = 37, FuseDelay = 38, GravityAnchor = 39,
-        TrackingAim = 40, SplitSuppress = 41, CoreJam = 42
+        TrackingAim = 40, SplitSuppress = 41, CoreJam = 42,
+        // 12-26 카이퍼대 보스 약점.
+        Deicer = 43, TwinCut = 44,
+        // 12-26 보조 무기 3종의 특화(무기 번호 + 35)와 특성(무기 번호 + 38).
+        CryoMastery = 45, BoomerangMastery = 46, StormMastery = 47,
+        CryoTrait = 48, BoomerangTrait = 49, StormTrait = 50,
+        // 12-27 카이퍼대 너머 보스 약점.
+        Tuner = 51, IceBreaker = 52, NightScope = 53, HeatSink = 54, DawnCompass = 55, Teamwork = 56, MasterKey = 57, Pinwheel = 58, Sunglasses = 59, Duster = 60
     }
 
     /// <summary>
@@ -28,15 +35,18 @@ namespace SpaceJunkCleaner
     /// </summary>
     internal sealed class CleanupResearch
     {
-        public const int Count = 43;
-        /// <summary>무기 특화 연구가 시작하는 번호(보조 무기 번호를 더한다).</summary>
+        public const int Count = 61;
+        /// <summary>무기 특화 연구가 시작하는 번호(보조 무기 번호를 더한다). 10번 무기부터는 저장 순서를 지키려고 뒤에 붙인 번호를 쓴다.</summary>
         public const int MasteryOffset = 9;
         /// <summary>무기 고유 특성 연구가 시작하는 번호(보조 무기 번호를 더한다).</summary>
         public const int TraitOffset = 23;
+        private const int LateMasteryOffset = 35;
+        private const int LateTraitOffset = 38;
+        private const CleanupWeapon LateWeapons = CleanupWeapon.Cryo;
         /// <summary>특성 연구 단계별 가격(12-15 임시 값, 밸런싱에서 정한다). 단계 수 = 레벨 상한(4·5단계).</summary>
         private static readonly int[] TraitCosts = { 40, 120 };
-        /// <summary>워프 좌표 단계별 가격(12-15 임시 값). 단계 수 = 레벨 상한(12, 13챕터 출발).</summary>
-        private static readonly int[] WarpCosts = { 20, 40, 70, 110, 160, 230, 320, 440, 600, 800, 1050, 1350 };
+        /// <summary>워프 좌표 단계별 가격(12-15 임시 값, 14챕터부터는 카이퍼대 임시 값). 단계 수 = 레벨 상한(마지막 여행 챕터 출발).</summary>
+        private static readonly int[] WarpCosts = { 20, 40, 70, 110, 160, 230, 320, 440, 600, 800, 1050, 1350, 1700, 2100, 2600, 3200, 3900, 4700, 5700, 6900, 8300, 10000, 12000, 14400 };
         /// <summary>좌표 기록 장치 단계별 가격(12-15 임시 값). 뒤 단계일수록 비싸다.</summary>
         private static readonly int[] WarpRecordCosts = { 30, 60, 100, 150, 220, 300, 400, 550, 750, 1000 };
         /// <summary>좌표 기록 장치 한 단계마다 돌려받는 비율.</summary>
@@ -77,27 +87,39 @@ namespace SpaceJunkCleaner
             ResearchKind.CutterMastery, ResearchKind.CutterTrait, ResearchKind.MissileMastery, ResearchKind.MissileTrait,
             ResearchKind.RailgunMastery, ResearchKind.RailgunTrait, ResearchKind.DroneMastery, ResearchKind.DroneTrait,
             ResearchKind.PlasmaMastery, ResearchKind.PlasmaTrait,
+            ResearchKind.CryoMastery, ResearchKind.CryoTrait, ResearchKind.BoomerangMastery, ResearchKind.BoomerangTrait,
+            ResearchKind.StormMastery, ResearchKind.StormTrait,
             ResearchKind.Analysis, ResearchKind.Launch, ResearchKind.Warp, ResearchKind.WarpRecord, ResearchKind.PartsWorkshop, ResearchKind.ChipAmplifier,
             ResearchKind.SpecialDebris,
             ResearchKind.BossTime, ResearchKind.ShieldBreak, ResearchKind.DroneJam, ResearchKind.FragmentGuard,
             ResearchKind.BarrierBreak, ResearchKind.ReflectAbsorb, ResearchKind.Coolant, ResearchKind.FuseDelay,
             ResearchKind.GravityAnchor, ResearchKind.TrackingAim, ResearchKind.SplitSuppress, ResearchKind.CoreJam,
+            ResearchKind.Deicer, ResearchKind.TwinCut, ResearchKind.Tuner, ResearchKind.IceBreaker, ResearchKind.NightScope, ResearchKind.HeatSink, ResearchKind.DawnCompass, ResearchKind.Teamwork, ResearchKind.MasterKey, ResearchKind.Pinwheel, ResearchKind.Sunglasses, ResearchKind.Duster,
             ResearchKind.AutoUpgrade, ResearchKind.LongSettle, ResearchKind.Thruster
         };
 
         /// <summary>연구 탭 묶음 순서(접기 단위).</summary>
         public static readonly string[] Groups = { "공격", "무기 특화", "자원", "보스 대응", "편의" };
 
-        public static bool IsMastery(ResearchKind kind) => kind >= ResearchKind.PulseMastery && kind <= ResearchKind.PlasmaMastery;
-        public static CleanupWeapon MasteryWeapon(ResearchKind kind) => (CleanupWeapon)((int)kind - MasteryOffset);
-        public static ResearchKind MasteryOf(CleanupWeapon weapon) => (ResearchKind)((int)weapon + MasteryOffset);
-        public static bool IsTrait(ResearchKind kind) => kind >= ResearchKind.PulseTrait && kind <= ResearchKind.PlasmaTrait;
-        public static CleanupWeapon TraitWeapon(ResearchKind kind) => (CleanupWeapon)((int)kind - TraitOffset);
-        public static ResearchKind TraitOf(CleanupWeapon weapon) => (ResearchKind)((int)weapon + TraitOffset);
+        public static bool IsMastery(ResearchKind kind) => kind is >= ResearchKind.PulseMastery and <= ResearchKind.PlasmaMastery
+            or >= ResearchKind.CryoMastery and <= ResearchKind.StormMastery;
+        public static CleanupWeapon MasteryWeapon(ResearchKind kind) => (CleanupWeapon)((int)kind -
+            (kind >= ResearchKind.CryoMastery ? LateMasteryOffset : MasteryOffset));
+        public static ResearchKind MasteryOf(CleanupWeapon weapon) => (ResearchKind)((int)weapon +
+            (weapon >= LateWeapons ? LateMasteryOffset : MasteryOffset));
+        public static bool IsTrait(ResearchKind kind) => kind is >= ResearchKind.PulseTrait and <= ResearchKind.PlasmaTrait
+            or >= ResearchKind.CryoTrait and <= ResearchKind.StormTrait;
+        public static CleanupWeapon TraitWeapon(ResearchKind kind) => (CleanupWeapon)((int)kind -
+            (kind >= ResearchKind.CryoTrait ? LateTraitOffset : TraitOffset));
+        public static ResearchKind TraitOf(CleanupWeapon weapon) => (ResearchKind)((int)weapon +
+            (weapon >= LateWeapons ? LateTraitOffset : TraitOffset));
         /// <summary>목적지 보스 전용 패턴의 약점 연구인가(12-15).</summary>
-        public static bool IsPatternWeakness(ResearchKind kind) => kind >= ResearchKind.BarrierBreak && kind <= ResearchKind.CoreJam;
+        public static bool IsPatternWeakness(ResearchKind kind) => kind is >= ResearchKind.BarrierBreak and <= ResearchKind.TwinCut
+            or ResearchKind.Tuner or ResearchKind.IceBreaker or ResearchKind.NightScope or ResearchKind.HeatSink or ResearchKind.DawnCompass or ResearchKind.Teamwork or ResearchKind.MasterKey or ResearchKind.Pinwheel or ResearchKind.Sunglasses or ResearchKind.Duster;
         /// <summary>약점 연구가 대응하는 패턴(새 패턴 순서와 같다).</summary>
-        public static BossKind WeaknessPattern(ResearchKind kind) => (BossKind)((int)kind - (int)ResearchKind.BarrierBreak + (int)BossKind.Barrier);
+        public static BossKind WeaknessPattern(ResearchKind kind) => kind >= ResearchKind.Tuner
+            ? (BossKind)((int)kind - (int)ResearchKind.Tuner + (int)BossKind.Resonance)
+            : (BossKind)((int)kind - (int)ResearchKind.BarrierBreak + (int)BossKind.Barrier);
         /// <summary>목적지 약점 연구 단계 수(Lv.2까지).</summary>
         public const int PatternWeaknessLevels = 2;
 
@@ -132,6 +154,18 @@ namespace SpaceJunkCleaner
             ResearchKind.TrackingAim => "추적 조준",
             ResearchKind.SplitSuppress => "분열 억제",
             ResearchKind.CoreJam => "핵 교란",
+            ResearchKind.Deicer => "해빙 장치",
+            ResearchKind.TwinCut => "재생 차단",
+            ResearchKind.Tuner => "공명 조율기",
+            ResearchKind.IceBreaker => "쇄빙 탄두",
+            ResearchKind.NightScope => "야간 투시경",
+            ResearchKind.HeatSink => "방열판",
+            ResearchKind.DawnCompass => "여명 나침반",
+            ResearchKind.Teamwork => "손발 맞추기",
+            ResearchKind.MasterKey => "만능 열쇠",
+            ResearchKind.Pinwheel => "바람개비",
+            ResearchKind.Sunglasses => "색안경",
+            ResearchKind.Duster => "먼지떨이",
             _ => "자동 강화 장치"
         };
 
@@ -164,7 +198,7 @@ namespace SpaceJunkCleaner
         };
 
         /// <summary>스테이지를 처음 깰 때 적립하는 칩. 일반 = 챕터 번호, 5번째(보스) = 챕터 번호 × 3.</summary>
-        public static int ChipsFor(StageInfo stage) => stage.IsBossStage ? stage.Chapter * 3 : stage.Chapter;
+        public static int ChipsFor(StageInfo stage) => stage.IsBossStage ? stage.RewardChapter * 3 : stage.RewardChapter;
 
         public int Level(ResearchKind kind) => levels[(int)kind];
         public int[] Levels => (int[])levels.Clone();
@@ -239,6 +273,38 @@ namespace SpaceJunkCleaner
         public double SplitHealthScale => 1d - 0.15d * levels[(int)ResearchKind.SplitSuppress];
         /// <summary>충전을 끊는 데 필요한 피해 배율. 핵 교란 한 레벨마다 −25%.</summary>
         public double CoreBreakScale => 1d - 0.25d * levels[(int)ResearchKind.CoreJam];
+        /// <summary>보조 무기가 어는 시간 배율. 해빙 장치 한 레벨마다 −25%.</summary>
+        public double FreezeScale => 1d - 0.25d * levels[(int)ResearchKind.Deicer];
+        /// <summary>되살아난 쌍둥이 덩어리 체력 배율. 재생 차단 한 레벨마다 −25%.</summary>
+        public double TwinReviveScale => 1d - 0.25d * levels[(int)ResearchKind.TwinCut];
+        /// <summary>공명 보스전에서 차례가 아닌 무기의 피해 배율. 공명 조율기 한 레벨마다 +15%p.</summary>
+        public double DetunedScale => CleanupBoss.DetunedDamage + 0.15d * levels[(int)ResearchKind.Tuner];
+        /// <summary>얼음 껍질 감소 겹 수. 쇄빙 탄두 한 레벨마다 4겹.</summary>
+        public int ShellReduction => 4 * levels[(int)ResearchKind.IceBreaker];
+        /// <summary>어두운 동안 보스가 받는 피해 배율. 야간 투시경 한 레벨마다 +15%p.</summary>
+        public double DarkDamageScale => CleanupBoss.DarkDamage + 0.15d * levels[(int)ResearchKind.NightScope];
+        /// <summary>새벽이 이어지는 시간. 여명 나침반 한 레벨마다 +0.25초(12-29).</summary>
+        public double DawnSeconds => CleanupBoss.DawnSeconds + 0.25d * levels[(int)ResearchKind.DawnCompass];
+        /// <summary>점이 꺼졌을 때 친구가 돕는 시간. 손발 맞추기 한 레벨마다 +1초(12-29).</summary>
+        public double HelpSeconds => CleanupBoss.HelpSeconds + levels[(int)ResearchKind.Teamwork];
+        /// <summary>친구가 돕는 동안의 피해 배율. 시간만 늘리면 효과가 0~5%라 함께 올린다(12-29 측정).</summary>
+        public double HelpDamage => CleanupBoss.HelpDamage + 0.5d * levels[(int)ResearchKind.Teamwork];
+        /// <summary>문이 공격마다 덜어 내는 피해(보스 최대 체력의 비율). 만능 열쇠 한 레벨마다 처음 값의 30%씩 준다(12-29).</summary>
+        public double DoorCut => CleanupBoss.DoorCut * (1d - 0.3d * levels[(int)ResearchKind.MasterKey]);
+        /// <summary>구름에 막힌 무기가 보스에게 주는 피해. 바람개비 한 레벨마다 +15%포인트(12-29).</summary>
+        public double CloudedScale => CleanupBoss.CloudDamage + 0.15d * levels[(int)ResearchKind.Pinwheel];
+        /// <summary>눈부심에서 물러나는 거리(칸). 색안경 한 레벨마다 한 칸 덜 물러난다(12-29).</summary>
+        public int GlareRetreat => CleanupBoss.GlareRetreat - levels[(int)ResearchKind.Sunglasses];
+        /// <summary>먼지 덩이 하나를 치울 때 느는 시간(초). 먼지떨이 한 레벨마다 +0.3초(12-29).</summary>
+        public double DustTime => CleanupBoss.DustTime + 0.3d * levels[(int)ResearchKind.Duster];
+        /// <summary>먼지를 치워 늘릴 수 있는 가장 긴 제한시간(초). 한 레벨마다 +8초(12-29 임시 값).</summary>
+        public double DustLongest => CleanupBoss.DustLongest + 8d * levels[(int)ResearchKind.Duster];
+        /// <summary>열 한 단계마다 줄어드는 보스 피해. 방열판 한 레벨마다 -3%p.</summary>
+        public double HeatDamageCut => CleanupBoss.HeatDamageCut - 0.03d * levels[(int)ResearchKind.HeatSink];
+        /// <summary>폭발 직후 힘이 빠지는 시간에 더하는 초. 방열판 한 레벨마다 +0.5초(12-28).</summary>
+        public double FlareRestBonus => 0.5d * levels[(int)ResearchKind.HeatSink];
+        /// <summary>어둠 보스의 등불 체력 배율. 야간 투시경 한 레벨마다 -25%p.</summary>
+        public double LampHealthScale => 1d - 0.25d * levels[(int)ResearchKind.NightScope];
 
         /// <summary>보조 무기 특화 피해 배율(기본 레이저는 1).</summary>
         public double WeaponMultiplier(CleanupWeapon weapon) =>
@@ -314,6 +380,27 @@ namespace SpaceJunkCleaner
                 ResearchKind.TrackingAim => Step("목성 보스 이동 속도", SwaySpeedScale, -0.25d, maxed),
                 ResearchKind.SplitSuppress => Step("작은 보스 체력", SplitHealthScale, -0.15d, maxed),
                 ResearchKind.CoreJam => Step("충전 끊기 필요 피해", CoreBreakScale, -0.25d, maxed),
+                ResearchKind.Deicer => Step("명왕성 무기 어는 시간", FreezeScale, -0.25d, maxed),
+                ResearchKind.TwinCut => Step("아로코트 되살아난 체력", TwinReviveScale, -0.25d, maxed),
+                ResearchKind.Tuner => Step("신호탑 차례 아닌 무기 피해", DetunedScale, 0.15d, maxed),
+                ResearchKind.IceBreaker => maxed ? $"혜성 핵 껍질 {CleanupBoss.ShellLayers - ShellReduction}겹(최대)" :
+                    $"혜성 핵 껍질 {CleanupBoss.ShellLayers - ShellReduction} → {CleanupBoss.ShellLayers - ShellReduction - 4}겹",
+                ResearchKind.NightScope => maxed
+                    ? $"어두울 때 피해 {DarkDamageScale * 100d:0}%, 등불 체력 {LampHealthScale * 100d:0}%(최대)"
+                    : $"어두울 때 피해 {DarkDamageScale * 100d:0} → {DarkDamageScale * 100d + 15d:0}%, 등불 체력 {LampHealthScale * 100d:0} → {LampHealthScale * 100d - 25d:0}%",
+                ResearchKind.HeatSink => maxed ? $"열마다 피해 감소 {HeatDamageCut * 100d:0}%, 폭발 뒤 기회 {CleanupBoss.FlareRest + FlareRestBonus:0.#}초(최대)"
+                    : $"열마다 피해 감소 {HeatDamageCut * 100d:0} → {HeatDamageCut * 100d - 3d:0}%, 폭발 뒤 기회 {CleanupBoss.FlareRest + FlareRestBonus:0.#} → {CleanupBoss.FlareRest + FlareRestBonus + 0.5d:0.#}초",
+                ResearchKind.DawnCompass => maxed ? $"새벽(피해 2배) {DawnSeconds:0.##}초(최대)"
+                    : $"새벽(피해 2배) {DawnSeconds:0.##} → {DawnSeconds + 0.25d:0.##}초",
+                ResearchKind.Teamwork => maxed ? $"친구 도움 {HelpSeconds:0}초, 피해 {HelpDamage:0.##}배(최대)"
+                    : $"친구 도움 {HelpSeconds:0} → {HelpSeconds + 1d:0}초, 피해 {HelpDamage:0.##} → {HelpDamage + 0.5d:0.##}배",
+                ResearchKind.MasterKey => maxed ? $"문이 막는 피해 {DoorCut * 100d:0.##}%(최대)"
+                    : $"문이 막는 피해 {DoorCut * 100d:0.##} → {(DoorCut - CleanupBoss.DoorCut * 0.3d) * 100d:0.##}%",
+                ResearchKind.Pinwheel => Step("구름에 막힌 무기 피해", CloudedScale, 0.15d, maxed),
+                ResearchKind.Sunglasses => maxed ? $"눈부실 때 물러나는 거리 {GlareRetreat}칸(최대)"
+                    : $"눈부실 때 물러나는 거리 {GlareRetreat} → {GlareRetreat - 1}칸",
+                ResearchKind.Duster => maxed ? $"먼지마다 +{DustTime:0.0}초, 최대 {DustLongest:0}초(최대)"
+                    : $"먼지마다 +{DustTime:0.0} → {DustTime + 0.3d:0.0}초, 최대 {DustLongest:0} → {DustLongest + 8d:0}초",
                 ResearchKind.LongSettle => maxed ? $"오프라인 정산 최대 {Duration(OfflineCapSeconds)}(최대)" :
                     $"오프라인 정산 최대 {Duration(OfflineCapSeconds)} → {Duration(OfflineCapSeconds + SettlePerLevel)}",
                 _ => maxed ? "가장 싼 강화부터 자동 구매" : "가장 싼 강화부터 자동 구매(켜기/끄기)"

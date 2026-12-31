@@ -30,8 +30,14 @@ namespace SpaceJunkCleaner
             float aspect = worldCamera.aspect;
             if (aspect <= 0f)
                 return;
-            worldCamera.orthographicSize = Mathf.Max(BaseOrthographicSize, MinHalfWidth / aspect);
+            // 눈부심(시리우스)은 로봇이 4칸 물러나므로 그 보스전 동안만 조금 멀리서 본다. 켜질 때마다 당겼다 놓으면 어지러워 보스전 내내 둔다.
+            bool wide = bossView && bossFight != null && bossFight.Has(BossKind.Glare) && grid.HasBoss;
+            farView = Mathf.MoveTowards(farView, wide ? 1f : 0f, Time.deltaTime / 0.8f);
+            worldCamera.orthographicSize = Mathf.Max(BaseOrthographicSize, MinHalfWidth / aspect) * Mathf.Lerp(1f, GlareZoom, Mathf.SmoothStep(0f, 1f, farView));
         }
+
+        private const float GlareZoom = 1.22f;
+        private float farView;
 
         // 카메라가 로봇을 따라가는 지연(초). 로봇이 움직이면 이만큼 늦게 부드럽게 따라간다.
         private const float CameraSmoothTime = 0.25f;
@@ -50,20 +56,40 @@ namespace SpaceJunkCleaner
             FitCamera();
             float halfHeight = worldCamera.orthographicSize;
             (float bottom, float top) = hud != null ? hud.ObscuredFractions() : (0f, 0f);
+            bool frameGlareBoss = bossView && bossFight != null && bossFight.Has(BossKind.Glare) && grid.HasBoss;
+            Bounds subjects = default;
+            float aspect = worldCamera.aspect;
+            float visibleHeight = Mathf.Max(0.1f, 1f - bottom - top);
+            if (frameGlareBoss && aspect > 0f)
+            {
+                subjects = bossView.GlareBodyBounds;
+                subjects.Encapsulate(new Bounds(robot.position, new Vector3(2f, 2f, 0f)));
+                subjects.Expand(new Vector3(0.4f, 0.4f, 0f));
+                halfHeight = Mathf.Max(halfHeight,
+                    Mathf.Max(subjects.extents.x / aspect, subjects.extents.y / visibleHeight));
+                worldCamera.orthographicSize = halfHeight;
+            }
+
             float view = halfHeight * 2f;
             float visibleCenter = (bottom + (1f - top)) * 0.5f;
             float offset = (visibleCenter - 0.5f) * view;
             var target = new Vector2(robot.position.x, robot.position.y - offset);
+            // 보스 몸을 봐야 하는 보스전은 보스와 로봇 사이를 비춘다. 로봇만 따라가면 자리를 옮길 때마다 화면이 흔들린다.
+            Vector2 focus = target;
+            if (frameGlareBoss && aspect > 0f)
+                focus = new Vector2(subjects.center.x, subjects.center.y - offset);
+            else if (bossEngaged && bossFight != null && bossFight.SharedView && grid.HasBoss)
+                focus = Vector2.Lerp(new Vector2(grid.BossCenter.x, grid.BossCenter.y - offset), target, bossFight.Has(BossKind.Glare) ? 0.4f : 0.5f);
             // 너무 멀리 떨어졌으면(순간 이동 등) 따라가지 않고 바로 맞춘다.
-            if (snap || !cameraReady || (target - cameraFocus).sqrMagnitude > view * view)
+            if (snap || !cameraReady || (focus - cameraFocus).sqrMagnitude > view * view)
             {
-                cameraFocus = target;
+                cameraFocus = focus;
                 cameraVelocity = Vector2.zero;
                 cameraReady = true;
             }
             else
             {
-                cameraFocus = Vector2.SmoothDamp(cameraFocus, target, ref cameraVelocity, CameraSmoothTime,
+                cameraFocus = Vector2.SmoothDamp(cameraFocus, focus, ref cameraVelocity, CameraSmoothTime,
                     Mathf.Infinity, Time.deltaTime);
             }
             // Keep one world unit around the robot inside the visible playfield.
@@ -73,6 +99,13 @@ namespace SpaceJunkCleaner
             var boundedFocus = new Vector2(
                 Mathf.Clamp(cameraFocus.x, target.x - limitX, target.x + limitX),
                 Mathf.Clamp(cameraFocus.y, target.y - limitY, target.y + limitY));
+            if (frameGlareBoss && aspect > 0f)
+            {
+                float slackX = Mathf.Max(0f, halfHeight * aspect - subjects.extents.x);
+                float slackY = Mathf.Max(0f, halfHeight * visibleHeight - subjects.extents.y);
+                boundedFocus = new Vector2(Mathf.Clamp(cameraFocus.x, focus.x - slackX, focus.x + slackX),
+                    Mathf.Clamp(cameraFocus.y, focus.y - slackY, focus.y + slackY));
+            }
             if (boundedFocus.x != cameraFocus.x)
                 cameraVelocity.x = 0f;
             if (boundedFocus.y != cameraFocus.y)
@@ -112,8 +145,9 @@ namespace SpaceJunkCleaner
                 DebrisSpecial.Crate when CleanupArt.DebrisCrate => CleanupArt.DebrisCrate,
                 DebrisSpecial.DataChip when CleanupArt.DebrisDataChip => CleanupArt.DebrisDataChip,
                 _ when debris.IsDrone => CleanupArt.BossDrone,
-                _ when debris.IsFragment => run.Info.Boss?.fragment,
-                _ when debris.Kind == CleanupBalance.DebrisKind.Heavy => run.Info.Definition?.heavyDebris,
+                DebrisSpecial.Ice or DebrisSpecial.Lamp or DebrisSpecial.Dust => Battle.Info.Boss?.fragment,
+                _ when debris.IsFragment => Battle.Info.Boss?.fragment,
+                _ when Battle.Info.Definition?.OwnDebris(debris.Kind) is { } own => own[CleanupArt.VariantOf(coordinate, own.Length)],
                 _ => null
             };
             if (!art)

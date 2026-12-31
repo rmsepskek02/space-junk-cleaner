@@ -21,8 +21,10 @@ namespace SpaceJunkCleaner
 
         private void ApplyWeaponPreset(int slot)
         {
-            if (run.ApplyWeaponPreset(slot))
-                RefreshWeaponProgress();
+            if (!run.ApplyWeaponPreset(slot))
+                return;
+            challenge?.CopyLoadout(run);
+            RefreshWeaponProgress();
         }
 
         private void SaveWeaponPreset(int slot)

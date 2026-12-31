@@ -211,8 +211,10 @@ namespace SpaceJunkCleaner
                 {
                     bossStart = Elapsed;
                     healClock = Elapsed;
-                    fight = new CleanupBossFight(run.Info, run.Research, grid);
+                    fight = new CleanupBossFight(run.Info, run.Research, grid, run.Challenge);
                 }
+                if (!resuming && bossStart >= 0d && grid.IsBoss(target))
+                    fight.Guide(grid, cell, path, Elapsed - bossStart);
                 BossKind bossKind = CleanupBoss.Kind(run.Info);
 
                 if (!resuming)
@@ -246,19 +248,30 @@ namespace SpaceJunkCleaner
                             break;
                         }
                     }
+                    // 낮인 쪽이 넘어갔으면 쏘지 않고 자리를 옮긴다(온라인은 프레임마다 같은 함수).
+                    if (bossStart >= 0d && fight != null && grid.IsBoss(target) && fight.WantsMove(grid, cell, Elapsed - bossStart))
+                    {
+                        retarget = true;
+                        break;
+                    }
+                    shots.FrozenSlot = bossStart >= 0d && fight != null && grid.HasBoss ? fight.FrozenSlot : 0;
+                    shots.TunedSlot = shots.CloudedSlot = -1;
+                    shots.FarOnly = bossStart >= 0d && fight != null && grid.HasBoss && fight.Glaring(Elapsed - bossStart);
                     double next = shots.Next(run);
                     if (bossStart >= 0d && run.InBossFight && grid.HasBoss)
                     {
-                        double deadline = bossStart + run.Research.BossTimeLimit;
+                        double deadline = bossStart + fight.TimeLimit;
                         double landing = bossStart + CleanupBoss.LandingTime(bossKind, volley);
-                        if (next >= deadline)
+                        // 물러난 동안 쏠 무기가 하나도 없으면 다음 사격이 끝없이 뒤다. 빛이 꺼지는 사건을 먼저 처리한다.
+                        bool waiting = shots.FarOnly && fight.NextEvent < fight.TimeLimit;
+                        if (next >= deadline && !waiting)
                         {
                             outOfTime = deadline > seconds;
                             Elapsed = System.Math.Min(deadline, seconds);
                             failed = !outOfTime;
                             break;
                         }
-                        // 시간 사건(폭탄 시간 끝, 좌우 이동). 낙하보다 먼저 오면 먼저 처리한다(온라인은 프레임마다 같은 함수).
+                        // 시간 사건(폭탄 시간 끝, 좌우 이동, 충전, 빙결). 낙하보다 먼저 오면 먼저 처리한다(온라인은 프레임마다 같은 함수).
                         // 사건 시각은 상대 시각 그대로 넘긴다. bossStart를 더했다 빼면 부동소수 오차로 사건 시각보다 작아져
                         // Advance가 아무것도 처리하지 못하고 같은 사건을 끝없이 다시 만난다(해왕성 정산 멈춤, 12-15).
                         double eventTime = fight.NextEvent;
@@ -271,13 +284,14 @@ namespace SpaceJunkCleaner
                                 break;
                             }
                             Heal(grid, eventAt);
-                            Elapsed = eventAt;
+                            // 자리를 옮기는 동안 지나간 사건은 시간을 되돌리지 않는다.
+                            Elapsed = fight.KeepsClock ? System.Math.Max(Elapsed, eventAt) : eventAt;
                             forbidden.Clear();
                             forbidden.Add(cell);
                             bool aimingBoss = grid.IsBoss(target);
-                            CleanupBossFight.Changes changes = fight.Advance(grid, eventTime, forbidden, cell);
+                            CleanupBossFight.Changes changes = fight.Advance(grid, eventTime, forbidden, cell, run);
                             cell = changes.RobotMovedTo ?? cell;
-                            run.AddDebris(changes.Added.Count - changes.Removed.Count);
+                            run.AddDebris(changes.Added.Count - changes.Removed.Count + (changes.Revived.HasValue ? 1 : 0));
                             if (!grid.ContainsDebris(target) || changes.RobotMovedTo.HasValue || (changes.BossMoved && aimingBoss) || (changes.Added.Count > 0 && aimingBoss))
                             {
                                 retarget = true;
@@ -330,16 +344,33 @@ namespace SpaceJunkCleaner
                     {
                         // 보스전: 회복을 지금까지 반영하고, 이 사격 시각의 보호막 배율을 쓴다(온라인과 같다).
                         Heal(grid, next);
+                        fight.Prepare(grid, cell);
                         grid.BossDamageScale = fight.DamageScale(next - bossStart);
+                        fight.Tune(shots, next - bossStart);
                     }
                     Elapsed = next;
                     shots.FireDue(Elapsed, grid, run, removed, cell, target);
                     grid.BossDamageScale = 1d;
+                    if (bossStart >= 0d)
+                        fight.NoteShots(shots);
                     ApplyAutomaticSpending(run, ref result);
                     if (bossStart >= 0d && run.InBossFight && grid.HasBoss)
                     {
-                        // 충전 공격 끊기와 분열(온라인은 사격 뒤 같은 함수).
+                        // 충전 공격 끊기, 빙결 풀기, 쌍둥이 시간 재기, 껍질 벗기기, 등불 밝히기, 열 식히기, 분열(온라인은 사격 뒤 같은 함수).
                         fight.ChargeHit(grid, Elapsed - bossStart);
+                        fight.ThawHit(grid);
+                        fight.TwinHit(grid, Elapsed - bossStart);
+                        fight.ShellHit(grid, Elapsed - bossStart);
+                        fight.LightHit(grid, Elapsed - bossStart);
+                        fight.CoolHit(grid);
+                        fight.DustHit(grid);
+                        forbidden.Clear();
+                        if (fight.DotHit(grid, Elapsed - bossStart, forbidden))
+                        {
+                            run.AddDebris(-forbidden.Count);
+                            retarget = true;
+                            break;
+                        }
                         if (fight.TrySplit(grid))
                         {
                             run.AddDebris(1);

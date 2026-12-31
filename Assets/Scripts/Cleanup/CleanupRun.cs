@@ -27,8 +27,10 @@ namespace SpaceJunkCleaner
     internal sealed class CleanupRun
     {
         /// <summary>저장(saved)에서 복원한다. 없으면 새 진행이다. stageDebris는 현재 스테이지의 잔해 수.</summary>
-        public CleanupRun(CleanupSaveData saved, int stageDebris)
+        /// <param name="challenge">보스 도전용 복사본이면 그 도전. 저장하는 진행에는 넣지 않는다.</param>
+        public CleanupRun(CleanupSaveData saved, int stageDebris, ChallengeFight challenge = null)
         {
+            Challenge = challenge;
             Stage = Math.Max(1, saved?.StageIndex ?? 1);
             LayoutVersion = saved?.layoutVersion ?? CleanupChapter.LatestLayout(CleanupStage.ChapterOf(Stage));
             TotalDebris = stageDebris;
@@ -40,7 +42,7 @@ namespace SpaceJunkCleaner
                 Array.Copy(saved.auxiliary, auxiliary, auxiliary.Length);
             // 새 진행은 자동 뽑기·합성을 끈 채 시작해 직접 해 본 뒤 말풍선으로 자동 기능을 알린다(12-14 결정).
             AutoDraw = saved?.autoDraw ?? false;
-            // 무기 부품과 레벨 보유 수(F7, 형식 7, 형식 9부터 무기 수 × 30레벨, 12-14부터 9종).
+            // 무기 부품과 레벨 보유 수(F7, 형식 7, 형식 9부터 무기 수 × 30레벨, 12-14부터 9종, 12-26부터 12종).
             Parts = Math.Max(0, saved?.parts ?? 0);
             AutoMerge = saved?.autoMerge ?? false;
             DrawCount = Math.Max(0, saved?.drawCount ?? 0);
@@ -62,6 +64,7 @@ namespace SpaceJunkCleaner
             Daily.FullDayReached = () => Missions.Add(MissionStat.DailyFull);
             Achievements.Restore(saved);
             DebrisCounts.Restore(saved?.debrisCounts);
+            Visitors = new CleanupVisitors(DebrisCounts, Wardrobe, saved?.visitorSeconds ?? 0d);
             CrateCharge = Math.Clamp(saved?.crateCharge ?? 0, 0, RepeatChargeSteps - 1);
             ChipCharge = Math.Clamp(saved?.chipCharge ?? 0, 0, RepeatChargeSteps - 1);
             Wallet = new CleanupWallet(saved?.energyCells ?? 0, saved?.cosmeticFragments ?? 0);
@@ -70,6 +73,11 @@ namespace SpaceJunkCleaner
             RunChips = Math.Max(0, saved?.runChips ?? 0);
             AutoUpgradeOn = saved?.autoUpgradeOn ?? false;
             BestStage = Math.Max(Stage, saved?.BestIndex ?? 1);
+            JourneyBest = CleanupJourney.IsPatrol(BestStage)
+                ? CleanupJourney.JourneyBest(saved.bestStage, saved.bestPatrolStage) : BestStage;
+            Collection.Restore(saved?.collection, DebrisCounts, JourneyBest);
+            if (!CleanupJourney.IsPatrol(Stage))
+                JourneyBest = Math.Max(JourneyBest, Stage);
             Returns = Math.Max(0, saved?.returns ?? 0);
             Farming = saved?.farming ?? false;
             UpgradedSinceFail = saved?.upgradedSinceFail ?? false;
@@ -168,6 +176,9 @@ namespace SpaceJunkCleaner
             return true;
         }
 
+        /// <summary>다른 진행의 장착을 그대로 따른다(보스 도전 중에 무기를 바꿨을 때).</summary>
+        public void CopyLoadout(CleanupRun other) => SetLoadout(other.Loadout);
+
         /// <summary>지금 장착을 무기 프리셋 칸에 덮어쓴다.</summary>
         public bool SaveWeaponPreset(int slot) => Presets.SaveWeapons(slot, auxiliary);
 
@@ -238,7 +249,7 @@ namespace SpaceJunkCleaner
         public int WarpChapter { get; private set; }
 
         /// <summary>귀환 뒤 고를 수 있는 가장 먼 출발 챕터(워프 연구가 없으면 1).</summary>
-        public int MaxWarpChapter => CleanupWarp.MaxChapter(Research, BestStage);
+        public int MaxWarpChapter => CleanupWarp.MaxChapter(Research, JourneyBest);
 
         /// <summary>귀환 확인 창의 기본 출발 챕터. 마지막에 고른 값, 처음이거나 넘으면 가장 먼 곳.</summary>
         public int DefaultWarpChapter => WarpChapter <= 0 ? MaxWarpChapter : Math.Min(WarpChapter, MaxWarpChapter);
@@ -256,7 +267,11 @@ namespace SpaceJunkCleaner
 
         public int Stage { get; private set; }
         public int LayoutVersion { get; private set; }
-        public StageInfo Info => new(Stage, LayoutVersion);
+        public StageInfo Info => Challenge?.Stage ?? new StageInfo(Stage, LayoutVersion);
+        /// <summary>보스 도전(12-26). 원래 진행이면 null.</summary>
+        public ChallengeFight Challenge { get; }
+        /// <summary>기본 레이저를 쏘지 못하는가(보스 도전의 레이저 고장 조건).</summary>
+        public bool LaserOff => Challenge is { Rule: ChallengeRule.LaserOff };
         public int TotalDebris { get; private set; }
         public int ClearedDebris { get; private set; }
         public double Scrap { get; private set; }
@@ -268,8 +283,14 @@ namespace SpaceJunkCleaner
         /// <summary>업적·무기 숙련과 칭호(12-15).</summary>
         public CleanupAchievements Achievements { get; } = new();
 
+        /// <summary>잔해 도감(12-26).</summary>
+        public CleanupCollection Collection { get; } = new();
+
         /// <summary>치운 잔해의 종류별 개수(12-26, 화면에는 보이지 않음).</summary>
         public CleanupDebrisCounts DebrisCounts { get; } = new();
+
+        /// <summary>떠돌이 손님(12-26).</summary>
+        public CleanupVisitors Visitors { get; }
 
         /// <summary>보조 무기가 잔해를 치웠다(무기 숙련 기록, 오프라인도 센다).</summary>
         public void NoteWeaponClear(CleanupWeapon weapon)
@@ -474,6 +495,10 @@ namespace SpaceJunkCleaner
         public int RunChips { get; private set; }
         public bool AutoUpgradeOn { get; private set; }
         public int BestStage { get; private set; }
+        /// <summary>
+        /// 여행(순찰 제외) 최고 스테이지. 여정을 마치면 FinalStage + 1. 순찰 기록이 있어도 뒤에 늘어난 챕터는 직접 깨야 오른다.
+        /// </summary>
+        public int JourneyBest { get; private set; }
         public int Returns { get; private set; }
         public bool CanReturn => RunChips >= CleanupResearch.ReturnThreshold;
         /// <summary>보스에 실패해 그 챕터의 N-1~N-4를 반복 청소하는 중.</summary>
@@ -539,15 +564,30 @@ namespace SpaceJunkCleaner
             double chance = Research.CriticalChance;
             if (chance <= 0d)
                 return false;
+            return Roll(++shotCount) < chance;
+        }
+
+        /// <summary>
+        /// 낙뢰 폭풍이 고를 후보 번호(0부터 count 미만). 치명타와 같은 방식의 난수라 온라인·오프라인이 같은 규칙이다.
+        /// 치명타 순서를 바꾸지 않도록 번호를 따로 센다.
+        /// </summary>
+        public int RollStorm(int count) => Math.Min(count - 1, (int)(Roll(StormRollOffset + ++stormCount) * count));
+
+        private const long StormRollOffset = 1L << 28;
+        private long stormCount;
+
+        /// <summary>뽑기 시드·스테이지·번호로 정한 0 이상 1 미만의 난수.</summary>
+        private double Roll(long number)
+        {
             unchecked
             {
-                uint x = (uint)(DrawSeed * 2654435761u) ^ (uint)(++shotCount * 40503u + Stage * 2246822519u);
+                uint x = (uint)(DrawSeed * 2654435761u) ^ (uint)(number * 40503u + Stage * 2246822519u);
                 x ^= x >> 15;
                 x *= 2246822519u;
                 x ^= x >> 13;
                 x *= 3266489917u;
                 x ^= x >> 16;
-                return x / 4294967296d < chance;
+                return x / 4294967296d;
             }
         }
 
@@ -566,7 +606,7 @@ namespace SpaceJunkCleaner
             ResearchKind.WarpRecord => Research.Level(ResearchKind.Warp) > 0,
             // 목적지 약점(12-15): 그 패턴 보스를 처음 만난 뒤(보스 스테이지에 이른 뒤).
             _ when CleanupResearch.IsPatternWeakness(kind) => CleanupBoss.FirstChapter(CleanupResearch.WeaknessPattern(kind)) is int chapter
-                && chapter > 0 && BestStage >= chapter * CleanupStage.StagesPerChapter,
+                && chapter > 0 && JourneyBest >= chapter * CleanupStage.StagesPerChapter,
             _ => true
         };
 
@@ -708,7 +748,7 @@ namespace SpaceJunkCleaner
             }
             if (chip)
             {
-                int chips = Math.Max(1, Info.Chapter);
+                int chips = Math.Max(1, Info.RewardChapter);
                 GrantRunChips(chips);
                 CrateChips += chips;
                 return new SpecialPayout(first, 0, chips, 0);
@@ -778,6 +818,9 @@ namespace SpaceJunkCleaner
             EnterStage(Stage + 1);
             int bestBefore = BestStage;
             BestStage = Math.Max(BestStage, Stage);
+            // 순찰을 이어 가는 동안에는 여행 기록이 오르지 않는다(늘어난 챕터는 다음 귀환 뒤에 지난다).
+            if (Stage <= CleanupJourney.FinalStage + 1)
+                JourneyBest = Math.Max(JourneyBest, Stage);
             // 순찰 바퀴를 처음 완주하면 2바퀴 완주부터 칩(이번 회차)·부품을 더 준다. 1바퀴 완주 보상은 오라 외형이다.
             foreach (int lap in CleanupJourney.LapsCompleted(bestBefore, BestStage))
                 if (lap >= 2)

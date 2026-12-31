@@ -77,6 +77,34 @@ namespace SpaceJunkCleaner.Tests
         }
 
         [UnityTest]
+        public IEnumerator PlutoDrillerFreezesAWeaponUntilIceBreaks()
+        {
+            yield return Start(70, 10);
+            var prototype = Object.FindFirstObjectByType<CleanupPrototype>();
+            var hud = Field<CleanupHud>(prototype, "hud");
+            // 보조 무기가 있어야 언다. 피해가 약해 싸움 길이를 바꾸지 않는 1레벨 하나를 끼운다.
+            var auxiliary = Field<CleanupWeapon[]>(prototype.QaRun, "auxiliary");
+            auxiliary[0] = CleanupWeapon.Focused;
+            yield return WaitBossTime(prototype, 0.01f);
+            StringAssert.StartsWith("빙결:", hud.ExplainText);
+            auxiliary[0] = CleanupWeapon.Focused;
+            yield return WaitBossTime(prototype, CleanupBoss.FreezeFirst + 0.05f);
+            var fight = Field<CleanupBossFight>(prototype, "bossFight");
+            Assert.AreEqual(1, fight.FrozenSlot, "보조 무기 칸이 얼지 않았다.");
+            yield return null;
+            yield return null;
+            Assert.IsTrue(Field<SpriteRenderer>(prototype, "frost").enabled, "언 표시가 보이지 않는다.");
+            AssertViewsMatch(prototype, "얼음 조각이 떨어진 뒤");
+            float until = Time.realtimeSinceStartup + 20f;
+            while (fight.FrozenSlot != 0 && Time.realtimeSinceStartup < until)
+                yield return null;
+            Assert.AreEqual(0, fight.FrozenSlot, "풀리지 않았다.");
+            yield return null;
+            yield return null;
+            Assert.IsFalse(Field<SpriteRenderer>(prototype, "frost").enabled, "풀렸는데 언 표시가 남았다.");
+        }
+
+        [UnityTest]
         public IEnumerator VenusModuleReflectsFragments()
         {
             yield return Start(25, 8);
@@ -285,6 +313,322 @@ namespace SpaceJunkCleaner.Tests
             while (Time.realtimeSinceStartup < until && Field<bool>(prototype, "bossEngaged"))
                 yield return null;
             Assert.IsFalse(Field<CleanupBossView>(prototype, "twinView"), "끝난 뒤 작은 보스 화면이 남았다.");
+        }
+
+        [UnityTest]
+        public IEnumerator HeliopauseBeaconShowsWhoseTurnItIs()
+        {
+            yield return Start(80, 6);
+            var prototype = Object.FindFirstObjectByType<CleanupPrototype>();
+            var hud = Field<CleanupHud>(prototype, "hud");
+            var shots = Field<CleanupShots>(prototype, "shots");
+            Assert.AreEqual(-1, shots.TunedSlot, "보스를 조준하기 전이다.");
+            yield return WaitBossTime(prototype, 0.5f);
+            StringAssert.StartsWith("공명:", hud.ExplainText);
+            Assert.AreEqual(0, shots.TunedSlot);
+            var ring = GameObject.Find("Boss tune ring").GetComponent<SpriteRenderer>();
+            var icon = GameObject.Find("Boss tune icon").GetComponent<SpriteRenderer>();
+            Assert.IsTrue(ring.enabled);
+            Assert.AreEqual(UiArt.WeaponIcon(CleanupWeapon.Laser), icon.sprite);
+            Color laser = ring.color;
+            yield return WaitBossTime(prototype, CleanupBoss.ResonancePeriod + 0.5f);
+            Assert.AreEqual(1, shots.TunedSlot);
+            CleanupWeapon weapon = Field<CleanupRun>(prototype, "run").WeaponAt(1);
+            Assert.AreNotEqual(laser, ring.color, "차례가 바뀌면 색도 바뀐다.");
+            Assert.AreEqual(weapon != CleanupWeapon.Laser, icon.enabled, "빈 칸이면 그림이 없다.");
+        }
+
+        [UnityTest]
+        public IEnumerator OortNucleusShellPeelsOff()
+        {
+            yield return Start(85, 6, 4f);
+            var prototype = Object.FindFirstObjectByType<CleanupPrototype>();
+            var hud = Field<CleanupHud>(prototype, "hud");
+            yield return WaitBossTime(prototype, 0.1f);
+            StringAssert.StartsWith("얼음 껍질:", hud.ExplainText);
+            var grid = Field<CleanupGrid>(prototype, "grid");
+            var shell = GameObject.Find("Boss shell").GetComponent<SpriteRenderer>();
+            Assert.IsFalse(shell.enabled);
+            float until = Time.realtimeSinceStartup + 20f;
+            while (Time.realtimeSinceStartup < until && grid.BossShell == 0)
+                yield return null;
+            Assert.Greater(grid.BossShell, 0, "껍질을 두르지 않았다(공격력 조정 필요).");
+            double health = grid.BossHealth;
+            yield return null;
+            Assert.IsTrue(shell.enabled);
+            StringAssert.Contains("겹", GameObject.Find("Boss bar").GetComponentInChildren<TMPro.TextMeshProUGUI>().text);
+            while (Time.realtimeSinceStartup < until && grid.BossShell > 0)
+            {
+                Assert.AreEqual(health, grid.BossHealth, "껍질이 있는데 피해를 입었다.");
+                yield return null;
+            }
+            Assert.AreEqual(0, grid.BossShell, "껍질이 다 벗겨지지 않았다.");
+            yield return null;
+            Assert.IsFalse(shell && shell.enabled);
+        }
+
+        [UnityTest]
+        public IEnumerator FriendComesWithTheReplyAfterTheLastDot()
+        {
+            yield return Start(105, 1, 4f);
+            var prototype = Object.FindFirstObjectByType<CleanupPrototype>();
+            float until = Time.realtimeSinceStartup + 40f;
+            while (Time.realtimeSinceStartup < until && Field<float>(prototype, "letterLeft") <= 0f)
+                yield return null;
+            Assert.Greater(Field<float>(prototype, "letterLeft"), 0f, "22-1에 들어섰는데 편지가 오지 않았다.");
+            Assert.AreEqual(22, prototype.QaRun.Info.Chapter);
+            Time.timeScale = 1f;
+            yield return new WaitForSeconds(1.5f);
+            var friend = GameObject.Find("Friend").GetComponent<SpriteRenderer>();
+            Assert.IsTrue(friend.enabled);
+            Assert.Less((friend.transform.position - Field<Transform>(prototype, "robot").position).magnitude, 2.2f, "로봇 곁에 선다.");
+            Time.timeScale = 4f;
+            while (Time.realtimeSinceStartup < until && friend.enabled)
+                yield return null;
+            Assert.IsFalse(friend.enabled, "편지가 끝나면 돌아간다.");
+        }
+
+        [UnityTest]
+        public IEnumerator EpsilonDustBuysTime()
+        {
+            yield return Start(125, 14, 4f);
+            var prototype = Object.FindFirstObjectByType<CleanupPrototype>();
+            var hud = Field<CleanupHud>(prototype, "hud");
+            yield return WaitBossTime(prototype, 0.1f);
+            StringAssert.StartsWith("먼지 띠:", hud.ExplainText);
+            var grid = Field<CleanupGrid>(prototype, "grid");
+            var fight = Field<CleanupBossFight>(prototype, "bossFight");
+            double start = fight.TimeLimit;
+            Assert.AreEqual(fight.StartLimit, start);
+            Assert.Less(start, 60d);
+            bool flew = false;
+            float until = Time.realtimeSinceStartup + 40f;
+            while (Time.realtimeSinceStartup < until && grid.HasBoss && Field<float>(prototype, "bossTime") < 9.8f)
+            {
+                flew |= GameObject.Find("Boss time gain");
+                yield return null;
+            }
+            Assert.IsTrue(grid.HasBoss, "보스가 먼저 끝났다(공격력 조정 필요).");
+            Assert.Greater(fight.TimeLimit, start, "먼지를 치우면 시간이 는다.");
+            Assert.IsTrue(flew, "번 시간이 날아가지 않았다.");
+            Assert.IsTrue(GameObject.Find("Boss dust").GetComponent<SpriteRenderer>().enabled);
+            StringAssert.Contains("엡실론", Field<TMPro.TextMeshProUGUI>(hud, "stage").text);
+            StringAssert.DoesNotContain("에리다누스", Field<TMPro.TextMeshProUGUI>(hud, "stage").text);
+        }
+
+        [UnityTest]
+        public IEnumerator SiriusRobotStepsBackFromTheGlare()
+        {
+            yield return Start(120, 14, 4f);
+            var prototype = Object.FindFirstObjectByType<CleanupPrototype>();
+            var hud = Field<CleanupHud>(prototype, "hud");
+            yield return WaitBossTime(prototype, 0.1f);
+            StringAssert.StartsWith("눈부심:", hud.ExplainText);
+            var grid = Field<CleanupGrid>(prototype, "grid");
+            int Away() => Mathf.Max(Mathf.Abs(Field<Vector2Int>(prototype, "cell").x - grid.BossCenter.x), Mathf.Abs(Field<Vector2Int>(prototype, "cell").y - grid.BossCenter.y)) - 1;
+            yield return WaitBossTime(prototype, 6.7f);
+            Assert.AreEqual(1, Away());
+            yield return WaitBossTime(prototype, 9.5f);
+            Assert.IsTrue(grid.HasBoss, "보스가 먼저 끝났다(공격력 조정 필요).");
+            Assert.GreaterOrEqual(Away(), 3, "빛나는 동안 물러난다.");
+            Assert.IsTrue(Field<CleanupShots>(prototype, "shots").FarOnly);
+            StringAssert.Contains("눈부심 · 먼 무기만", GameObject.Find("Boss bar").GetComponentInChildren<TMPro.TextMeshProUGUI>().text);
+            Assert.IsTrue(GameObject.Find("Boss glare").GetComponent<SpriteRenderer>().enabled);
+            Assert.IsTrue(GameObject.Find("Boss glare edge").GetComponent<LineRenderer>().enabled);
+            yield return WaitBossTime(prototype, 13.5f);
+            Assert.AreEqual(1, Away(), "빛이 꺼지면 다시 다가간다.");
+            Assert.IsFalse(Field<CleanupShots>(prototype, "shots").FarOnly);
+        }
+
+        [UnityTest]
+        public IEnumerator LuhmanMachineCloudsTheStrongestWeapon()
+        {
+            yield return Start(115, 14, 4f);
+            var prototype = Object.FindFirstObjectByType<CleanupPrototype>();
+            var hud = Field<CleanupHud>(prototype, "hud");
+            yield return WaitBossTime(prototype, 0.1f);
+            StringAssert.StartsWith("구름 옷:", hud.ExplainText);
+            var grid = Field<CleanupGrid>(prototype, "grid");
+            var fight = Field<CleanupBossFight>(prototype, "bossFight");
+            yield return WaitBossTime(prototype, 9f);
+            Assert.AreEqual(-1, fight.CloudedSlot);
+            yield return WaitBossTime(prototype, 11.5f);
+            Assert.IsTrue(grid.HasBoss, "보스가 먼저 끝났다(공격력 조정 필요).");
+            double[] dealt = Field<CleanupShots>(prototype, "shots").BossDamageBySlot;
+Assert.GreaterOrEqual(fight.CloudedSlot, 0, "가장 아프게 때린 무기를 구름이 막는다.");
+            Assert.Greater(dealt[fight.CloudedSlot], 0d);
+            StringAssert.Contains("구름 · ", GameObject.Find("Boss bar").GetComponentInChildren<TMPro.TextMeshProUGUI>().text);
+            Assert.IsTrue(GameObject.Find("Boss cloud").GetComponent<SpriteRenderer>().enabled);
+            Assert.IsTrue(GameObject.Find("Boss cloud icon").GetComponent<SpriteRenderer>().enabled);
+        }
+
+        [UnityTest]
+        public IEnumerator BarnardInnTurnsWeakShotsAway()
+        {
+            yield return Start(110, 14, 4f);
+            var prototype = Object.FindFirstObjectByType<CleanupPrototype>();
+            var hud = Field<CleanupHud>(prototype, "hud");
+            yield return WaitBossTime(prototype, 0.1f);
+            StringAssert.StartsWith("두꺼운 문:", hud.ExplainText);
+            var grid = Field<CleanupGrid>(prototype, "grid");
+            yield return WaitBossTime(prototype, 6f);
+            Assert.IsTrue(grid.HasBoss, "보스가 먼저 끝났다(공격력 조정 필요).");
+            Assert.AreEqual(grid.BossMaxHealth * 0.001d, grid.BossArmor, grid.BossMaxHealth * 1e-9);
+            StringAssert.Contains("두꺼운 문", GameObject.Find("Boss bar").GetComponentInChildren<TMPro.TextMeshProUGUI>().text);
+            var wear = GameObject.Find("Boss wear").GetComponent<SpriteRenderer>();
+            Assert.IsTrue(wear.enabled);
+            Assert.Less(wear.color.a, 1f);
+        }
+
+        [UnityTest]
+        public IEnumerator AlphaCentauriDotsGoOutOneByOne()
+        {
+            yield return Start(105, 4, 4f);
+            var prototype = Object.FindFirstObjectByType<CleanupPrototype>();
+            var hud = Field<CleanupHud>(prototype, "hud");
+            yield return WaitBossTime(prototype, 0.1f);
+            StringAssert.StartsWith("세 점:", hud.ExplainText);
+            var grid = Field<CleanupGrid>(prototype, "grid");
+            var fight = Field<CleanupBossFight>(prototype, "bossFight");
+            string Note() => GameObject.Find("Boss bar").GetComponentInChildren<TMPro.TextMeshProUGUI>().text;
+            StringAssert.Contains("첫째 점 · 어둠", Note());
+            float until = Time.realtimeSinceStartup + 40f;
+            for (int dot = 1; dot <= 2; dot++)
+            {
+                while (Time.realtimeSinceStartup < until && grid.HasBoss && fight.Dot < dot)
+                    yield return null;
+                Assert.IsTrue(grid.HasBoss, "점이 꺼지기 전에 보스전이 끝났다(공격력 조정 필요).");
+                Assert.AreEqual(dot, fight.Dot);
+                yield return null;
+                yield return null;
+                Assert.IsTrue(fight.Helping(Field<float>(prototype, "bossTime")));
+                StringAssert.Contains("친구가 도와요", Note());
+                Assert.IsTrue(GameObject.Find("Friend").GetComponent<SpriteRenderer>().enabled);
+                AssertViewsMatch(prototype, "점이 꺼진 뒤");
+                while (Time.realtimeSinceStartup < until && grid.HasBoss && fight.Helping(Field<float>(prototype, "bossTime")))
+                    yield return null;
+                yield return null;
+                yield return null;
+                if (grid.HasBoss)
+                    StringAssert.Contains(dot == 1 ? "둘째 점 · 폭발" : "셋째 점 · 새벽", Note());
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator ProximaBTowerLeadsTheRobotAround()
+        {
+            yield return Start(100, 20, 4f);
+            var prototype = Object.FindFirstObjectByType<CleanupPrototype>();
+            var hud = Field<CleanupHud>(prototype, "hud");
+            yield return WaitBossTime(prototype, 0.1f);
+            StringAssert.StartsWith("새벽:", hud.ExplainText);
+            var grid = Field<CleanupGrid>(prototype, "grid");
+            var fight = Field<CleanupBossFight>(prototype, "bossFight");
+            var sides = new System.Collections.Generic.HashSet<int>();
+            var robot = Field<Transform>(prototype, "robot");
+            foreach (float at in new[] { 2.2f, 4.7f, 7.2f, 9.7f })
+            {
+                yield return WaitBossTime(prototype, at);
+                Assert.IsTrue(grid.HasBoss, "보스가 먼저 끝났다(공격력 조정 필요).");
+                int side = fight.DaySide(Field<float>(prototype, "bossTime"));
+                sides.Add(side);
+                Vector2 offset = (Vector2)robot.position - (Vector2)grid.BossCenter;
+                Vector2 day = CleanupBoss.DaySides[side];
+                Assert.Greater(Vector2.Dot(offset, day), 1.9f, $"{at}초: 낮인 쪽에 서 있어야 한다.");
+                Assert.Less(Mathf.Abs(offset.x * day.y - offset.y * day.x), 1.05f, $"{at}초");
+                Assert.AreEqual(1d, grid.BossDamageScale, 1e-9);
+                Vector2 toRobot = robot.position - Camera.main.transform.position;
+                Assert.Less(Mathf.Abs(toRobot.x), 2.6f, "로봇이 화면 안에 있다.");
+            }
+            Assert.AreEqual(4, sides.Count, "네 쪽을 모두 돈다.");
+            Assert.IsTrue(GameObject.Find("Boss day").GetComponent<SpriteRenderer>().enabled);
+        }
+
+        [UnityTest]
+        public IEnumerator ProximaReplierHeatsWithEveryFlare()
+        {
+            yield return Start(95, 12, 4f);
+            var prototype = Object.FindFirstObjectByType<CleanupPrototype>();
+            var hud = Field<CleanupHud>(prototype, "hud");
+            yield return WaitBossTime(prototype, 0.1f);
+            StringAssert.StartsWith("폭발:", hud.ExplainText);
+            var grid = Field<CleanupGrid>(prototype, "grid");
+            var fight = Field<CleanupBossFight>(prototype, "bossFight");
+            var heat = GameObject.Find("Boss heat").GetComponent<SpriteRenderer>();
+            Assert.IsFalse(heat.enabled);
+            string Note() => GameObject.Find("Boss bar").GetComponentInChildren<TMPro.TextMeshProUGUI>().text;
+            yield return WaitBossTime(prototype, 8.1f);
+            Assert.IsTrue(grid.HasBoss, "폭발 전에 보스가 끝났다(공격력 조정 필요).");
+            Assert.AreEqual(1, fight.Heat);
+            Assert.AreEqual(1.5d, grid.BossDamageScale, 1e-9);
+            StringAssert.Contains("지금 약해요", Note());
+            yield return WaitBossTime(prototype, 11.3f);
+            Assert.IsTrue(grid.HasBoss, "폭발 전에 보스가 끝났다(공격력 조정 필요).");
+            Assert.AreEqual(0.9d, grid.BossDamageScale, 1e-9);
+            StringAssert.Contains("열 1단계", Note());
+            Assert.IsTrue(heat.enabled);
+            Assert.AreEqual(0.2f, heat.color.a, 0.02f);
+        }
+
+        [UnityTest]
+        public IEnumerator RogueLighthouseDarkensUntilLampsBreak()
+        {
+            yield return Start(90, 6, 4f);
+            var prototype = Object.FindFirstObjectByType<CleanupPrototype>();
+            var hud = Field<CleanupHud>(prototype, "hud");
+            yield return WaitBossTime(prototype, 0.1f);
+            StringAssert.StartsWith("어둠:", hud.ExplainText);
+            var grid = Field<CleanupGrid>(prototype, "grid");
+            var fight = Field<CleanupBossFight>(prototype, "bossFight");
+            float until = Time.realtimeSinceStartup + 25f;
+            while (Time.realtimeSinceStartup < until && !fight.Dark)
+                yield return null;
+            Assert.IsTrue(fight.Dark, "어두워지지 않았다(공격력 조정 필요).");
+            yield return null;
+            StringAssert.Contains("등불", GameObject.Find("Boss bar").GetComponentInChildren<TMPro.TextMeshProUGUI>().text);
+            while (Time.realtimeSinceStartup < until && fight.Dark && grid.HasBoss)
+            {
+                Assert.Less(grid.BossDamageScale, 1d, "어두운데 피해가 그대로다.");
+                yield return null;
+            }
+            Assert.IsTrue(grid.HasBoss, "등불을 부수기 전에 보스가 끝났다(공격력 조정 필요).");
+            Assert.IsFalse(fight.Dark, "등불을 부수지 못했다.");
+            yield return null;
+            Assert.AreEqual(1d, grid.BossDamageScale, 1e-9);
+            StringAssert.DoesNotContain("등불", GameObject.Find("Boss bar").GetComponentInChildren<TMPro.TextMeshProUGUI>().text);
+        }
+
+        [UnityTest]
+        public IEnumerator ArrokothTwinRevivesWhenTheOtherSurvives()
+        {
+            yield return Start(75, 4, 5f);
+            var prototype = Object.FindFirstObjectByType<CleanupPrototype>();
+            var hud = Field<CleanupHud>(prototype, "hud");
+            Assert.IsTrue(Field<CleanupBossView>(prototype, "bossView"), "덩어리 화면이 없다.");
+            Assert.IsTrue(Field<CleanupBossView>(prototype, "twinView"), "두 번째 덩어리 화면이 없다.");
+            yield return WaitBossTime(prototype, 0.01f);
+            StringAssert.StartsWith("쌍둥이:", hud.ExplainText);
+            var grid = Field<CleanupGrid>(prototype, "grid");
+            float until = Time.realtimeSinceStartup + 30f;
+            while (Time.realtimeSinceStartup < until && grid.HasBoss && grid.DownPart == null)
+                yield return null;
+            Assert.IsNotNull(grid.DownPart, "하나도 부수지 못했다(공격력 조정 필요).");
+            yield return null;
+            Assert.IsTrue(Field<CleanupBossView>(prototype, "bossView"), "남은 덩어리 화면이 사라졌다.");
+            Assert.IsFalse(Field<CleanupBossView>(prototype, "twinView"), "부서진 덩어리 화면이 남았다.");
+            float broken = Field<float>(prototype, "bossTime");
+            while (Time.realtimeSinceStartup < until && grid.HasBoss && grid.DownPart != null)
+                yield return null;
+            Assert.IsNull(grid.DownPart, "되살아나지 않았다.");
+            Assert.IsTrue(grid.HasBoss, "되살아나기 전에 끝났다(공격력 조정 필요).");
+            Assert.AreEqual(CleanupBoss.TwinWindow, Field<float>(prototype, "bossTime") - broken, 1.2f);
+            yield return null;
+            Assert.IsTrue(Field<CleanupBossView>(prototype, "twinView"), "되살아난 덩어리 화면이 없다.");
+            AssertViewsMatch(prototype, "쌍둥이 부활");
+            until = Time.realtimeSinceStartup + 40f;
+            while (Time.realtimeSinceStartup < until && Field<bool>(prototype, "bossEngaged"))
+                yield return null;
+            Assert.IsFalse(Field<CleanupBossView>(prototype, "twinView"), "끝난 뒤 덩어리 화면이 남았다.");
         }
 
         [UnityTest]

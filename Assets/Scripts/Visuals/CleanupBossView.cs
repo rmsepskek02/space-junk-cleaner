@@ -43,6 +43,21 @@ namespace SpaceJunkCleaner
                 return bounds;
             }
         }
+        internal Bounds PatternBounds
+        {
+            get
+            {
+                Bounds bounds = bodyView.bounds;
+                if (tuneRing.enabled)
+                    bounds.Encapsulate(tuneRing.bounds);
+                if (tuneIcon.enabled)
+                    bounds.Encapsulate(tuneIcon.bounds);
+                if (shell.enabled)
+                    bounds.Encapsulate(shell.bounds);
+                return bounds;
+            }
+        }
+
         private SpriteRenderer drill;
         private SpriteRenderer crackLight;
         private SpriteRenderer crackHeavy;

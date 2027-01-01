@@ -10,20 +10,12 @@ namespace SpaceJunkCleaner
         private CleanupSaveSlots saveSlots;
         private bool cloudSyncInProgress;
         private long lastLocalSaveAt;
-        private long lastAutoBackupAt;
-        private float nextCloudBackup;
-        private bool autoBackupInProgress;
-        private bool autoBackupNeedsSync;
+        private readonly CleanupAccountBackup accountBackup = new();
+        private bool autoBackupInProgress => accountBackup.InProgress;
         private bool startupAccountChecked;
         private bool verifiedPlayGamesAccount;
-        private bool cloudCheckRequested;
-        private bool wasNetworkReachable;
 
-        private void RequestCloudCheck()
-        {
-            cloudCheckRequested = true;
-            nextCloudBackup = 0f;
-        }
+        private void RequestCloudCheck() => accountBackup.RequestCheck();
 
         private void CheckPlayGamesAccountOnStartup()
         {
@@ -42,13 +34,10 @@ namespace SpaceJunkCleaner
         private async void TryAutoBackup()
         {
             bool online = Application.internetReachability != NetworkReachability.NotReachable;
-            if (online && !wasNetworkReachable)
-                RequestCloudCheck();
-            wasNetworkReachable = online;
+            accountBackup.ObserveNetwork(online);
 
             if (!online || !verifiedPlayGamesAccount || cloudSyncInProgress || autoBackupInProgress ||
-                (!cloudCheckRequested && !autoBackupNeedsSync && lastLocalSaveAt == lastAutoBackupAt) ||
-                Time.realtimeSinceStartup < nextCloudBackup ||
+                !accountBackup.IsDue(lastLocalSaveAt, Time.realtimeSinceStartup) ||
                 settling != null || pausedAt.HasValue || phase == Phase.Warping || SplashShowing)
                 return;
 
@@ -60,23 +49,22 @@ namespace SpaceJunkCleaner
             if (!auth.IsAuthorized || !MatchesActiveSave(auth.PlayerId))
                 return;
 
-            if (autoBackupNeedsSync)
+            if (accountBackup.NeedsSync)
             {
                 if (hud.IsReturnSummaryOpen || hud.IsOfflineRewardDelivering || showingRewardAd || pendingSummary != null)
                     return;
-                nextCloudBackup = Time.realtimeSinceStartup + 60f;
+                accountBackup.DelayNextCheck(Time.realtimeSinceStartup);
                 await SynchronizeAccountSave();
                 return;
             }
 
-            nextCloudBackup = Time.realtimeSinceStartup + 60f;
+            accountBackup.DelayNextCheck(Time.realtimeSinceStartup);
             long checkpoint = lastLocalSaveAt;
             var local = save.Load();
             if (local == null || local.savedAtUtcMs != checkpoint)
                 return;
 
-            autoBackupInProgress = true;
-            cloudCheckRequested = false;
+            accountBackup.Begin();
             hud.ShowCloudSaveStatus("저장 확인 중…");
             try
             {
@@ -85,17 +73,16 @@ namespace SpaceJunkCleaner
                     return;
                 if (remote != null)
                 {
-                    autoBackupNeedsSync = true;
-                    nextCloudBackup = 0f;
+                    accountBackup.RemoteProgressFound();
                 }
                 else if (fingerprint == null)
                 {
-                    cloudCheckRequested = true;
+                    accountBackup.CheckAgainAfterDelay();
                     hud.ShowCloudSaveStatus("계정 저장을 확인하지 못했어요.", failed: true);
                 }
                 else
                 {
-                    lastAutoBackupAt = checkpoint;
+                    accountBackup.ConfirmBackup(checkpoint);
                     hud.ShowCloudSaveStatus("저장 완료");
                 }
             }
@@ -104,13 +91,13 @@ namespace SpaceJunkCleaner
                 Debug.LogWarning(SyncFailure("Automatic cloud backup failed", error));
                 if (this)
                 {
-                    cloudCheckRequested = true;
+                    accountBackup.CheckAgainAfterDelay();
                     hud.ShowCloudSaveStatus("저장 동기화에 실패했어요.", failed: true);
                 }
             }
             finally
             {
-                autoBackupInProgress = false;
+                accountBackup.End();
             }
         }
 
@@ -143,15 +130,14 @@ namespace SpaceJunkCleaner
                     return (false, "게임 화면에서 다시 동기화해 주세요.");
                 if (remote == null)
                 {
-                    autoBackupNeedsSync = false;
+                    accountBackup.ClearPendingSync();
                     if (fingerprint == null)
                     {
-                        cloudCheckRequested = true;
+                        accountBackup.CheckAgainAfterDelay();
                         hud.ShowCloudSaveStatus("계정 저장을 확인하지 못했어요.", failed: true);
                         return (false, "계정 저장을 확인하지 못했어요.");
                     }
-                    lastAutoBackupAt = comparedLocalAt;
-                    cloudCheckRequested = false;
+                    accountBackup.ConfirmSync(comparedLocalAt);
                     hud.ShowCloudSaveStatus("저장 완료");
                     return (true, "저장 완료");
                 }
@@ -161,8 +147,7 @@ namespace SpaceJunkCleaner
                 if (fingerprint != null)
                     CleanupCloudSave.Acknowledge(player, fingerprint);
                 bool resetElsewhere = remote.resetCount > run.ResetCount;
-                autoBackupNeedsSync = false;
-                lastAutoBackupAt = remote.savedAtUtcMs;
+
                 LoadAccountProgress(remote);
                 if (resetElsewhere)
                 {
@@ -270,9 +255,7 @@ namespace SpaceJunkCleaner
 
         private void LoadAccountProgress(CleanupSaveData progress)
         {
-            autoBackupNeedsSync = false;
-            lastAutoBackupAt = 0;
-            nextCloudBackup = 0;
+            accountBackup.ResetAfterLoadingProgress();
             lastLocalSaveAt = progress.savedAtUtcMs;
             AbortChallenge();
             grid = CleanupStage.Build(progress.StageIndex, progress.layoutVersion);

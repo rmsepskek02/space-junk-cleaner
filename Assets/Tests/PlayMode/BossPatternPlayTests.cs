@@ -62,6 +62,37 @@ namespace SpaceJunkCleaner.Tests
             Assert.GreaterOrEqual(Field<float>(prototype, "bossTime"), seconds, "보스전 시간이 흐르지 않았다.");
         }
 
+        private static void AssertPatternFits(CleanupPrototype prototype, params Bounds[] subjects)
+        {
+            var camera = Field<Camera>(prototype, "worldCamera");
+            var hud = Field<CleanupHud>(prototype, "hud");
+            var follow = typeof(CleanupPrototype).GetMethod("FollowRobot", Private);
+            float originalAspect = camera.aspect;
+            try
+            {
+                foreach (float aspect in new[] { 1080f / 2340f, 1080f / 2520f, 1536f / 2048f })
+                {
+                    camera.aspect = aspect;
+                    follow.Invoke(prototype, new object[] { false });
+                    (float bottom, float top) = hud.ObscuredFractions();
+                    foreach (Bounds bounds in subjects)
+                    {
+                        Vector3 min = camera.WorldToViewportPoint(bounds.min);
+                        Vector3 max = camera.WorldToViewportPoint(bounds.max);
+                        Assert.That(min.x, Is.GreaterThanOrEqualTo(0f));
+                        Assert.That(max.x, Is.LessThanOrEqualTo(1f));
+                        Assert.That(min.y, Is.GreaterThanOrEqualTo(bottom));
+                        Assert.That(max.y, Is.LessThanOrEqualTo(1f - top));
+                    }
+                }
+            }
+            finally
+            {
+                camera.aspect = originalAspect;
+                follow.Invoke(prototype, new object[] { true });
+            }
+        }
+
         [UnityTest]
         public IEnumerator MoonMinerRaisesBarriers()
         {
@@ -331,6 +362,7 @@ namespace SpaceJunkCleaner.Tests
             Assert.IsTrue(ring.enabled);
             Assert.AreEqual(UiArt.WeaponIcon(CleanupWeapon.Laser), icon.sprite);
             Color laser = ring.color;
+            AssertPatternFits(prototype, ring.bounds, icon.bounds);
             yield return WaitBossTime(prototype, CleanupBoss.ResonancePeriod + 0.5f);
             Assert.AreEqual(1, shots.TunedSlot);
             CleanupWeapon weapon = Field<CleanupRun>(prototype, "run").WeaponAt(1);
@@ -356,6 +388,7 @@ namespace SpaceJunkCleaner.Tests
             double health = grid.BossHealth;
             yield return null;
             Assert.IsTrue(shell.enabled);
+            AssertPatternFits(prototype, shell.bounds);
             StringAssert.Contains("겹", GameObject.Find("Boss bar").GetComponentInChildren<TMPro.TextMeshProUGUI>().text);
             while (Time.realtimeSinceStartup < until && grid.BossShell > 0)
             {
@@ -625,6 +658,8 @@ Assert.GreaterOrEqual(fight.CloudedSlot, 0, "가장 아프게 때린 무기를 �
             yield return null;
             Assert.IsTrue(Field<CleanupBossView>(prototype, "twinView"), "되살아난 덩어리 화면이 없다.");
             AssertViewsMatch(prototype, "쌍둥이 부활");
+            AssertPatternFits(prototype, Field<CleanupBossView>(prototype, "bossView").PatternBounds,
+                Field<CleanupBossView>(prototype, "twinView").PatternBounds);
             until = Time.realtimeSinceStartup + 40f;
             while (Time.realtimeSinceStartup < until && Field<bool>(prototype, "bossEngaged"))
                 yield return null;

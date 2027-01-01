@@ -181,16 +181,13 @@ namespace SpaceJunkCleaner
             {
                 case Transition.Fail:
                     // 보스 실패. 챕터 첫 스테이지부터 보스 앞까지 반복 청소하며 고철을 모은다.
-                    grid = CleanupStage.Build(run.ChapterStart);
-                    run.FailBoss(grid.Remaining);
+                    CleanupStageTransition.Apply(ref grid, run, StageProgression.FailBoss);
                     break;
                 case Transition.ContinueFarm:
-                    grid = CleanupStage.Build(run.Stage + 1);
-                    run.ContinueFarm(grid.Remaining);
+                    CleanupStageTransition.Apply(ref grid, run, StageProgression.ContinueFarm);
                     break;
                 case Transition.RepeatFarm:
-                    grid = CleanupStage.Build(run.ChapterStart);
-                    run.RepeatFarm(grid.Remaining);
+                    CleanupStageTransition.Apply(ref grid, run, StageProgression.RepeatFarm);
                     break;
                 default:
                     if (!run.Farming)
@@ -200,10 +197,9 @@ namespace SpaceJunkCleaner
                             recentStages.Dequeue();
                         stalledGlow = false;
                     }
-                    grid = CleanupStage.Build(run.Stage + 1);
                     int bestBefore = run.BestStage;
                     int journeyBefore = run.JourneyBest;
-                    run.AdvanceStage(grid.Remaining);
+                    CleanupStageTransition.Apply(ref grid, run, StageProgression.Advance);
                     NoteJourney(journeyBefore);
                     NoteArrival(journeyBefore, run.Stage);
                     NoteLap(bestBefore);

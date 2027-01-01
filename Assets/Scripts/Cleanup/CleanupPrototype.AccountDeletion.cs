@@ -50,9 +50,7 @@ namespace SpaceJunkCleaner
                 offlineBonus = null;
                 verifiedPlayGamesAccount = false;
                 startupAccountChecked = true;
-                lastAutoBackupAt = 0;
-                cloudCheckRequested = false;
-                autoBackupNeedsSync = false;
+                accountBackup.ResetAfterDeletingAccount();
                 hud.DiscardAccountReturnSummary();
                 return (true, "게임 계정을 삭제했어요.");
             }

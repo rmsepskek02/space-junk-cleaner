@@ -28,6 +28,7 @@ MonoBehaviour:
   iconShop: {fileID: 21300000, guid: dd703fdd197a4ea3b80209f3d1e3959f, type: 3}
   iconCell: {fileID: 21300000, guid: 3c56cd24438c4e9b815a14d4e9dfee15, type: 3}
   iconFragment: {fileID: 21300000, guid: 4d548740ca8a4f409e2e8085b77c2637, type: 3}
+  iconChallenge: {fileID: 21300000, guid: 51c16f2e13534ed2ab645e6cf7d27930, type: 3}
   weaponIcons:
   - {fileID: 21300000, guid: a8abe0a98f3323914aea0f2ed499bc67, type: 3}
   - {fileID: 21300000, guid: 4e4bb833615971f3d9f4541d37c1c44f, type: 3}

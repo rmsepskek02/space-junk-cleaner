@@ -11,7 +11,8 @@ namespace SpaceJunkCleaner
         private const float ChallengeRowHeight = 58f;
 
         private Button challengeButton;
-        private TextMeshProUGUI challengeButtonLabel;
+        private GameObject challengeBadge;
+        private TextMeshProUGUI challengeBadgeLabel;
         private GameObject challengeOverlay;
         private Image challengeArt;
         private TextMeshProUGUI challengeBoss;
@@ -42,9 +43,19 @@ namespace SpaceJunkCleaner
             rect.sizeDelta = new Vector2(54f, 54f);
             // 상점 버튼(-232, 높이 54) 바로 아래.
             rect.anchoredPosition = new Vector2(-14f, -292f);
-            challengeButtonLabel = AddLabel(rect, "", 14, Color.white, TextAlignmentOptions.Center, 0.5f, -25f, 25f, bold: true);
-            challengeButtonLabel.rectTransform.offsetMin = new Vector2(2f, -25f);
-            challengeButtonLabel.rectTransform.offsetMax = new Vector2(-2f, 25f);
+            IconImage(rect, UiArt.IconChallenge, 40f, Vector2.zero);
+            if (!UiArt.IconChallenge)
+                AddLabel(rect, "보스\n도전", 14, Color.white, TextAlignmentOptions.Center, 0.5f, -25f, 25f, bold: true);
+
+            // 오늘 남은 보상 수(금색 점). 임무의 빨간 점과 같은 자리.
+            RectTransform badge = AddPanel("Challenge badge", rect, Gold, UiArt.Button);
+            badge.anchorMin = badge.anchorMax = badge.pivot = new Vector2(1f, 1f);
+            badge.sizeDelta = new Vector2(22f, 20f);
+            badge.anchoredPosition = new Vector2(6f, 6f);
+            challengeBadge = badge.gameObject;
+            challengeBadgeLabel = AddLabel(badge, "", 14, Ink, TextAlignmentOptions.Center, 0.5f, -10f, 10f, bold: true);
+            challengeBadgeLabel.rectTransform.offsetMin = new Vector2(0f, -10f);
+            challengeBadgeLabel.rectTransform.offsetMax = new Vector2(0f, 10f);
             challengeButton.gameObject.SetActive(false);
         }
 
@@ -159,9 +170,10 @@ namespace SpaceJunkCleaner
             if (!open)
                 return;
             bool fighting = ChallengeTitle != null;
-            challengeButtonLabel.text = fighting ? "도전\n중" : "보스\n도전";
-            // 오늘 보상이 남아 있으면 금색.
-            challengeButtonLabel.color = fighting || daily.ChallengeRewardsLeft > 0 ? Gold : Color.white;
+            // 도전 중이면 버튼을 민트색으로 켜고, 오늘 보상이 남아 있으면 남은 수를 보인다.
+            ((Image)challengeButton.targetGraphic).color = fighting ? Mint : Rail;
+            challengeBadge.SetActive(daily.ChallengeRewardsLeft > 0);
+            challengeBadgeLabel.text = daily.ChallengeRewardsLeft.ToString();
             if (!IsChallengeOpen)
                 return;
 

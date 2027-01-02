@@ -73,6 +73,20 @@ namespace SpaceJunkCleaner.Tests
             Assert.GreaterOrEqual(shop.yMin, challenge.yMax, "보스 도전은 상점 아래에 있고 겹치지 않는다.");
             Assert.GreaterOrEqual(challenge.yMin, Box("Booster tag").yMax, "부스터 표시는 보스 도전 아래에 있다.");
 
+            // 안내 띠와 보스 설명은 보스 도전 버튼과 부스터 표시를 가리지 않는다.
+            hud.QuietStrips = false;
+            hud.ShowStrip("보스 도전!  60초 · 암석 장벽 주의", Color.white);
+            hud.ShowBossExplain("암석 장벽: 로봇이 설 자리에 바위가 솟아요");
+            Canvas.ForceUpdateCanvases();
+            Assert.GreaterOrEqual(challenge.yMin, Box("Stage clear strip").yMax, "안내 띠가 보스 도전 버튼을 가린다.");
+            Assert.GreaterOrEqual(Box("Stage clear strip").yMin + 0.5f, Box("Boss pattern explain").yMax, "보스 설명은 안내 띠 아래에 있다.");
+            // 부스터가 켜지면 떠 있던 띠가 그 아래로 내려간다.
+            Find("Booster tag").gameObject.SetActive(true);
+            hud.Tick(1f);
+            Canvas.ForceUpdateCanvases();
+            Assert.GreaterOrEqual(Box("Booster tag").yMin, Box("Stage clear strip").yMax, "안내 띠가 부스터 표시를 가린다.");
+            Find("Booster tag").gameObject.SetActive(false);
+
             Assert.IsFalse(hud.CloseTopWindow(), "열린 창이 없으면 아무 일도 없다.");
 
             // 귀환 확인 창이 열리면 뒤의 버튼은 가려진다.

@@ -98,6 +98,34 @@ namespace SpaceJunkCleaner.Tests
                 "원래 높이는 카드 제목과 겹친다(올려야 하는 이유).");
         }
 
+        // 오른쪽 버튼 줄의 아래 끝(위에서 잰 거리): 상점 286, 보스 도전 346, 그 밑 부스터 표시 384. 하단 패널 위 끝은 아래에서 384.
+        [TestCase(960f, 286f)]
+        [TestCase(960f, 346f)]
+        [TestCase(960f, 384f)]
+        [TestCase(1140f, 346f)]
+        [TestCase(1140f, 384f)]
+        [TestCase(1170f, 286f)]
+        [TestCase(1170f, 346f)]
+        [TestCase(1170f, 384f)]
+        [TestCase(1260f, 346f)]
+        [TestCase(1260f, 384f)]
+        public void StripStaysBelowTheRailButtons(float canvasHeight, float railBottom)
+        {
+            float anchor = CleanupHud.NoticeAnchor(canvasHeight, railBottom);
+            float fromTop = canvasHeight * (1f - anchor);
+            Assert.GreaterOrEqual(fromTop - CleanupHud.StripHalfHeight, railBottom, "띠가 오른쪽 버튼을 가린다.");
+            Assert.Less(fromTop + CleanupHud.StripHalfHeight, canvasHeight - 384f, "띠가 하단 패널을 가린다.");
+            Assert.LessOrEqual(anchor, CleanupHud.StripAnchorY, "원래 높이보다 올라가지 않는다.");
+        }
+
+        [Test]
+        public void StripKeepsItsHeightWhenTheRailIsShort()
+        {
+            // 보스 도전이 열리기 전 긴 화면에서는 예전 높이 그대로다.
+            Assert.AreEqual(CleanupHud.StripAnchorY, CleanupHud.NoticeAnchor(1170f, 286f));
+            Assert.AreEqual(CleanupHud.StripAnchorY, CleanupHud.NoticeAnchor(0f, 286f), "화면 크기를 아직 모르면 원래 높이를 쓴다.");
+        }
+
         [TestCase(false, 0, false)]
         [TestCase(true, 0, true)]
         [TestCase(false, 1, true)]

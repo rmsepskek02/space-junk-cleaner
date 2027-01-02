@@ -46,6 +46,8 @@ namespace SpaceJunkCleaner
         internal const float StripRaisedAnchorY = 0.765f;
         internal const float StripLoweredAnchorY = 0.545f;
         internal const float StripHalfHeight = 34f;
+        // 오른쪽 버튼 줄과 띠 사이에 두는 틈.
+        internal const float StripRailGap = 6f;
         private const float StripMoveSpeed = 0.5f;
         // 보스 체력 바 아래 끝(화면 위에서 잰 거리). 올린 띠가 이보다 아래에 있어야 한다.
         internal const float BossBarBottom = 170f;

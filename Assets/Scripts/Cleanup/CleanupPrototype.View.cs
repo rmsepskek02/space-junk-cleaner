@@ -44,9 +44,21 @@ namespace SpaceJunkCleaner
             }
 
             var frame = cameraFraming.Step(robot.position, worldCamera.aspect, worldCamera.orthographicSize,
-                bottom, top, glareBounds, sharedFocus, Time.deltaTime, snap, patternBounds);
+                bottom, top, glareBounds, sharedFocus, Time.deltaTime, snap, patternBounds,
+                glareBounds.HasValue || patternBounds.HasValue ? null : NearBoss());
             worldCamera.orthographicSize = frame.HalfHeight;
             worldCamera.transform.position = new Vector3(frame.Center.x, frame.Center.y, -10f);
+        }
+
+        /// <summary>싸우는 중인 보스의 몸(분열했으면 둘 다). 화면 밖으로 잘리지 않게 카메라가 로봇과 함께 담는다.</summary>
+        private Bounds? NearBoss()
+        {
+            if (!bossEngaged || !bossView || !grid.HasBoss)
+                return null;
+            Bounds bounds = bossView.FrameBounds;
+            if (twinView)
+                bounds.Encapsulate(twinView.FrameBounds);
+            return bounds;
         }
 
         private static Vector3 ToWorld(Vector2Int coordinate) => new(coordinate.x, coordinate.y, 0f);

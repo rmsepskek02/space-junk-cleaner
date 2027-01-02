@@ -19,7 +19,7 @@ namespace SpaceJunkCleaner
         private void BuildBossExplain()
         {
             RectTransform rect = AddFrame("Boss pattern explain", safeAreaRoot);
-            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.7f);
+            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, StripAnchorY);
             rect.pivot = new Vector2(0.5f, 1f);
             rect.anchoredPosition = new Vector2(0f, -34f);
             rect.sizeDelta = new Vector2(ExplainWidth, ExplainMinHeight);
@@ -47,13 +47,18 @@ namespace SpaceJunkCleaner
             explainRect.sizeDelta = new Vector2(ExplainWidth, Mathf.Max(ExplainMinHeight, Mathf.Ceil(height)));
             explainTime = ExplainDuration;
             explain.alpha = 1f;
+            PlaceExplain();
         }
+
+        // 띠가 버튼 줄을 피해 내려가면 설명도 그 아래에 붙는다.
+        private void PlaceExplain() => explainRect.anchorMin = explainRect.anchorMax = new Vector2(0.5f, NoticeAnchorY);
 
         private void AnimateBossExplain(float delta)
         {
             if (explainTime <= 0f)
                 return;
             explainTime -= delta;
+            PlaceExplain();
             explain.alpha = Mathf.Clamp01(explainTime / 0.35f);
         }
     }

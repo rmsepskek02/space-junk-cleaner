@@ -17,7 +17,33 @@ namespace SpaceJunkCleaner
         public void ShowArrival(string text, Color color, float seconds) => ShowStrip(text, color, seconds, true);
 
         private bool stripLowered;
-        private float StripTargetY => stripLowered ? StripLoweredAnchorY : StripRaised ? StripRaisedAnchorY : StripAnchorY;
+        private float StripTargetY => stripLowered ? StripLoweredAnchorY : StripRaised ? StripRaisedAnchorY : NoticeAnchorY;
+
+        // 평소 띠 높이. 오른쪽 버튼 줄(상점, 보스 도전, 부스터 남은 시간)의 가장 아래 것을 가리지 않는다.
+        private float NoticeAnchorY
+        {
+            get
+            {
+                var shop = (RectTransform)shopButton.transform;
+                float bottom = shop.sizeDelta.y - shop.anchoredPosition.y;
+                if (BoosterTagShowing)
+                {
+                    // 부스터 표시는 상점 버튼 아래 끝에서 잰다(보스 도전이 있으면 그 밑).
+                    var tag = (RectTransform)boosterTag.transform;
+                    bottom += tag.sizeDelta.y - tag.anchoredPosition.y;
+                }
+                else if (challengeButton.gameObject.activeSelf)
+                {
+                    var challenge = (RectTransform)challengeButton.transform;
+                    bottom = challenge.sizeDelta.y - challenge.anchoredPosition.y;
+                }
+                return NoticeAnchor(safeAreaRoot.rect.height, bottom);
+            }
+        }
+
+        /// <summary>띠의 높이(안전 영역 높이 비율). 원래 높이에서 버튼 줄 아래 끝(위에서 잰 거리)에 닿으면 그 바로 아래로 내린다.</summary>
+        internal static float NoticeAnchor(float areaHeight, float railBottom) => areaHeight <= 0f ? StripAnchorY
+            : Mathf.Min(StripAnchorY, 1f - (railBottom + StripRailGap + StripHalfHeight) / areaHeight);
 
         private void ShowStrip(string text, Color color, float seconds, bool lowered)
         {

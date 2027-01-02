@@ -50,9 +50,12 @@ namespace SpaceJunkCleaner
 
         public bool IsShopOpen => shopOverlay && shopOverlay.activeSelf;
 
+        private Button shopButton;
+
         private void BuildShopButton()
         {
             (Button button, _) = AddButton(safeAreaRoot, "Shop button", Rail, OpenShop);
+            shopButton = button;
             var rect = (RectTransform)button.transform;
             rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(1f, 1f);
             rect.sizeDelta = new Vector2(54f, 54f);

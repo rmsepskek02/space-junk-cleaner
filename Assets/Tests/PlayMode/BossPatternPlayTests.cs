@@ -93,6 +93,27 @@ namespace SpaceJunkCleaner.Tests
             }
         }
 
+        // 로봇이 보스 옆에 선 뒤에는 어느 쪽에 서 있어도 보스 몸 전체가 체력 바와 하단 패널 사이에 보인다.
+        [UnityTest]
+        public IEnumerator BossStaysInViewDuringTheFight([Values(20, 45, 50, 70, 90, 95)] int stage)
+        {
+            yield return Start(stage, 10);
+            var prototype = Object.FindFirstObjectByType<CleanupPrototype>();
+            yield return WaitBossTime(prototype, 4f, 60f);
+            var grid = Field<CleanupGrid>(prototype, "grid");
+            Assert.IsTrue(grid.HasBoss, "보스가 너무 빨리 쓰러졌다(공격력 조정 필요).");
+            while (grid.HasBoss && Field<bool>(prototype, "bossEngaged") && Field<float>(prototype, "bossTime") < 12f)
+            {
+                var view = Field<CleanupBossView>(prototype, "bossView");
+                var twin = Field<CleanupBossView>(prototype, "twinView");
+                if (twin)
+                    AssertPatternFits(prototype, view.FrameBounds, twin.FrameBounds);
+                else
+                    AssertPatternFits(prototype, view.FrameBounds);
+                yield return null;
+            }
+        }
+
         [UnityTest]
         public IEnumerator MoonMinerRaisesBarriers()
         {

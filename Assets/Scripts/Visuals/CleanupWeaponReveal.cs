@@ -21,6 +21,7 @@ namespace SpaceJunkCleaner
         // 카드 위치(화면 높이 비율)와 제목 자리. 알림 띠가 카드 제목을 피하는 높이를 정할 때도 쓴다(12-20 AND-T24).
         internal const float CardAnchorY = 0.57f;
         internal const float TitleOffsetY = 108f;
+        internal const float DetailOffsetY = -100f;
         internal const float TextHeight = 50f;
         private static readonly Color Gold = new(1f, 0.84f, 0.42f);
         private static readonly Color Soft = new(0.86f, 0.93f, 1f);
@@ -234,7 +235,7 @@ namespace SpaceJunkCleaner
             text.sizeDelta = Vector2.zero;
             textGroup = text.gameObject.AddComponent<CanvasGroup>();
             title = AddText("Title", text, UiFonts.BoldOutline, 34, Gold, new Vector2(0f, TitleOffsetY));
-            detail = AddText("Detail", text, UiFonts.BoldOutline, 24, Soft, new Vector2(0f, -100f));
+            detail = AddText("Detail", text, UiFonts.BoldOutline, 24, Soft, new Vector2(0f, DetailOffsetY));
             group.gameObject.SetActive(false);
         }
 

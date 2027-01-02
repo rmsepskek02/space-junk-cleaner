@@ -67,6 +67,44 @@ namespace SpaceJunkCleaner.Tests
             Assert.GreaterOrEqual(mission.yMin, settings.yMax, "설정은 임무 아래에 있다.");
             Assert.GreaterOrEqual(settings.yMin, shop.yMax, "상점은 설정 아래에 있고 겹치지 않는다.");
 
+            // 보스전 안내는 하단 패널 바로 위에 모인다. 설명이 아래, 띠가 그 위다.
+            hud.QuietStrips = false;
+            hud.ShowStrip("완료!", Color.white);
+            Canvas.ForceUpdateCanvases();
+            Rect normal = Box("Stage clear strip");
+            hud.SetBossTimer(60f, 60f);
+            hud.ShowStrip("보스 도전!  60초 · 암석 장벽 주의", Color.white);
+            hud.ShowBossExplain("암석 장벽: 로봇이 설 자리에 바위가 솟아요");
+            Canvas.ForceUpdateCanvases();
+            Rect openPanel = Box("Tab panel");
+            Assert.Greater(Box("Boss pattern explain").yMin, openPanel.yMax, "보스 설명이 하단 패널을 가린다.");
+            Assert.GreaterOrEqual(Box("Stage clear strip").yMin + 0.5f, Box("Boss pattern explain").yMax, "띠와 설명이 겹친다.");
+            Assert.Less(Box("Stage clear strip").yMax, normal.yMin + 0.5f, "보스전 띠가 평소 높이에 떠 보스를 가린다.");
+
+            // 패널을 접으면 따라 내려가고, 펴면 묻히지 않는다.
+            var onTab = typeof(CleanupHud).GetMethod("OnTab", BindingFlags.NonPublic | BindingFlags.Instance);
+            object[] activeTab = { typeof(CleanupHud).GetField("activeTab", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(hud) };
+            onTab.Invoke(hud, activeTab);
+            hud.Tick(1f);
+            Canvas.ForceUpdateCanvases();
+            Assert.Less(Box("Tab panel").yMax, openPanel.yMax, "패널이 접히지 않았다.");
+            Assert.Less(Box("Stage clear strip").yMin, openPanel.yMax, "접은 패널을 따라 내려가지 않았다.");
+            Assert.Greater(Box("Boss pattern explain").yMin, Box("Tab panel").yMax);
+            onTab.Invoke(hud, activeTab);
+            hud.Tick(0.01f);
+            Canvas.ForceUpdateCanvases();
+            Assert.Greater(Box("Stage clear strip").yMin, Box("Tab panel").yMax, "띠가 편 패널에 묻혔다.");
+            Assert.Greater(Box("Boss pattern explain").yMin, Box("Tab panel").yMax, "설명이 편 패널에 묻혔다.");
+
+            // 보스가 끝나면 설명이 걷히고, 그 뒤의 띠는 평소 높이로 돌아온다.
+            Assert.IsNotNull(hud.ExplainText);
+            hud.EndBossTimer();
+            hud.Tick(0.4f);
+            Assert.IsNull(hud.ExplainText, "보스가 끝났는데 설명이 남았다.");
+            hud.ShowStrip("완료!", Color.white);
+            Canvas.ForceUpdateCanvases();
+            Assert.AreEqual(normal.center.y, Box("Stage clear strip").center.y, 0.5f, "보스전이 아닌 띠의 높이가 달라졌다.");
+
             Assert.IsFalse(hud.CloseTopWindow(), "열린 창이 없으면 아무 일도 없다.");
 
             // 귀환 확인 창이 열리면 뒤의 버튼은 가려진다.

@@ -70,12 +70,13 @@ namespace SpaceJunkCleaner
             {
                 // 주변 잔해를 다 치우고 처음 보스를 조준했다. 여기서부터 60초와 파편 낙하를 잰다.
                 bossEngaged = true;
+                // 타이머를 먼저 켜야 시작 띠부터 하단 패널 위에 뜬다.
+                hud.SetBossTimer(run.Research.BossTimeLimit, run.Research.BossTimeLimit);
                 hud.ShowStrip($"보스 도전!  {run.Research.BossTimeLimit:0}초 · {CleanupBoss.Hint(bossKind)}", Danger);
                 // 처음 만나는 패턴이면 띠 아래에 설명(12-15). 타이틀 화면이 덮고 있으면 다음 도전으로 미룬다.
                 if (!hud.QuietStrips)
                     hud.ShowBossExplain(run.MeetBossPatterns());
                 CleanupAudio.Play(Sfx.BossWarning);
-                hud.SetBossTimer(run.Research.BossTimeLimit, run.Research.BossTimeLimit);
             }
 
             if (path.Count == 0)

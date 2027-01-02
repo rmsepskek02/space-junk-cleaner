@@ -98,6 +98,33 @@ namespace SpaceJunkCleaner.Tests
                 "원래 높이는 카드 제목과 겹친다(올려야 하는 이유).");
         }
 
+        // 하단 패널 위 끝(아래에서 잰 거리): 펴면 384, 접으면 80.
+        [TestCase(960f, 384f)]
+        [TestCase(960f, 80f)]
+        [TestCase(1140f, 384f)]
+        [TestCase(1170f, 384f)]
+        [TestCase(1170f, 80f)]
+        [TestCase(1260f, 384f)]
+        public void BossStripSitsRightAboveThePanel(float canvasHeight, float panelTop)
+        {
+            float alone = canvasHeight * CleanupHud.PanelStripAnchor(canvasHeight, panelTop, 0f);
+            Assert.AreEqual(panelTop + CleanupHud.PanelNoticeGap, alone - CleanupHud.StripHalfHeight, 0.01f, "띠가 하단 패널 바로 위에 있다.");
+            float stacked = canvasHeight * CleanupHud.PanelStripAnchor(canvasHeight, panelTop, 64f);
+            Assert.AreEqual(64f, stacked - alone, 0.01f, "설명이 떠 있으면 그 위에 얹는다.");
+            Assert.Less(stacked + CleanupHud.StripHalfHeight, canvasHeight * CleanupHud.StripAnchorY - CleanupHud.StripHalfHeight,
+                "보스가 있는 원래 높이보다 아래에 있다.");
+        }
+
+        [TestCase(1170f, 384f, 64f, true)]
+        [TestCase(1140f, 384f, 64f, true)]
+        [TestCase(960f, 80f, 64f, true)]
+        [TestCase(960f, 384f, 0f, false)]
+        public void BossStripLeavesThePanelOnlyWhenTheWeaponCardIsTooLow(float canvasHeight, float panelTop, float explain, bool stays)
+        {
+            // AND-T24: 긴 화면에서는 카드 글자가 패널 위 띠보다 높다. 짧은 화면에서는 겹치므로 예전처럼 카드 제목 위로 올린다.
+            Assert.AreEqual(stays, CleanupHud.PanelStripClearsCard(canvasHeight, CleanupHud.PanelStripAnchor(canvasHeight, panelTop, explain)));
+        }
+
         [TestCase(false, 0, false)]
         [TestCase(true, 0, true)]
         [TestCase(false, 1, true)]

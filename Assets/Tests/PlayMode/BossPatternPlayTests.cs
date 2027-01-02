@@ -62,6 +62,58 @@ namespace SpaceJunkCleaner.Tests
             Assert.GreaterOrEqual(Field<float>(prototype, "bossTime"), seconds, "보스전 시간이 흐르지 않았다.");
         }
 
+        private static void AssertPatternFits(CleanupPrototype prototype, params Bounds[] subjects)
+        {
+            var camera = Field<Camera>(prototype, "worldCamera");
+            var hud = Field<CleanupHud>(prototype, "hud");
+            var follow = typeof(CleanupPrototype).GetMethod("FollowRobot", Private);
+            float originalAspect = camera.aspect;
+            try
+            {
+                foreach (float aspect in new[] { 1080f / 2340f, 1080f / 2520f, 1536f / 2048f })
+                {
+                    camera.aspect = aspect;
+                    follow.Invoke(prototype, new object[] { false });
+                    (float bottom, float top) = hud.ObscuredFractions();
+                    foreach (Bounds bounds in subjects)
+                    {
+                        Vector3 min = camera.WorldToViewportPoint(bounds.min);
+                        Vector3 max = camera.WorldToViewportPoint(bounds.max);
+                        Assert.That(min.x, Is.GreaterThanOrEqualTo(0f));
+                        Assert.That(max.x, Is.LessThanOrEqualTo(1f));
+                        Assert.That(min.y, Is.GreaterThanOrEqualTo(bottom));
+                        Assert.That(max.y, Is.LessThanOrEqualTo(1f - top));
+                    }
+                }
+            }
+            finally
+            {
+                camera.aspect = originalAspect;
+                follow.Invoke(prototype, new object[] { true });
+            }
+        }
+
+        // 로봇이 보스 옆에 선 뒤에는 어느 쪽에 서 있어도 보스 몸 전체가 체력 바와 하단 패널 사이에 보인다.
+        [UnityTest]
+        public IEnumerator BossStaysInViewDuringTheFight([Values(5, 10, 15, 20, 45, 50, 65)] int stage)
+        {
+            yield return Start(stage, 10);
+            var prototype = Object.FindFirstObjectByType<CleanupPrototype>();
+            yield return WaitBossTime(prototype, 4f, 60f);
+            var grid = Field<CleanupGrid>(prototype, "grid");
+            Assert.IsTrue(grid.HasBoss, "보스가 너무 빨리 쓰러졌다(공격력 조정 필요).");
+            while (grid.HasBoss && Field<bool>(prototype, "bossEngaged") && Field<float>(prototype, "bossTime") < 12f)
+            {
+                var view = Field<CleanupBossView>(prototype, "bossView");
+                var twin = Field<CleanupBossView>(prototype, "twinView");
+                if (twin)
+                    AssertPatternFits(prototype, view.FrameBounds, twin.FrameBounds);
+                else
+                    AssertPatternFits(prototype, view.FrameBounds);
+                yield return null;
+            }
+        }
+
         [UnityTest]
         public IEnumerator MoonMinerRaisesBarriers()
         {

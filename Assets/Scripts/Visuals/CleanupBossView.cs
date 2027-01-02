@@ -27,6 +27,22 @@ namespace SpaceJunkCleaner
 
         private Transform body;
         private SpriteRenderer bodyView;
+
+        /// <summary>
+        /// 카메라가 담을 몸 크기. 흔들림(위아래 0.06, 기울기 2.5도)이 닿는 끝까지 넉넉히 잡은 고정 크기라
+        /// 몸이 흔들려도 화면 크기가 따라 출렁이지 않는다.
+        /// </summary>
+        internal Bounds FrameBounds
+        {
+            get
+            {
+                Vector3 size = bodyView.sprite ? Vector3.Scale(bodyView.sprite.bounds.size, bodyView.transform.localScale) : Vector3.one;
+                const float tilt = 2.5f * Mathf.Deg2Rad;
+                var reach = new Vector3(size.x + size.y * tilt + 0.12f, size.y + size.x * tilt + 0.12f, 0f);
+                return new Bounds(transform.position, Vector3.Scale(reach, transform.localScale));
+            }
+        }
+
         private SpriteRenderer drill;
         private SpriteRenderer crackLight;
         private SpriteRenderer crackHeavy;

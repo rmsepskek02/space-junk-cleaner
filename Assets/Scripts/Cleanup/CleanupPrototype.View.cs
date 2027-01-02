@@ -20,65 +20,30 @@ namespace SpaceJunkCleaner
                 robot.up = direction.normalized;
         }
 
-        // 화면비에 따른 카메라 크기(반응형). 기본 세로 반폭 5.3(9:16에서 가로 약 6칸)이고,
-        // 세로로 긴 화면에서는 가로가 최소 그만큼 보이도록 세로 크기를 늘린다. 넓은 화면은 5.3 그대로라 옆이 더 보인다.
-        private const float BaseOrthographicSize = 5.3f;
-        private const float MinHalfWidth = BaseOrthographicSize * 9f / 16f;
-
-        private void FitCamera()
-        {
-            float aspect = worldCamera.aspect;
-            if (aspect <= 0f)
-                return;
-            worldCamera.orthographicSize = Mathf.Max(BaseOrthographicSize, MinHalfWidth / aspect);
-        }
-
-        // 카메라가 로봇을 따라가는 지연(초). 로봇이 움직이면 이만큼 늦게 부드럽게 따라간다.
-        private const float CameraSmoothTime = 0.25f;
-        private Vector2 cameraFocus;
-        private Vector2 cameraVelocity;
-        private bool cameraReady;
+        private readonly CleanupCameraFraming cameraFraming = new();
 
         /// <summary>
-        /// 로봇을 보이는 영역(상단 HUD와 하단 패널 사이) 가운데에 둔다. 맵 끝에서도 멈추지 않고 로봇을 따라가며,
-        /// 맵 밖은 배경(성운·별)이 이어진다. snap이면 지연 없이 바로 맞춘다(시작, 스테이지 전환).
-        /// 보스 이름·체력 바는 HUD에 고정해 보여 주므로 카메라가 보스를 따로 비추지 않는다.
+        /// 로봇을 보이는 영역(상단 HUD와 하단 패널 사이) 가운데에 두고 따라간다. 보스전에서 로봇이 보스 가까이에 있으면 둘을 함께 담는다.
+        /// 맵 끝에서도 멈추지 않고, 맵 밖은 배경(성운·별)이 이어진다. snap이면 지연 없이 바로 맞춘다(시작, 스테이지 전환).
         /// </summary>
         private void FollowRobot(bool snap = true)
         {
-            // 폴더블 접기·펴기처럼 화면 크기가 바뀌어도 매 프레임 맞춘다.
-            FitCamera();
-            float halfHeight = worldCamera.orthographicSize;
             (float bottom, float top) = hud != null ? hud.ObscuredFractions() : (0f, 0f);
-            float view = halfHeight * 2f;
-            float visibleCenter = (bottom + (1f - top)) * 0.5f;
-            float offset = (visibleCenter - 0.5f) * view;
-            var target = new Vector2(robot.position.x, robot.position.y - offset);
-            // 너무 멀리 떨어졌으면(순간 이동 등) 따라가지 않고 바로 맞춘다.
-            if (snap || !cameraReady || (target - cameraFocus).sqrMagnitude > view * view)
-            {
-                cameraFocus = target;
-                cameraVelocity = Vector2.zero;
-                cameraReady = true;
-            }
-            else
-            {
-                cameraFocus = Vector2.SmoothDamp(cameraFocus, target, ref cameraVelocity, CameraSmoothTime,
-                    Mathf.Infinity, Time.deltaTime);
-            }
-            // Keep one world unit around the robot inside the visible playfield.
-            const float edgeClearance = 1f;
-            float limitX = Mathf.Max(0f, halfHeight * worldCamera.aspect - edgeClearance);
-            float limitY = Mathf.Max(0f, halfHeight * (1f - bottom - top) - edgeClearance);
-            var boundedFocus = new Vector2(
-                Mathf.Clamp(cameraFocus.x, target.x - limitX, target.x + limitX),
-                Mathf.Clamp(cameraFocus.y, target.y - limitY, target.y + limitY));
-            if (boundedFocus.x != cameraFocus.x)
-                cameraVelocity.x = 0f;
-            if (boundedFocus.y != cameraFocus.y)
-                cameraVelocity.y = 0f;
-            cameraFocus = boundedFocus;
-            worldCamera.transform.position = new Vector3(cameraFocus.x, cameraFocus.y, -10f);
+            var frame = cameraFraming.Step(robot.position, worldCamera.aspect, worldCamera.orthographicSize,
+                bottom, top, null, null, Time.deltaTime, snap, null, NearBoss());
+            worldCamera.orthographicSize = frame.HalfHeight;
+            worldCamera.transform.position = new Vector3(frame.Center.x, frame.Center.y, -10f);
+        }
+
+        /// <summary>싸우는 중인 보스의 몸(분열했으면 둘 다). 화면 밖으로 잘리지 않게 카메라가 로봇과 함께 담는다.</summary>
+        private Bounds? NearBoss()
+        {
+            if (!bossEngaged || !bossView || !grid.HasBoss)
+                return null;
+            Bounds bounds = bossView.FrameBounds;
+            if (twinView)
+                bounds.Encapsulate(twinView.FrameBounds);
+            return bounds;
         }
 
         private static Vector3 ToWorld(Vector2Int coordinate) => new(coordinate.x, coordinate.y, 0f);

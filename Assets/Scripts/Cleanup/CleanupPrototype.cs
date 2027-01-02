@@ -153,7 +153,7 @@ namespace SpaceJunkCleaner
             splash.transform.SetParent(transform, false);
 
             worldCamera.orthographic = true;
-            worldCamera.orthographicSize = BaseOrthographicSize;
+            worldCamera.orthographicSize = CleanupCameraFraming.BaseHalfHeight;
             worldCamera.backgroundColor = new Color(0.026f, 0.043f, 0.086f);
 
             pixel = MakeSprite("Solid", new Vector2[] { new(0, 0), new(1, 0), new(1, 1), new(0, 1) }, 1);

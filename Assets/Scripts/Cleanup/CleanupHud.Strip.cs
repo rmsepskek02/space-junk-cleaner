@@ -17,7 +17,11 @@ namespace SpaceJunkCleaner
         public void ShowArrival(string text, Color color, float seconds) => ShowStrip(text, color, seconds, true);
 
         private bool stripLowered;
-        private float StripTargetY => stripLowered ? StripLoweredAnchorY : StripRaised ? StripRaisedAnchorY : NoticeAnchorY;
+        // 보스전 중에 띄운 띠는 보스를 가리지 않게 하단 패널 바로 위에 두고, 사라질 때까지 그 자리를 지킨다(01-02).
+        private bool stripOnPanel;
+        private bool stripPlacedOnPanel;
+        private bool StripAbovePanel => stripOnPanel && !(StripRaised && !PanelStripClearsCard(safeAreaRoot.rect.height, PanelStripY(true)));
+        private float StripTargetY => stripLowered ? StripLoweredAnchorY : StripAbovePanel ? PanelStripY(true) : StripRaised ? StripRaisedAnchorY : NoticeAnchorY;
 
         // 평소 띠 높이. 오른쪽 버튼 줄(상점, 보스 도전, 부스터 남은 시간)의 가장 아래 것을 가리지 않는다.
         private float NoticeAnchorY
@@ -50,8 +54,10 @@ namespace SpaceJunkCleaner
             if (QuietStrips)
                 return;
             // 숨어 있던 띠는 지금 높이(카드가 있으면 올린 높이)에서 바로 뜬다.
-            bool moved = lowered != stripLowered;
+            bool onPanel = bossTimerOn && !lowered;
+            bool moved = lowered != stripLowered || onPanel != stripOnPanel;
             stripLowered = lowered;
+            stripOnPanel = onPanel;
             if (!StripShowing || moved)
                 PlaceStrip(StripTargetY);
             stripLabel.text = text;
@@ -74,8 +80,12 @@ namespace SpaceJunkCleaner
             PaintBossTimer();
         }
 
-        /// <summary>보스전이 끝나면(격파, 실패, 스테이지 전환) 진행 줄을 청소 진행으로 돌린다.</summary>
-        public void EndBossTimer() => bossTimerOn = false;
+        /// <summary>보스전이 끝나면(격파, 실패, 스테이지 전환) 진행 줄을 청소 진행으로 돌리고 보스 설명을 걷는다.</summary>
+        public void EndBossTimer()
+        {
+            bossTimerOn = false;
+            HideBossExplain();
+        }
 
         private void PaintBossTimer()
         {
@@ -145,13 +155,23 @@ namespace SpaceJunkCleaner
         private void MoveStrip(float delta)
         {
             float target = StripTargetY;
-            if (stripAnchorY != target)
-                PlaceStrip(StripShowing ? Mathf.MoveTowards(stripAnchorY, target, delta * StripMoveSpeed) : target);
+            if (stripAnchorY == target)
+                return;
+            // 카드를 피해 패널 위와 카드 위를 오갈 때는 보스를 지나 미끄러지지 않게 바로 옮긴다.
+            if (!StripShowing || StripAbovePanel != stripPlacedOnPanel)
+            {
+                PlaceStrip(target);
+                return;
+            }
+            float next = Mathf.MoveTowards(stripAnchorY, target, delta * StripMoveSpeed);
+            // 접은 패널을 펴도 띠가 패널에 묻히지 않는다.
+            PlaceStrip(StripAbovePanel ? Mathf.Max(next, PanelStripY(false)) : next);
         }
 
         private void PlaceStrip(float anchorY)
         {
             stripAnchorY = anchorY;
+            stripPlacedOnPanel = StripAbovePanel;
             var rect = (RectTransform)strip.transform;
             rect.anchorMin = new Vector2(0f, anchorY);
             rect.anchorMax = new Vector2(1f, anchorY);

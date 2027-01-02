@@ -632,12 +632,13 @@ namespace SpaceJunkCleaner
                 FailChallenge();
                 return;
             }
-            hud.EndBossTimer();
             phase = Phase.StageClear;
             timer = CleanupBalance.StageClearPause;
             transition = Transition.Fail;
             engine.color = mint;
             hud.ShowStrip($"보스 도전 실패 · {Battle.Info.ChapterStartName}부터 다시 청소", Danger);
+            // 보스가 아직 보이므로 실패 띠도 하단 패널 위에 띄운 뒤 타이머를 끈다.
+            hud.EndBossTimer();
             run.Hints.NoteBossFail();
             CleanupAudio.Play(Sfx.BossFail);
             stalledGlow = true;

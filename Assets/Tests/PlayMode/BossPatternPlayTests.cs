@@ -114,6 +114,47 @@ namespace SpaceJunkCleaner.Tests
             }
         }
 
+        private static Rect Box(string name)
+        {
+            var corners = new Vector3[4];
+            GameObject.Find(name).GetComponent<RectTransform>().GetWorldCorners(corners);
+            return Rect.MinMaxRect(corners[0].x, corners[0].y, corners[2].x, corners[2].y);
+        }
+
+        // 보스전 안내는 보스를 가리지 않게 하단 패널 바로 위에 뜨고, 이기든 지든 보스가 끝나면 첫 설명이 남지 않는다.
+        [UnityTest]
+        public IEnumerator BossNoticesStayOnThePanelAndEndWithTheBoss([Values(true, false)] bool win)
+        {
+            yield return Start(20, 10, 1f);
+            var prototype = Object.FindFirstObjectByType<CleanupPrototype>();
+            var hud = Field<CleanupHud>(prototype, "hud");
+            Time.timeScale = 8f;
+            yield return WaitBossTime(prototype, 0.01f);
+            Time.timeScale = 1f;
+            StringAssert.StartsWith("암석 장벽:", hud.ExplainText);
+            Assert.IsTrue(hud.StripShowing);
+            Canvas.ForceUpdateCanvases();
+            Assert.Greater(Box("Boss pattern explain").yMin, Box("Tab panel").yMax, "설명이 하단 패널 위에 있다.");
+            Assert.GreaterOrEqual(Box("Stage clear strip").yMin + 0.5f, Box("Boss pattern explain").yMax, "띠는 설명 위에 있다.");
+            Assert.Less(Box("Stage clear strip").center.y, Screen.height * CleanupHud.StripAnchorY - 1f, "띠가 보스 높이에 떴다.");
+
+            if (win)
+            {
+                var grid = Field<CleanupGrid>(prototype, "grid");
+                grid.TryHit(grid.BossCenter, grid.BossHealth * 0.999d, out _, out _, out _);
+                Assert.IsTrue(grid.HasBoss, "마지막 한 발은 로봇이 쏜다.");
+                float until = Time.realtimeSinceStartup + 10f;
+                while (grid.HasBoss && Time.realtimeSinceStartup < until)
+                    yield return null;
+                Assert.IsFalse(grid.HasBoss, "보스가 쓰러지지 않았다.");
+                Assert.Less(Field<float>(prototype, "bossTime"), 4f, "설명이 저절로 사라지기 전에 이겨야 한다.");
+            }
+            else
+                typeof(CleanupPrototype).GetMethod("FailBossFight", Private).Invoke(prototype, null);
+            yield return new WaitForSeconds(0.5f);
+            Assert.IsNull(hud.ExplainText, "보스가 끝났는데 설명이 남았다.");
+        }
+
         [UnityTest]
         public IEnumerator MoonMinerRaisesBarriers()
         {
